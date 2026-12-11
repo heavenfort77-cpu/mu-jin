@@ -1,0 +1,537 @@
+// The world after the cold open (batch 6, box prototype): the hub and an R1 stand-in, the
+// dustball's kit, Dust Mites, motes, toy-brick beds, the bench and death. It proves the
+// core loop: slash for Dust, heal with it, pogo the bricks, die and come back.
+
+import { CONFIG, str } from '../config';
+import { Camera } from '../core/camera';
+import { A, type Input } from '../core/input';
+import { Pool, type Pooled } from '../core/pool';
+import { S, silentSfx, type SfxSink } from '../core/sfx';
+import { drawHubBack } from './hubArt';
+import { Mites, MState, type Mite } from './mites';
+import { Player, PState, SlashDir } from './player';
+import { HUB, ROOMS, type RoomDef } from './rooms';
+
+const W = CONFIG.world;
+const P = CONFIG.player;
+const M = CONFIG.mite;
+const HZ = CONFIG.loop.stepHz;
+
+class Bit implements Pooled {
+  alive = false;
+  activeIndex = -1;
+  x = 0;
+  y = 0;
+  px = 0;
+  py = 0;
+  vx = 0;
+  vy = 0;
+  life = 0;
+}
+
+function resetBit(b: Bit): void {
+  b.x = 0;
+  b.y = 0;
+  b.px = 0;
+  b.py = 0;
+  b.vx = 0;
+  b.vy = 0;
+  b.life = 0;
+}
+
+export class World {
+  readonly player: Player;
+  readonly mites = new Mites();
+  readonly motes = new Pool<Bit>(W.motePool, () => new Bit(), resetBit);
+  readonly flecks = new Pool<Bit>(W.fleckPool, () => new Bit(), resetBit);
+  readonly cam = new Camera(CONFIG.view.width, CONFIG.view.height, CONFIG.camera);
+  room: RoomDef = HUB;
+  kills = 0;
+  motesTaken = 0;
+  rests = 0;
+  roomChanges = 0;
+  // Room change fade: steps into the current fade, or -1 when none.
+  fadeT = -1;
+  onRest: ((roomId: number) => void) | null = null;
+  private pendingRoom: RoomDef = HUB;
+  private pendingX = 0;
+  private pendingRespawn = false;
+  private readonly fadeSteps = Math.round(W.roomFadeS * HZ);
+  private readonly moteLife = Math.round(W.moteLifeS * HZ);
+  private readonly box = new Float32Array(4);
+  private readonly sfx: SfxSink;
+  private seed = 12345;
+
+  constructor(sfx: SfxSink = silentSfx) {
+    this.sfx = sfx;
+    this.player = new Player(sfx);
+  }
+
+  // Enter a room at x on its floor (no fade): boot, Continue, tests.
+  enter(room: RoomDef, x: number): void {
+    this.room = room;
+    this.cam.setRoom(room.w, room.h);
+    this.mites.spawnRoom(room);
+    this.motes.releaseAll();
+    this.flecks.releaseAll();
+    this.player.place(x, room.floorY);
+    this.cam.snap(x, room.floorY - 40);
+    this.fadeT = -1;
+  }
+
+  // Continue and respawn: at the hub bench.
+  enterAtBench(): void {
+    this.enter(HUB, HUB.benchX);
+  }
+
+  // Hand-off from the cold open: same room, same spot, no fade.
+  enterFromColdOpen(x: number, y: number): void {
+    this.enter(HUB, x);
+    this.player.y = y;
+    this.player.py = y;
+  }
+
+  // @hot
+  step(input: Input): void {
+    if (this.fadeT >= 0) {
+      this.stepFade();
+      return;
+    }
+    const p = this.player;
+    if (p.state === PState.Rest) {
+      if (input.moveX !== 0 || input.pressed[A.Jump] || input.pressed[A.Slash]) p.stand();
+    }
+    p.step(input, this.room);
+    if (p.state === PState.Hazard && p.stateT >= p.hazardSteps) p.finishHazard();
+    if (p.state === PState.Dead && p.stateT >= p.deathSteps) this.startFade(HUB, HUB.benchX, true);
+    this.mites.step(this.room, p.x, p.y);
+    if (p.state === PState.Play) {
+      this.slashHits();
+      this.contacts();
+      this.hazards();
+      this.bench(input);
+      this.exits();
+    }
+    this.stepMotes();
+    this.stepFlecks();
+    this.cam.follow(p.x, p.y - 40, p.vx === 0 ? 0 : p.facing);
+  }
+
+  private stepFade(): void {
+    this.fadeT++;
+    if (this.fadeT === this.fadeSteps) {
+      this.enter(this.pendingRoom, this.pendingX);
+      this.roomChanges++;
+      if (this.pendingRespawn) this.player.respawn(this.pendingX, this.pendingRoom.floorY);
+      this.fadeT = this.fadeSteps;
+    }
+    if (this.fadeT >= this.fadeSteps * 2) this.fadeT = -1;
+  }
+
+  private startFade(room: RoomDef, x: number, respawn: boolean): void {
+    if (this.fadeT >= 0) return;
+    this.pendingRoom = room;
+    this.pendingX = x;
+    this.pendingRespawn = respawn;
+    this.fadeT = 0;
+  }
+
+  private slashHits(): void {
+    const p = this.player;
+    const b = this.box;
+    if (!p.slashBox(b)) return;
+    const a = this.mites.pool.active;
+    for (let i = this.mites.pool.count - 1; i >= 0; i--) {
+      const m = a[i]!;
+      if (m.hitBy === p.slashId) continue;
+      if (m.x + M.halfW < b[0]! || m.x - M.halfW > b[0]! + b[2]!) continue;
+      if (m.y < b[1]! || m.y - M.h > b[1]! + b[3]!) continue;
+      m.hitBy = p.slashId;
+      this.fleckBurst(m.x, m.y - M.h / 2);
+      p.onSlashHit(true);
+      this.sfx.play(S.feltPuff);
+      const mx = m.x;
+      const my = m.y;
+      if (this.mites.hit(m, p.x)) this.killed(mx, my);
+    }
+    // Toy bricks take a pogo (GDD 8: spikes you can pogo across).
+    if (p.slashDir !== SlashDir.Down || p.slashPogoed) return;
+    const h = this.room.hazards;
+    for (let i = 0; i < h.length; i += 4) {
+      if (b[0]! + b[2]! < h[i]! || b[0]! > h[i]! + h[i + 2]!) continue;
+      if (b[1]! + b[3]! < h[i + 1]! || b[1]! > h[i + 1]! + h[i + 3]!) continue;
+      p.onSlashHit(false);
+      this.fleckBurst(p.x, h[i + 1]!);
+      return;
+    }
+  }
+
+  private killed(x: number, y: number): void {
+    this.kills++;
+    for (let k = 0; k < M.motes; k++) {
+      const o = this.motes.acquire();
+      if (o === null) return;
+      o.x = x;
+      o.y = y - 6;
+      o.px = o.x;
+      o.py = o.y;
+      o.vx = (this.rand() - 0.5) * 5;
+      o.vy = -3 - this.rand() * 3;
+      o.life = this.moteLife;
+    }
+  }
+
+  private contacts(): void {
+    const p = this.player;
+    if (p.iframes > 0) return;
+    const cy = p.coreY();
+    const r = P.coreR;
+    const a = this.mites.pool.active;
+    for (let i = 0; i < this.mites.pool.count; i++) {
+      const m = a[i]!;
+      if (m.state === MState.Stagger) continue;
+      if (p.x + r < m.x - M.halfW || p.x - r > m.x + M.halfW) continue;
+      if (cy + r < m.y - M.h || cy - r > m.y) continue;
+      p.hurt(M.contactWisps, m.x);
+      return;
+    }
+  }
+
+  private hazards(): void {
+    const p = this.player;
+    const cy = p.coreY();
+    const r = P.coreR;
+    const h = this.room.hazards;
+    for (let i = 0; i < h.length; i += 4) {
+      if (p.x + r < h[i]! || p.x - r > h[i]! + h[i + 2]!) continue;
+      if (cy + r < h[i + 1]! || cy - r > h[i + 1]! + h[i + 3]!) continue;
+      p.hitHazard();
+      return;
+    }
+  }
+
+  private bench(input: Input): void {
+    const p = this.player;
+    if (this.room.benchX < 0 || !p.onGround) return;
+    if (Math.abs(p.x - this.room.benchX) > W.benchReachPx) return;
+    if (input.pressed[A.Up] === 0) return;
+    p.rest();
+    this.rests++;
+    this.mites.spawnRoom(this.room);
+    if (this.onRest !== null) this.onRest(this.room.id);
+  }
+
+  private exits(): void {
+    const p = this.player;
+    const r = this.room;
+    if (r.exitL >= 0 && p.x <= 0) {
+      const to = ROOMS[r.exitL]!;
+      this.startFade(to, to.w - 40, false);
+    } else if (r.exitR >= 0 && p.x >= r.w) {
+      this.startFade(ROOMS[r.exitR]!, 40, false);
+    }
+  }
+
+  private stepMotes(): void {
+    const a = this.motes.active;
+    const p = this.player;
+    const cy = p.coreY();
+    const reach = W.motePickupPx;
+    const s = this.room.solids;
+    for (let i = this.motes.count - 1; i >= 0; i--) {
+      const o = a[i]!;
+      o.px = o.x;
+      o.py = o.y;
+      o.life--;
+      o.vy += P.gravity * 0.7;
+      o.vx *= 0.97;
+      o.x += o.vx;
+      const oy = o.y;
+      o.y += o.vy;
+      for (let k = 0; k < s.length; k += 4) {
+        if (o.x < s[k]! || o.x > s[k]! + s[k + 2]!) continue;
+        if (oy <= s[k + 1]! && o.y > s[k + 1]!) {
+          o.y = s[k + 1]!;
+          o.vy = -o.vy * 0.3;
+          o.vx *= 0.6;
+        }
+      }
+      const dx = o.x - p.x;
+      const dy = o.y - cy;
+      if (p.state === PState.Play && dx * dx + dy * dy < reach * reach) {
+        p.addMote();
+        this.motesTaken++;
+        this.sfx.play(S.feltStep);
+        this.motes.release(o);
+      } else if (o.life <= 0) {
+        this.motes.release(o);
+      }
+    }
+  }
+
+  private fleckBurst(x: number, y: number): void {
+    for (let k = 0; k < W.flecksPerHit; k++) {
+      const f = this.flecks.acquire();
+      if (f === null) return;
+      f.x = x;
+      f.y = y;
+      f.px = x;
+      f.py = y;
+      f.vx = (this.rand() - 0.5) * 7;
+      f.vy = -this.rand() * 5;
+      f.life = 14 + ((this.rand() * 8) | 0);
+    }
+  }
+
+  private stepFlecks(): void {
+    const a = this.flecks.active;
+    for (let i = this.flecks.count - 1; i >= 0; i--) {
+      const f = a[i]!;
+      f.px = f.x;
+      f.py = f.y;
+      f.x += f.vx;
+      f.y += f.vy;
+      f.vy += 0.35;
+      f.life--;
+      if (f.life <= 0) this.flecks.release(f);
+    }
+  }
+
+  // Deterministic, so the unit tests and bots repeat.
+  private rand(): number {
+    this.seed = (this.seed * 1103515245 + 12345) & 0x7fffffff;
+    return this.seed / 0x7fffffff;
+  }
+
+  draw(ctx: CanvasRenderingContext2D, alpha: number, scale: number, touch: boolean): number {
+    const V = CONFIG.view;
+    const room = this.room;
+    const p = this.player;
+    let calls = 0;
+    const cx = Math.round(this.cam.viewX(alpha) * scale) / scale;
+    const cy = Math.round(this.cam.viewY(alpha) * scale) / scale;
+    ctx.setTransform(scale, 0, 0, scale, -cx * scale, -cy * scale);
+    ctx.fillStyle = room.hubArt ? CONFIG.coldOpen.colBack : W.colCarpetBack;
+    ctx.fillRect(cx, cy, V.width, V.height);
+    calls++;
+    if (room.hubArt) calls += drawHubBack(ctx, room.floorY, room.w, room.h);
+    calls += this.drawRoom(ctx);
+    calls += this.drawGlyphs(ctx, touch);
+    calls += this.drawMites(ctx, alpha);
+    calls += this.drawBits(ctx, alpha);
+    calls += this.drawPlayer(ctx, alpha);
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    calls += this.drawHud(ctx);
+    let fade = 0;
+    if (this.fadeT >= 0) fade = this.fadeT < this.fadeSteps ? this.fadeT / this.fadeSteps : 2 - this.fadeT / this.fadeSteps;
+    else if (p.state === PState.Hazard) fade = Math.min(1, p.stateT / p.hazardSteps) * 0.85;
+    else if (p.state === PState.Dead) fade = Math.min(1, p.stateT / p.deathSteps);
+    if (fade > 0) {
+      ctx.globalAlpha = fade;
+      ctx.fillStyle = W.colFade;
+      ctx.fillRect(0, 0, V.width, V.height);
+      ctx.globalAlpha = 1;
+      calls++;
+    }
+    return calls;
+  }
+
+  private drawRoom(ctx: CanvasRenderingContext2D): number {
+    const room = this.room;
+    let calls = 0;
+    const s = room.solids;
+    if (!room.hubArt) {
+      ctx.fillStyle = W.colSolid;
+      for (let i = 0; i < s.length; i += 4) ctx.fillRect(s[i]!, s[i + 1]!, s[i + 2]!, s[i + 3]!);
+      ctx.fillStyle = W.colSolidTop;
+      for (let i = 0; i < s.length; i += 4) ctx.fillRect(s[i]!, s[i + 1]!, s[i + 2]!, 4);
+      calls += s.length / 2;
+    }
+    // Toy bricks: dark teeth over a pale backlight (readability gate, GDD 11).
+    const h = room.hazards;
+    for (let i = 0; i < h.length; i += 4) {
+      const x0 = h[i]!;
+      const y0 = h[i + 1]!;
+      const w = h[i + 2]!;
+      const hh = h[i + 3]!;
+      ctx.fillStyle = W.colSpikeLight;
+      ctx.fillRect(x0 - 6, y0 - 26, w + 12, hh + 26);
+      ctx.fillStyle = W.colSpike;
+      ctx.beginPath();
+      for (let tx = x0; tx < x0 + w; tx += 18) {
+        ctx.moveTo(tx, y0 + hh);
+        ctx.lineTo(tx + 9, y0 - 4);
+        ctx.lineTo(tx + 18, y0 + hh);
+      }
+      ctx.fill();
+      calls += 2;
+    }
+    if (room.benchX >= 0) {
+      const lit = this.player.state === PState.Rest;
+      ctx.fillStyle = lit ? W.colBenchLit : W.colBench;
+      ctx.fillRect(room.benchX - 34, room.floorY - 18, 68, 8);
+      ctx.fillRect(room.benchX - 30, room.floorY - 10, 6, 10);
+      ctx.fillRect(room.benchX + 24, room.floorY - 10, 6, 10);
+      calls += 3;
+    }
+    if (room.eliteX >= 0) {
+      // The deep end: a closed shape where the Hairball Elite and cable B go (later).
+      ctx.fillStyle = W.colElite;
+      ctx.beginPath();
+      ctx.arc(room.eliteX, room.floorY - 170, 52, 0, Math.PI * 2);
+      ctx.fill();
+      calls++;
+    }
+    return calls;
+  }
+
+  private drawGlyphs(ctx: CanvasRenderingContext2D, touch: boolean): number {
+    const p = this.player;
+    const g = this.room.glyphs;
+    let calls = 0;
+    ctx.fillStyle = W.colGlyph;
+    ctx.font = '600 15px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    for (let i = 0; i < g.length; i++) {
+      const gl = g[i]!;
+      if (p.used[gl.use] === 1) continue;
+      if (Math.abs(p.x - gl.x) > W.glyphRangePx) continue;
+      ctx.fillText(str(touch ? gl.touchKey : gl.key), gl.x, gl.y);
+      calls++;
+    }
+    // Heal glyph: once hurt with a heal's worth of Dust, until the first heal.
+    if (p.used[2] === 0 && p.hurts > 0 && p.dust >= P.healCost && p.state === PState.Play) {
+      ctx.fillText(str(touch ? 'glyph.healTouch' : 'glyph.heal'), p.x, p.y - 58);
+      calls++;
+    }
+    return calls;
+  }
+
+  private drawMites(ctx: CanvasRenderingContext2D, alpha: number): number {
+    const a = this.mites.pool.active;
+    const n = this.mites.pool.count;
+    for (let i = 0; i < n; i++) {
+      const m: Mite = a[i]!;
+      const x = m.px + (m.x - m.px) * alpha;
+      const y = m.py + (m.y - m.py) * alpha;
+      const tell = m.state === MState.Tell;
+      const h = tell ? M.h * 0.6 : M.h;
+      const w = tell ? M.halfW * 2.4 : M.halfW * 2;
+      ctx.fillStyle = tell ? W.colMiteTell : W.colMite;
+      ctx.fillRect(x - w / 2, y - h, w, h);
+    }
+    return n;
+  }
+
+  private drawBits(ctx: CanvasRenderingContext2D, alpha: number): number {
+    let calls = 0;
+    const mo = this.motes.active;
+    if (this.motes.count > 0) {
+      ctx.fillStyle = W.colMote;
+      ctx.beginPath();
+      for (let i = 0; i < this.motes.count; i++) {
+        const o = mo[i]!;
+        const x = o.px + (o.x - o.px) * alpha;
+        const y = o.py + (o.y - o.py) * alpha;
+        ctx.moveTo(x + 4, y - 4);
+        ctx.arc(x, y - 4, 4, 0, Math.PI * 2);
+      }
+      ctx.fill();
+      calls++;
+    }
+    const fl = this.flecks.active;
+    if (this.flecks.count > 0) {
+      ctx.fillStyle = W.colFleck;
+      for (let i = 0; i < this.flecks.count; i++) {
+        const f = fl[i]!;
+        ctx.fillRect(f.px + (f.x - f.px) * alpha - 1.5, f.py + (f.y - f.py) * alpha - 1.5, 3, 3);
+      }
+      calls += this.flecks.count;
+    }
+    return calls;
+  }
+
+  private drawPlayer(ctx: CanvasRenderingContext2D, alpha: number): number {
+    const p = this.player;
+    if (p.state === PState.Dead && p.stateT > 6) return 0;
+    if (p.iframes > 0 && ((p.iframes / 4) | 0) % 2 === 0) return 0;
+    let calls = 0;
+    const x = p.px + (p.x - p.px) * alpha;
+    const y = p.py + (p.y - p.py) * alpha - P.bodyH / 2;
+    // Fluff thins as health drops; the outline keeps its size (GDD 4).
+    ctx.globalAlpha = 0.25 + 0.6 * (p.wisps / P.maxWisps);
+    ctx.fillStyle = W.colDust;
+    ctx.beginPath();
+    ctx.arc(x, y, P.drawR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = W.colDustCore;
+    ctx.beginPath();
+    ctx.arc(x, y, P.coreR, 0, Math.PI * 2);
+    ctx.fill();
+    calls += 2;
+    if (p.healT > 0) {
+      ctx.strokeStyle = W.colHeal;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y, P.drawR + 6, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * p.healT) / p.healSteps);
+      ctx.stroke();
+      calls++;
+    }
+    if (p.slashActive > 0) {
+      const b = this.box;
+      if (p.slashBox(b)) {
+        ctx.strokeStyle = W.colSlash;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        if (p.slashDir === SlashDir.Side) {
+          const ex = p.slashFacing > 0 ? b[0]! + b[2]! : b[0]!;
+          ctx.moveTo(x, b[1]!);
+          ctx.quadraticCurveTo(ex, y, x, b[1]! + b[3]!);
+        } else if (p.slashDir === SlashDir.Up) {
+          ctx.moveTo(b[0]!, y);
+          ctx.quadraticCurveTo(x, b[1]!, b[0]! + b[2]!, y);
+        } else {
+          ctx.moveTo(b[0]!, y);
+          ctx.quadraticCurveTo(x, b[1]! + b[3]!, b[0]! + b[2]!, y);
+        }
+        ctx.stroke();
+        calls++;
+      }
+    }
+    return calls;
+  }
+
+  // Health as 5 tufts and the Dust Gauge with its heal marks, screen space.
+  private drawHud(ctx: CanvasRenderingContext2D): number {
+    const p = this.player;
+    const per = P.wispsPerTuft;
+    const tufts = P.maxWisps / per;
+    for (let i = 0; i < tufts; i++) {
+      const left = p.wisps - i * per;
+      const k = left >= per ? 1 : left <= 0 ? 0 : left / per;
+      const tx = 34 + i * 30;
+      ctx.fillStyle = W.colHudEmpty;
+      ctx.beginPath();
+      ctx.arc(tx, 32, 11, 0, Math.PI * 2);
+      ctx.fill();
+      if (k > 0) {
+        ctx.fillStyle = W.colHudTuft;
+        ctx.beginPath();
+        ctx.arc(tx, 32, 11 * Math.sqrt(k), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    const gx = 22;
+    const gy = 54;
+    const gw = 150;
+    ctx.fillStyle = W.colHudEmpty;
+    ctx.fillRect(gx, gy, gw, 10);
+    ctx.fillStyle = W.colHudDust;
+    ctx.fillRect(gx, gy, (gw * p.dust) / P.dustMax, 10);
+    ctx.fillStyle = W.colHudFrame;
+    for (let k = 1; k < P.dustMax / P.healCost; k++) ctx.fillRect(gx + (gw * k * P.healCost) / P.dustMax - 1, gy - 2, 2, 14);
+    return tufts * 2 + 4;
+  }
+  // @hot-end
+}

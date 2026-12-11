@@ -82,3 +82,23 @@
 - Clips: n.open.home seed 2 3.95 st, n.open.predator seed 1 3.68 st, n.open.imu seed 8
   2.90 st; 14.9 s, 90 kB MP3, 120 kB base64; build 171.8 kB.
 - Local: checks PASS, unit 90/90, e2e cold open PASS (clips 3 decoded, 3 played).
+
+## Batch 6: core loop, box prototype (2026-12-12, session 6)
+- Owner, 2026-12-12: "the beat work continues", read as the cold-open beats work; carry on
+  (decision 127). Next per studio rule 1: prove the core loop before art.
+- Built: src/game/player.ts (run, jump with short hop, coyote and buffer; Needle side, up
+  and down slash; pogo off mites and toy bricks; 20 wisps with i-frames; Dust and the held
+  heal, 32 Dust per tuft, 1.0 s, cancelled free by a hit; hazard 4w true damage and reset
+  to safe ground; death), src/game/mites.ts (wander, notice, 0.45 s crouch tell, hop,
+  chip 2w contact, 2 hits, 2 motes; pool 24), src/game/rooms.ts (hub and a 4-screen R1
+  stand-in: 3 mite packs, 2 toy-brick beds, block, ledge, closed shape at the deep end),
+  src/game/world.ts (rooms, fades, motes, flecks, bench rest, glyphs, HUD),
+  src/game/hubArt.ts (hub backdrop shared with the cold open, so the hand-off shows no jump).
+- The world takes over after the imu line; Continue starts at the hub bench. Resting (Up at
+  the bench) refills health and saves benchRoom.
+- Assumptions (stated, not asked): Dust is lost on death until the Remnant (batch 7);
+  mites respawn on room entry and bench rest; mites ignore toy bricks; the hub keeps the
+  2-screen cold-open size.
+- Local: typecheck PASS, hotcheck PASS (16 regions), unit 101/101 (11 new; bot R1 run:
+  23.0 s, 14 kills, 7 pogos, 1 hit, 0 deaths, shortest tell 0.45 s), single file 191.4 kB.
+  e2e not run locally (no browser in the session); CI run pending.

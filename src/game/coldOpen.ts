@@ -10,6 +10,7 @@ import { A, type Input } from '../core/input';
 import { S, silentSfx, type SfxSink } from '../core/sfx';
 import { Speaker, type SpeechQueue } from '../core/speech';
 import { HeatMap } from './heatMap';
+import { drawHubBack } from './hubArt';
 
 export const Phase = {
   Rest: 0,
@@ -340,27 +341,7 @@ export class ColdOpen {
     ctx.setTransform(scale, 0, 0, scale, -cx * scale, -cy * scale);
     ctx.fillStyle = C.colBack;
     ctx.fillRect(cx, cy, V.width, V.height);
-    ctx.fillStyle = C.colWarm;
-    ctx.fillRect(40, this.floorY - 330, 380, 330);
-    ctx.fillStyle = C.colRadiator;
-    for (let i = 0; i < 9; i++) ctx.fillRect(70 + i * 32, this.floorY - 320, 22, 230);
-    ctx.fillRect(70, this.floorY - 90, 8, 90);
-    ctx.fillRect(326, this.floorY - 90, 8, 90);
-    ctx.fillStyle = C.colFloor;
-    ctx.fillRect(0, this.floorY, this.roomW, this.roomH - this.floorY);
-    calls += 15;
-    // Mu's door high on the right wall, two cable plugs with cords (decisions 89, 98).
-    const dx = this.roomW - 220;
-    const dy = this.floorY - 360;
-    ctx.fillStyle = C.colDoor;
-    ctx.fillRect(dx, dy, 150, 110);
-    ctx.fillStyle = C.colCord;
-    ctx.fillRect(dx - 160, dy + 30, 160, 3);
-    ctx.fillRect(dx + 150, dy + 70, 60, 3);
-    ctx.fillStyle = C.colPlug;
-    ctx.fillRect(dx - 8, dy + 24, 16, 16);
-    ctx.fillRect(dx + 142, dy + 64, 16, 16);
-    calls += 5;
+    calls += drawHubBack(ctx, this.floorY, this.roomW, this.roomH);
     const a = alpha;
     ctx.fillStyle = C.colFamily;
     for (let i = 0; i < FAMILY; i++) {

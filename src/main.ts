@@ -4,6 +4,8 @@
 import { CONFIG, str, type StringKey } from './config';
 import { TestArena, type SceneName } from './arena/testArena';
 import { ColdOpen } from './game/coldOpen';
+import { ROOMS } from './game/rooms';
+import { World } from './game/world';
 import { Audio } from './core/audio';
 import { BrowserVoice } from './core/browserVoice';
 import { ClipVoice } from './core/clipVoice';
@@ -92,8 +94,17 @@ speech.onLineStart = (sp, key) => {
   if (sp === Speaker.Mu) sfx.chimeFor(key);
 };
 const coldOpen = new ColdOpen(speech, sfx);
+// After the imu line the world takes over in the same room and spot (batch 6).
+const world = new World(sfx);
+let inWorld = false;
 coldOpen.onDone = () => {
   save.data.flags['coldOpenDone'] = 1;
+  save.write();
+  world.enterFromColdOpen(coldOpen.x, coldOpen.y);
+  inWorld = true;
+};
+world.onRest = (roomId) => {
+  save.data.flags['benchRoom'] = roomId;
   save.write();
 };
 
@@ -171,8 +182,11 @@ function startPlay(): void {
     if (params.get('bot') === '1') arena.bot = true;
   } else if (save.data.flags['coldOpenDone'] === 1) {
     coldOpen.skip();
+    world.enterAtBench();
+    inWorld = true;
   } else {
     coldOpen.reset();
+    inWorld = false;
   }
   perf.resetSoak();
   checkOrientation();
@@ -210,7 +224,11 @@ function step(dt: number): void {
     setMenu(!menuOpen);
     return;
   }
-  if (mode === 'game' && phase === 'play') {
+  if (mode === 'game' && phase === 'play' && inWorld) {
+    world.step(input);
+    sfx.setHum(humFor(0, false));
+    speech.tellActive = world.mites.anyTell();
+  } else if (mode === 'game' && phase === 'play') {
     coldOpen.step(input, dt, gameTime);
     sfx.setHum(humFor(Math.abs(coldOpen.muX - coldOpen.x), coldOpen.muOnstage()));
   }
@@ -220,7 +238,9 @@ function step(dt: number): void {
 }
 
 function draw(alpha: number): void {
-  if (mode === 'game' && phase === 'play') {
+  if (mode === 'game' && phase === 'play' && inWorld) {
+    perf.drawCalls = world.draw(view.ctx, alpha, view.backingScale, input.touchUi);
+  } else if (mode === 'game' && phase === 'play') {
     perf.drawCalls = coldOpen.draw(view.ctx, alpha, view.backingScale);
   } else {
     arena.draw(view.ctx, alpha, view.backingScale);
@@ -329,12 +349,32 @@ const game = {
     menuOpen,
     rotateBlock,
     hidden,
-    x: mode === 'arena' ? arena.x : coldOpen.x,
-    y: mode === 'arena' ? arena.y : coldOpen.y,
-    camX: mode === 'arena' ? arena.cam.x : coldOpen.cam.x,
-    camY: mode === 'arena' ? arena.cam.y : coldOpen.cam.y,
-    onGround: mode === 'arena' ? arena.onGround : coldOpen.onGround,
-    scene: mode === 'arena' ? arena.scene : 'game',
+    x: mode === 'arena' ? arena.x : inWorld ? world.player.x : coldOpen.x,
+    y: mode === 'arena' ? arena.y : inWorld ? world.player.y : coldOpen.y,
+    camX: mode === 'arena' ? arena.cam.x : inWorld ? world.cam.x : coldOpen.cam.x,
+    camY: mode === 'arena' ? arena.cam.y : inWorld ? world.cam.y : coldOpen.cam.y,
+    onGround: mode === 'arena' ? arena.onGround : inWorld ? world.player.onGround : coldOpen.onGround,
+    scene: mode === 'arena' ? arena.scene : inWorld ? 'world' : 'game',
+    world: {
+      room: world.room.id,
+      pstate: world.player.state,
+      wisps: world.player.wisps,
+      dust: world.player.dust,
+      healing: world.player.healT,
+      heals: world.player.heals,
+      pogos: world.player.pogos,
+      hurts: world.player.hurts,
+      hazardHits: world.player.hazardHits,
+      deaths: world.player.deaths,
+      mites: world.mites.pool.count,
+      kills: world.kills,
+      motes: world.motes.count,
+      motesTaken: world.motesTaken,
+      rests: world.rests,
+      fading: world.fadeT >= 0,
+      minTellS: world.mites.minTellSeen / CONFIG.loop.stepHz,
+      poolMisses: world.mites.pool.misses + world.motes.misses + world.flecks.misses,
+    },
     cold: {
       phase: coldOpen.phase,
       t: coldOpen.total,
@@ -400,6 +440,20 @@ const game = {
     mode = 'game';
     speech.stopAll();
     coldOpen.reset();
+    inWorld = false;
+  },
+  // dev: put the dustball in a room (0 hub, 1 R1) at x.
+  enterRoom: (id: number, x: number) => {
+    mode = 'game';
+    world.enter(ROOMS[id]!, x);
+    inWorld = true;
+  },
+  // dev: set health and Dust for the loop tests.
+  setWisps: (n: number) => {
+    world.player.wisps = n;
+  },
+  setDust: (n: number) => {
+    world.player.dust = n;
   },
   // dev: speech test lines.
   say: (sp: SpeakerId, key: StringKey) => speech.say(sp, key, gameTime),

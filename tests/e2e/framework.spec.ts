@@ -181,6 +181,8 @@ test('cold open plays to the imu line, then Continue skips it', async ({ page })
   const errors = await boot(page);
   await page.waitForFunction(() => (window as unknown as W).__game.state().cold.phase === 10, null, { timeout: 150_000 });
   await expect(page.locator('.caption.narrator')).toHaveText(/Imu/);
+  // Batch 6: the world takes over in the same room after the imu line.
+  expect((await st(page)).scene).toBe('world');
   // Recorded narrator clips (decision 118): all decoded, every narrator line played as a clip.
   const v = await st(page);
   expect(v.clipsDecoded).toBe(3);
@@ -199,5 +201,8 @@ test('cold open plays to the imu line, then Continue skips it', async ({ page })
   const s = await st(page);
   expect(s.cold.phase).toBe(10);
   expect(s.cold.swallowed).toBe(3);
+  // Batch 6: Continue starts in the world at the hub bench.
+  expect(s.scene).toBe('world');
+  expect(s.world.room).toBe(0);
   noErrors(errors);
 });

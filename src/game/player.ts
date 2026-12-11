@@ -1,0 +1,379 @@
+// The dustball's kit for the core-loop prototype (batch 6, GDD 3-4): run, jump with short
+// hops, coyote time and buffer; the Needle's side, up and down slashes; the pogo; health in
+// wisps with i-frames; Dust and the held heal; hazard resets to safe ground; death.
+// Position: x is the centre, y the feet. Speeds are px per 60 Hz step.
+
+import { CONFIG } from '../config';
+import { A, type Input } from '../core/input';
+import { S, silentSfx, type SfxSink } from '../core/sfx';
+import type { RoomDef } from './rooms';
+
+const P = CONFIG.player;
+const HZ = CONFIG.loop.stepHz;
+
+export const SlashDir = { None: 0, Side: 1, Up: 2, Down: 3 } as const;
+export type SlashDirT = (typeof SlashDir)[keyof typeof SlashDir];
+
+export const PState = { Play: 0, Hazard: 1, Dead: 2, Rest: 3 } as const;
+export type PStateT = (typeof PState)[keyof typeof PState];
+
+// Seconds to whole steps.
+function steps(s: number): number {
+  return Math.round(s * HZ);
+}
+
+export class Player {
+  x = 0;
+  y = 0;
+  px = 0;
+  py = 0;
+  vx = 0;
+  vy = 0;
+  facing = 1;
+  onGround = false;
+  state: PStateT = PState.Play;
+  stateT = 0;
+  wisps: number = P.maxWisps;
+  dust: number = 0;
+  iframes = 0;
+  stun = 0;
+  recoil = 0;
+  recoilDir = 0;
+  // Slash: direction, steps left in the hit window, cooldown, id per press.
+  slashDir: SlashDirT = SlashDir.None;
+  slashFacing = 1;
+  slashActive = 0;
+  slashCool = 0;
+  slashId = 0;
+  slashPogoed = false;
+  // Heal channel steps so far; 0 when not healing.
+  healT = 0;
+  // Safe ground for hazard resets.
+  safeX = 0;
+  safeY = 0;
+  // Counters for tests and the narrator later.
+  heals = 0;
+  pogos = 0;
+  hurts = 0;
+  hazardHits = 0;
+  deaths = 0;
+  // First uses, for the one-time glyphs (decision 108): slash, pogo, heal, rest.
+  readonly used = new Uint8Array(4);
+  private coyote = 0;
+  private buffer = 0;
+  private rising = false;
+  private readonly sfx: SfxSink;
+  readonly slashActiveSteps = steps(P.slashActiveS);
+  readonly slashCoolSteps = steps(P.slashCooldownS);
+  readonly healSteps = steps(P.healS);
+  readonly iframeSteps = steps(P.iframesS);
+  readonly hazardSteps = steps(P.hazardResetS);
+  readonly deathSteps = steps(P.deathS);
+  private readonly coyoteSteps = steps(P.coyoteS);
+  private readonly bufferSteps = steps(P.jumpBufferS);
+  private readonly stunSteps = steps(P.hurtStunS);
+  private readonly recoilSteps = steps(P.recoilS);
+
+  constructor(sfx: SfxSink = silentSfx) {
+    this.sfx = sfx;
+  }
+
+  place(x: number, y: number): void {
+    this.x = x;
+    this.y = y;
+    this.px = x;
+    this.py = y;
+    this.vx = 0;
+    this.vy = 0;
+    this.onGround = true;
+    this.safeX = x;
+    this.safeY = y;
+    this.slashActive = 0;
+    this.slashDir = SlashDir.None;
+    this.healT = 0;
+    this.stun = 0;
+    this.recoil = 0;
+    this.coyote = 0;
+    this.buffer = 0;
+    this.rising = false;
+  }
+
+  // Core centre y (the hitbox).
+  coreY(): number {
+    return this.y - P.bodyH / 2;
+  }
+
+  healing(): boolean {
+    return this.healT > 0;
+  }
+
+  // @hot
+  step(input: Input, room: RoomDef): void {
+    this.px = this.x;
+    this.py = this.y;
+    this.stateT++;
+    if (this.iframes > 0) this.iframes--;
+    if (this.slashCool > 0) this.slashCool--;
+    if (this.slashActive > 0) this.slashActive--;
+    if (this.state !== PState.Play) {
+      this.vx = 0;
+      this.vy = 0;
+      return;
+    }
+    if (this.stun > 0) this.stun--;
+    this.stepHeal(input);
+    const free = this.stun === 0 && this.healT === 0;
+    if (free) {
+      this.vx = input.moveX * P.runSpeed;
+      if (input.moveX !== 0) this.facing = input.moveX > 0 ? 1 : -1;
+    } else if (this.healT > 0) {
+      this.vx = 0;
+    }
+    if (this.recoil > 0) {
+      this.recoil--;
+      this.vx += this.recoilDir * P.recoilVel;
+    }
+    this.stepJump(input, free);
+    if (free && input.pressed[A.Slash] && this.slashCool === 0) this.startSlash(input);
+    this.vy += P.gravity;
+    if (this.vy > P.maxFall) this.vy = P.maxFall;
+    this.moveX(this.vx, room);
+    this.moveY(this.vy, room);
+    if (this.onGround) this.markSafe(room);
+  }
+
+  private stepJump(input: Input, free: boolean): void {
+    if (this.onGround) this.coyote = this.coyoteSteps;
+    else if (this.coyote > 0) this.coyote--;
+    if (input.pressed[A.Jump]) this.buffer = this.bufferSteps;
+    else if (this.buffer > 0) this.buffer--;
+    if (free && this.buffer > 0 && this.coyote > 0) {
+      this.vy = P.jumpVel;
+      this.onGround = false;
+      this.coyote = 0;
+      this.buffer = 0;
+      this.rising = true;
+      this.sfx.play(S.feltJump);
+    }
+    // Short hop: letting go of Jump while rising cuts the climb.
+    if (this.rising && input.held[A.Jump] === 0 && this.vy < P.jumpCutVel) this.vy = P.jumpCutVel;
+    if (this.vy >= 0) this.rising = false;
+  }
+
+  private startSlash(input: Input): void {
+    this.slashId++;
+    this.slashCool = this.slashCoolSteps;
+    this.slashActive = this.slashActiveSteps;
+    this.slashFacing = this.facing;
+    this.slashPogoed = false;
+    if (input.held[A.Up] === 1) this.slashDir = SlashDir.Up;
+    else if (input.held[A.Down] === 1 && !this.onGround) this.slashDir = SlashDir.Down;
+    else this.slashDir = SlashDir.Side;
+    if (this.slashDir !== SlashDir.Down) this.used[0] = 1;
+    this.sfx.play(S.feltSlash);
+  }
+
+  // Hold Heal on the ground with a heal's worth of Dust; it finishes after the channel,
+  // chains while held, and costs nothing if cancelled (GDD 4).
+  private stepHeal(input: Input): void {
+    const can = input.held[A.Heal] === 1 && this.onGround && this.stun === 0
+      && this.dust >= P.healCost && this.wisps < P.maxWisps;
+    if (!can) {
+      this.healT = 0;
+      return;
+    }
+    this.healT++;
+    if (this.healT < this.healSteps) return;
+    this.dust -= P.healCost;
+    this.wisps = Math.min(P.maxWisps, this.wisps + P.healWisps);
+    this.healT = 0;
+    this.heals++;
+    this.used[2] = 1;
+    this.sfx.play(S.feltHeal);
+    this.sfx.play(S.chirpHeal);
+  }
+
+  // Slash hitbox for this step into out[0..3] (x, y, w, h); false when no hit window.
+  slashBox(out: Float32Array): boolean {
+    if (this.slashActive === 0 || this.state !== PState.Play) return false;
+    const cy = this.coreY();
+    if (this.slashDir === SlashDir.Side) {
+      out[0] = this.slashFacing > 0 ? this.x : this.x - P.slashReach - P.coreR;
+      out[1] = cy - P.slashThick / 2;
+      out[2] = P.slashReach + P.coreR;
+      out[3] = P.slashThick;
+    } else if (this.slashDir === SlashDir.Up) {
+      out[0] = this.x - P.slashVWide / 2;
+      out[1] = cy - P.coreR - P.slashVReach;
+      out[2] = P.slashVWide;
+      out[3] = P.slashVReach + P.coreR;
+    } else {
+      out[0] = this.x - P.slashVWide / 2;
+      out[1] = this.y - P.coreR;
+      out[2] = P.slashVWide;
+      out[3] = P.slashVReach + P.coreR;
+    }
+    return true;
+  }
+
+  // A needle hit landed: Dust, recoil on a side slash, bounce on a down slash (pogo).
+  onSlashHit(gainDust: boolean): void {
+    if (gainDust) this.dust = Math.min(P.dustMax, this.dust + P.dustPerHit);
+    if (this.slashDir === SlashDir.Down) {
+      this.pogo();
+    } else if (this.slashDir === SlashDir.Side) {
+      this.recoil = this.recoilSteps;
+      this.recoilDir = -this.slashFacing;
+    }
+  }
+
+  // Pogo off an enemy or a toy brick: once per slash.
+  pogo(): void {
+    if (this.slashPogoed) return;
+    this.slashPogoed = true;
+    this.vy = P.pogoVel;
+    this.rising = false;
+    this.onGround = false;
+    this.pogos++;
+    this.used[1] = 1;
+    this.sfx.play(S.feltPuff);
+  }
+
+  addMote(): void {
+    this.dust = Math.min(P.dustMax, this.dust + P.dustPerMote);
+  }
+
+  // Enemy hit: i-frames first (resolve order GDD 4; armor and the rest arrive with gear).
+  hurt(wisps: number, fromX: number): boolean {
+    if (this.iframes > 0 || this.state !== PState.Play) return false;
+    this.healT = 0;
+    this.hurts++;
+    this.sfx.play(S.feltHurt);
+    this.wisps -= wisps;
+    if (this.wisps <= 0) {
+      this.die();
+      return true;
+    }
+    this.iframes = this.iframeSteps;
+    this.stun = this.stunSteps;
+    const dir = this.x < fromX ? -1 : 1;
+    this.vx = dir * P.hurtVx;
+    this.vy = P.hurtVy;
+    this.onGround = false;
+    this.rising = false;
+    return true;
+  }
+
+  // Toy bricks and drops: true damage, then a reset to the last safe ground (GDD 4).
+  hitHazard(): void {
+    if (this.state !== PState.Play) return;
+    this.healT = 0;
+    this.hazardHits++;
+    this.sfx.play(S.feltHurt);
+    this.wisps -= P.hazardWisps;
+    if (this.wisps <= 0) {
+      this.die();
+      return;
+    }
+    this.state = PState.Hazard;
+    this.stateT = 0;
+  }
+
+  // Called by the world when the hazard hold ends.
+  finishHazard(): void {
+    this.place(this.safeX, this.safeY);
+    this.state = PState.Play;
+    this.iframes = this.iframeSteps;
+  }
+
+  private die(): void {
+    this.wisps = 0;
+    this.deaths++;
+    this.state = PState.Dead;
+    this.stateT = 0;
+    this.healT = 0;
+    this.slashActive = 0;
+  }
+
+  // Respawn at a bench: full health. Dust is lost until the Remnant lands (batch 7).
+  respawn(x: number, y: number): void {
+    this.place(x, y);
+    this.wisps = P.maxWisps;
+    this.dust = 0;
+    this.iframes = 0;
+    this.state = PState.Play;
+  }
+
+  rest(): void {
+    this.state = PState.Rest;
+    this.stateT = 0;
+    this.wisps = P.maxWisps;
+    this.vx = 0;
+    this.used[3] = 1;
+    this.sfx.play(S.chirpBench);
+  }
+
+  stand(): void {
+    this.state = PState.Play;
+  }
+
+  // Terrain: resolve x then y against the room's solid rects.
+  private moveX(dx: number, room: RoomDef): void {
+    this.x += dx;
+    const hw = P.bodyHalfW;
+    const s = room.solids;
+    for (let i = 0; i < s.length; i += 4) {
+      const rx = s[i]!;
+      const ry = s[i + 1]!;
+      const rw = s[i + 2]!;
+      const rh = s[i + 3]!;
+      if (this.y <= ry || this.y - P.bodyH >= ry + rh) continue;
+      if (this.x + hw <= rx || this.x - hw >= rx + rw) continue;
+      if (this.x < rx + rw / 2) this.x = rx - hw;
+      else this.x = rx + rw + hw;
+      this.vx = 0;
+    }
+    const minX = room.exitL >= 0 ? -hw : hw;
+    const maxX = room.exitR >= 0 ? room.w + hw : room.w - hw;
+    if (this.x < minX) this.x = minX;
+    if (this.x > maxX) this.x = maxX;
+  }
+
+  private moveY(dy: number, room: RoomDef): void {
+    const oldY = this.y;
+    this.y += dy;
+    this.onGround = false;
+    const hw = P.bodyHalfW;
+    const s = room.solids;
+    for (let i = 0; i < s.length; i += 4) {
+      const rx = s[i]!;
+      const ry = s[i + 1]!;
+      const rw = s[i + 2]!;
+      const rh = s[i + 3]!;
+      if (this.x + hw <= rx || this.x - hw >= rx + rw) continue;
+      if (this.y <= ry || this.y - P.bodyH >= ry + rh) continue;
+      if (dy >= 0 && oldY <= ry + 0.01) {
+        this.y = ry;
+        this.vy = 0;
+        this.onGround = true;
+      } else if (dy < 0) {
+        this.y = ry + rh + P.bodyH;
+        this.vy = 0;
+        this.rising = false;
+      }
+    }
+  }
+
+  // Safe ground: standing, with no hazard within the margin on either side.
+  private markSafe(room: RoomDef): void {
+    const h = room.hazards;
+    const m = P.safeMarginPx;
+    for (let i = 0; i < h.length; i += 4) {
+      if (this.x > h[i]! - m && this.x < h[i]! + h[i + 2]! + m && Math.abs(this.y - (h[i + 1]! + h[i + 3]!)) < 4) return;
+    }
+    if (this.x < P.bodyHalfW || this.x > room.w - P.bodyHalfW) return;
+    this.safeX = this.x;
+    this.safeY = this.y;
+  }
+  // @hot-end
+}

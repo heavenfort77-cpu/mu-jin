@@ -285,6 +285,157 @@ export const CONFIG = {
     colFade: '#000000',
   },
 
+  // Batch 6: the core loop as a box prototype (studio rule 1). Values marked (proposal) are
+  // tunable; GDD 4 values are owner decisions.
+  player: {
+    // Run speed, px per step (same as the cold open).
+    runSpeed: 3.6,
+    // Gravity, px per step squared.
+    gravity: 0.55,
+    // Jump velocity, px per step (apex about 90 px).
+    jumpVel: -10,
+    // Rising speed kept when Jump is let go early (short hop), px per step.
+    jumpCutVel: -3,
+    // Fastest fall, px per step.
+    maxFall: 12,
+    // Jump still allowed this long after walking off a ledge, s.
+    coyoteS: 0.1,
+    // A Jump pressed this long before landing still fires, s.
+    jumpBufferS: 0.1,
+    // Terrain box half-width, px.
+    bodyHalfW: 12,
+    // Terrain box height, px.
+    bodyH: 26,
+    // Core hurtbox radius, px (the core is the hitbox, GDD 4).
+    coreR: 9,
+    // Drawn fluff radius at full health, px (the outline keeps its size, GDD 4).
+    drawR: 14,
+    // Health in wisps: 5 tufts of 4 (GDD 4).
+    maxWisps: 20,
+    // Wisps per tuft (GDD 4).
+    wispsPerTuft: 4,
+    // Needle hit window after the press, s (proposal).
+    slashActiveS: 0.1,
+    // Time from one slash to the next, s (proposal).
+    slashCooldownS: 0.36,
+    // Side slash reach in front of the core, px (proposal).
+    slashReach: 50,
+    // Side slash height, px.
+    slashThick: 36,
+    // Up and down slash length, px.
+    slashVReach: 52,
+    // Up and down slash width, px.
+    slashVWide: 42,
+    // Push-back on the dustball when a side slash connects, px per step.
+    recoilVel: 4,
+    // Push-back time, s.
+    recoilS: 0.1,
+    // Pogo bounce speed after a down slash connects, px per step (proposal).
+    pogoVel: -9.5,
+    // Invulnerable time after a hit, s (proposal).
+    iframesS: 1.0,
+    // Knockback when hit, px per step: sideways, then up.
+    hurtVx: 5,
+    hurtVy: -6,
+    // Controls locked after a hit, s.
+    hurtStunS: 0.18,
+    // Dust Gauge size (GDD 4: 96, three heals).
+    dustMax: 96,
+    // Dust spent per heal (GDD 4).
+    healCost: 32,
+    // Wisps restored per heal: one tuft (GDD 4).
+    healWisps: 4,
+    // Heal channel at 0 armor, s (GDD 4; +0.125 s per 25 armor arrives with armor).
+    healS: 1.0,
+    // Dust per needle hit on an enemy (GDD 4: melee 8).
+    dustPerHit: 8,
+    // Dust per mote picked up (GDD 4).
+    dustPerMote: 2,
+    // Hazard cost in wisps, true damage (GDD 4).
+    hazardWisps: 4,
+    // Hold and fade before the hazard reset to safe ground, s.
+    hazardResetS: 0.45,
+    // Safe ground must be at least this far from a hazard's edge, px.
+    safeMarginPx: 40,
+    // Hold after death before the bench respawn, s.
+    deathS: 1.4,
+  },
+
+  mite: {
+    // Body half-width, px.
+    halfW: 11,
+    // Body height, px.
+    h: 14,
+    // Needle hits to kill (proposal).
+    hp: 2,
+    // Wander speed, px per step.
+    walkSpeed: 0.8,
+    // Notices the dustball within this distance, px across and up/down.
+    noticeX: 300,
+    noticeY: 140,
+    // Crouch tell before each hop, s (fairness: at least 0.4 s).
+    tellS: 0.45,
+    // Hop speed toward the dustball, px per step.
+    hopVx: 4.2,
+    // Hop launch speed, px per step.
+    hopVy: -7.5,
+    // Rest after landing before the next tell, s.
+    restS: 0.6,
+    // Contact damage, wisps (chip, GDD 4).
+    contactWisps: 2,
+    // Knockback when slashed, px per step.
+    knockVx: 6,
+    // Stagger after a slash (cancels the tell), s.
+    staggerS: 0.25,
+    // Motes dropped on death.
+    motes: 2,
+    // Pool size: mites alive at once.
+    pool: 24,
+  },
+
+  world: {
+    // Mote pool size.
+    motePool: 48,
+    // Mote pick-up radius around the core, px.
+    motePickupPx: 26,
+    // Motes fade out after, s.
+    moteLifeS: 14,
+    // Hit fleck pool size.
+    fleckPool: 64,
+    // Flecks per needle hit.
+    flecksPerHit: 5,
+    // Room change fade, each way, s.
+    roomFadeS: 0.25,
+    // Bench rest reach from the bench centre, px.
+    benchReachPx: 40,
+    // A button glyph shows when the dustball is within this distance of its spot, px.
+    glyphRangePx: 260,
+    // Box prototype colours (not final art).
+    colBack: '#2b211b',
+    colCarpetBack: '#231c24',
+    colSolid: '#4a3a2e',
+    colSolidTop: '#6a5646',
+    colSpikeLight: 'rgba(255,236,200,0.55)',
+    colSpike: '#141010',
+    colBench: '#8a6a4a',
+    colBenchLit: '#e8b878',
+    colDust: '#d9cbb6',
+    colDustCore: '#f4ecdf',
+    colSlash: 'rgba(255,248,236,0.9)',
+    colMite: '#6d4d44',
+    colMiteTell: '#ff9a5a',
+    colMote: '#f2dfb8',
+    colFleck: '#fff2d8',
+    colHeal: 'rgba(255,214,150,0.8)',
+    colHudTuft: '#efe3cf',
+    colHudEmpty: 'rgba(239,227,207,0.18)',
+    colHudDust: '#d8b98a',
+    colHudFrame: 'rgba(255,255,255,0.35)',
+    colGlyph: 'rgba(255,244,226,0.85)',
+    colElite: '#3a2e2a',
+    colFade: '#000000',
+  },
+
   arena: {
     // Harness only: run speed in px per step.
     runSpeed: 4.2,
@@ -328,6 +479,14 @@ export const STRINGS = {
   'mu.pattern': 'Pattern updated.',
   'mu.collected': 'Debris collected.',
   'mu.dock': 'Returning to dock.',
+  'glyph.slash': 'J',
+  'glyph.slashTouch': 'Slash',
+  'glyph.pogo': '↓ + J in the air',
+  'glyph.pogoTouch': '↓ + Slash in the air',
+  'glyph.heal': 'Hold L',
+  'glyph.healTouch': 'Hold Heal',
+  'glyph.rest': '↑ Rest',
+  'glyph.restTouch': 'Stick ↑ Rest',
   'test.mu': 'Pattern updated.',
   'test.narrator': 'Here we observe the dust, at rest.',
 } as const;
