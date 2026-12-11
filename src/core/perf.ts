@@ -44,6 +44,7 @@ export class PerfMeter {
   }
 
   // Call only for frames that drew, so the fps reads draws, not display refreshes.
+  // drawStart is the callback start of this drawn frame.
   end(now: number): void {
     if (this.lastFrameT > 0) this.intervalMs += (this.t0 - this.lastFrameT - this.intervalMs) * 0.05;
     this.lastFrameT = this.t0;

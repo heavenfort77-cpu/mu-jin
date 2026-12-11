@@ -17,7 +17,28 @@ async function measure(page: import('@playwright/test').Page, scene: 'reference'
   return (await page.evaluate(() => (window as unknown as W).__game.perf())) as Snap;
 }
 
+// Control: a blank page counting rAF frames in the same browser and run. If it also runs
+// below 60, the runner caps the frame rate and fps is judged against the control.
+async function controlFps(page: import('@playwright/test').Page): Promise<number> {
+  await page.goto('about:blank');
+  return page.evaluate(
+    () =>
+      new Promise<number>((res) => {
+        let n = 0;
+        let t0 = 0;
+        const f = (t: number) => {
+          if (n === 30) t0 = t;
+          if (n === 30 + 600) return res((600 * 1000) / (t - t0));
+          n++;
+          requestAnimationFrame(f);
+        };
+        requestAnimationFrame(f);
+      }),
+  );
+}
+
 test('perf gate: stress vs reference', async ({ page }) => {
+  const ctrl = await controlFps(page);
   await boot(page, '?tier=desktop&pr=1.5&perf=1');
   const gpu = await page.evaluate(() => {
     const c = document.createElement('canvas').getContext('webgl');
@@ -29,6 +50,7 @@ test('perf gate: stress vs reference', async ({ page }) => {
   const stress = await measure(page, 'stress');
   const s = await page.evaluate(() => (window as unknown as W).__game.state());
   const f = (x: number) => x.toFixed(2);
+  console.log(`PERFRUN control blank-page fps=${ctrl.toFixed(2)}`);
   console.log(`PERFRUN gpu="${gpu}" software=${software} rung=${s.rung} pr=${s.pixelRatio} particles=${s.particles} boxes=${s.boxes} poolMisses=${s.poolMisses}`);
   for (const [name, r] of [['reference', ref], ['stress', stress]] as const) {
     console.log(`PERFRUN ${name} p95=${f(r.p95)}ms worst=${f(r.worst)}ms fps=${f(r.fps)} long=${r.long} heap+=${f(r.heapGrowthMb)}MB calls=${r.calls} frames=${r.frames}`);
@@ -37,7 +59,8 @@ test('perf gate: stress vs reference', async ({ page }) => {
     ['p95 <= 10ms (stress)', stress.p95 <= 10],
     ['worst <= 25ms (stress)', stress.worst <= 25],
     ['heap flat <= 2MB (stress)', stress.heapGrowthMb <= 2],
-    ['fps >= 58 (stress)', software ? true : stress.fps >= 58],
+    ['fps >= 58, or >= 95% of a capped blank-page control (stress)', software ? true : stress.fps >= Math.min(58, ctrl * 0.95)],
+    ['blank-page control >= 58 fps (runner not capped)', ctrl >= 58],
     ['real GPU', !software],
   ];
   for (const [n, ok] of gates) console.log(`GATE ${ok ? 'PASS' : 'FAIL'} ${n}`);

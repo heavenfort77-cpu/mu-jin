@@ -219,7 +219,9 @@ function frame(now: number): void {
   rafTicks++;
   try {
     if (phase === 'tap') return;
-    perf.begin(now);
+    // Own work starts when this callback runs, not at the rAF timestamp (the frame's vsync
+    // time): CI run 7 counted the browser's pre-callback work as ours (15.9 ms, empty scene).
+    perf.begin(performance.now());
     const drew = loop.frame(now, hooks);
     if (!drew) return;
     perf.end(performance.now());
