@@ -1,6 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
 // Correctness (e2e) runs on Linux; fps (perf) only on a real-GPU macOS runner (rule 25).
+// Local fallback when CI cannot run: PW_CHROME=/usr/bin/google-chrome uses an installed Chrome.
+const local = process.env.PW_CHROME ? { executablePath: process.env.PW_CHROME } : {};
+
 export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 90_000,
@@ -10,7 +13,7 @@ export default defineConfig({
   use: { baseURL: 'http://127.0.0.1:4173/' },
   webServer: { command: 'npx vite preview --port 4173 --strictPort --host 127.0.0.1', url: 'http://127.0.0.1:4173/', reuseExistingServer: false, timeout: 60_000 },
   projects: [
-    { name: 'e2e', testIgnore: /perf\.spec\.ts/, use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 720 } } },
+    { name: 'e2e', testIgnore: /perf\.spec\.ts/, use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 720 }, launchOptions: { ...local } } },
     {
       name: 'perf',
       testMatch: /perf\.spec\.ts/,
@@ -18,7 +21,7 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1600, height: 900 },
-        launchOptions: { args: ['--enable-precise-memory-info', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--disable-renderer-backgrounding', '--disable-background-timer-throttling'] },
+        launchOptions: { ...local, args: ['--enable-precise-memory-info', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--disable-renderer-backgrounding', '--disable-background-timer-throttling'] },
       },
     },
   ],

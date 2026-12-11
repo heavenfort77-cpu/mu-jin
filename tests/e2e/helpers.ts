@@ -8,6 +8,9 @@ export type W = { __game: GameHooks };
 export async function boot(page: Page, url = '?tier=desktop&pr=1.25'): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+  page.on('response', (r) => {
+    if (r.status() >= 400) errors.push('http ' + r.status() + ': ' + r.url());
+  });
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push('console: ' + m.text());
   });

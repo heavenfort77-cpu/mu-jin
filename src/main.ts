@@ -107,6 +107,7 @@ function syncPause(): void {
     input.releaseAll();
     audio.suspend();
   } else {
+    input.clearPresses();
     loop.resetClock();
     audio.resume();
   }

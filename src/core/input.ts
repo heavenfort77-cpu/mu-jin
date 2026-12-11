@@ -129,6 +129,14 @@ export class Input {
     else this.moveX = (this.held[A.Right]! ? 1 : 0) - (this.held[A.Left]! ? 1 : 0);
   }
 
+  // On resume: a key that closed a menu must not also act in play.
+  clearPresses(): void {
+    for (let a = 0; a < ACTION_COUNT; a++) {
+      this.queued[a] = 0;
+      this.releasedQ[a] = 0;
+    }
+  }
+
   releaseAll(): void {
     for (let a = 0; a < ACTION_COUNT; a++) {
       if (this.keyHeld[a]! | this.btnHeld[a]! | this.stickHeld[a]!) this.releasedQ[a] = 1;
