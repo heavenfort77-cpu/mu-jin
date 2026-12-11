@@ -151,6 +151,69 @@ export const CONFIG = {
     stickDownLit: 'rgba(255,214,140,0.95)',
   },
 
+  coldOpen: {
+    // Room width in screens for the hub prototype (the full 4-screen hub comes later).
+    roomScreensX: 2,
+    // Floor height from the bottom of the room, in px.
+    floorPx: 60,
+    // Dustball run speed, px per step.
+    runSpeed: 3.6,
+    // Gravity, px per step squared.
+    gravity: 0.55,
+    // Jump velocity, px per step.
+    jumpVel: -10,
+    // Dustball radius, px (box prototype).
+    dustR: 14,
+    // Family members' radius, px.
+    familyR: 10,
+    // Mu body width, px (prototype; MU_SCALE 2 art later).
+    muW: 190,
+    // Mu body height, px. Flat like a real robot vacuum (about 0.27 of its width); 52 lets a
+    // jump clear a dash with about 20 px to spare (64 needed frame-perfect timing, 2026-12-12).
+    muH: 52,
+    // Mu drive speed when entering and leaving, px per step.
+    muDriveSpeed: 3,
+    // Mu sweep dash speed, px per step.
+    muDashSpeed: 11,
+    // Tell before each sweep dash, s (fairness rule: at least 0.4 s; GDD 9).
+    dashTellS: 0.9,
+    // LiDAR scan time before the tag pin locks, s.
+    scanS: 1.6,
+    // Knockback when Mu bumps the dustball, px per step (cannot lose: no damage, decision 106).
+    bumpVel: 9,
+    // When Mu is only driving (not dashing), a bump tosses the dustball back over it:
+    // horizontal speed away from Mu's travel, px per step (stops a stun-lock, 2026-12-12).
+    tossVx: 5,
+    // Toss launch speed upward, px per step (must clear muH).
+    tossVy: -11,
+    // Heat-map bin width for Mu's learning, px.
+    heatBinPx: 48,
+    // Seconds of play before Mu rolls in.
+    muArriveS: 13,
+    // Pause after each beat before the next, s.
+    beatGapS: 1.2,
+    // Suction time while the family is pulled in, s.
+    suckS: 2.2,
+    // Fade-in at the start, s.
+    fadeInS: 1.5,
+    // Colours (box prototype, not final art).
+    colBack: '#2b211b',
+    colWarm: 'rgba(255,190,110,0.16)',
+    colFloor: '#4a3a2e',
+    colRadiator: '#6f6a64',
+    colDust: '#d9cbb6',
+    colFamily: '#bfae96',
+    colMu: '#eef0f2',
+    colMuTurret: '#c9ced4',
+    colScan: 'rgba(255,40,40,0.75)',
+    colPin: '#ff3b30',
+    colDoor: '#191410',
+    colPlug: '#d8d2c8',
+    colCord: '#8a7f72',
+    // Fade-in colour.
+    colFade: '#000000',
+  },
+
   arena: {
     // Harness only: run speed in px per step.
     runSpeed: 4.2,
@@ -186,6 +249,14 @@ export const STRINGS = {
   'pause.on': 'on',
   'pause.off': 'off',
   'error.title': 'Something broke. The game keeps running; reload if it stays stuck.',
+  'n.open.home': 'Beneath the great iron ridge, a family of dust settles in for the night. Nothing is happening. It is perfect.',
+  'n.open.predator': 'The apex predator of the plains. It does not hunt. It simply tidies.',
+  'n.open.imu': 'The dust have a word for this. Imu. It means: I miss you.',
+  'mu.start': 'Starting cleaning.',
+  'mu.detected': 'Debris detected.',
+  'mu.pattern': 'Pattern updated.',
+  'mu.collected': 'Debris collected.',
+  'mu.dock': 'Returning to dock.',
   'test.mu': 'Pattern updated.',
   'test.narrator': 'Here we observe the dust, at rest.',
 } as const;

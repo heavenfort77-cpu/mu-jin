@@ -20,3 +20,17 @@
   stress p95 1.9 ms, worst 5.6 ms, heap flat, 760 draw calls; real-GPU gate not run.
 - Open: a 4-screen room baked at full backing scale is large on 4K desktops (about 75 MB);
   chunked bakes are in, keeping only nearby chunks may be needed when real rooms land.
+
+## Batch 2: cold open, box prototype (2026-12-12)
+- Owner ask: "start build opening with narrator of the life of a dust".
+- Built: src/game/coldOpen.ts (beats: rest, Mu enters, scan + tag pin, tell, dash, learn,
+  second dash at the learned spot, swallow, leave, narrator, imu line, hub), src/game/heatMap.ts
+  (Mu's learning), src/script/narrator.ts (lines with trigger ids). Continue skips it.
+- Tone brief: claude/Narrator-Tone.md (project doc). Lines are proposals.
+- Fixed from the tests: Mu 64 px tall made a jump-dodge frame-perfect (now 52, flat like a
+  real robot vacuum); Mu was not solid while still; the heat map learned shoved positions;
+  Mu entering bulldozed and stun-locked a player across the room (now it tosses the dust
+  back over itself while only driving).
+- Local: unit 51/51, e2e 13/13 (cold open 58.7 s real time). CI still blocked by billing
+  (runs 3-5).
+- Voice test: Phonon 31M weights blocked here (cas-server.xethub.hf.co not allowed).

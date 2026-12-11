@@ -3,6 +3,7 @@
 
 import { CONFIG, str, type StringKey } from './config';
 import { TestArena, type SceneName } from './arena/testArena';
+import { ColdOpen } from './game/coldOpen';
 import { Audio } from './core/audio';
 import { BrowserVoice } from './core/browserVoice';
 import { A, Input } from './core/input';
@@ -50,6 +51,9 @@ const loop = new FixedLoop(CONFIG.loop.stepHz, CONFIG.loop.maxDeltaS, CONFIG.loo
 const arena = new TestArena();
 
 let phase: Phase = 'tap';
+// 'game' runs the cold open and hub; 'arena' is the harness (?scene=reference|stress|arena).
+const sceneParam = params.get('scene');
+let mode: 'game' | 'arena' = sceneParam === 'reference' || sceneParam === 'stress' || sceneParam === 'arena' ? 'arena' : 'game';
 let menuOpen = false;
 let hidden = document.hidden;
 let gameTime = 0;
@@ -77,6 +81,11 @@ const ui = new Ui(root, {
   },
 });
 const speech = new SpeechQueue(new BrowserVoice(), ui);
+const coldOpen = new ColdOpen(speech);
+coldOpen.onDone = () => {
+  save.data.flags['coldOpenDone'] = 1;
+  save.write();
+};
 
 const touch = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 input.attach(root, touch);
@@ -146,9 +155,15 @@ function startCalibration(): void {
 function startPlay(): void {
   phase = 'play';
   ui.showCard(null, false);
-  const sc = params.get('scene');
-  arena.setScene(sc === 'reference' || sc === 'stress' ? (sc as SceneName) : 'play');
-  if (params.get('bot') === '1') arena.bot = true;
+  speech.stopAll();
+  if (mode === 'arena') {
+    arena.setScene(sceneParam === 'reference' || sceneParam === 'stress' ? (sceneParam as SceneName) : 'play');
+    if (params.get('bot') === '1') arena.bot = true;
+  } else if (save.data.flags['coldOpenDone'] === 1) {
+    coldOpen.skip();
+  } else {
+    coldOpen.reset();
+  }
   perf.resetSoak();
   checkOrientation();
 }
@@ -178,20 +193,25 @@ function step(dt: number): void {
   if (loop.paused) return;
   if (throwOnce) testThrow();
   gameTime += dt;
-  arena.driveBot(input);
+  if (mode === 'arena' || phase === 'calibrate') arena.driveBot(input);
   input.latch(dt);
   if (input.pressed[A.Pause] && phase === 'play') {
     setMenu(!menuOpen);
     return;
   }
-  arena.step(input);
+  if (mode === 'game' && phase === 'play') coldOpen.step(input, dt, gameTime);
+  else arena.step(input);
   speech.update(gameTime);
   ui.tick(gameTime);
 }
 
 function draw(alpha: number): void {
-  arena.draw(view.ctx, alpha, view.backingScale);
-  perf.drawCalls = arena.drawCalls;
+  if (mode === 'game' && phase === 'play') {
+    perf.drawCalls = coldOpen.draw(view.ctx, alpha, view.backingScale);
+  } else {
+    arena.draw(view.ctx, alpha, view.backingScale);
+    perf.drawCalls = arena.drawCalls;
+  }
 }
 
 function frame(now: number): void {
@@ -275,12 +295,22 @@ const game = {
     menuOpen,
     rotateBlock,
     hidden,
-    x: arena.x,
-    y: arena.y,
-    camX: arena.cam.x,
-    camY: arena.cam.y,
-    onGround: arena.onGround,
-    scene: arena.scene,
+    x: mode === 'arena' ? arena.x : coldOpen.x,
+    y: mode === 'arena' ? arena.y : coldOpen.y,
+    camX: mode === 'arena' ? arena.cam.x : coldOpen.cam.x,
+    camY: mode === 'arena' ? arena.cam.y : coldOpen.cam.y,
+    onGround: mode === 'arena' ? arena.onGround : coldOpen.onGround,
+    scene: mode === 'arena' ? arena.scene : 'game',
+    cold: {
+      phase: coldOpen.phase,
+      t: coldOpen.total,
+      muX: coldOpen.muX,
+      firstTarget: coldOpen.firstTarget,
+      learnedTarget: coldOpen.learnedTarget,
+      dodges: coldOpen.dodges,
+      bumps: coldOpen.bumps,
+      swallowed: coldOpen.swallowed,
+    },
     rung: view.rung,
     pixelRatio: view.pixelRatio(),
     hairTier: view.hairTier,
@@ -317,7 +347,17 @@ const game = {
   perfReset: () => perf.resetSoak(),
   perfSample: () => perf.sampleHeap(),
   // dev: scene switch for the perf runs.
-  setScene: (s: SceneName) => arena.setScene(s),
+  setScene: (s: SceneName) => {
+    mode = 'arena';
+    arena.setScene(s);
+  },
+  // dev: replay the cold open from the start (clears its done flag).
+  replayColdOpen: () => {
+    delete save.data.flags['coldOpenDone'];
+    mode = 'game';
+    speech.stopAll();
+    coldOpen.reset();
+  },
   // dev: speech test lines.
   say: (sp: SpeakerId, key: StringKey) => speech.say(sp, key, gameTime),
   // dev: blank every baked layer as Android would.

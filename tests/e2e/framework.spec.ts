@@ -175,3 +175,17 @@ test.describe('phone', () => {
     noErrors(errors);
   });
 });
+
+test('cold open plays to the imu line, then Continue skips it', async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors = await boot(page);
+  await page.waitForFunction(() => (window as unknown as W).__game.state().cold.phase === 10, null, { timeout: 150_000 });
+  await expect(page.locator('.caption.narrator')).toHaveText(/Imu/);
+  expect(await page.evaluate(() => (window as unknown as W).__game.flags())).toMatchObject({ coldOpenDone: 1 });
+  await page.reload();
+  await boot(page);
+  const s = await st(page);
+  expect(s.cold.phase).toBe(10);
+  expect(s.cold.swallowed).toBe(3);
+  noErrors(errors);
+});

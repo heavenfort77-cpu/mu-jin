@@ -14,6 +14,8 @@ const REQUIRED = [
   'src/core/perf.ts',
   'src/core/ui.ts',
   'src/arena/testArena.ts',
+  'src/game/coldOpen.ts',
+  'src/game/heatMap.ts',
 ];
 
 function walk(d, out) {

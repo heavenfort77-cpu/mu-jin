@@ -109,6 +109,16 @@ export class SpeechQueue {
   }
 
   // @hot
+  // True when nothing is speaking or waiting.
+  idle(): boolean {
+    return this.current === -1 && this.mu.size === 0 && this.narrator.size === 0;
+  }
+
+  // True when a narrator line said now would start at once (decision 119 gap, no tell).
+  canNarrate(now: number): boolean {
+    return this.idle() && !this.tellActive && now - this.lastNarratorStart >= CONFIG.speech.narratorMinGapS;
+  }
+
   // Once per logic step with game time in seconds.
   update(now: number): void {
     if (this.current !== -1) {

@@ -1,0 +1,151 @@
+import { describe, expect, it } from 'vitest';
+import { CONFIG, type StringKey } from '../../src/config';
+import { A, Input } from '../../src/core/input';
+import { SpeechQueue, type SpeakerId, type VoiceBackend } from '../../src/core/speech';
+import { ColdOpen, Phase } from '../../src/game/coldOpen';
+import { HeatMap } from '../../src/game/heatMap';
+import { SCRIPT } from '../../src/script/narrator';
+import { STRINGS } from '../../src/config';
+
+const DT = 1 / 60;
+class NoVoice implements VoiceBackend {
+  available = false;
+  speak(_s: SpeakerId, _t: string, _e: () => void) {}
+  cancel() {}
+}
+class Log {
+  lines: { sp: number; text: string; t: number }[] = [];
+  now = 0;
+  show(sp: SpeakerId, text: string) { this.lines.push({ sp, text, t: this.now }); }
+  hide() {}
+}
+type Bot = (c: ColdOpen, inp: Input) => void;
+
+function run(bot: Bot, maxS = 120) {
+  const log = new Log();
+  const sp = new SpeechQueue(new NoVoice(), log);
+  const c = new ColdOpen(sp);
+  const inp = new Input();
+  let now = 0;
+  let done = 0;
+  c.onDone = () => done++;
+  let tellS = 0;
+  const tells: number[] = [];
+  let lastPhase: number = c.phase;
+  const bad: string[] = [];
+  while (now < maxS && !(c.phase === Phase.Done && sp.idle())) {
+    now += DT;
+    log.now = now;
+    inp.keyHeld.fill(0);
+    bot(c, inp);
+    inp.latch(DT);
+    c.step(inp, DT, now);
+    sp.update(now);
+    if (c.phase === Phase.Tell) tellS += DT;
+    if (c.phase === Phase.Dash && lastPhase === Phase.Tell) { tells.push(tellS); tellS = 0; }
+    if (c.phase < lastPhase && !(lastPhase === Phase.Learn && c.phase === Phase.Tell) && !(lastPhase === Phase.Dash && c.phase === Phase.Learn)) bad.push(`phase ${lastPhase}->${c.phase}`);
+    if (!Number.isFinite(c.x) || !Number.isFinite(c.y) || c.x < 0 || c.x > c.roomW || c.y > c.floorY + 0.001) bad.push(`player out at t=${now.toFixed(2)}`);
+    lastPhase = c.phase;
+  }
+  return { c, log, now, done, tells, bad };
+}
+
+const idle: Bot = () => undefined;
+const key = (k: StringKey) => STRINGS[k];
+
+describe('cold open (box prototype)', () => {
+  it('an idle player reaches the end: family taken, imu line spoken, about a minute', () => {
+    const r = run(idle);
+    expect(r.bad).toEqual([]);
+    expect(r.c.phase).toBe(Phase.Done);
+    expect(r.done).toBe(1);
+    expect(r.c.swallowed).toBe(3);
+    expect(r.now).toBeGreaterThan(40);
+    expect(r.now).toBeLessThan(80);
+    const texts = r.log.lines.map((l) => l.text);
+    for (const k of ['n.open.home', 'mu.start', 'mu.detected', 'mu.pattern', 'mu.collected', 'mu.dock', 'n.open.predator', 'n.open.imu'] as StringKey[]) expect(texts, k).toContain(key(k));
+    expect(texts.at(-1)).toBe(key('n.open.imu'));
+  });
+
+  it('narrator lines are at least 15 s apart (decision 119)', () => {
+    const r = run(idle);
+    const nt = r.log.lines.filter((l) => l.sp === 1).map((l) => l.t);
+    expect(nt.length).toBe(3);
+    for (let i = 1; i < nt.length; i++) expect(nt[i]! - nt[i - 1]!).toBeGreaterThanOrEqual(CONFIG.speech.narratorMinGapS);
+  });
+
+  it('every dash has a tell of at least 0.4 s', () => {
+    const r = run(idle);
+    expect(r.tells.length).toBe(2);
+    for (const t of r.tells) expect(t).toBeGreaterThanOrEqual(0.4);
+  });
+
+  it('Mu learns: the second dash goes to the side of the room the player chose', () => {
+    const stay = (x: number): Bot => (c, inp) => {
+      if (c.x < x - 10) inp.keyHeld[A.Right] = 1;
+      else if (c.x > x + 10) inp.keyHeld[A.Left] = 1;
+    };
+    const r1 = run(stay(1500));
+    const r2 = run(stay(450));
+    expect(r1.bad).toEqual([]);
+    expect(r2.bad).toEqual([]);
+    expect(r1.c.learnedTarget).toBeGreaterThan(1300);
+    expect(r2.c.learnedTarget).toBeLessThan(700);
+    expect(r1.c.phase).toBe(Phase.Done);
+    expect(r2.c.phase).toBe(Phase.Done);
+  });
+
+  it('the dustball is never inside Mu body unless tossed over it (solid even when still)', () => {
+    const walker: Bot = (c, inp) => { inp.keyHeld[c.total % 8 < 4 ? A.Right : A.Left] = 1; };
+    const log = new Log();
+    const c = new ColdOpen(new SpeechQueue(new NoVoice(), log));
+    const inp = new Input();
+    let inside = 0;
+    for (let i = 0; i < 60 * 70; i++) {
+      inp.keyHeld.fill(0);
+      walker(c, inp);
+      inp.latch(DT);
+      c.step(inp, DT, i * DT);
+      const below = c.y > c.floorY - CONFIG.coldOpen.muH + 1;
+      if (c.stun === 0 && below && Math.abs(c.x - c.muX) < CONFIG.coldOpen.muW / 2 + CONFIG.coldOpen.dustR - 0.5) inside++;
+    }
+    expect(inside).toBe(0);
+  });
+
+  it('a jumping player can dodge over Mu and still cannot lose', () => {
+    const jumper: Bot = (c, inp) => {
+      if (c.phase === Phase.Dash && Math.abs(c.muX - c.x) < 200 && c.onGround) inp.queued[A.Jump] = 1;
+    };
+    const r = run(jumper);
+    expect(r.bad).toEqual([]);
+    expect(r.c.dodges).toBeGreaterThanOrEqual(1);
+    expect(r.c.phase).toBe(Phase.Done);
+  });
+
+  it('skip() starts straight in the hub with the family gone', () => {
+    const c = new ColdOpen(new SpeechQueue(new NoVoice(), new Log()));
+    c.skip();
+    expect(c.phase).toBe(Phase.Done);
+    expect(c.swallowed).toBe(3);
+  });
+
+  it('every script line has a string and a unique trigger', () => {
+    const ids = new Set(SCRIPT.map((l) => l.trigger));
+    expect(ids.size).toBe(SCRIPT.length);
+    for (const l of SCRIPT) expect(STRINGS[l.key].length).toBeGreaterThan(0);
+  });
+});
+
+describe('HeatMap', () => {
+  it('returns the hottest bin centre and resets', () => {
+    const h = new HeatMap(960, 48);
+    expect(h.hottest(123)).toBe(123);
+    h.add(100, 1);
+    h.add(500, 5);
+    expect(h.hottest(0)).toBe(504);
+    h.add(-50, 1);
+    h.add(5000, 1);
+    h.reset();
+    expect(h.hottest(7)).toBe(7);
+  });
+});
