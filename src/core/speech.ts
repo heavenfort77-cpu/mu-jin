@@ -89,6 +89,8 @@ export class SpeechQueue {
   current: SpeakerId | -1 = -1;
   currentKey: StringKey | null = null;
   spoken = 0;
+  // Called at every line start, voice on or off: Mu's mode chime rides here (decision 35).
+  onLineStart: ((speaker: SpeakerId, key: StringKey) => void) | null = null;
   private endAt = 0;
   private ended = false;
   private lastNarratorStart = -1e9;
@@ -151,6 +153,7 @@ export class SpeechQueue {
     if (sp === Speaker.Narrator) this.lastNarratorStart = now;
     const est = captionSeconds(text);
     this.captions.show(sp, text);
+    if (this.onLineStart !== null) this.onLineStart(sp, key);
     const secs = this.voiceOn && this.backend.available ? this.backend.speak(sp, key, text, this.onEnd) : -1;
     if (secs > 0) this.endAt = now + secs + CONFIG.speech.clipTailS;
     else if (secs === 0) this.endAt = now + est * 2 + 2;

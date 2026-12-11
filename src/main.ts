@@ -7,17 +7,18 @@ import { ColdOpen } from './game/coldOpen';
 import { Audio } from './core/audio';
 import { BrowserVoice } from './core/browserVoice';
 import { ClipVoice } from './core/clipVoice';
+import { humFor, Sfx } from './core/sfx';
 import { NARRATOR_CLIPS } from './script/narratorClips';
 import { A, Input } from './core/input';
 import { FixedLoop } from './core/loop';
 import { PerfMeter, perfRequested } from './core/perf';
 import { SaveStore, defaultStorage } from './core/save';
-import { SpeechQueue, type SpeakerId } from './core/speech';
+import { Speaker, SpeechQueue, type SpeakerId } from './core/speech';
 import { Ui } from './core/ui';
 import { View, type Rung } from './core/view';
 import './style.css';
 
-type Phase = 'tap' | 'calibrate' | 'play';
+type Phase = 'tap' | 'calibrate' | 'warm' | 'play';
 
 const params = new URLSearchParams(location.search);
 const root = document.getElementById('app') as HTMLElement;
@@ -53,6 +54,8 @@ const loop = new FixedLoop(CONFIG.loop.stepHz, CONFIG.loop.maxDeltaS, CONFIG.loo
 const arena = new TestArena();
 
 let phase: Phase = 'tap';
+let warmStart = 0;
+let warmWaitMs = 0;
 // 'game' runs the cold open and hub; 'arena' is the harness (?scene=reference|stress|arena).
 const sceneParam = params.get('scene');
 let mode: 'game' | 'arena' = sceneParam === 'reference' || sceneParam === 'stress' || sceneParam === 'arena' ? 'arena' : 'game';
@@ -84,7 +87,11 @@ const ui = new Ui(root, {
 });
 const voice = new ClipVoice(audio, new BrowserVoice(), NARRATOR_CLIPS);
 const speech = new SpeechQueue(voice, ui);
-const coldOpen = new ColdOpen(speech);
+const sfx = new Sfx(audio);
+speech.onLineStart = (sp, key) => {
+  if (sp === Speaker.Mu) sfx.chimeFor(key);
+};
+const coldOpen = new ColdOpen(speech, sfx);
 coldOpen.onDone = () => {
   save.data.flags['coldOpenDone'] = 1;
   save.write();
@@ -135,7 +142,7 @@ function setMenu(on: boolean): void {
 
 function checkOrientation(): void {
   rotateBlock = touch && view.portrait;
-  if (phase === 'play' || phase === 'calibrate') ui.showCard(rotateBlock ? str('boot.turnPhone') : null, false);
+  if (phase === 'play' || phase === 'calibrate' || phase === 'warm') ui.showCard(rotateBlock ? str('boot.turnPhone') : phase === 'play' ? null : str('boot.loading'), false);
   syncPause();
 }
 
@@ -177,7 +184,7 @@ function begin(): void {
   voice.prepare();
   if (view.locked) {
     rebake();
-    startPlay();
+    startWarm();
   } else {
     startCalibration();
   }
@@ -203,7 +210,10 @@ function step(dt: number): void {
     setMenu(!menuOpen);
     return;
   }
-  if (mode === 'game' && phase === 'play') coldOpen.step(input, dt, gameTime);
+  if (mode === 'game' && phase === 'play') {
+    coldOpen.step(input, dt, gameTime);
+    sfx.setHum(humFor(Math.abs(coldOpen.muX - coldOpen.x), coldOpen.muOnstage()));
+  }
   else arena.step(input);
   speech.update(gameTime);
   ui.tick(gameTime);
@@ -230,6 +240,7 @@ function frame(now: number): void {
     if (!drew) return;
     perf.end(performance.now());
     if (phase === 'calibrate') calibrate();
+    else if (phase === 'warm') warm();
     else if (perfOn && now - lastPerfLine >= CONFIG.perf.lineRefreshMs) {
       lastPerfLine = now;
       perf.sampleHeap();
@@ -255,7 +266,24 @@ function calibrate(): void {
     perf.resetSoak();
     return;
   }
-  startPlay();
+  startWarm();
+}
+
+// Under the loading card, after calibration so it does not skew the measurement: build
+// the sound presets one per frame and wait for the narrator clips, capped (warmCapS).
+function startWarm(): void {
+  phase = 'warm';
+  ui.showCard(str('boot.loading'), false);
+  warmStart = performance.now();
+}
+
+function warm(): void {
+  const built = sfx.buildStep();
+  const capped = performance.now() - warmStart > CONFIG.audio.warmCapS * 1000;
+  if ((built && voice.pending === 0) || capped) {
+    warmWaitMs = performance.now() - warmStart;
+    startPlay();
+  }
 }
 
 canvas.addEventListener('contextrestored', () => arena.bake.probeAll());
@@ -324,6 +352,13 @@ const game = {
     voice: speech.voiceOn,
     clipsDecoded: voice.decoded,
     clipsPlayed: voice.clipsPlayed,
+    sfxReady: sfx.ready,
+    sfxPlayed: sfx.played,
+    sfxBuildMs: sfx.buildMs,
+    sfxBuildMaxStepMs: sfx.buildMaxStepMs,
+    warmWaitMs,
+    humLevel: sfx.humLevel,
+    humWrites: sfx.humWrites,
     caption: speech.currentKey,
     particles: arena.particles.count,
     boxes: arena.boxes.count,

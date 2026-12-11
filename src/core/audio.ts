@@ -7,6 +7,7 @@ export class Audio {
   ctx: AudioContext | null = null;
   master: GainNode | null = null;
   voiceBus: GainNode | null = null;
+  sfxBus: GainNode | null = null;
 
   // Call from the tap gesture. Safe to call again.
   unlock(): void {
@@ -24,6 +25,9 @@ export class Audio {
         this.voiceBus = this.ctx.createGain();
         this.voiceBus.gain.value = CONFIG.audio.voiceGain;
         this.voiceBus.connect(this.master);
+        this.sfxBus = this.ctx.createGain();
+        this.sfxBus.gain.value = CONFIG.audio.sfxGain;
+        this.sfxBus.connect(this.master);
       }
       void this.ctx.resume();
     } catch {

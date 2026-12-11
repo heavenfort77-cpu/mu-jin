@@ -9,6 +9,8 @@ import { Speaker, type SpeakerId, type VoiceBackend } from './speech';
 export class ClipVoice implements VoiceBackend {
   readonly available: boolean;
   decoded = 0;
+  // Decodes still running; play waits for 0 under the loading card (capped).
+  pending = 0;
   clipsPlayed = 0;
   private readonly buffers = new Map<StringKey, AudioBuffer>();
   private src: AudioBufferSourceNode | null = null;
@@ -39,12 +41,16 @@ export class ClipVoice implements VoiceBackend {
         const bin = atob(b64);
         const bytes = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        this.pending++;
         ctx.decodeAudioData(bytes.buffer).then(
           (buf) => {
             this.buffers.set(k, buf);
             this.decoded++;
+            this.pending--;
           },
-          () => undefined,
+          () => {
+            this.pending--;
+          },
         );
       } catch {
         // Bad clip data: the browser voice speaks this line.

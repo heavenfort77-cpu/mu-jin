@@ -126,6 +126,73 @@ export const CONFIG = {
     masterGain: 0.8,
     // Voice bus gain (recorded narrator clips).
     voiceGain: 0.9,
+    // Sound-effect bus gain.
+    sfxGain: 0.7,
+    // Voices that can sound at once (fixed pool of gain nodes, round robin).
+    sfxVoices: 8,
+    // Mu's motor hum when Mu is right beside the dustball (0..1).
+    humNear: 0.5,
+    // Hum when Mu is offstage, through the walls (GDD 9).
+    humFar: 0.06,
+    // Distance in px at which the hum has fallen to humFar.
+    humRangePx: 900,
+    // Hum changes smaller than this are not written to the audio graph.
+    humStep: 0.02,
+    // Time constant in s for hum level changes.
+    humGlideS: 0.25,
+    // Most real seconds the loading card waits for sounds and clips before play starts.
+    warmCapS: 3,
+  },
+
+  // Sound presets (GDD 12): felt for the dust, clean digital for Mu. Tonal sweeps only.
+  // Layer: wave, f0 -> f1 Hz, dur s, gain, delay s, attack s, vibrato Hz and cents.
+  // Every gameplay-critical sound has a 1-4 kHz layer (laptop speakers).
+  sfx: {
+    // Dustball footstep patter: soft low tap plus a faint brush tick.
+    feltStep: { peak: 0.25, layers: [{ wave: 'sine', f0: 520, f1: 380, dur: 0.04, gain: 1 }, { wave: 'tri', f0: 1600, f1: 1300, dur: 0.02, gain: 0.3 }] },
+    // Jump: a rising puff.
+    feltJump: { peak: 0.35, layers: [{ wave: 'sine', f0: 260, f1: 520, dur: 0.11, gain: 1, attack: 0.012 }, { wave: 'tri', f0: 1400, f1: 2000, dur: 0.06, gain: 0.35 }] },
+    // Land: a falling puff with a soft tick.
+    feltLand: { peak: 0.3, layers: [{ wave: 'sine', f0: 240, f1: 120, dur: 0.09, gain: 1 }, { wave: 'tri', f0: 1500, f1: 1100, dur: 0.03, gain: 0.35 }] },
+    // Needle slash: a brushed whisk (gameplay-critical).
+    feltSlash: { peak: 0.45, layers: [{ wave: 'tri', f0: 2600, f1: 1300, dur: 0.08, gain: 1, attack: 0.004 }, { wave: 'sine', f0: 700, f1: 450, dur: 0.08, gain: 0.7 }] },
+    // Hurt: a falling squeak (gameplay-critical).
+    feltHurt: { peak: 0.5, layers: [{ wave: 'tri', f0: 900, f1: 300, dur: 0.18, gain: 1 }, { wave: 'sine', f0: 2200, f1: 1400, dur: 0.09, gain: 0.6 }] },
+    // Shoved by Mu without damage (cold open).
+    feltPuff: { peak: 0.35, layers: [{ wave: 'sine', f0: 330, f1: 200, dur: 0.12, gain: 1 }, { wave: 'tri', f0: 1800, f1: 1500, dur: 0.04, gain: 0.35 }] },
+    // Heal (Focus Condense): a warm rising swell.
+    feltHeal: { peak: 0.35, layers: [{ wave: 'sine', f0: 392, f1: 784, dur: 0.35, gain: 1, attack: 0.08, vibHz: 5, vibCents: 15 }, { wave: 'tri', f0: 1568, f1: 2350, dur: 0.3, gain: 0.3, delay: 0.05, attack: 0.06 }] },
+    // Chirp, content (the family at rest): two small upward glides.
+    chirpHappy: { peak: 0.3, layers: [{ wave: 'sine', f0: 1400, f1: 1900, dur: 0.09, gain: 1, attack: 0.015, vibHz: 9, vibCents: 40 }, { wave: 'sine', f0: 1500, f1: 2100, dur: 0.11, gain: 0.9, delay: 0.12, attack: 0.015, vibHz: 9, vibCents: 40 }] },
+    // Chirp, sad (after the imu line): two slow downward glides.
+    chirpSad: { peak: 0.28, layers: [{ wave: 'sine', f0: 1500, f1: 1000, dur: 0.26, gain: 1, attack: 0.03, vibHz: 6, vibCents: 50 }, { wave: 'sine', f0: 1300, f1: 900, dur: 0.3, gain: 0.8, delay: 0.32, attack: 0.03, vibHz: 6, vibCents: 50 }] },
+    // Chirp at the bench.
+    chirpBench: { peak: 0.28, layers: [{ wave: 'sine', f0: 1200, f1: 1600, dur: 0.12, gain: 1, attack: 0.02 }, { wave: 'sine', f0: 1600, f1: 1400, dur: 0.16, gain: 0.8, delay: 0.15, attack: 0.02 }] },
+    // Chirp after a heal.
+    chirpHeal: { peak: 0.25, layers: [{ wave: 'sine', f0: 1300, f1: 1800, dur: 0.14, gain: 1, attack: 0.02, vibHz: 8, vibCents: 30 }] },
+    // Mu status beep: a clean band-limited square.
+    muBeep: { peak: 0.3, layers: [{ wave: 'sq', f0: 1760, f1: 1760, dur: 0.06, gain: 1, attack: 0.002 }] },
+    // Mu's LiDAR turret spin-up: a servo whine with a wobble.
+    muServo: { peak: 0.3, layers: [{ wave: 'tri', f0: 500, f1: 1300, dur: 0.4, gain: 1, attack: 0.03, vibHz: 6, vibCents: 30 }, { wave: 'sine', f0: 2500, f1: 2900, dur: 0.3, gain: 0.25, attack: 0.05 }] },
+    // Mu dash: motor surge (gameplay-critical).
+    muDash: { peak: 0.5, layers: [{ wave: 'saw', f0: 140, f1: 520, dur: 0.45, gain: 1, attack: 0.02 }, { wave: 'tri', f0: 1200, f1: 3000, dur: 0.4, gain: 0.45, attack: 0.02 }] },
+    // Mu bumps a wall or the dustball (gameplay-critical).
+    muBump: { peak: 0.5, layers: [{ wave: 'sine', f0: 180, f1: 60, dur: 0.12, gain: 1, attack: 0.002 }, { wave: 'tri', f0: 2400, f1: 1800, dur: 0.04, gain: 1, attack: 0.001 }] },
+    // Mu swallows: suction falling with a flutter.
+    muSwallow: { peak: 0.45, layers: [{ wave: 'saw', f0: 900, f1: 120, dur: 0.7, gain: 1, attack: 0.03, vibHz: 18, vibCents: 80 }, { wave: 'sine', f0: 2200, f1: 600, dur: 0.6, gain: 0.4, attack: 0.03 }] },
+    // Mu motor hum, 2 s loop: 110 Hz stack plus a faint whine (whole cycles: 220 and 2420).
+    muHum: { peak: 0.5, loop: true, layers: [{ wave: 'saw', f0: 110, f1: 110, dur: 2, gain: 1 }, { wave: 'sine', f0: 1210, f1: 1210, dur: 2, gain: 0.08, vibHz: 4, vibCents: 6 }] },
+    // Mode chimes play on the audio clock at the start of each Mu line (decision 35).
+    // Bell partials 1, 2, 2.76. Starting cleaning: E6 then A6.
+    chimeStart: { peak: 0.4, layers: [{ wave: 'sine', f0: 1318.5, f1: 1318.5, dur: 0.25, gain: 1, attack: 0.002 }, { wave: 'sine', f0: 2637, f1: 2637, dur: 0.12, gain: 0.3, attack: 0.002 }, { wave: 'sine', f0: 1760, f1: 1760, dur: 0.35, gain: 1, delay: 0.12, attack: 0.002 }, { wave: 'sine', f0: 3520, f1: 3520, dur: 0.15, gain: 0.3, delay: 0.12, attack: 0.002 }] },
+    // Debris detected (the tell chime): two sharp C7 pips.
+    chimeDetect: { peak: 0.5, layers: [{ wave: 'sq', f0: 2093, f1: 2093, dur: 0.07, gain: 1, attack: 0.002 }, { wave: 'sq', f0: 2093, f1: 2093, dur: 0.07, gain: 1, delay: 0.11, attack: 0.002 }] },
+    // Pattern updated: C6, E6, G6 rising.
+    chimeLearn: { peak: 0.4, layers: [{ wave: 'sine', f0: 1046.5, f1: 1046.5, dur: 0.18, gain: 1, attack: 0.002 }, { wave: 'sine', f0: 1318.5, f1: 1318.5, dur: 0.18, gain: 1, delay: 0.09, attack: 0.002 }, { wave: 'sine', f0: 1568, f1: 1568, dur: 0.3, gain: 1, delay: 0.18, attack: 0.002 }, { wave: 'sine', f0: 4327.7, f1: 4327.7, dur: 0.1, gain: 0.15, delay: 0.18, attack: 0.002 }] },
+    // Debris collected: G6 down to C6 with a long tail.
+    chimeCollect: { peak: 0.4, layers: [{ wave: 'sine', f0: 1568, f1: 1568, dur: 0.2, gain: 1, attack: 0.002 }, { wave: 'sine', f0: 1046.5, f1: 1046.5, dur: 0.6, gain: 1, delay: 0.14, attack: 0.002 }, { wave: 'sine', f0: 2888.3, f1: 2888.3, dur: 0.25, gain: 0.25, delay: 0.14, attack: 0.002 }] },
+    // Returning to dock: A6, E6, A5 falling.
+    chimeDock: { peak: 0.4, layers: [{ wave: 'sine', f0: 1760, f1: 1760, dur: 0.16, gain: 1, attack: 0.002 }, { wave: 'sine', f0: 1318.5, f1: 1318.5, dur: 0.16, gain: 1, delay: 0.1, attack: 0.002 }, { wave: 'sine', f0: 880, f1: 880, dur: 0.4, gain: 1, delay: 0.2, attack: 0.002 }, { wave: 'sine', f0: 1760, f1: 1760, dur: 0.2, gain: 0.3, delay: 0.2, attack: 0.002 }] },
   },
 
   colours: {

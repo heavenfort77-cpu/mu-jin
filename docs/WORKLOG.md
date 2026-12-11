@@ -48,3 +48,27 @@
 - Size: 3 clips, 17.9 s, 72 kB MP3, 96 kB base64; build 144 kB.
 - Local: typecheck, hotcheck, singlefile, secret scan PASS; unit 53/53; e2e cold open with
   clipsDecoded 3 and clipsPlayed 3 PASS (real Chrome).
+
+## Batch 4: sound presets (2026-12-12, session 5)
+- Built: src/core/synth.ts (presets rendered to PCM from tonal sweeps, no noise bursts),
+  src/core/sfx.ts (22 presets in CONFIG.sfx: felt steps/jump/land/slash/hurt/puff/heal,
+  4 chirps, Mu beep/servo/dash/bump/swallow/hum loop, 5 mode chimes; fixed pool of 8 gain
+  voices; one-shot buffer sources per play; hum level written only on change). Speech
+  queue onLineStart plays Mu's mode chime on the audio clock at every Mu line, voice on or
+  off (decision 35). Cold open plays every beat; hum follows Mu's distance, far when
+  offstage (GDD 9).
+- Loading: new 'warm' phase under the loading card after calibration builds one preset per
+  frame and waits for narrator clip decodes, capped at 3 s (CONFIG.audio.warmCapS).
+- Cause found by e2e (1 fail in 3 suite runs before the fix): narrator clips decoded
+  asynchronously after the tap, so the first line could start before its clip was ready
+  and fall back to the browser voice (clipsPlayed 2 of 3). Likely cause, not proven by a
+  repeat. Removed by: play waits under the loading card for decodes (warm phase).
+  Proof: 3 of 3 suite runs pass after it; warm wait 400-413 ms.
+- Fixed from unit tests: Mu's bump had 8% of its energy in 1-4 kHz (gate 10%); its click
+  layer is now longer and louder.
+- Chime notes (Hz): E6 1318.5, A6 1760, C7 2093, C6 1046.5, G6 1568, A5 880; bell partials
+  x2 and x2.76 (2637, 3520, 4327.7, 2888.3).
+- Local: typecheck, hotcheck, singlefile (148.6 kB), secret scan PASS; unit 90/90; e2e
+  13/13 three times. Sound build 141-153 ms total, worst single step 46 ms (the hum loop),
+  all under the loading card.
+- Not heard: Claude cannot listen; the owner listens to "Mu-jin sound presets.mp3".

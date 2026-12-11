@@ -3,6 +3,7 @@ import { CONFIG, type StringKey } from '../../src/config';
 import { A, Input } from '../../src/core/input';
 import { SpeechQueue, type SpeakerId, type VoiceBackend } from '../../src/core/speech';
 import { ColdOpen, Phase } from '../../src/game/coldOpen';
+import { CHIME_FOR, S } from '../../src/core/sfx';
 import { HeatMap } from '../../src/game/heatMap';
 import { SCRIPT } from '../../src/script/narrator';
 import { STRINGS } from '../../src/config';
@@ -24,7 +25,11 @@ type Bot = (c: ColdOpen, inp: Input) => void;
 function run(bot: Bot, maxS = 120) {
   const log = new Log();
   const sp = new SpeechQueue(new NoVoice(), log);
-  const c = new ColdOpen(sp);
+  const plays: { id: number; t: number }[] = [];
+  let tNow = 0;
+  const rec = { play: (id: number) => plays.push({ id, t: tNow }) };
+  sp.onLineStart = (s, k) => { if (s === 0) rec.play(CHIME_FOR[k] ?? S.muBeep); };
+  const c = new ColdOpen(sp, rec);
   const inp = new Input();
   let now = 0;
   let done = 0;
@@ -35,6 +40,7 @@ function run(bot: Bot, maxS = 120) {
   const bad: string[] = [];
   while (now < maxS && !(c.phase === Phase.Done && sp.idle())) {
     now += DT;
+    tNow = now;
     log.now = now;
     inp.keyHeld.fill(0);
     bot(c, inp);
@@ -47,7 +53,7 @@ function run(bot: Bot, maxS = 120) {
     if (!Number.isFinite(c.x) || !Number.isFinite(c.y) || c.x < 0 || c.x > c.roomW || c.y > c.floorY + 0.001) bad.push(`player out at t=${now.toFixed(2)}`);
     lastPhase = c.phase;
   }
-  return { c, log, now, done, tells, bad };
+  return { c, log, now, done, tells, bad, plays };
 }
 
 const idle: Bot = () => undefined;
@@ -147,5 +153,23 @@ describe('HeatMap', () => {
     h.add(5000, 1);
     h.reset();
     expect(h.hottest(7)).toBe(7);
+  });
+});
+
+describe('cold open sounds (batch 4)', () => {
+  it('plays each beat once in order, and every dash has a chime at least 0.4 s before it', () => {
+    const r = run(idle);
+    const ids = r.plays.map((p) => p.id);
+    for (const id of [S.chirpHappy, S.chimeStart, S.muServo, S.chimeDetect, S.chimeLearn, S.muSwallow, S.chimeCollect, S.chimeDock, S.chirpSad]) {
+      expect(ids.filter((x) => x === id).length, `id ${id}`).toBe(id === S.chimeDetect ? 1 : 1);
+    }
+    expect(ids.filter((x) => x === S.muDash).length).toBe(2);
+    expect(ids.indexOf(S.chirpHappy)).toBe(0);
+    expect(ids[ids.length - 1]).toBe(S.chirpSad);
+    for (const d of r.plays.filter((p) => p.id === S.muDash)) {
+      const before = r.plays.filter((p) => (p.id === S.chimeDetect || p.id === S.chimeLearn) && p.t <= d.t);
+      expect(before.length).toBeGreaterThan(0);
+      expect(d.t - before[before.length - 1]!.t).toBeGreaterThanOrEqual(0.4);
+    }
   });
 });

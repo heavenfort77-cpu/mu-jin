@@ -185,6 +185,14 @@ test('cold open plays to the imu line, then Continue skips it', async ({ page })
   const v = await st(page);
   expect(v.clipsDecoded).toBe(3);
   expect(v.clipsPlayed).toBe(3);
+  // Sound presets (batch 4): built once after the tap, every cold-open beat played, hum
+  // written only on change (not per frame).
+  expect(v.sfxReady).toBe(true);
+  expect(v.warmWaitMs).toBeLessThan(3000);
+  expect(v.sfxPlayed).toBeGreaterThanOrEqual(11);
+  expect(v.humWrites).toBeGreaterThan(2);
+  expect(v.humWrites).toBeLessThan(400);
+  console.log(`SFX build ${v.sfxBuildMs.toFixed(1)} ms (max step ${v.sfxBuildMaxStepMs.toFixed(1)}), warm wait ${v.warmWaitMs.toFixed(0)} ms, played ${v.sfxPlayed}, hum writes ${v.humWrites}`);
   expect(await page.evaluate(() => (window as unknown as W).__game.flags())).toMatchObject({ coldOpenDone: 1 });
   await page.reload();
   await boot(page);

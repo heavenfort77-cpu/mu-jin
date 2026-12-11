@@ -7,6 +7,7 @@
 import { CONFIG } from '../config';
 import { Camera } from '../core/camera';
 import { A, type Input } from '../core/input';
+import { S, silentSfx, type SfxSink } from '../core/sfx';
 import { Speaker, type SpeechQueue } from '../core/speech';
 import { HeatMap } from './heatMap';
 
@@ -65,11 +66,13 @@ export class ColdOpen {
   swallowed = 0;
   onDone: (() => void) | null = null;
   private readonly speech: SpeechQueue;
+  private readonly sfx: SfxSink;
   private saidHome = false;
   private overMu = false;
 
-  constructor(speech: SpeechQueue) {
+  constructor(speech: SpeechQueue, sfx: SfxSink = silentSfx) {
     this.speech = speech;
+    this.sfx = sfx;
     this.cam.setRoom(this.roomW, this.roomH);
     this.reset();
   }
@@ -125,6 +128,7 @@ export class ColdOpen {
         if (!this.saidHome) {
           this.saidHome = true;
           this.speech.say(Speaker.Narrator, 'n.open.home', now);
+          this.sfx.play(S.chirpHappy);
         }
         if (this.t >= C.muArriveS) this.go(Phase.Enter, now);
         break;
@@ -174,6 +178,7 @@ export class ColdOpen {
       case Phase.Imu:
         if (this.t >= C.beatGapS * 2 && this.speech.canNarrate(now)) {
           this.speech.say(Speaker.Narrator, 'n.open.imu', now);
+          this.sfx.play(S.chirpSad);
           this.go(Phase.Done, now);
         }
         break;
@@ -206,6 +211,9 @@ export class ColdOpen {
     this.t = 0;
     if (p === Phase.Enter) this.speech.say(Speaker.Mu, 'mu.start', now);
     else if (p === Phase.Leave) this.speech.say(Speaker.Mu, 'mu.dock', now);
+    else if (p === Phase.Scan) this.sfx.play(S.muServo);
+    else if (p === Phase.Dash) this.sfx.play(S.muDash);
+    else if (p === Phase.Swallow) this.sfx.play(S.muSwallow);
     else if (p === Phase.Done && this.onDone !== null) this.onDone();
   }
 
@@ -252,6 +260,7 @@ export class ColdOpen {
 
   private movePlayer(input: Input): void {
     const r = C.dustR;
+    const wasGround = this.onGround;
     if (this.stun > 0) this.stun--;
     else {
       this.vx = input.moveX * C.runSpeed;
@@ -259,6 +268,7 @@ export class ColdOpen {
       if (input.pressed[A.Jump] && this.onGround) {
         this.vy = C.jumpVel;
         this.onGround = false;
+        this.sfx.play(S.feltJump);
       }
     }
     this.vy += C.gravity;
@@ -282,6 +292,7 @@ export class ColdOpen {
       this.onGround = true;
       this.x += this.muX - this.muPX;
     }
+    if (this.onGround && !wasGround && this.stun === 0) this.sfx.play(S.feltLand);
     // A dodge: the dustball was over Mu while it dashed.
     const isOver = over && this.y <= top;
     if (this.phase === Phase.Dash && isOver && !this.overMu) {
@@ -301,6 +312,8 @@ export class ColdOpen {
     if (Math.abs(this.x - this.muX) >= C.muW / 2 + r) return;
     this.bumps++;
     this.stun = 18;
+    this.sfx.play(S.muBump);
+    this.sfx.play(S.feltPuff);
     this.onGround = false;
     if (this.phase !== Phase.Dash) {
       this.vx = -this.muDir * C.tossVx;
@@ -312,6 +325,11 @@ export class ColdOpen {
     if (this.x < r + 20) this.x = this.muX + C.muW / 2 + r + 1;
     this.vx = side * C.bumpVel;
     this.vy = -6;
+  }
+
+  // Mu in the room (heard close) or offstage (heard through the walls, GDD 9).
+  muOnstage(): boolean {
+    return this.muX > -C.muW && this.muX < this.roomW + C.muW;
   }
 
   draw(ctx: CanvasRenderingContext2D, alpha: number, scale: number): number {

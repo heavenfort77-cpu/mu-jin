@@ -110,3 +110,17 @@ describe('narrator clips module', () => {
     expect(Object.keys(NARRATOR_CLIPS).length).toBe(nar.size);
   });
 });
+
+describe('line start hook (decision 35)', () => {
+  it('fires for every line with voice on or off, so the chime always plays', () => {
+    const starts: string[] = [];
+    for (const on of [true, false]) {
+      const q = new SpeechQueue(new FakeVoice(), { show: () => undefined, hide: () => undefined });
+      q.voiceOn = on;
+      q.onLineStart = (_s, k) => starts.push(k);
+      q.say(Speaker.Mu, 'mu.detected', 0);
+      q.update(0);
+    }
+    expect(starts).toEqual(['mu.detected', 'mu.detected']);
+  });
+});
