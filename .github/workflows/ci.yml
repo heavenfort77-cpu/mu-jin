@@ -1,0 +1,64 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+# Let every check round finish (studio rule): no cancel-in-progress.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: secret scan
+        run: node scripts/secret-scan.mjs
+      - name: typecheck
+        run: npm run -s typecheck && echo "TYPECHECK PASS"
+      - name: hot-code check
+        run: npm run -s hotcheck
+      - name: unit
+        run: npx vitest run
+      - name: build
+        run: npm run -s build && node scripts/singlefile-check.mjs
+      - name: browsers
+        run: npx playwright install --with-deps chromium
+      - name: e2e (correctness, Linux)
+        run: npx playwright test --project=e2e 2>&1 | tee e2e.log; exit ${PIPESTATUS[0]}
+        shell: bash
+      - name: summary
+        if: always()
+        shell: bash
+        run: |
+          { echo '### checks'; grep -hE '^(HOTCHECK|SINGLEFILE|SECRETSCAN)|passed|failed|✘' e2e.log 2>/dev/null | tail -40; } >> "$GITHUB_STEP_SUMMARY" || true
+  perf:
+    needs: checks
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run -s build
+      - run: npx playwright install chromium
+      - name: perf (real GPU, heaviest scene vs reference)
+        shell: bash
+        run: |
+          npx playwright test --project=perf 2>&1 | tee perf.log
+          status=${PIPESTATUS[0]}
+          fails=$(grep -c '^GATE FAIL' perf.log || true)
+          echo "GATE FAIL lines: $fails"
+          if [ "$fails" != "0" ] || [ "$status" != "0" ]; then exit 1; fi
+      - name: summary
+        if: always()
+        shell: bash
+        run: |
+          { echo '### perf (macOS)'; echo '```'; grep -hE '^(PERFRUN|GATE)' perf.log || echo 'no perf lines'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

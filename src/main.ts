@@ -1,0 +1,341 @@
+// Boot and wiring. States: tap card → loading card (calibration under the card) → play.
+// Nothing runs while paused, hidden or in portrait (rules 26-27, decision 48).
+
+import { CONFIG, str, type StringKey } from './config';
+import { TestArena, type SceneName } from './arena/testArena';
+import { Audio } from './core/audio';
+import { BrowserVoice } from './core/browserVoice';
+import { A, Input } from './core/input';
+import { FixedLoop } from './core/loop';
+import { PerfMeter, perfRequested } from './core/perf';
+import { SaveStore, defaultStorage } from './core/save';
+import { SpeechQueue, type SpeakerId } from './core/speech';
+import { Ui } from './core/ui';
+import { View, type Rung } from './core/view';
+import './style.css';
+
+type Phase = 'tap' | 'calibrate' | 'play';
+
+const params = new URLSearchParams(location.search);
+const root = document.getElementById('app') as HTMLElement;
+const canvas = document.createElement('canvas');
+canvas.className = 'game';
+root.appendChild(canvas);
+
+// CONFIG drives the CSS: colours and touch sizes live only in CONFIG (rule 6).
+const cssVars: [string, string][] = [
+  ['--letterbox', CONFIG.view.letterboxColour],
+  ['--perf-pass', CONFIG.colours.perfPass],
+  ['--perf-fail', CONFIG.colours.perfFail],
+  ['--error-text', CONFIG.colours.errorText],
+  ['--error-back', CONFIG.colours.errorBack],
+  ['--stick-ring', CONFIG.colours.stickRing],
+  ['--stick-lit', CONFIG.colours.stickDownLit],
+  ['--stick-r', CONFIG.input.stickRadiusPx + 'px'],
+  ['--jump', CONFIG.input.jumpButtonPx + 'px'],
+  ['--btn', CONFIG.input.buttonPx + 'px'],
+  ['--d-gap', CONFIG.input.diamondGapPx + 'px'],
+  ['--d-margin', CONFIG.input.diamondMarginPx + 'px'],
+  ['--min-target', CONFIG.input.minTargetPx + 'px'],
+];
+for (const [k, v] of cssVars) document.documentElement.style.setProperty(k, v);
+
+const view = new View(canvas);
+const input = new Input();
+const audio = new Audio();
+const save = new SaveStore(defaultStorage());
+const perf = new PerfMeter();
+const perfOn = perfRequested(location.search, location.hash);
+const loop = new FixedLoop(CONFIG.loop.stepHz, CONFIG.loop.maxDeltaS, CONFIG.loop.drawCapFps, CONFIG.loop.drawSlotToleranceMs);
+const arena = new TestArena();
+
+let phase: Phase = 'tap';
+let menuOpen = false;
+let hidden = document.hidden;
+let gameTime = 0;
+let rafTicks = 0;
+let calibFrames = 0;
+let calibRounds = 0;
+let lastPerfLine = 0;
+let rotateBlock = false;
+let throwOnce = false;
+
+const ui = new Ui(root, {
+  resume: () => setMenu(false),
+  toggleVoice: () => {
+    save.data.settings.voice = !save.data.settings.voice;
+    speech.voiceOn = save.data.settings.voice;
+    if (!speech.voiceOn) speech.stopAll();
+    save.write();
+    return save.data.settings.voice;
+  },
+  code: () => save.code(),
+  loadCode: (c) => {
+    const ok = save.loadCode(c);
+    if (ok) speech.voiceOn = save.data.settings.voice;
+    return ok;
+  },
+});
+const speech = new SpeechQueue(new BrowserVoice(), ui);
+
+const touch = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+input.attach(root, touch);
+
+const tierParam = params.get('tier');
+if (tierParam === 'desktop' || tierParam === 'phone') view.lock(tierParam as Rung, Number(params.get('pr') ?? '1.5'));
+view.fit();
+
+if (!save.boot()) ui.showNotice(str('save.failed'), 0, 8);
+speech.voiceOn = save.data.settings.voice;
+ui.setVoiceLabel(speech.voiceOn);
+
+perf.onLongFrame = (ms, codes, times, now) => {
+  const recent: string[] = [];
+  for (let i = 0; i < codes.length; i++) if (now - (times[i] ?? 0) < 200 && (codes[i] ?? 0) > 0) recent.push(String(codes[i]));
+  console.warn('[long-frame] ' + ms.toFixed(1) + 'ms after marks ' + recent.join(','));
+};
+
+function blocked(): boolean {
+  return menuOpen || hidden || rotateBlock;
+}
+
+function syncPause(): void {
+  const b = blocked();
+  if (b === loop.paused) return;
+  loop.paused = b;
+  if (b) {
+    input.releaseAll();
+    audio.suspend();
+  } else {
+    loop.resetClock();
+    audio.resume();
+  }
+}
+
+function setMenu(on: boolean): void {
+  if (phase !== 'play') return;
+  menuOpen = on;
+  ui.showPause(on);
+  if (on) speech.stopAll();
+  syncPause();
+}
+
+function checkOrientation(): void {
+  rotateBlock = touch && view.portrait;
+  if (phase === 'play' || phase === 'calibrate') ui.showCard(rotateBlock ? str('boot.turnPhone') : null, false);
+  syncPause();
+}
+
+function rebake(): void {
+  arena.bakeAll(view.backingScale);
+}
+
+function startCalibration(): void {
+  phase = 'calibrate';
+  ui.showCard(str('boot.loading'), false);
+  rebake();
+  arena.setScene('stress');
+  perf.resetSoak();
+  calibFrames = 0;
+  calibRounds = 0;
+  loop.paused = false;
+  loop.resetClock();
+}
+
+function startPlay(): void {
+  phase = 'play';
+  ui.showCard(null, false);
+  const sc = params.get('scene');
+  arena.setScene(sc === 'reference' || sc === 'stress' ? (sc as SceneName) : 'play');
+  if (params.get('bot') === '1') arena.bot = true;
+  perf.resetSoak();
+  checkOrientation();
+}
+
+function begin(): void {
+  if (phase !== 'tap') return;
+  audio.unlock();
+  if (view.locked) {
+    rebake();
+    startPlay();
+  } else {
+    startCalibration();
+  }
+}
+
+// Cold: only reached through the throwOnce test hook.
+function testThrow(): never {
+  throwOnce = false;
+  throw new Error('test error');
+}
+
+// Made once; the loop calls these every frame.
+const hooks = { step: (dt: number) => step(dt), draw: (a: number) => draw(a) };
+
+// @hot
+function step(dt: number): void {
+  if (loop.paused) return;
+  if (throwOnce) testThrow();
+  gameTime += dt;
+  arena.driveBot(input);
+  input.latch(dt);
+  if (input.pressed[A.Pause] && phase === 'play') {
+    setMenu(!menuOpen);
+    return;
+  }
+  arena.step(input);
+  speech.update(gameTime);
+  ui.tick(gameTime);
+}
+
+function draw(alpha: number): void {
+  arena.draw(view.ctx, alpha, view.backingScale);
+  perf.drawCalls = arena.drawCalls;
+}
+
+function frame(now: number): void {
+  requestAnimationFrame(frame);
+  rafTicks++;
+  try {
+    if (phase === 'tap') return;
+    perf.begin(now);
+    const drew = loop.frame(now, hooks);
+    if (!drew) return;
+    perf.end(performance.now());
+    if (phase === 'calibrate') calibrate();
+    else if (perfOn && now - lastPerfLine >= CONFIG.perf.lineRefreshMs) {
+      lastPerfLine = now;
+      perf.sampleHeap();
+      ui.setPerf(perf.line(), perf.pass());
+    }
+  } catch (e) {
+    ui.showError(e instanceof Error ? e.message : String(e));
+  }
+}
+// @hot-end
+
+// Under the loading card: measure the heaviest scene, step the rung or pixel ratio down
+// while over budget (decisions 39-43). Bounded: at most 1 + pixel ratio steps rounds.
+function calibrate(): void {
+  calibFrames++;
+  if (calibFrames === CONFIG.tier.calibrateWarmupFrames) perf.resetSoak();
+  if (calibFrames < CONFIG.tier.calibrateWarmupFrames + CONFIG.tier.calibrateFrames) return;
+  calibRounds++;
+  const changed = view.applyMeasurement(perf.soakP95());
+  if (changed && calibRounds <= CONFIG.view.pixelRatioSteps.length) {
+    rebake();
+    calibFrames = 0;
+    perf.resetSoak();
+    return;
+  }
+  startPlay();
+}
+
+canvas.addEventListener('contextrestored', () => arena.bake.probeAll());
+
+const onTap = (e: Event): void => {
+  if (phase !== 'tap') return;
+  e.preventDefault();
+  begin();
+};
+ui.card.addEventListener('pointerdown', onTap);
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' || e.code === 'Enter') onTap(e);
+  if (menuOpen && !e.repeat && (e.code === 'Escape' || e.code === 'KeyP')) setMenu(false);
+});
+
+document.addEventListener('visibilitychange', () => {
+  hidden = document.hidden;
+  if (hidden) speech.stopAll();
+  else arena.bake.probeAll();
+  syncPause();
+});
+
+let resizeTimer = 0;
+window.addEventListener('resize', () => {
+  window.clearTimeout(resizeTimer);
+  resizeTimer = window.setTimeout(() => {
+    const before = view.backingScale;
+    view.fit();
+    if (view.backingScale !== before && phase !== 'tap') rebake();
+    checkOrientation();
+  }, 120);
+});
+
+ui.showCard(str('boot.tap'), true);
+requestAnimationFrame(frame);
+
+// Test hooks (listed in README). Read-only except the dev actions marked "dev".
+const game = {
+  version: CONFIG.save.version,
+  state: () => ({
+    phase,
+    paused: loop.paused,
+    menuOpen,
+    rotateBlock,
+    hidden,
+    x: arena.x,
+    y: arena.y,
+    camX: arena.cam.x,
+    camY: arena.cam.y,
+    onGround: arena.onGround,
+    scene: arena.scene,
+    rung: view.rung,
+    pixelRatio: view.pixelRatio(),
+    hairTier: view.hairTier,
+    saveAvailable: save.available,
+    voice: speech.voiceOn,
+    caption: speech.currentKey,
+    particles: arena.particles.count,
+    boxes: arena.boxes.count,
+    poolMisses: arena.particles.misses + arena.boxes.misses,
+    bakeLayers: arena.bake.size(),
+    bakeRebuilds: arena.bake.rebuilds,
+    touchUi: input.touchUi,
+    moveX: input.moveX,
+    downHeld: input.held[A.Down] === 1,
+    errorShown: ui.errorShown,
+  }),
+  steps: () => loop.steps,
+  draws: () => loop.draws,
+  rafTicks: () => rafTicks,
+  gameTime: () => gameTime,
+  perf: () => ({
+    pass: perf.pass(),
+    p95: perf.soakP95(),
+    worst: perf.soakWorst,
+    frames: perf.soakFrames,
+    long: perf.soakLong,
+    heapGrowthMb: perf.heapGrowthMb(),
+    heapMb: perf.heapNowMb,
+    calls: perf.drawCalls,
+    fps: 1000 / perf.intervalMs,
+    line: perf.line(),
+  }),
+  // dev: perf soak control for the perf runs.
+  perfReset: () => perf.resetSoak(),
+  perfSample: () => perf.sampleHeap(),
+  // dev: scene switch for the perf runs.
+  setScene: (s: SceneName) => arena.setScene(s),
+  // dev: speech test lines.
+  say: (sp: SpeakerId, key: StringKey) => speech.say(sp, key, gameTime),
+  // dev: blank every baked layer as Android would.
+  loseBakes: () => arena.bake.debugLoseAll(),
+  // dev: save flag and code.
+  setFlag: (k: string, v: number) => {
+    save.data.flags[k] = v;
+    return save.write();
+  },
+  flags: () => ({ ...save.data.flags }),
+  saveCode: () => save.code(),
+  loadCode: (c: string) => save.loadCode(c),
+  newGame: () => save.clear(),
+  // dev: throw inside one step to prove the loop survives errors.
+  throwOnce: () => {
+    throwOnce = true;
+  },
+  // dev: show the Ability button as a weapon would.
+  setAbility: (on: boolean) => input.setAbilityVisible(on),
+};
+export type GameHooks = typeof game;
+(window as unknown as { __game: GameHooks }).__game = game;

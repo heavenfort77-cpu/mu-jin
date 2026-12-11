@@ -1,0 +1,31 @@
+# 無塵 Mu-jin
+
+A dustball against the vacuum that learns you. Canvas 2D, TypeScript strict, Vite 8;
+the shipped build is one self-contained `index.html` for itch.io.
+
+Design lives in the project docs (GDD, HANDOFF). This repo holds code only.
+
+## Commands
+- `npm run dev`: dev server.
+- `npm run check`: typecheck, hot-code check, unit tests, build, single-file check.
+- `npx playwright test --project=e2e`: correctness in a browser (CI, Linux).
+- `npx playwright test --project=perf`: heaviest scene vs reference (CI, macOS real GPU).
+- `node scripts/secret-scan.mjs`: run before every push.
+- `scripts/ci-status.sh [run_id]`: read runs and gate lines from CI.
+
+## URL switches
+- `?perf=1` or `#perf`: PASS/FAIL perf line (gate: p95 own work <= 10 ms, no frame over 25 ms, heap flat).
+- `?tier=desktop|phone&pr=1.5|1.25|1.0`: lock rung and pixel ratio (tests).
+- `?scene=reference|stress&bot=1`: harness scenes.
+
+## Hot code
+Per-frame and per-event code sits between `// @hot` and `// @hot-end` lines;
+`scripts/hotcheck.mjs` fails on allocation, closures, lookups, DOM reads, unchecked DOM
+writes (use `src/core/dom.ts`), audio-node creation and console calls inside.
+
+## Test hooks (`window.__game`)
+Read-only: `state()`, `steps()`, `draws()`, `rafTicks()`, `gameTime()`, `perf()`, `flags()`, `saveCode()`.
+Dev actions: `perfReset()`, `perfSample()`, `setScene()`, `say()`, `loseBakes()`, `setFlag()`,
+`loadCode()`, `newGame()`, `throwOnce()`, `setAbility()`.
+
+`src/arena/` is a harness only (box and shapes), not game content.

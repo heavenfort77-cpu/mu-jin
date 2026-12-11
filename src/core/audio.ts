@@ -1,0 +1,41 @@
+// Audio shell: "Tap to begin" unlocks the context; hidden tab suspends it.
+// Sound presets (felt, chirps, Mu, chimes) come in their own batch (GDD 12).
+
+import { CONFIG } from '../config';
+
+export class Audio {
+  ctx: AudioContext | null = null;
+  master: GainNode | null = null;
+
+  // Call from the tap gesture. Safe to call again.
+  unlock(): void {
+    try {
+      const nav = navigator as unknown as { audioSession?: { type: string } };
+      // iOS silent switch: play as media, not as ringer-controlled sound (Safari 16.4+).
+      if (nav.audioSession !== undefined) nav.audioSession.type = 'playback';
+      if (this.ctx === null) {
+        const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (Ctor === undefined) return;
+        this.ctx = new Ctor();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = CONFIG.audio.masterGain;
+        this.master.connect(this.ctx.destination);
+      }
+      void this.ctx.resume();
+    } catch {
+      this.ctx = null;
+    }
+  }
+
+  setMuted(m: boolean): void {
+    if (this.master !== null && this.ctx !== null) this.master.gain.setValueAtTime(m ? 0 : CONFIG.audio.masterGain, this.ctx.currentTime);
+  }
+
+  suspend(): void {
+    if (this.ctx !== null) void this.ctx.suspend().catch(() => undefined);
+  }
+
+  resume(): void {
+    if (this.ctx !== null) void this.ctx.resume().catch(() => undefined);
+  }
+}

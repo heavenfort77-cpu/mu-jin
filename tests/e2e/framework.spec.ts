@@ -1,0 +1,177 @@
+import { expect, test } from '@playwright/test';
+import { boot, noErrors, st, waitRaf, waitSteps, type W } from './helpers';
+
+
+test('boot: tap card, calibration under the loading card, then play; single file only', async ({ page }) => {
+  const hosts = new Set<string>();
+  page.on('request', (r) => hosts.add(new URL(r.url()).host));
+  const errors = await boot(page, '/');
+  await waitSteps(page, 60);
+  const s = await st(page);
+  expect(['desktop', 'phone']).toContain(s.rung);
+  expect(s.bakeLayers).toBeGreaterThan(0);
+  expect([...hosts]).toEqual(['127.0.0.1:4173']);
+  noErrors(errors);
+});
+
+test('keyboard: A/D move, Space jumps, camera follows inside the room', async ({ page }) => {
+  const errors = await boot(page);
+  const s0 = await st(page);
+  await page.keyboard.down('KeyD');
+  await page.waitForFunction((x0) => (window as unknown as W).__game.state().x > x0 + 150, s0.x);
+  await page.keyboard.up('KeyD');
+  await page.waitForFunction(() => (window as unknown as W).__game.state().onGround === true);
+  const s1 = await st(page);
+  await page.keyboard.press('Space');
+  await page.waitForFunction((y1) => (window as unknown as W).__game.state().y < y1 - 20, s1.y);
+  const s2 = await st(page);
+  expect(s2.camX as number).toBeGreaterThanOrEqual(0);
+  expect(s2.camY as number).toBeGreaterThanOrEqual(0);
+  noErrors(errors);
+});
+
+test('pause menu stops every step; Escape resumes', async ({ page }) => {
+  const errors = await boot(page);
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => (window as unknown as W).__game.state().menuOpen === true);
+  await expect(page.locator('.pause')).toBeVisible();
+  const n = await page.evaluate(() => (window as unknown as W).__game.steps());
+  await waitRaf(page, 30);
+  expect(await page.evaluate(() => (window as unknown as W).__game.steps())).toBe(n);
+  await page.keyboard.press('Escape');
+  await waitSteps(page, 10);
+  expect((await st(page)).paused).toBe(false);
+  noErrors(errors);
+});
+
+test('hidden tab pauses; on return lost bakes are rebuilt', async ({ page }) => {
+  const errors = await boot(page);
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  expect((await st(page)).paused).toBe(true);
+  const n = await page.evaluate(() => (window as unknown as W).__game.steps());
+  await waitRaf(page, 20);
+  expect(await page.evaluate(() => (window as unknown as W).__game.steps())).toBe(n);
+  await page.evaluate(() => (window as unknown as W).__game.loseBakes());
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  const s = await st(page);
+  expect(s.bakeRebuilds).toBe(s.bakeLayers);
+  await waitSteps(page, 10);
+  noErrors(errors);
+});
+
+test('save: flag survives reload; save code round-trips; bad code refused', async ({ page }) => {
+  const errors = await boot(page);
+  expect(await page.evaluate(() => (window as unknown as W).__game.setFlag('cableA', 1))).toBe(true);
+  const code = (await page.evaluate(() => (window as unknown as W).__game.saveCode())) as string;
+  await page.evaluate(() => (window as unknown as W).__game.newGame());
+  expect(await page.evaluate(() => (window as unknown as W).__game.flags())).toEqual({});
+  expect(await page.evaluate((c) => (window as unknown as W).__game.loadCode(c), code)).toBe(true);
+  expect(await page.evaluate(() => (window as unknown as W).__game.loadCode('MUJIN1:junk.00000000'))).toBe(false);
+  await page.reload();
+  await boot(page);
+  expect(await page.evaluate(() => (window as unknown as W).__game.flags())).toEqual({ cableA: 1 });
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Copy save code' }).click();
+  await expect(page.locator('.code')).toHaveValue(/^MUJIN1:/);
+  noErrors(errors);
+});
+
+test('blocked storage shows the one-line notice and the game still runs (decision 78)', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { configurable: true, get: () => { throw new Error('blocked'); } });
+  });
+  const errors = await boot(page);
+  expect((await st(page)).saveAvailable).toBe(false);
+  await expect(page.locator('.notice')).toContainText('save code');
+  await waitSteps(page, 30);
+  noErrors(errors);
+});
+
+test('perf line on ?perf=1 and on #perf', async ({ page }) => {
+  await boot(page, '?tier=desktop&pr=1.25&perf=1');
+  await expect(page.locator('.perf')).toHaveText(/^PERF (PASS|FAIL) p95 /);
+  await boot(page, '/?tier=desktop&pr=1.25#perf');
+  await expect(page.locator('.perf')).toHaveText(/^PERF (PASS|FAIL) p95 /);
+});
+
+test('a thrown frame shows the error screen and the loop keeps running', async ({ page }) => {
+  const errors = await boot(page);
+  await page.evaluate(() => (window as unknown as W).__game.throwOnce());
+  await page.waitForFunction(() => (window as unknown as W).__game.state().errorShown === true);
+  await waitSteps(page, 30);
+  await expect(page.locator('.error')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('captions: Mu line shows and clears; voice off still captions', async ({ page }) => {
+  const errors = await boot(page);
+  await page.evaluate(() => (window as unknown as W).__game.say(0, 'test.mu'));
+  await expect(page.locator('.caption.mu')).toHaveText('Pattern updated.');
+  await page.waitForFunction(() => (window as unknown as W).__game.state().caption === null, null, { timeout: 30_000 });
+  await expect(page.locator('.caption.mu')).toBeHidden();
+  noErrors(errors);
+});
+
+test.describe('phone', () => {
+  test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 });
+
+  test('touch UI: diamond sizes, Jump biggest at bottom, Ability hidden until given', async ({ page }) => {
+    const errors = await boot(page);
+    const s = await st(page);
+    expect(s.touchUi).toBe(true);
+    expect(s.hairTier).toBe('phone');
+    const box = async (c: string) => (await page.locator(c).boundingBox())!;
+    const jump = await box('.btn-jump');
+    for (const c of ['.btn-slash', '.btn-heal', '.btn-pause']) {
+      const b = await box(c);
+      expect(b.width).toBeGreaterThanOrEqual(44);
+      expect(b.height).toBeGreaterThanOrEqual(44);
+      expect(b.width).toBeLessThan(jump.width);
+      expect(b.y + b.height).toBeLessThan(jump.y + jump.height);
+    }
+    await expect(page.locator('.btn-ability')).toBeHidden();
+    await page.evaluate(() => (window as unknown as W).__game.setAbility(true));
+    await expect(page.locator('.btn-ability')).toBeVisible();
+    noErrors(errors);
+  });
+
+  test('floating stick: Down zone lights the ring; sideways moves', async ({ page }) => {
+    const errors = await boot(page);
+    const fire = (type: string, x: number, y: number) =>
+      page.evaluate(([t, px, py]) => {
+        const z = document.querySelector('.stick-zone')!;
+        z.dispatchEvent(new PointerEvent(t as string, { pointerId: 7, clientX: px as number, clientY: py as number, bubbles: true, pointerType: 'touch' }));
+      }, [type, x, y] as const);
+    await fire('pointerdown', 150, 200);
+    const a = (70 * Math.PI) / 180;
+    await fire('pointermove', 150 + Math.cos(a) * 45, 200 + Math.sin(a) * 45);
+    await page.waitForFunction(() => (window as unknown as W).__game.state().downHeld === true);
+    await expect(page.locator('.stick')).toHaveClass(/down/);
+    await fire('pointermove', 150 + 50, 200 + 5);
+    await page.waitForFunction(() => ((window as unknown as W).__game.state().moveX as number) > 0.5);
+    expect((await st(page)).downHeld).toBe(false);
+    await fire('pointerup', 200, 205);
+    await page.waitForFunction(() => (window as unknown as W).__game.state().moveX === 0);
+    noErrors(errors);
+  });
+
+  test('portrait shows the turn card and pauses; landscape resumes', async ({ page }) => {
+    const errors = await boot(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForFunction(() => (window as unknown as W).__game.state().rotateBlock === true);
+    await expect(page.locator('.card')).toHaveText('Turn your phone sideways');
+    const n = await page.evaluate(() => (window as unknown as W).__game.steps());
+    await waitRaf(page, 20);
+    expect(await page.evaluate(() => (window as unknown as W).__game.steps())).toBe(n);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForFunction(() => (window as unknown as W).__game.state().rotateBlock === false);
+    await waitSteps(page, 10);
+    noErrors(errors);
+  });
+});

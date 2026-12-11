@@ -1,0 +1,243 @@
+// Input: desktop keys (master), a floating stick for the left thumb and a
+// right-thumb diamond on touch (decisions 49-50). Presses are queued so a tap
+// shorter than one logic step is never lost.
+
+import { CONFIG, str } from '../config';
+import { make, setFlag, setTranslate } from './dom';
+
+export const A = {
+  Left: 0,
+  Right: 1,
+  Up: 2,
+  Down: 3,
+  Jump: 4,
+  Slash: 5,
+  Ability: 6,
+  Heal: 7,
+  Pause: 8,
+} as const;
+export const ACTION_COUNT = 9;
+
+const KEYMAP: Record<string, number> = {
+  KeyA: A.Left,
+  ArrowLeft: A.Left,
+  KeyD: A.Right,
+  ArrowRight: A.Right,
+  KeyW: A.Up,
+  ArrowUp: A.Up,
+  KeyS: A.Down,
+  ArrowDown: A.Down,
+  Space: A.Jump,
+  KeyJ: A.Slash,
+  KeyK: A.Ability,
+  KeyL: A.Heal,
+  Escape: A.Pause,
+  KeyP: A.Pause,
+};
+
+// Capture can throw for a pointer the browser no longer tracks; the press still counts.
+function capture(el: HTMLElement, id: number): void {
+  try {
+    el.setPointerCapture(id);
+  } catch {
+    // Without capture, a finger sliding off still releases on blur or pointercancel.
+  }
+}
+
+export interface StickOut {
+  x: number;
+  left: boolean;
+  right: boolean;
+  up: boolean;
+  down: boolean;
+}
+
+// Pure stick reading. dy is positive downward. Down needs more than downMinAngleDeg
+// below horizontal AND more than downMinRadius of the radius (decision 49).
+export function readStick(
+  dx: number,
+  dy: number,
+  radius: number,
+  cfg: { stickDeadZone: number; downMinAngleDeg: number; downMinRadius: number },
+  out: StickOut,
+): StickOut {
+  const mag = Math.sqrt(dx * dx + dy * dy);
+  const n = mag / radius;
+  const nx = dx / radius;
+  out.x = Math.abs(nx) <= cfg.stickDeadZone ? 0 : Math.max(-1, Math.min(1, nx));
+  out.left = out.x < 0;
+  out.right = out.x > 0;
+  const angBelow = (Math.atan2(dy, Math.abs(dx)) * 180) / Math.PI;
+  out.down = n > cfg.downMinRadius && angBelow > cfg.downMinAngleDeg;
+  out.up = n > cfg.downMinRadius && -angBelow > cfg.downMinAngleDeg;
+  return out;
+}
+
+export class Input {
+  // held[a] counts sources holding the action (key + button can overlap).
+  readonly keyHeld = new Uint8Array(ACTION_COUNT);
+  readonly btnHeld = new Uint8Array(ACTION_COUNT);
+  readonly stickHeld = new Uint8Array(ACTION_COUNT);
+  readonly queued = new Uint8Array(ACTION_COUNT);
+  readonly releasedQ = new Uint8Array(ACTION_COUNT);
+  // Per logic step results.
+  readonly held = new Uint8Array(ACTION_COUNT);
+  readonly pressed = new Uint8Array(ACTION_COUNT);
+  readonly released = new Uint8Array(ACTION_COUNT);
+  readonly holdS = new Float32Array(ACTION_COUNT);
+  moveX = 0;
+  touchUi = false;
+  abilityVisible = false;
+
+  private readonly stick: StickOut = { x: 0, left: false, right: false, up: false, down: false };
+  private stickId = -1;
+  private stickOx = 0;
+  private stickOy = 0;
+  private stickEl: HTMLElement | null = null;
+  private knobEl: HTMLElement | null = null;
+  private abilityEl: HTMLElement | null = null;
+  private readonly btnPointer = new Int32Array(ACTION_COUNT).fill(-1);
+
+  attach(root: HTMLElement, touch: boolean): void {
+    window.addEventListener('keydown', (e) => this.onKey(e, true));
+    window.addEventListener('keyup', (e) => this.onKey(e, false));
+    window.addEventListener('blur', () => this.releaseAll());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.releaseAll();
+    });
+    if (touch) this.buildTouch(root);
+  }
+
+  setAbilityVisible(on: boolean): void {
+    this.abilityVisible = on;
+    if (this.abilityEl !== null) setFlag(this.abilityEl, 'hidden', !on);
+  }
+
+  // @hot
+  // Called once per logic step.
+  latch(dtS: number): void {
+    for (let a = 0; a < ACTION_COUNT; a++) {
+      const h = this.keyHeld[a]! | this.btnHeld[a]! | this.stickHeld[a]! ? 1 : 0;
+      this.pressed[a] = this.queued[a]! > 0 ? 1 : 0;
+      this.released[a] = this.releasedQ[a]! > 0 ? 1 : 0;
+      this.queued[a] = 0;
+      this.releasedQ[a] = 0;
+      this.held[a] = h;
+      this.holdS[a] = h === 1 ? this.holdS[a]! + dtS : 0;
+    }
+    if (this.stickId >= 0) this.moveX = this.stick.x;
+    else this.moveX = (this.held[A.Right]! ? 1 : 0) - (this.held[A.Left]! ? 1 : 0);
+  }
+
+  releaseAll(): void {
+    for (let a = 0; a < ACTION_COUNT; a++) {
+      if (this.keyHeld[a]! | this.btnHeld[a]! | this.stickHeld[a]!) this.releasedQ[a] = 1;
+      this.keyHeld[a] = 0;
+      this.btnHeld[a] = 0;
+      this.stickHeld[a] = 0;
+      this.btnPointer[a] = -1;
+    }
+    this.stickId = -1;
+    this.stick.x = 0;
+    if (this.stickEl !== null) setFlag(this.stickEl, 'on', false);
+  }
+
+  private onKey(e: KeyboardEvent, down: boolean): void {
+    const a = KEYMAP[e.code];
+    if (a === undefined) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault();
+    if (down) {
+      if (e.repeat) return;
+      if (this.keyHeld[a] === 0) this.queued[a] = 1;
+      this.keyHeld[a] = 1;
+    } else {
+      if (this.keyHeld[a] === 1) this.releasedQ[a] = 1;
+      this.keyHeld[a] = 0;
+    }
+  }
+
+  private setStickAction(a: number, on: boolean): void {
+    const was = this.stickHeld[a] === 1;
+    if (on && !was) this.queued[a] = 1;
+    if (!on && was) this.releasedQ[a] = 1;
+    this.stickHeld[a] = on ? 1 : 0;
+  }
+
+  private onStick(dx: number, dy: number): void {
+    const r = CONFIG.input.stickRadiusPx;
+    readStick(dx, dy, r, CONFIG.input, this.stick);
+    this.setStickAction(A.Left, this.stick.left);
+    this.setStickAction(A.Right, this.stick.right);
+    this.setStickAction(A.Up, this.stick.up);
+    this.setStickAction(A.Down, this.stick.down);
+    const m = Math.sqrt(dx * dx + dy * dy);
+    const k = m > r ? r / m : 1;
+    if (this.knobEl !== null) setTranslate(this.knobEl, dx * k, dy * k);
+    if (this.stickEl !== null) setFlag(this.stickEl, 'down', this.stick.down);
+  }
+  // @hot-end
+
+  private buildTouch(root: HTMLElement): void {
+    this.touchUi = true;
+    const zone = make('div', 'stick-zone', root);
+    const stick = make('div', 'stick', root);
+    const knob = make('div', 'knob', stick);
+    this.stickEl = stick;
+    this.knobEl = knob;
+    zone.addEventListener('pointerdown', (e) => {
+      if (this.stickId >= 0) return;
+      this.stickId = e.pointerId;
+      this.stickOx = e.clientX;
+      this.stickOy = e.clientY;
+      capture(zone, e.pointerId);
+      setTranslate(stick, e.clientX, e.clientY);
+      setFlag(stick, 'on', true);
+      this.onStick(0, 0);
+    });
+    zone.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== this.stickId) return;
+      this.onStick(e.clientX - this.stickOx, e.clientY - this.stickOy);
+    });
+    const end = (e: PointerEvent): void => {
+      if (e.pointerId !== this.stickId) return;
+      this.stickId = -1;
+      this.onStick(0, 0);
+      this.stick.x = 0;
+      setFlag(stick, 'on', false);
+    };
+    zone.addEventListener('pointerup', end);
+    zone.addEventListener('pointercancel', end);
+
+    const pad = make('div', 'diamond', root);
+    this.button(pad, 'btn-jump', A.Jump, 'Jump');
+    this.button(pad, 'btn-slash', A.Slash, 'Slash');
+    this.abilityEl = this.button(pad, 'btn-ability', A.Ability, 'Ability');
+    this.button(pad, 'btn-heal', A.Heal, 'Heal');
+    this.button(root, 'btn-pause', A.Pause, str('pause.title'));
+    this.setAbilityVisible(this.abilityVisible);
+  }
+
+  private button(parent: HTMLElement, cls: string, a: number, label: string): HTMLElement {
+    const b = make('div', 'btn ' + cls, parent);
+    b.setAttribute('aria-label', label);
+    b.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      capture(b, e.pointerId);
+      this.btnPointer[a] = e.pointerId;
+      if (this.btnHeld[a] === 0) this.queued[a] = 1;
+      this.btnHeld[a] = 1;
+      setFlag(b, 'held', true);
+    });
+    const up = (e: PointerEvent): void => {
+      if (this.btnPointer[a] !== e.pointerId) return;
+      this.btnPointer[a] = -1;
+      if (this.btnHeld[a] === 1) this.releasedQ[a] = 1;
+      this.btnHeld[a] = 0;
+      setFlag(b, 'held', false);
+    };
+    b.addEventListener('pointerup', up);
+    b.addEventListener('pointercancel', up);
+    return b;
+  }
+}

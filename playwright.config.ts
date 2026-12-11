@@ -1,0 +1,25 @@
+import { defineConfig, devices } from '@playwright/test';
+
+// Correctness (e2e) runs on Linux; fps (perf) only on a real-GPU macOS runner (rule 25).
+export default defineConfig({
+  testDir: 'tests/e2e',
+  timeout: 90_000,
+  retries: 0,
+  workers: 1,
+  reporter: [['list']],
+  use: { baseURL: 'http://127.0.0.1:4173/' },
+  webServer: { command: 'npx vite preview --port 4173 --strictPort --host 127.0.0.1', url: 'http://127.0.0.1:4173/', reuseExistingServer: false, timeout: 60_000 },
+  projects: [
+    { name: 'e2e', testIgnore: /perf\.spec\.ts/, use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 720 } } },
+    {
+      name: 'perf',
+      testMatch: /perf\.spec\.ts/,
+      timeout: 300_000,
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1600, height: 900 },
+        launchOptions: { args: ['--enable-precise-memory-info', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--disable-renderer-backgrounding', '--disable-background-timer-throttling'] },
+      },
+    },
+  ],
+});
