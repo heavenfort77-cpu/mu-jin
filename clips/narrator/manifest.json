@@ -1,0 +1,20 @@
+{
+ "n.open.home": {
+  "seconds": 7.46,
+  "sig": "a576bf6f9fc1",
+  "spoken": "Beneath the great iron ridge... a family of dust settles in for the night. Nothing is happening. It is perfect.",
+  "take": "D"
+ },
+ "n.open.imu": {
+  "seconds": 5.21,
+  "sig": "d0175f2b689d",
+  "spoken": "The dust have a word for this. Ee-moo. It means... I miss you.",
+  "take": "D"
+ },
+ "n.open.predator": {
+  "seconds": 5.23,
+  "sig": "c9f27d889cbe",
+  "spoken": "The apex predator of the plains. It does not hunt. It simply tidies.",
+  "take": "D"
+ }
+}

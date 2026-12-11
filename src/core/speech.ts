@@ -10,7 +10,8 @@ export type SpeakerId = 0 | 1;
 export interface VoiceBackend {
   // True when the browser can speak at all.
   readonly available: boolean;
-  speak(speaker: SpeakerId, text: string, onEnd: () => void): void;
+  // Seconds the line will take when known, 0 when unknown, -1 when not spoken.
+  speak(speaker: SpeakerId, key: StringKey, text: string, onEnd: () => void): number;
   cancel(): void;
 }
 
@@ -150,12 +151,10 @@ export class SpeechQueue {
     if (sp === Speaker.Narrator) this.lastNarratorStart = now;
     const est = captionSeconds(text);
     this.captions.show(sp, text);
-    if (this.voiceOn && this.backend.available) {
-      this.endAt = now + est * 2 + 2;
-      this.backend.speak(sp, text, this.onEnd);
-    } else {
-      this.endAt = now + est;
-    }
+    const secs = this.voiceOn && this.backend.available ? this.backend.speak(sp, key, text, this.onEnd) : -1;
+    if (secs > 0) this.endAt = now + secs + CONFIG.speech.clipTailS;
+    else if (secs === 0) this.endAt = now + est * 2 + 2;
+    else this.endAt = now + est;
   }
 
   private finish(cancel: boolean): void {

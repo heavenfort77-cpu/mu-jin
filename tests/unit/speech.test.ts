@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONFIG } from '../../src/config';
+import { CONFIG, type StringKey } from '../../src/config';
 import { Speaker, SpeechQueue, type SpeakerId, type VoiceBackend } from '../../src/core/speech';
 
 class FakeVoice implements VoiceBackend {
@@ -7,7 +7,7 @@ class FakeVoice implements VoiceBackend {
   spoken: string[] = [];
   cancels = 0;
   end: (() => void) | null = null;
-  speak(_s: SpeakerId, text: string, onEnd: () => void) { this.spoken.push(text); this.end = onEnd; }
+  speak(_s: SpeakerId, _k: StringKey, text: string, onEnd: () => void) { this.spoken.push(text); this.end = onEnd; return 0; }
   cancel() { this.cancels++; this.end = null; }
 }
 class Caps {
@@ -79,5 +79,34 @@ describe('speech queue', () => {
     expect(c.visible.has(Speaker.Mu)).toBe(true);
     q.update(30);
     expect(c.visible.has(Speaker.Mu)).toBe(false);
+  });
+});
+
+describe('speech queue with clip durations', () => {
+  class ClipFake implements VoiceBackend {
+    available = true;
+    speak(_s: SpeakerId, _k: StringKey, _t: string, _e: () => void) { return 3; }
+    cancel() {}
+  }
+  it('holds the caption for the clip length plus the tail, then frees the queue', () => {
+    const caps: string[] = [];
+    const q = new SpeechQueue(new ClipFake(), { show: (_s, t) => caps.push(t), hide: () => undefined });
+    q.say(Speaker.Narrator, 'n.open.home', 0);
+    q.update(0);
+    expect(q.current).toBe(Speaker.Narrator);
+    q.update(3 + CONFIG.speech.clipTailS - 0.01);
+    expect(q.current).toBe(Speaker.Narrator);
+    q.update(3 + CONFIG.speech.clipTailS + 0.01);
+    expect(q.current).toBe(-1);
+  });
+});
+
+describe('narrator clips module', () => {
+  it('has a clip only for narrator script keys', async () => {
+    const { NARRATOR_CLIPS } = await import('../../src/script/narratorClips');
+    const { SCRIPT } = await import('../../src/script/narrator');
+    const nar = new Set(SCRIPT.filter((l) => l.speaker === 'narrator').map((l) => l.key));
+    for (const k of Object.keys(NARRATOR_CLIPS)) expect(nar.has(k as StringKey)).toBe(true);
+    expect(Object.keys(NARRATOR_CLIPS).length).toBe(nar.size);
   });
 });

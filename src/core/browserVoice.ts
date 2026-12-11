@@ -1,7 +1,7 @@
 // Browser speech backend: two voices, pitched and paced apart (decisions 34, 118).
 // Utterances are made once and reused. Recorded clips replace this later (decision 118).
 
-import { CONFIG } from '../config';
+import { CONFIG, type StringKey } from '../config';
 import { Speaker, type SpeakerId, type VoiceBackend } from './speech';
 
 export class BrowserVoice implements VoiceBackend {
@@ -32,16 +32,18 @@ export class BrowserVoice implements VoiceBackend {
     window.speechSynthesis.addEventListener('voiceschanged', () => this.pickVoices());
   }
 
-  speak(speaker: SpeakerId, text: string, onEnd: () => void): void {
+  speak(speaker: SpeakerId, _key: StringKey, text: string, onEnd: () => void): number {
     const u = this.utt[speaker];
-    if (u === undefined) return;
+    if (!this.available || u === undefined) return -1;
     this.onEnd = onEnd;
     u.text = text;
     try {
       window.speechSynthesis.speak(u);
     } catch {
-      onEnd();
+      this.onEnd = null;
+      return -1;
     }
+    return 0;
   }
 
   cancel(): void {

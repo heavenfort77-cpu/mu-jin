@@ -181,6 +181,10 @@ test('cold open plays to the imu line, then Continue skips it', async ({ page })
   const errors = await boot(page);
   await page.waitForFunction(() => (window as unknown as W).__game.state().cold.phase === 10, null, { timeout: 150_000 });
   await expect(page.locator('.caption.narrator')).toHaveText(/Imu/);
+  // Recorded narrator clips (decision 118): all decoded, every narrator line played as a clip.
+  const v = await st(page);
+  expect(v.clipsDecoded).toBe(3);
+  expect(v.clipsPlayed).toBe(3);
   expect(await page.evaluate(() => (window as unknown as W).__game.flags())).toMatchObject({ coldOpenDone: 1 });
   await page.reload();
   await boot(page);

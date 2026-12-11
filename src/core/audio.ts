@@ -6,6 +6,7 @@ import { CONFIG } from '../config';
 export class Audio {
   ctx: AudioContext | null = null;
   master: GainNode | null = null;
+  voiceBus: GainNode | null = null;
 
   // Call from the tap gesture. Safe to call again.
   unlock(): void {
@@ -20,6 +21,9 @@ export class Audio {
         this.master = this.ctx.createGain();
         this.master.gain.value = CONFIG.audio.masterGain;
         this.master.connect(this.ctx.destination);
+        this.voiceBus = this.ctx.createGain();
+        this.voiceBus.gain.value = CONFIG.audio.voiceGain;
+        this.voiceBus.connect(this.master);
       }
       void this.ctx.resume();
     } catch {

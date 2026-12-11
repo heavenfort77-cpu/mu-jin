@@ -34,3 +34,17 @@
 - Local: unit 51/51, e2e 13/13 (cold open 58.7 s real time). CI still blocked by billing
   (runs 3-5).
 - Voice test: Phonon 31M weights blocked here (cas-server.xethub.hf.co not allowed).
+
+## Batch 3: recorded narrator clips (2026-12-12, session 5)
+- Owner ask: "continue with build and voice". No take picked; assumed take D (Edwin, -5 st,
+  0.85x, formants kept), the lowest and slowest, per the owner's "tone and pitch off" note.
+  One command swaps it: `python3 scripts/voice/narrator_clips.py --take A|B|C|D`.
+- Built: scripts/voice/narrator_clips.py (Phonon 31M Apache 2.0 → rubberband → loudnorm →
+  32 kbps mono MP3 in clips/narrator, base64 module src/script/narratorClips.ts, only
+  re-renders changed lines); src/core/clipVoice.ts (decoded once after the tap, played on
+  the audio clock through a voice bus, browser voice fallback per line; Mu stays on the
+  browser voice, decision 34). Caption time follows the clip length plus 0.4 s.
+- Spoken forms: a pause after "ridge"; "Imu" spoken "Ee-moo" (assumption, owner to confirm).
+- Size: 3 clips, 17.9 s, 72 kB MP3, 96 kB base64; build 144 kB.
+- Local: typecheck, hotcheck, singlefile, secret scan PASS; unit 53/53; e2e cold open with
+  clipsDecoded 3 and clipsPlayed 3 PASS (real Chrome).

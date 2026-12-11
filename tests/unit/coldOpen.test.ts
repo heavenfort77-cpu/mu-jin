@@ -10,7 +10,7 @@ import { STRINGS } from '../../src/config';
 const DT = 1 / 60;
 class NoVoice implements VoiceBackend {
   available = false;
-  speak(_s: SpeakerId, _t: string, _e: () => void) {}
+  speak(_s: SpeakerId, _k: StringKey, _t: string, _e: () => void) { return -1; }
   cancel() {}
 }
 class Log {

@@ -117,11 +117,15 @@ export const CONFIG = {
     narratorRate: 0.88,
     // Narrator's voice pitch.
     narratorPitch: 0.95,
+    // Seconds a caption stays after a recorded clip ends.
+    clipTailS: 0.4,
   },
 
   audio: {
     // Master gain at full intensity.
     masterGain: 0.8,
+    // Voice bus gain (recorded narrator clips).
+    voiceGain: 0.9,
   },
 
   colours: {

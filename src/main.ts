@@ -6,6 +6,8 @@ import { TestArena, type SceneName } from './arena/testArena';
 import { ColdOpen } from './game/coldOpen';
 import { Audio } from './core/audio';
 import { BrowserVoice } from './core/browserVoice';
+import { ClipVoice } from './core/clipVoice';
+import { NARRATOR_CLIPS } from './script/narratorClips';
 import { A, Input } from './core/input';
 import { FixedLoop } from './core/loop';
 import { PerfMeter, perfRequested } from './core/perf';
@@ -80,7 +82,8 @@ const ui = new Ui(root, {
     return ok;
   },
 });
-const speech = new SpeechQueue(new BrowserVoice(), ui);
+const voice = new ClipVoice(audio, new BrowserVoice(), NARRATOR_CLIPS);
+const speech = new SpeechQueue(voice, ui);
 const coldOpen = new ColdOpen(speech);
 coldOpen.onDone = () => {
   save.data.flags['coldOpenDone'] = 1;
@@ -171,6 +174,7 @@ function startPlay(): void {
 function begin(): void {
   if (phase !== 'tap') return;
   audio.unlock();
+  voice.prepare();
   if (view.locked) {
     rebake();
     startPlay();
@@ -318,6 +322,8 @@ const game = {
     hairTier: view.hairTier,
     saveAvailable: save.available,
     voice: speech.voiceOn,
+    clipsDecoded: voice.decoded,
+    clipsPlayed: voice.clipsPlayed,
     caption: speech.currentKey,
     particles: arena.particles.count,
     boxes: arena.boxes.count,
