@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { boot, type W } from './helpers';
 
-type Snap = { pass: boolean; p95: number; worst: number; frames: number; long: number; heapGrowthMb: number; calls: number; fps: number; line: string };
+type Snap = { skipped?: number; rafs?: number; pass: boolean; p95: number; worst: number; frames: number; long: number; heapGrowthMb: number; calls: number; fps: number; line: string };
 
 // Real play in the heaviest scene against an empty reference scene in the same run
 // (rule 25), tier locked (rule 31 analogue: desktop rung, top pixel-ratio step).
@@ -12,9 +12,16 @@ async function measure(page: import('@playwright/test').Page, scene: 'reference'
   await page.waitForFunction((t) => (window as unknown as W).__game.draws() >= t, d0 + 360, { timeout: 120_000 });
   await page.evaluate(() => (window as unknown as W).__game.perfReset());
   const d1 = await page.evaluate(() => (window as unknown as W).__game.draws());
+  const r1 = await page.evaluate(() => (window as unknown as W).__game.rafTicks());
   await page.waitForFunction((t) => (window as unknown as W).__game.draws() >= t, d1 + 1200, { timeout: 200_000 });
   await page.evaluate(() => (window as unknown as W).__game.perfSample());
-  return (await page.evaluate(() => (window as unknown as W).__game.perf())) as Snap;
+  const snap = (await page.evaluate(() => (window as unknown as W).__game.perf())) as Snap;
+  const d2 = await page.evaluate(() => (window as unknown as W).__game.draws());
+  const r2 = await page.evaluate(() => (window as unknown as W).__game.rafTicks());
+  // rAF callbacks that did not draw: the 60 fps cap skipping early frames.
+  snap.skipped = r2 - r1 - (d2 - d1);
+  snap.rafs = r2 - r1;
+  return snap;
 }
 
 // Control: a blank page counting rAF frames in the same browser and run. If it also runs
@@ -53,7 +60,7 @@ test('perf gate: stress vs reference', async ({ page }) => {
   console.log(`PERFRUN control blank-page fps=${ctrl.toFixed(2)}`);
   console.log(`PERFRUN gpu="${gpu}" software=${software} rung=${s.rung} pr=${s.pixelRatio} particles=${s.particles} boxes=${s.boxes} poolMisses=${s.poolMisses}`);
   for (const [name, r] of [['reference', ref], ['stress', stress]] as const) {
-    console.log(`PERFRUN ${name} p95=${f(r.p95)}ms worst=${f(r.worst)}ms fps=${f(r.fps)} long=${r.long} heap+=${f(r.heapGrowthMb)}MB calls=${r.calls} frames=${r.frames}`);
+    console.log(`PERFRUN ${name} p95=${f(r.p95)}ms worst=${f(r.worst)}ms fps=${f(r.fps)} long=${r.long} heap+=${f(r.heapGrowthMb)}MB calls=${r.calls} frames=${r.frames} rafs=${r.rafs} skipped=${r.skipped}`);
   }
   const gates: [string, boolean][] = [
     ['p95 <= 10ms (stress)', stress.p95 <= 10],
