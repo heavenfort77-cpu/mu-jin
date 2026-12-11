@@ -263,6 +263,10 @@ export const CONFIG = {
     muArriveS: 13,
     // Pause after each beat before the next, s.
     beatGapS: 1.2,
+    // Quiet after the predator line ends before the imu line, s. The two closing lines are
+    // one scripted beat, so the 15 s narrator gap does not apply between them (2026-12-12:
+    // the gap left 10.7 s of silence and the owner took the predator line for the end).
+    imuPauseS: 1.2,
     // Suction time while the family is pulled in, s.
     suckS: 2.2,
     // Fade-in at the start, s.

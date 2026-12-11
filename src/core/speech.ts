@@ -117,6 +117,12 @@ export class SpeechQueue {
     return this.current === -1 && this.mu.size === 0 && this.narrator.size === 0;
   }
 
+  // The next narrator line may start without the 15 s gap: for scripted sequences only
+  // (the cold open's closing lines), never for asides.
+  waiveNarratorGap(): void {
+    this.lastNarratorStart = -1e9;
+  }
+
   // True when a narrator line said now would start at once (decision 119 gap, no tell).
   canNarrate(now: number): boolean {
     return this.idle() && !this.tellActive && now - this.lastNarratorStart >= CONFIG.speech.narratorMinGapS;

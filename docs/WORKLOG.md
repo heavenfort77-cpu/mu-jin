@@ -101,4 +101,16 @@
   2-screen cold-open size.
 - Local: typecheck PASS, hotcheck PASS (16 regions), unit 101/101 (11 new; bot R1 run:
   23.0 s, 14 kills, 7 pogos, 1 hit, 0 deaths, shortest tell 0.45 s), single file 191.4 kB.
-  e2e not run locally (no browser in the session); CI run pending.
+  e2e not run locally (no browser in the session).
+- CI run 12 (83b44bd): checks PASS (unit 101/101, e2e 14/14, single file 191.4 kB); perf
+  5 of 6 gates PASS, FAIL only "runner not capped".
+
+## Batch 6b: imu line silence (2026-12-12, session 6)
+- Owner play: "i got to apex predator line and that all".
+- cause: the imu line waited on the 15 s narrator gap (speech.canNarrate), measured from the
+  predator line's start; the predator clip is 4.32 s, so 10.7 s of silence followed and the
+  open read as finished. / removed by: the imu line now starts imuPauseS (1.2 s) after the
+  predator line ends; SpeechQueue.waiveNarratorGap() for scripted sequences only. / proof:
+  unit test "the imu line follows it within 3 s of its end".
+- Check changed on purpose: the old test required 15 s between all three narrator lines;
+  it now requires 15 s before the predator line only (decision 128).

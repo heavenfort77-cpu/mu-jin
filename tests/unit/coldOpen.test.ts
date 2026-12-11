@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG, type StringKey } from '../../src/config';
 import { A, Input } from '../../src/core/input';
-import { SpeechQueue, type SpeakerId, type VoiceBackend } from '../../src/core/speech';
+import { captionSeconds, SpeechQueue, type SpeakerId, type VoiceBackend } from '../../src/core/speech';
 import { ColdOpen, Phase } from '../../src/game/coldOpen';
 import { CHIME_FOR, S } from '../../src/core/sfx';
 import { HeatMap } from '../../src/game/heatMap';
@@ -73,11 +73,15 @@ describe('cold open (box prototype)', () => {
     expect(texts.at(-1)).toBe(key('n.open.imu'));
   });
 
-  it('narrator lines are at least 15 s apart (decision 119)', () => {
+  it('narrator: 15 s gap before the predator line (decision 119); the imu line follows it within 3 s of its end', () => {
     const r = run(idle);
-    const nt = r.log.lines.filter((l) => l.sp === 1).map((l) => l.t);
-    expect(nt.length).toBe(3);
-    for (let i = 1; i < nt.length; i++) expect(nt[i]! - nt[i - 1]!).toBeGreaterThanOrEqual(CONFIG.speech.narratorMinGapS);
+    const n = r.log.lines.filter((l) => l.sp === 1);
+    expect(n.length).toBe(3);
+    expect(n[1]!.t - n[0]!.t).toBeGreaterThanOrEqual(CONFIG.speech.narratorMinGapS);
+    // The closing pair is one scripted beat: no long silence between them (owner play, 2026-12-12).
+    const predatorEnd = n[1]!.t + captionSeconds(n[1]!.text);
+    expect(n[2]!.t - predatorEnd).toBeGreaterThanOrEqual(CONFIG.coldOpen.imuPauseS - 0.05);
+    expect(n[2]!.t - predatorEnd).toBeLessThan(3);
   });
 
   it('every dash has a tell of at least 0.4 s', () => {

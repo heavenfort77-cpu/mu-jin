@@ -177,7 +177,13 @@ export class ColdOpen {
         }
         break;
       case Phase.Imu:
-        if (this.t >= C.beatGapS * 2 && this.speech.canNarrate(now)) {
+        // Wait for the predator line to end, then a short quiet, then the imu line.
+        if (!this.speech.idle()) {
+          this.t = 0;
+          break;
+        }
+        if (this.t >= C.imuPauseS) {
+          this.speech.waiveNarratorGap();
           this.speech.say(Speaker.Narrator, 'n.open.imu', now);
           this.sfx.play(S.chirpSad);
           this.go(Phase.Done, now);
