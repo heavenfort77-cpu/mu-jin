@@ -20,8 +20,11 @@ export default defineConfig({
       timeout: 300_000,
       use: {
         ...devices['Desktop Chrome'],
+        // Full Chromium in new headless mode: the default headless shell has no GPU and
+        // falls back to SwiftShader (CI run 6). Metal ANGLE uses the runner's real GPU.
+        ...(process.env.PW_CHROME ? {} : { channel: 'chromium' }),
         viewport: { width: 1600, height: 900 },
-        launchOptions: { ...local, args: ['--enable-precise-memory-info', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--disable-renderer-backgrounding', '--disable-background-timer-throttling'] },
+        launchOptions: { ...local, args: ['--use-angle=metal', '--enable-gpu', '--enable-precise-memory-info', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--disable-renderer-backgrounding', '--disable-background-timer-throttling'] },
       },
     },
   ],
