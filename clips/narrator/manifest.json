@@ -1,20 +1,26 @@
 {
  "n.open.home": {
-  "seconds": 7.46,
-  "sig": "a576bf6f9fc1",
+  "pitch_spread_st": 3.95,
+  "seconds": 6.26,
+  "seed": 2,
+  "sig": "78f8fa1c3099",
   "spoken": "Beneath the great iron ridge... a family of dust settles in for the night. Nothing is happening. It is perfect.",
-  "take": "D"
+  "take": "K"
  },
  "n.open.imu": {
-  "seconds": 5.21,
-  "sig": "d0175f2b689d",
+  "pitch_spread_st": 2.9,
+  "seconds": 4.32,
+  "seed": 8,
+  "sig": "7079df09c6ca",
   "spoken": "The dust have a word for this. Ee-moo. It means... I miss you.",
-  "take": "D"
+  "take": "K"
  },
  "n.open.predator": {
-  "seconds": 5.23,
-  "sig": "c9f27d889cbe",
+  "pitch_spread_st": 3.68,
+  "seconds": 4.32,
+  "seed": 1,
+  "sig": "1517c85bd3d9",
   "spoken": "The apex predator of the plains. It does not hunt. It simply tidies.",
-  "take": "D"
+  "take": "K"
  }
 }

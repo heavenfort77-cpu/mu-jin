@@ -72,3 +72,13 @@
   13/13 three times. Sound build 141-153 ms total, worst single step 46 ms (the hum loop),
   all under the loading card.
 - Not heard: Claude cannot listen; the owner listens to "Mu-jin sound presets.mp3".
+
+## Batch 5: narrator take K (2026-12-12, session 5)
+- Owner decisions 2026-12-12: 125 Edwin with no pitch or speed processing ("your shift make
+  it like a robot"; the real complaint was a monotone, non-documentary delivery); 126 take K:
+  each line rendered with 8 seeds, the one with the most pitch movement kept.
+- Generator: takes E-K added, no rubberband when unshifted, --seeds, --kbps (default 48),
+  seed and pitch spread written to clips/narrator/manifest.json.
+- Clips: n.open.home seed 2 3.95 st, n.open.predator seed 1 3.68 st, n.open.imu seed 8
+  2.90 st; 14.9 s, 90 kB MP3, 120 kB base64; build 171.8 kB.
+- Local: checks PASS, unit 90/90, e2e cold open PASS (clips 3 decoded, 3 played).
