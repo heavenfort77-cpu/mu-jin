@@ -431,11 +431,14 @@ describe('the Tangled Hairball (batch 8b, GDD 8)', () => {
     const { w, inp, o } = withBall(2200, 2300);
     const x0 = o.x;
     let hits = 0;
-    for (let i = 0; i < 600 && w.hairballKills === 0; i++) {
+    // Hit stop (batch 11) freezes the world a few steps per hit, so allow more steps.
+    for (let i = 0; i < 1200 && w.hairballKills === 0; i++) {
       const held: number[] = [];
       if (i % 24 === 0) held.push(A.Slash);
+      const hp = o.hp;
       step(w, inp, held, w.player.x < o.x - 60 ? 1 : 0);
-      if (o.alive && o.flash === 0) {
+      // Count landed swings by health drops (a flash holds still during hit stop).
+      if (o.alive && o.hp < hp) {
         hits++;
         if (o.state !== 2) expect(Math.abs(o.x - x0) < 1 || o.state !== 0).toBe(true);
       }
@@ -815,7 +818,17 @@ describe('the attack button: combo and heavy (batch 10)', () => {
     expect(hp0 - m.hp).toBe(1 + 1 + K.finisherHits);
   });
 
-  it('a pause longer than the window starts the combo again', () => {
+  it('mashing faster than the cooldown is buffered: every press lands, three make a finisher', () => {
+    const { w, inp } = make(R1, 300);
+    w.mites.pool.releaseAll();
+    // Taps every 20 steps, just inside the 22-step cooldown: unbuffered, every other tap
+    // would be lost (3 swings in 100 steps); buffered, each fires when the cooldown ends.
+    for (let i = 0; i < 100; i++) step(w, inp, i % 20 === 0 ? [A.Slash] : [], 0);
+    expect(w.player.slashId).toBeGreaterThanOrEqual(4);
+    expect(w.player.finishers).toBeGreaterThanOrEqual(1);
+  });
+
+    it('a pause longer than the window starts the combo again', () => {
     const { w, inp } = make(R1, 300);
     for (let s = 0; s < 3; s++) {
       step(w, inp, [A.Slash], 0);
@@ -864,6 +877,119 @@ describe('the attack button: combo and heavy (batch 10)', () => {
     let big = 0;
     for (let i = 0; i < w.bolts.count; i++) big += w.bolts.active[i]!.big;
     expect(big).toBe(1);
+  });
+});
+
+describe('attack feel (batch 11)', () => {
+  const J = CONFIG.juice;
+  function dummyAt(w: World, x: number) {
+    w.mites.pool.releaseAll();
+    const m = w.mites.pool.acquire()!;
+    m.x = x;
+    m.y = R1.floorY;
+    m.hp = 99;
+    m.state = 3;
+    m.onGround = true;
+    return m;
+  }
+  // A canvas stand-in: every method is a no-op that counts fills.
+  function fakeCtx() {
+    const count = { fill: 0 };
+    const ctx = new Proxy({} as Record<string, unknown>, {
+      get(t, k) {
+        if (k === 'fill') return () => count.fill++;
+        if (k in t) return t[k as string];
+        return () => undefined;
+      },
+      set(t, k, v) {
+        t[k as string] = v;
+        return true;
+      },
+    });
+    return { ctx: ctx as unknown as CanvasRenderingContext2D, count };
+  }
+
+  it('a landed hit holds the world still: 3 steps, finisher 5, heavy 8', () => {
+    const { w, inp } = make(R1, 300);
+    w.player.facing = 1;
+    w.player.iframes = 9999;
+    dummyAt(w, 340);
+    step(w, inp, [A.Slash], 0);
+    expect(w.hitStop).toBe(J.hitStopSteps[1]);
+    const x = w.player.x;
+    for (let i = 0; i < J.hitStopSteps[1]!; i++) step(w, inp, [], 1);
+    expect(w.player.x).toBe(x);
+    step(w, inp, [], 1);
+    // Moving again once the stop ends (the slash recoil can outweigh running).
+    expect(w.player.x).not.toBe(x);
+    const h = make(R1, 300);
+    h.w.player.facing = 1;
+    h.w.player.iframes = 9999;
+    dummyAt(h.w, 300 + CONFIG.player.slashReach + CONFIG.combo.heavyReachPx - 4);
+    for (let i = 0; i < h.w.player.chargeSteps + 2; i++) step(h.w, h.inp, [A.Slash], 0);
+    step(h.w, h.inp, [], 0);
+    expect(h.w.hitStop).toBe(J.hitStopSteps[3]);
+  });
+
+  it('only big swings shake, and the shake fades; reduce-flash turns it off', () => {
+    const { w, inp } = make(R1, 300);
+    w.player.facing = 1;
+    w.player.iframes = 9999;
+    const m = dummyAt(w, 340);
+    step(w, inp, [A.Slash], 0);
+    expect(w.shakeAmp).toBe(0);
+    for (let s = 0; s < 2; s++) {
+      run(w, inp, w.player.slashCool + 10);
+      m.x = 340;
+      m.state = 3;
+      w.player.x = 300;
+      w.player.px = 300;
+      step(w, inp, [A.Slash], 0);
+    }
+    expect(w.player.finishers).toBe(1);
+    expect(w.shakeAmp).toBe(J.shakePx[2]);
+    run(w, inp, Math.round(J.shakeS * 60) + J.hitStopSteps[2]! + 2);
+    expect(w.shakeAmp).toBe(0);
+    expect(w.shakeX).toBe(0);
+    const q = make(R1, 300);
+    q.w.reduceMotion = true;
+    q.w.player.facing = 1;
+    q.w.player.iframes = 9999;
+    dummyAt(q.w, 340);
+    for (let i = 0; i < q.w.player.chargeSteps + 2; i++) step(q.w, q.inp, [A.Slash], 0);
+    step(q.w, q.inp, [], 0);
+    expect(q.w.player.heavies).toBe(1);
+    expect(q.w.shakeAmp).toBe(0);
+  });
+
+  it('a hit leaves an impact burst that expires', () => {
+    const { w, inp } = make(R1, 300);
+    w.player.facing = 1;
+    w.player.iframes = 9999;
+    dummyAt(w, 340);
+    step(w, inp, [A.Slash], 0);
+    expect(w.bursts.count).toBe(1);
+    run(w, inp, Math.round(J.burstS * 60) + 2);
+    expect(w.bursts.count).toBe(0);
+  });
+
+  it('draws the smear, the poses, bursts and recoil without errors (fake canvas)', () => {
+    const { w, inp } = make(R1, 300);
+    const { ctx, count } = fakeCtx();
+    w.player.facing = 1;
+    w.player.iframes = 9999;
+    dummyAt(w, 340);
+    w.draw(ctx, 1, 1, false);
+    const base = count.fill;
+    count.fill = 0;
+    step(w, inp, [A.Slash], 0);
+    w.draw(ctx, 1, 1, false);
+    expect(count.fill).toBeGreaterThan(base);
+    for (let i = 0; i < 25; i++) {
+      step(w, inp, [A.Slash], 0);
+      w.draw(ctx, 0.5, 1, true);
+    }
+    expect(w.player.chargeT).toBeGreaterThan(w.player.holdSteps);
   });
 });
 

@@ -50,6 +50,11 @@ export class Player {
   swingThick = 0;
   finishers = 0;
   heavies = 0;
+  // Steps since the last swing started (smear and pose), and whether it was a heavy.
+  swingAge = 99;
+  swingHeavy = false;
+  // A buffered tap: steps it stays queued.
+  slashBuf = 0;
   // Weapon: 0 Needle, 1 Lens (batch 9b). Light pips for the backflip shot.
   weapon = 0;
   pips = 0;
@@ -97,6 +102,7 @@ export class Player {
   readonly slashActiveSteps = steps(P.slashActiveS);
   readonly slashCoolSteps = steps(P.slashCooldownS);
   readonly comboWindowSteps = steps(CONFIG.combo.windowS);
+  readonly slashBufSteps = steps(CONFIG.combo.bufferS);
   readonly finisherCoolSteps = steps(CONFIG.combo.finisherCoolS);
   readonly chargeSteps = steps(CONFIG.combo.chargeS);
   // Held longer than a tap: only then does charging slow him and show the ring.
@@ -157,6 +163,7 @@ export class Player {
     if (this.slashCool > 0) this.slashCool--;
     if (this.slashActive > 0) this.slashActive--;
     if (this.comboT > 0) this.comboT--;
+    if (this.swingAge < 99) this.swingAge++;
     if (this.state !== PState.Play) {
       this.vx = 0;
       this.vy = 0;
@@ -182,7 +189,13 @@ export class Player {
       this.vx = this.flipDir * CONFIG.lens.flipVx;
     }
     this.stepJump(input, free);
-    if (free && input.pressed[A.Slash] && this.slashCool === 0) this.startSlash(input);
+    if (input.pressed[A.Slash] && (this.slashCool > 0 || !free)) this.slashBuf = this.slashBufSteps;
+    const tap = input.pressed[A.Slash] === 1 || this.slashBuf > 0;
+    if (this.slashBuf > 0) this.slashBuf--;
+    if (free && tap && this.slashCool === 0) {
+      this.slashBuf = 0;
+      this.startSlash(input);
+    }
     this.stepCharge(input, free);
     if (free && input.pressed[A.Ability] && this.weapon === Weapon.Lens && this.pips > 0 && this.slashCool === 0) this.backflip();
     this.vy += P.gravity;
@@ -252,6 +265,8 @@ export class Player {
   }
 
   private swing(hits: number, reach: number, thick: number, active: number): void {
+    this.swingAge = 0;
+    this.swingHeavy = active === this.heavyActiveSteps;
     this.swingHits = hits;
     this.swingReach = reach;
     this.swingThick = thick;
@@ -338,6 +353,12 @@ export class Player {
   // Slash hitbox for this step into out[0..3] (x, y, w, h); false when no hit window.
   slashBox(out: Float32Array): boolean {
     if (this.slashActive === 0 || this.state !== PState.Play) return false;
+    this.swingBox(out);
+    return true;
+  }
+
+  // The current swing's box whether or not its hit window is open (the smear uses it).
+  swingBox(out: Float32Array): void {
     const cy = this.coreY();
     const reach = P.slashReach + this.swingReach;
     const thick = P.slashThick + this.swingThick;
@@ -357,7 +378,6 @@ export class Player {
       out[2] = P.slashVWide;
       out[3] = P.slashVReach + P.coreR;
     }
-    return true;
   }
 
   // A needle hit landed: Dust, and recoil on a side slash. A down slash does not bounce

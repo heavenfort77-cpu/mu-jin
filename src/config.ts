@@ -584,6 +584,9 @@ export const CONFIG = {
   combo: {
     // A tap within this long after a swing's cooldown ends chains the next swing, s.
     windowS: 0.45,
+    // A tap this close to the end of the cooldown is kept and fires when it ends, s
+    // (mashed taps are not lost).
+    bufferS: 0.15,
     // Swings in a combo; the last is the finisher.
     steps: 3,
     // Finisher: needle-hits it deals, extra reach and thickness, px, and its cooldown, s.
@@ -613,6 +616,64 @@ export const CONFIG = {
     ringWReady: 3,
     colCharge: 'rgba(255,248,236,0.45)',
     colChargeReady: 'rgba(255,236,170,0.95)',
+  },
+
+  // Batch 11: attack feel, from the owner's reference videos (2026-12-12: Sakurai's attack
+  // breakdown, lukasirzl's attack animation tips, mardt's impact frames, the recoil fix,
+  // InboundShovel's combo timer). Each part has an on/off switch. Numbers are proposals.
+  juice: {
+    // Hit stop: the world freezes this many steps when a hit lands, by needle-hits dealt
+    // (index 1 normal, 2 finisher, 3 heavy); a bolt hit and the dustball getting hurt.
+    hitStopOn: true,
+    hitStopSteps: [0, 3, 5, 8] as readonly number[],
+    hitStopBolt: 2,
+    hitStopHurt: 4,
+    // Screen shake: start size, px, by needle-hits dealt (normal swings do not shake), and
+    // when the dustball is hurt; it fades over shakeS, s. Off with the reduce-flash setting.
+    shakeOn: true,
+    shakePx: [0, 0, 3, 6] as readonly number[],
+    shakeHurtPx: 2,
+    shakeS: 0.2,
+    // Shake wobble speed, radians per step, and the up-down speed as a share of it.
+    shakeFreq: 1.9,
+    shakeFreqYK: 1.3,
+    // Smear: a filled crescent over the swing, held after the hit window (follow-through), s.
+    smearOn: true,
+    smearHoldS: 0.08,
+    // Inner edge of the crescent as a share of the reach; alpha at its strongest.
+    smearInnerK: 0.55,
+    smearAlpha: 0.85,
+    // Second layer (finisher, heavy): its size over the first and its alpha share.
+    smearLayerGrow: 0.18,
+    smearLayerAlpha: 0.45,
+    // How far the crescent's outer and inner curves bend toward the swing's start, as a
+    // share of its half-width.
+    smearBend: 0.3,
+    smearBendIn: 0.15,
+    // Dustball poses: stretch toward the swing while it is active (along x, across), and
+    // squash while charging the heavy (along x, along y), as factors on the fluff radius.
+    poseOn: true,
+    swingStretch: 1.25,
+    swingThin: 0.85,
+    chargeWide: 1.15,
+    chargeLow: 0.85,
+    // Impact burst: a star of lines where a hit lands: lines, length, px; life, s.
+    burstOn: true,
+    burstLines: 6,
+    burstLenPx: 14,
+    burstS: 0.12,
+    burstPool: 8,
+    burstW: 2,
+    // Gap at the burst's centre as a share of the line length.
+    burstGapK: 0.5,
+    // Target recoil (drawn only): strike, snap back, overshoot, settle. Steps since the hit
+    // where each phase ends, and the width and height factors in each phase.
+    recoilOn: true,
+    recoilEnds: [2, 4, 7] as readonly number[],
+    recoilSx: [1.25, 0.88, 1.06] as readonly number[],
+    recoilSy: [0.8, 1.12, 0.95] as readonly number[],
+    colBurst: 'rgba(255,250,235,0.95)',
+    colSmear: 'rgba(255,248,236,1)',
   },
 
   // Batch 9b: the Lens, the Lens Archer's weapon (GDD 6, decisions 8, 11, 20). The attack

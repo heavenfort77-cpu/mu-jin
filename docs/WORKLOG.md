@@ -308,3 +308,31 @@
   is a free big bolt), 1 e2e. Mutation: no chaining fails 1 test; never charged fails 2.
 - Local: banned words, typecheck, hotcheck PASS, unit 137/137, single file 214.7 kB; shape
   ratchet no new FAIL.
+
+## Batch 11: attack feel (2026-12-12, session 7)
+- Owner sent 4 reference videos without words (Sakurai "Breaking Down Attack Animations";
+  lukasirzl attack animation tips; mardt impact frames; a scroll through attack shorts incl.
+  "the recoil fix" and InboundShovel's combo timer). Read as: make the attacks feel like
+  that (not asked). Each part has an on/off switch in CONFIG.juice; numbers are proposals.
+- Hit stop: the world holds still 3 steps on a normal hit, 5 on a finisher, 8 on a heavy,
+  2 on a bolt, 4 when the dustball is hurt (Sakurai, lukasirzl).
+- Screen shake: finisher 3 px, heavy 6 px, hurt 2 px, fading over 0.2 s; normal swings do
+  not shake; the reduce-flash setting turns it off (world.reduceMotion).
+- Smear: a filled crescent over each swing, held 0.08 s after the hit window (follow-
+  through); combo swing 2 bends the other way; finishers and heavies add a wider layer.
+- Poses: the dustball stretches toward a swing and squashes low while charging the heavy.
+- Impact burst: a star of 6 lines where a hit lands (pool of 8).
+- Target recoil, drawn only: strike, snap back, overshoot, settle (mites and hairballs).
+- Attack buffer: a tap in the last 0.15 s of the cooldown fires when it ends (mashing is
+  not lost). Found by rendering the frames: the smear reached only half the swing (a
+  quadratic curve peaks half way to its control point); fixed.
+- Rendered check: the game's own draw code on a Node canvas (@napi-rs/canvas in a scratch
+  folder, not in the repo): combo 1-3, finisher, charging, charged, heavy, recoil.
+- Checks: 5 unit tests (hit stop lengths and the frozen player; shake only on big swings,
+  fades, off with reduce-flash; impact burst expires; draw runs on a fake canvas; mashing
+  buffered). Tests changed on purpose: the hairball hit count now counts health drops (a
+  flash holds still during hit stop) and allows more steps. Mutation: hit stop off fails 1
+  test; no buffer fails 1.
+- Elite fight with hit stop: cautious bot 56.5 s, bold 37.4 s.
+- Local: banned words, typecheck, hotcheck PASS, unit 142/142, single file 219.0 kB; shape
+  ratchet no new FAIL.

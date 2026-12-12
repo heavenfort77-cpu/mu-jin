@@ -21,6 +21,7 @@ const RM = CONFIG.remnant;
 const B = CONFIG.hairball;
 const E = CONFIG.elite;
 const L = CONFIG.lens;
+const J = CONFIG.juice;
 const HZ = CONFIG.loop.stepHz;
 
 class Bit implements Pooled {
@@ -53,6 +54,21 @@ export class World {
   readonly mites = new Mites();
   readonly hairballs = new Hairballs();
   readonly arena = new Arena();
+  // Attack feel (batch 11): hit-stop steps left, shake size and age, its offset this step,
+  // impact bursts (life = steps left), and the reduce-flash setting (no shake).
+  hitStop = 0;
+  hitStops = 0;
+  shakeAmp = 0;
+  shakeX = 0;
+  shakeY = 0;
+  reduceMotion = false;
+  readonly bursts = new Pool<Bit>(J.burstPool, () => new Bit(), resetBit);
+  private shakeT = 0;
+  private seenHurts = 0;
+  private readonly shakeSteps = Math.round(J.shakeS * HZ);
+  private readonly burstSteps = Math.round(J.burstS * HZ);
+  private readonly smearHold = Math.round(J.smearHoldS * HZ);
+  private readonly fx = new Float32Array(2);
   // Lens bolts in flight (batch 9b): life is steps left; vx, vy speed; big = backflip shot.
   readonly bolts = new Pool<Bit>(L.boltPool, () => new Bit(), resetBit);
   boltHits = 0;
@@ -151,6 +167,14 @@ export class World {
       return;
     }
     const p = this.player;
+    this.stepShake();
+    this.stepBursts();
+    // Hit stop: the world holds still for a few steps after a hit lands (batch 11).
+    if (this.hitStop > 0) {
+      this.hitStop--;
+      this.hitStops++;
+      return;
+    }
     if (p.state === PState.Rest) {
       if (input.moveX !== 0 || input.pressed[A.Jump] || input.pressed[A.Slash]) p.stand();
       else if (input.pressed[A.Ability] && this.arena.lensOwned) this.setWeapon(p.weapon === Weapon.Lens ? Weapon.Needle : Weapon.Lens);
@@ -172,6 +196,10 @@ export class World {
       this.hazards();
       this.nest(input);
       this.exits();
+    }
+    if (p.hurts !== this.seenHurts) {
+      this.seenHurts = p.hurts;
+      this.impact(J.hitStopHurt, J.shakeHurtPx);
     }
     if (p.deaths !== this.seenDeaths) {
       this.seenDeaths = p.deaths;
@@ -241,11 +269,51 @@ export class World {
     return false;
   }
 
-  // A landed hit pays Dust: a needle hit 8, a bolt 4 (GDD 4).
-  private paid(bolt: boolean): void {
+  // A landed hit pays Dust (a needle hit 8, a bolt 4, GDD 4), holds the world still for a
+  // moment, shakes the view on big swings and bursts at the target (x, y).
+  private paid(bolt: boolean, n: number, x: number, y: number): void {
     if (bolt) this.player.onBoltHit();
     else this.player.onSlashHit();
     this.sfx.play(S.feltPuff);
+    const k = n < J.hitStopSteps.length ? n : J.hitStopSteps.length - 1;
+    this.impact(bolt ? J.hitStopBolt : J.hitStopSteps[k]!, bolt ? 0 : J.shakePx[k]!);
+    if (!J.burstOn) return;
+    const o = this.bursts.acquire();
+    if (o === null) return;
+    o.x = x;
+    o.y = y;
+    o.life = this.burstSteps;
+  }
+
+  private impact(stop: number, shake: number): void {
+    if (J.hitStopOn && stop > this.hitStop) this.hitStop = stop;
+    if (!J.shakeOn || this.reduceMotion || shake <= this.shakeAmp) return;
+    this.shakeAmp = shake;
+    this.shakeT = 0;
+  }
+
+  // The view's offset this step: a wobble that fades linearly over shakeS.
+  private stepShake(): void {
+    if (this.shakeAmp === 0) return;
+    this.shakeT++;
+    const k = 1 - this.shakeT / this.shakeSteps;
+    if (k <= 0) {
+      this.shakeAmp = 0;
+      this.shakeX = 0;
+      this.shakeY = 0;
+      return;
+    }
+    this.shakeX = Math.sin(this.shakeT * J.shakeFreq) * this.shakeAmp * k;
+    this.shakeY = Math.cos(this.shakeT * J.shakeFreq * J.shakeFreqYK) * this.shakeAmp * k;
+  }
+
+  private stepBursts(): void {
+    const a = this.bursts.active;
+    for (let i = this.bursts.count - 1; i >= 0; i--) {
+      const o = a[i]!;
+      o.life--;
+      if (o.life <= 0) this.bursts.release(o);
+    }
   }
 
   private miteHits(b: Float32Array, id: number, n: number, bolt: boolean): boolean {
@@ -257,7 +325,7 @@ export class World {
       if (m.y < b[1]! || m.y - M.h > b[1]! + b[3]!) continue;
       m.hitBy = id;
       this.fleckBurst(m.x, m.y - M.h / 2);
-      this.paid(bolt);
+      this.paid(bolt, n, m.x, m.y - M.h / 2);
       const mx = m.x;
       const my = m.y;
       for (let k = 0; k < n; k++) {
@@ -279,7 +347,7 @@ export class World {
       if (o.y < b[1]! || o.y - 2 * o.r > b[1]! + b[3]!) continue;
       o.hitBy = id;
       this.fleckBurst(o.x, o.y - o.r);
-      this.paid(bolt);
+      this.paid(bolt, n, o.x, o.y - o.r);
       const ox = o.x;
       const oy = o.y;
       const kind = o.kind;
@@ -629,8 +697,8 @@ export class World {
     const room = this.room;
     const p = this.player;
     let calls = 0;
-    const cx = Math.round(this.cam.viewX(alpha) * scale) / scale;
-    const cy = Math.round(this.cam.viewY(alpha) * scale) / scale;
+    const cx = Math.round((this.cam.viewX(alpha) + this.shakeX) * scale) / scale;
+    const cy = Math.round((this.cam.viewY(alpha) + this.shakeY) * scale) / scale;
     ctx.setTransform(scale, 0, 0, scale, -cx * scale, -cy * scale);
     ctx.fillStyle = room.hubArt ? CONFIG.coldOpen.colBack : W.colCarpetBack;
     ctx.fillRect(cx, cy, V.width, V.height);
@@ -645,6 +713,7 @@ export class World {
     calls += this.drawRemnant(ctx);
     calls += this.drawBolts(ctx, alpha);
     calls += this.drawPlayer(ctx, alpha);
+    calls += this.drawBursts(ctx);
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     calls += this.drawHud(ctx);
     calls += this.drawGear(ctx);
@@ -746,8 +815,9 @@ export class World {
       const x = m.px + (m.x - m.px) * alpha;
       const y = m.py + (m.y - m.py) * alpha;
       const tell = m.state === MState.Tell;
-      const h = tell ? M.h * 0.6 : M.h;
-      const w = tell ? M.halfW * 2.4 : M.halfW * 2;
+      const f = this.recoil(m.state === MState.Stagger ? m.t : 99);
+      const h = (tell ? M.h * 0.6 : M.h) * f[1]!;
+      const w = (tell ? M.halfW * 2.4 : M.halfW * 2) * f[0]!;
       ctx.fillStyle = tell ? W.colMiteTell : W.colMite;
       ctx.fillRect(x - w / 2, y - h, w, h);
     }
@@ -797,8 +867,9 @@ export class World {
       const r = s === BState.BurstTell ? o.r * (1 + E.puffK) : o.r;
       const x = o.px + (o.x - o.px) * alpha + shake;
       ctx.fillStyle = o.flash < B.flashSteps ? W.colDustCore : tell ? look.colTell : s === BState.Dizzy ? look.colDizzy : look.col;
+      const f = this.recoil(o.flash);
       ctx.beginPath();
-      ctx.arc(x, o.y - o.r - rise, r, 0, Math.PI * 2);
+      ctx.ellipse(x, o.y - o.r * f[1]! - rise, r * f[0]!, r * f[1]!, 0, 0, Math.PI * 2);
       ctx.fill();
       calls++;
     }
@@ -904,6 +975,122 @@ export class World {
     return 1;
   }
 
+  // Fluff thins as health drops; the outline keeps its size (GDD 4). Poses (batch 11): it
+  // stretches toward a swing and squashes low while charging the heavy.
+  private drawFluff(ctx: CanvasRenderingContext2D, x: number, y: number): number {
+    const p = this.player;
+    const r = p.drifting ? P.drawR * P.driftPuff : P.drawR;
+    let rx = r;
+    let ry = r;
+    let dy = 0;
+    if (J.poseOn && p.slashActive > 0) {
+      const side = p.slashDir === SlashDir.Side;
+      rx = r * (side ? J.swingStretch : J.swingThin);
+      ry = r * (side ? J.swingThin : J.swingStretch);
+    } else if (J.poseOn && p.chargeT > p.holdSteps) {
+      rx = r * J.chargeWide;
+      ry = r * J.chargeLow;
+      dy = r - ry;
+    }
+    ctx.globalAlpha = 0.25 + 0.6 * (p.wisps / P.maxWisps);
+    ctx.fillStyle = W.colDust;
+    ctx.beginPath();
+    ctx.ellipse(x, y + dy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    return 1;
+  }
+
+  // Smear (batch 11): a filled crescent over the swing's box, held a moment after the hit
+  // window. Combo swing 2 bends the other way; finishers and heavies add a second, wider layer.
+  private drawSmear(ctx: CanvasRenderingContext2D, x: number, y: number): number {
+    const p = this.player;
+    const active = p.swingHeavy ? p.heavyActiveSteps : p.slashActiveSteps;
+    if (p.swingAge >= active + this.smearHold || p.weapon !== Weapon.Needle) return 0;
+    const b = this.box;
+    p.swingBox(b);
+    const fade = p.swingAge < active ? 1 : 1 - (p.swingAge - active) / this.smearHold;
+    const bend = p.comboStep === 2 ? -1 : 1;
+    const layers = p.swingHits > 1 ? 2 : 1;
+    ctx.fillStyle = J.colSmear;
+    for (let l = 0; l < layers; l++) {
+      const grow = 1 + l * J.smearLayerGrow;
+      ctx.globalAlpha = J.smearAlpha * fade * (l === 0 ? 1 : J.smearLayerAlpha);
+      ctx.beginPath();
+      this.crescent(ctx, x, y, b, grow, bend);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    return layers;
+  }
+
+  // One crescent along the swing direction: outer curve to the box's far edge, inner curve
+  // back at smearInnerK of the reach; bend tilts it toward the start of the swing. A
+  // quadratic curve's peak reaches half way to its control point, so controls sit at 2x.
+  private crescent(ctx: CanvasRenderingContext2D, x: number, y: number, b: Float32Array, grow: number, bend: number): void {
+    const p = this.player;
+    if (p.slashDir === SlashDir.Side) {
+      const reach = (p.slashFacing > 0 ? b[0]! + b[2]! - x : x - b[0]!) * grow;
+      const ex = x + p.slashFacing * reach * 2;
+      const ix = x + p.slashFacing * reach * J.smearInnerK * 2;
+      const half = (b[3]! / 2) * grow;
+      const ty = y - half;
+      const by = y + half;
+      ctx.moveTo(x, ty);
+      ctx.quadraticCurveTo(ex, y + bend * half * J.smearBend, x, by);
+      ctx.quadraticCurveTo(ix, y + bend * half * J.smearBendIn, x, ty);
+      return;
+    }
+    const up = p.slashDir === SlashDir.Up;
+    const reach = (up ? y - b[1]! : b[1]! + b[3]! - y) * grow;
+    const ey = up ? y - reach * 2 : y + reach * 2;
+    const iy = up ? y - reach * J.smearInnerK * 2 : y + reach * J.smearInnerK * 2;
+    const half = (b[2]! / 2) * grow;
+    ctx.moveTo(x - half, y);
+    ctx.quadraticCurveTo(x + bend * half * J.smearBend, ey, x + half, y);
+    ctx.quadraticCurveTo(x + bend * half * J.smearBendIn, iy, x - half, y);
+  }
+
+  // Impact bursts: a star of short lines growing out from where a hit landed.
+  private drawBursts(ctx: CanvasRenderingContext2D): number {
+    if (this.bursts.count === 0) return 0;
+    const a = this.bursts.active;
+    ctx.strokeStyle = J.colBurst;
+    ctx.lineWidth = J.burstW;
+    ctx.beginPath();
+    const step = (Math.PI * 2) / J.burstLines;
+    for (let i = 0; i < this.bursts.count; i++) {
+      const o = a[i]!;
+      const k = 1 - o.life / this.burstSteps;
+      const r0 = J.burstLenPx * k * J.burstGapK;
+      const r1 = J.burstLenPx * (J.burstGapK + k);
+      for (let l = 0; l < J.burstLines; l++) {
+        const c = Math.cos(l * step);
+        const s = Math.sin(l * step);
+        ctx.moveTo(o.x + c * r0, o.y + s * r0);
+        ctx.lineTo(o.x + c * r1, o.y + s * r1);
+      }
+    }
+    ctx.stroke();
+    return 1;
+  }
+
+  // Target recoil, drawn only (batch 11): width and height factors into this.fx for t steps
+  // since the hit: strike, snap back, overshoot, settle.
+  private recoil(t: number): Float32Array {
+    const f = this.fx;
+    f[0] = 1;
+    f[1] = 1;
+    if (!J.recoilOn) return f;
+    for (let i = 0; i < J.recoilEnds.length; i++) {
+      if (t >= J.recoilEnds[i]!) continue;
+      f[0] = J.recoilSx[i]!;
+      f[1] = J.recoilSy[i]!;
+      return f;
+    }
+    return f;
+  }
+
   // Holding the attack: a ring fills while charging and brightens when the heavy is ready.
   private drawCharge(ctx: CanvasRenderingContext2D, x: number, y: number): number {
     const p = this.player;
@@ -939,13 +1126,7 @@ export class World {
     let calls = 0;
     const x = p.px + (p.x - p.px) * alpha;
     const y = p.py + (p.y - p.py) * alpha - P.bodyH / 2;
-    // Fluff thins as health drops; the outline keeps its size (GDD 4).
-    ctx.globalAlpha = 0.25 + 0.6 * (p.wisps / P.maxWisps);
-    ctx.fillStyle = W.colDust;
-    ctx.beginPath();
-    ctx.arc(x, y, p.drifting ? P.drawR * P.driftPuff : P.drawR, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalAlpha = 1;
+    calls += this.drawFluff(ctx, x, y);
     ctx.fillStyle = W.colDustCore;
     ctx.beginPath();
     ctx.arc(x, y, P.coreR, 0, Math.PI * 2);
@@ -960,7 +1141,7 @@ export class World {
       ctx.stroke();
       calls++;
     }
-    calls += this.drawSlash(ctx, x, y);
+    calls += J.smearOn ? this.drawSmear(ctx, x, y) : this.drawSlash(ctx, x, y);
     calls += this.drawCharge(ctx, x, y);
     return calls;
   }

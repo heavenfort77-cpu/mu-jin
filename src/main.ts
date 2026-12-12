@@ -138,6 +138,8 @@ view.fit();
 
 if (!save.boot()) ui.showNotice(str('save.failed'), 0, 8);
 speech.voiceOn = save.data.settings.voice;
+// Batch 11: the reduce-flash setting also turns off screen shake.
+world.reduceMotion = save.data.settings.reduceFlash;
 ui.setVoiceLabel(speech.voiceOn);
 
 perf.onLongFrame = (ms, codes, times, now) => {
@@ -418,6 +420,7 @@ const game = {
       bursts: world.hairballs.bursts,
       weapon: world.player.weapon,
       finishers: world.player.finishers,
+      hitStops: world.hitStops,
       heavies: world.player.heavies,
       charged: world.player.charged,
       pips: world.player.pips,
