@@ -534,3 +534,24 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
   every clip must belong to a script line and every cold-open line must have one (later
   lines are proposals in the browser voice until locked).
 - Local: unit 173/173, single file 256.4 kB.
+
+## Batch 18: T0 end to end (2026-12-12, session 8)
+- Dust caches (decision 94; 16 motes, a heal's worth; saved): R1 on the high ledge past
+  the block, the hub's upper floor at its far end, R3 on a high shelf near the climb wall
+  (wall-jump, after the Matriarch).
+- Stuck hints (decision 101): 180 s with no gain and not in a fight, offstage Mu says
+  where an uncut cable is ("Foreign matter detected: carpet, far east." / "...: den
+  entrance."). Mid-game glimpse (decision 110): the first time in the hub after a cable is
+  cut, a small Mu crosses a gap in the far wall (4 s, visual only) and says "Debris
+  pattern logged: carpet route." Lines from the narrator script's proposals.
+- Found by the route test: the Den's detour shelf, laid against the climb wall, blocked
+  the climb out (its underside); it now stands 60 px clear of the wall.
+- tests/unit/t0run.test.ts: the whole T0 route walked by a bot that cannot be hurt (no
+  teleports): hub, R1, the Elite, the Lens, back to the nest to swap to the Needle (Lens
+  bolts do not cut cables, batch 9b), cable B, the burrow, cable A, the drop, the
+  Matriarch, the Thimble Shield, the climb, the hub's upper floor, Mu's door, Mu, the
+  ending, back in the hub. 652.2 s of game time, 0 deaths. Not a player's time (the bot
+  is invulnerable and only hits Mu in its stops).
+- Not done in this batch (planned): the pause map (decision 99), narrator event lines
+  beyond the ending (proposals, waiting for the owner to lock the script), the perf run on
+  the Mu fight, bot sweeps at several skill levels across T0.

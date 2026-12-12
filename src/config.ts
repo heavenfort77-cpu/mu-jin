@@ -775,6 +775,23 @@ export const CONFIG = {
     colBrushHit: 'rgba(255,255,255,0.0)',
   },
 
+  // Batch 18: the rest of T0 (GDD 7). Proposals.
+  progress: {
+    // A Dust cache bursts into this many motes (a heal's worth: 32 Dust), drawn radius px.
+    cacheMotes: 16,
+    cacheR: 13,
+    colCache: '#f2dfb8',
+    // Stuck hints (decision 101): after this long with no gain, offstage Mu points to an
+    // uncut cable, s (again after the same time).
+    stuckS: 180,
+    // The mid-game glimpse (decision 110): after the first cable, Mu passes behind the
+    // hub's far wall gap: length s, its height in the gap, px, and drawn scale.
+    glimpseS: 4.0,
+    glimpseY: 150,
+    glimpseK: 0.45,
+    colGap: '#0e0a08',
+  },
+
   // Batch 17: the ending (GDD 2). Timings and sizes are proposals.
   ending: {
     // The family arcs out of Mu's bin into the sunbeam, s; arc height px; spacing px.
@@ -1245,6 +1262,9 @@ export const STRINGS = {
   'mu.habitLens': 'Subject logged. Carries a lens.',
   'mu.habitShield': 'Subject logged. Carries a thimble.',
   'mu.habitNeedle': 'Subject logged. Armed: one needle.',
+  'mu.hintA': 'Foreign matter detected: den entrance.',
+  'mu.hintB': 'Foreign matter detected: carpet, far east.',
+  'mu.glimpse': 'Debris pattern logged: carpet route.',
   'glyph.slash': 'J',
   'glyph.slashTouch': 'Slash',
   // Gear card on picking up the Lens, and on swapping at a nest (decision 8: item + class).

@@ -70,6 +70,8 @@ export interface RoomDef {
   carpet: boolean;
   // Items lying here, 3 floats each: x, feet y, gain id (Knight pieces, batch 15).
   items: Float32Array;
+  // Dust caches on optional detours (decision 94), 3 floats each: x, feet y, gain id.
+  caches: Float32Array;
   // The Mu fight (batch 16): gate x (-1 none), Mu's top platform index in solids, dock x.
   muGateX: number;
   muTopSolid: number;
@@ -137,6 +139,8 @@ export const HUB: RoomDef = {
   cableAY: 0,
   denX: -1,
   bossX: -1,
+  // The hub's upper floor, at its far end past the shortcut (a heal's worth).
+  caches: Float32Array.of(975, HUB_UPPER_Y, Gain.CacheHub),
   muGateX: -1,
   muTopSolid: -1,
   dockX: -1,
@@ -206,6 +210,8 @@ export const R1: RoomDef = {
   cableAY: 0,
   denX: -1,
   bossX: -1,
+  // On the high ledge past the block (a jump from the block; the canopy in view).
+  caches: Float32Array.of(2120, FLOOR - 150, Gain.CacheR1),
   muGateX: -1,
   muTopSolid: -1,
   dockX: -1,
@@ -230,6 +236,9 @@ export const R3: RoomDef = {
     0, R3_MOUTH_Y, 500, FLOOR - R3_MOUTH_Y,
     R3W - 80, 100, 80, FLOOR - 100,
     GATE_OPEN_X, 0, CONFIG.eliteArena.gateW, FLOOR,
+    // A high shelf near the climb wall, 60 px clear of it so it never blocks the climb
+    // (the Den's detour, decision 94; reached by springing off the wall).
+    1640, 300, 140, 14,
   ),
   hazards: Float32Array.of(),
   mites: Float32Array.of(560, 610, 660),
@@ -262,6 +271,8 @@ export const R3: RoomDef = {
   bossX: 1500,
   carpet: true,
   items: Float32Array.of(),
+  // On a high shelf in the arena (wall-jump, after the Matriarch).
+  caches: Float32Array.of(1700, 300, Gain.CacheR3),
   muGateX: -1,
   muTopSolid: -1,
   dockX: -1,
@@ -310,6 +321,7 @@ export const R7: RoomDef = {
   bossX: -1,
   carpet: false,
   items: Float32Array.of(),
+  caches: Float32Array.of(),
   muGateX: 640,
   muTopSolid: 2,
   dockX: R7W - 140,

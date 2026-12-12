@@ -74,6 +74,13 @@ export class World {
   deathsTotal = 0;
   usedOther = false;
   private endingBegun = false;
+  // Steps since the last gain (stuck hints) and the glimpse's steps left (-1 none).
+  stuckT = 0;
+  hints = 0;
+  glimpseT = -1;
+  cachesTaken = 0;
+  private readonly stuckSteps = Math.round(CONFIG.progress.stuckS * HZ);
+  private readonly glimpseSteps = Math.round(CONFIG.progress.glimpseS * HZ);
   // A Mu line to speak (main hands it to the speech queue).
   onMuLine: ((key: StringKey) => void) | null = null;
   // Called when the weapon or the worn gear changes, so main can save them.
@@ -183,6 +190,7 @@ export class World {
   gain(id: number): void {
     if (this.gains[id] === 1) return;
     this.gains[id] = 1;
+    this.stuckT = 0;
     this.applyGains();
     if (this.onGain !== null) this.onGain(GAIN_KEYS[id]!);
   }
@@ -260,6 +268,8 @@ export class World {
       this.nest(input);
       this.doors(input);
       this.items();
+      this.caches();
+      this.progress();
       this.exits();
       this.denGains();
     }
@@ -875,6 +885,42 @@ export class World {
     if (this.onLoadout !== null) this.onLoadout();
   }
 
+  // Dust caches on detours (decision 94): touched or slashed, they burst into motes.
+  private caches(): void {
+    const c = this.room.caches;
+    const p = this.player;
+    const r = CONFIG.progress.cacheR + P.bodyHalfW;
+    for (let i = 0; i < c.length; i += 3) {
+      const id = c[i + 2]!;
+      if (this.gains[id] === 1) continue;
+      if (Math.abs(p.x - c[i]!) > r || Math.abs(p.y - c[i + 1]!) > r + CONFIG.progress.cacheR) continue;
+      this.gain(id);
+      this.cachesTaken++;
+      this.dropMotes(c[i]!, c[i + 1]! - CONFIG.progress.cacheR, CONFIG.progress.cacheMotes);
+      this.sfx.play(S.feltPuff);
+    }
+  }
+
+  // Stuck hints (decision 101) and the mid-game glimpse (decision 110), both offstage Mu.
+  private progress(): void {
+    const a = this.gains[Gain.CableA] === 1;
+    const b = this.arena.cableCut;
+    this.stuckT++;
+    const fighting = this.arena.fightOn || this.den.fightOn || this.mu.on;
+    if (this.stuckT >= this.stuckSteps && !fighting && !(a && b)) {
+      this.stuckT = 0;
+      this.hints++;
+      if (this.onMuLine !== null) this.onMuLine(b ? 'mu.hintA' : 'mu.hintB');
+    }
+    if (this.glimpseT > 0) this.glimpseT--;
+    if (this.room.hubArt && (a || b) && this.gains[Gain.Glimpse] === 0 && this.glimpseT < 0) {
+      this.glimpseT = this.glimpseSteps;
+      this.gain(Gain.Glimpse);
+      if (this.onMuLine !== null) this.onMuLine('mu.glimpse');
+    }
+    if (this.glimpseT === 0) this.glimpseT = -1;
+  }
+
   // Knight pieces lying in the room: walked into, taken, worn if they fit, saved.
   private items(): void {
     const it = this.room.items;
@@ -992,6 +1038,7 @@ export class World {
     calls += this.arena.draw(ctx, room);
     calls += this.den.draw(ctx, room);
     calls += this.drawItems(ctx);
+    calls += this.drawCaches(ctx);
     calls += this.mu.draw(ctx, room, alpha);
     calls += this.ending.draw(ctx, room);
     calls += this.drawGlyphs(ctx, touch);
@@ -1260,6 +1307,46 @@ export class World {
       calls += 2;
     }
     return calls;
+  }
+
+  // Dust caches: a fluffy tuft of lint on the detour's ledge.
+  private drawCaches(ctx: CanvasRenderingContext2D): number {
+    const c = this.room.caches;
+    const PR = CONFIG.progress;
+    let calls = 0;
+    ctx.fillStyle = PR.colCache;
+    for (let i = 0; i < c.length; i += 3) {
+      if (this.gains[c[i + 2]!] === 1) continue;
+      ctx.beginPath();
+      ctx.arc(c[i]!, c[i + 1]! - PR.cacheR, PR.cacheR, 0, Math.PI * 2);
+      ctx.arc(c[i]! - PR.cacheR * 0.7, c[i + 1]! - PR.cacheR * 0.6, PR.cacheR * 0.6, 0, Math.PI * 2);
+      ctx.fill();
+      calls++;
+    }
+    // The glimpse: Mu, small and far, crossing behind the gap in the hub's far wall.
+    if (this.glimpseT > 0 && this.room.hubArt) calls += this.drawGlimpse(ctx);
+    return calls;
+  }
+
+  private drawGlimpse(ctx: CanvasRenderingContext2D): number {
+    const PR = CONFIG.progress;
+    const C = CONFIG.coldOpen;
+    const gx = this.room.w - 520;
+    const gw = 260;
+    ctx.fillStyle = PR.colGap;
+    ctx.fillRect(gx, PR.glimpseY - 40, gw, 50);
+    const k = 1 - this.glimpseT / this.glimpseSteps;
+    const mx = gx + gw + 60 - (gw + 120) * k;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(gx, PR.glimpseY - 40, gw, 50);
+    ctx.clip();
+    ctx.fillStyle = C.colMu;
+    ctx.fillRect(mx - (C.muW * PR.glimpseK) / 2, PR.glimpseY - C.muH * PR.glimpseK, C.muW * PR.glimpseK, C.muH * PR.glimpseK);
+    ctx.fillStyle = C.colScan;
+    ctx.fillRect(mx - 3, PR.glimpseY - C.muH * PR.glimpseK - 5, 6, 4);
+    ctx.restore();
+    return 3;
   }
 
   // The Static meter, from the moment Static Cling is owned (GDD 4: each HUD part appears

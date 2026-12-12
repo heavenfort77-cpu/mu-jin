@@ -18,6 +18,7 @@ export const Gain = {
   CacheR3: 12,
   Skip: 13,
   EndingSeen: 14,
+  Glimpse: 15,
 } as const;
 export type GainId = (typeof Gain)[keyof typeof Gain];
 
@@ -38,4 +39,5 @@ export const GAIN_KEYS: readonly string[] = [
   'cacheR3',
   'skip',
   'endingSeen',
+  'glimpse',
 ];
