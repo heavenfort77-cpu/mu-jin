@@ -11,7 +11,7 @@
 // Being caught is a trap hit: true damage and a reset to safe ground, like the tape strips.
 
 import { CONFIG } from '../config';
-import type { Player } from './player';
+import { Cause, type Player } from './player';
 import type { RoomDef } from './rooms';
 
 const TR = CONFIG.traps;
@@ -75,7 +75,7 @@ export class Traps {
       if (inCol) {
         p.x -= Math.sign(dx) * TR.ventPullPx * p.knockK;
         if (p.y < room.floorY) p.y += TR.ventPullDownPx;
-        if (Math.abs(dx) < TR.ventHalfW && p.y >= room.floorY - TR.ventCatchPx) this.catch(p);
+        if (Math.abs(dx) < TR.ventHalfW && p.y >= room.floorY - TR.ventCatchPx) this.catch(p, Cause.Vent);
       }
       if (t >= this.ventSuck) this.go(i, TrapState.Rest);
     }
@@ -89,7 +89,7 @@ export class Traps {
     } else if (s === TrapState.Tell) {
       if (t >= this.snapTell) this.endTell(i, t);
     } else if (s === TrapState.Active) {
-      if (Math.abs(p.x - x) < TR.snapHalfW && p.y > room.floorY - TR.snapReachUpPx) this.catch(p);
+      if (Math.abs(p.x - x) < TR.snapHalfW && p.y > room.floorY - TR.snapReachUpPx) this.catch(p, Cause.Snap);
       if (t >= this.snapActive) this.go(i, TrapState.Rearm);
     } else if (t >= this.snapRearm) this.go(i, TrapState.Rest);
   }
@@ -99,8 +99,9 @@ export class Traps {
     this.go(i, TrapState.Active);
   }
 
-  private catch(p: Player): void {
+  private catch(p: Player, cause: number): void {
     if (p.state !== 0) return;
+    p.cause = cause;
     this.catches++;
     p.hitHazard();
   }

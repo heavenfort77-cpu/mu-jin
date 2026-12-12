@@ -1,6 +1,8 @@
 // Recorded narrator clips (decision 118) on the audio clock, through the voice bus.
-// Clips are decoded once after "Tap to begin"; a line whose clip is not decoded yet, and
-// every Mu line (decision 34), goes to the browser speech voice instead.
+// The cold open's clips are decoded once after "Tap to begin"; every other clip is decoded
+// when its line comes up and dropped after it plays (batch 21: about 160 clips would be some
+// 150 MB decoded at once, over the phone budget). A line with no clip, and every Mu line
+// (decision 34), goes to the browser speech voice instead.
 
 import type { StringKey } from '../config';
 import type { Audio } from './audio';
@@ -14,6 +16,8 @@ export class ClipVoice implements VoiceBackend {
   clipsPlayed = 0;
   private readonly buffers = new Map<StringKey, AudioBuffer>();
   private src: AudioBufferSourceNode | null = null;
+  // Bumped on every stop, so a decode that finishes after its line was cut never plays.
+  private token = 0;
   private onEnd: (() => void) | null = null;
   private readonly ended = (): void => {
     this.src = null;
@@ -36,13 +40,10 @@ export class ClipVoice implements VoiceBackend {
     if (ctx === null || this.decoded > 0) return;
     for (const k of Object.keys(this.clips) as StringKey[]) {
       const b64 = this.clips[k];
-      if (b64 === undefined) continue;
+      if (b64 === undefined || !k.startsWith('n.open.')) continue;
       try {
-        const bin = atob(b64);
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
         this.pending++;
-        ctx.decodeAudioData(bytes.buffer).then(
+        ctx.decodeAudioData(bytesOf(b64)).then(
           (buf) => {
             this.buffers.set(k, buf);
             this.decoded++;
@@ -62,25 +63,54 @@ export class ClipVoice implements VoiceBackend {
   speak(speaker: SpeakerId, key: StringKey, text: string, onEnd: () => void): number {
     const ctx = this.audio.ctx;
     const bus = this.audio.voiceBus;
-    const buf = speaker === Speaker.Narrator ? this.buffers.get(key) : undefined;
-    if (buf === undefined || ctx === null || bus === null || ctx.state !== 'running') {
+    const b64 = speaker === Speaker.Narrator ? this.clips[key] : undefined;
+    if (b64 === undefined || ctx === null || bus === null || ctx.state !== 'running') {
       return this.fallback.speak(speaker, key, text, onEnd);
     }
     this.stopClip();
+    const buf = this.buffers.get(key);
+    if (buf === undefined) {
+      // Decode now and play when ready (a few ms); the queue waits on onEnd meanwhile.
+      const tok = this.token;
+      this.onEnd = onEnd;
+      try {
+        ctx.decodeAudioData(bytesOf(b64)).then(
+          (b) => {
+            if (tok === this.token) this.play(b);
+          },
+          () => {
+            if (tok === this.token) this.fallback.speak(speaker, key, text, onEnd);
+          },
+        );
+      } catch {
+        this.onEnd = null;
+        return this.fallback.speak(speaker, key, text, onEnd);
+      }
+      return 0;
+    }
+    this.onEnd = onEnd;
+    return this.play(buf) ? buf.duration : this.fallback.speak(speaker, key, text, onEnd);
+  }
+
+  // Starts a decoded clip on the voice bus; false if it could not start.
+  private play(buf: AudioBuffer): boolean {
+    const ctx = this.audio.ctx;
+    const bus = this.audio.voiceBus;
+    if (ctx === null || bus === null) return false;
     try {
       const s = ctx.createBufferSource();
       s.buffer = buf;
       s.connect(bus);
       s.onended = this.ended;
-      this.onEnd = onEnd;
       this.src = s;
       s.start(ctx.currentTime);
       this.clipsPlayed++;
-      return buf.duration;
+      return true;
     } catch {
       this.src = null;
-      this.onEnd = null;
-      return this.fallback.speak(speaker, key, text, onEnd);
+      // The line ends at once (its caption still shows for its reading time).
+      this.ended();
+      return false;
     }
   }
 
@@ -90,6 +120,7 @@ export class ClipVoice implements VoiceBackend {
   }
 
   private stopClip(): void {
+    this.token++;
     const s = this.src;
     this.src = null;
     this.onEnd = null;
@@ -102,4 +133,12 @@ export class ClipVoice implements VoiceBackend {
     }
     s.disconnect();
   }
+}
+
+// Base64 clip text to bytes for decodeAudioData (no fetch: works on file:// and itch).
+function bytesOf(b64: string): ArrayBuffer {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes.buffer;
 }

@@ -11,9 +11,10 @@ import { drawHubBack, drawNest } from './hubArt';
 import { Arena } from './arena';
 import { BState, Hairballs, Kind, KINDS, type Strand } from './hairballs';
 import { Mites, MState, type Mite } from './mites';
-import { Player, PState, SlashDir, Weapon } from './player';
+import { Cause, Player, PState, SlashDir, Weapon } from './player';
 import { Den } from './den';
 import { Warden } from './warden';
+import { Narration } from './narration';
 import { Gain, GAIN_KEYS } from './gains';
 import { Gear, ITEM_CARDS } from './gear';
 import { EndState, Ending } from './ending';
@@ -66,6 +67,9 @@ export class World {
   readonly arena = new Arena();
   readonly den = new Den();
   readonly warden = new Warden();
+  // The narrator through play (batch 21); main sets narrateOk from the speech queue each step.
+  readonly narration = new Narration();
+  narrateOk = false;
   wardenWins = 0;
   readonly gear = new Gear();
   readonly traps = new Traps();
@@ -142,6 +146,8 @@ export class World {
   remnantDust = 0;
   remnantBreaks = 0;
   remnantSweeps = 0;
+  // Unbroken Remnants lost to a second death (the narrator notices).
+  remnantLost = 0;
   // Called when the Remnant appears, breaks or is swept, so main can save it (decision 75).
   onRemnant: (() => void) | null = null;
   // Called when Mu sweeps the Remnant on a nest rest, so main can voice it (decision 111).
@@ -293,6 +299,7 @@ export class World {
       this.deathsTotal++;
       this.leaveRemnant();
     }
+    this.narrate(input);
     this.bobT++;
     this.stepMotes();
     this.stepFlecks();
@@ -594,6 +601,7 @@ export class World {
       if (m.state === MState.Stagger) continue;
       if (p.x + r < m.x - M.halfW || p.x - r > m.x + M.halfW) continue;
       if (cy + r < m.y - M.h || cy - r > m.y) continue;
+      p.cause = Cause.Mite;
       p.hurt(M.contactWisps, m.x);
       return;
     }
@@ -603,6 +611,7 @@ export class World {
       if (p.x + r < o.x - o.r || p.x - r > o.x + o.r) continue;
       if (cy + r < o.y - 2 * o.r || cy - r > o.y) continue;
       const k = KINDS[o.kind]!;
+      p.cause = o.kind === Kind.Hairball ? Cause.Hairball : Cause.Boss;
       p.hurt(o.state === BState.Roll ? k.rollWisps : k.contactWisps, o.x);
       return;
     }
@@ -621,6 +630,7 @@ export class World {
       if (dx * dx + dy * dy > reach * reach) continue;
       this.hairballs.darts.release(o);
       if (this.blocked(dx)) continue;
+      p.cause = Cause.Boss;
       p.hurt(E.dartWisps, o.x);
     }
   }
@@ -660,6 +670,7 @@ export class World {
     for (let i = 0; i < h.length; i += 4) {
       if (p.x + r < h[i]! || p.x - r > h[i]! + h[i + 2]!) continue;
       if (cy + r < h[i + 1]! || cy - r > h[i + 1]! + h[i + 3]!) continue;
+      p.cause = Cause.Tape;
       p.hitHazard();
       return;
     }
@@ -687,6 +698,7 @@ export class World {
   // an older unbroken one is lost (GDD 4). The gauge cracks to RM.crackCap until it breaks.
   private leaveRemnant(): void {
     const p = this.player;
+    if (this.remnantRoom >= 0) this.remnantLost++;
     const outE = this.arena.remnantOutside(this.room);
     const outD0 = outE >= 0 ? outE : this.den.remnantOutside(this.room);
     const outD = outD0 >= 0 ? outD0 : this.warden.remnantOutside(this.room);
@@ -759,6 +771,7 @@ export class World {
       mu.line = null;
     }
     const w = mu.contact(p, room.floorY);
+    p.cause = Cause.Mu;
     if (w > 0) p.hurt(w, mu.x);
     else {
       const sx = mu.shoveX(p, room.floorY);
@@ -835,6 +848,13 @@ export class World {
     }
   }
 
+  private narrate(input: Input): void {
+    let on = input.moveX !== 0;
+    for (let a = 0; a < input.held.length && !on; a++) on = input.held[a] === 1;
+    const k = this.narration.step(this, on, this.narrateOk);
+    if (k !== null && this.onNarrate !== null) this.onNarrate(k);
+  }
+
   // R4's boss set (batch 20): a live strike reaching the core hurts (the Thimble Shield
   // blocks it like any hit from the front).
   private wardenStrikes(): void {
@@ -844,6 +864,7 @@ export class World {
     if (w === 0) return;
     const fx = this.warden.liveX();
     if (this.blocked(fx - p.x)) return;
+    p.cause = Cause.Boss;
     p.hurt(w, fx);
   }
 

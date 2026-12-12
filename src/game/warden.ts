@@ -125,6 +125,12 @@ export class Warden {
     return role === Role.Warden || role === Role.Flank ? this.right : this.left;
   }
 
+  anyWindup(): boolean {
+    if (!this.fightOn) return false;
+    for (let i = 0; i < 4; i++) if (this.members[i]!.state === WState.Windup) return true;
+    return false;
+  }
+
   elroy(): boolean {
     return this.members[0]!.hp <= C.wardenHp * C.elroyAtK;
   }

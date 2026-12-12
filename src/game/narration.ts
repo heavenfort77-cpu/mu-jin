@@ -1,0 +1,524 @@
+// The narrator through play (batch 21; decisions 116-122, 140, 141; the owner locked the
+// script on 2026-12-12). Each step it watches the world for the script's triggers: room
+// first visits, deaths, bosses, gains and asides. A trigger waits up to pendingS for a moment
+// the speech queue can start a narrator line at once (the 15 s gap, no tell, Mu first);
+// then the line goes out and, for a first, is marked said for good (saved). Astonished lines
+// (wonder at the expected, and at losses to minions and traps) are at most one in astEvery
+// and never two in a row; deaths to bosses and Mu stay deadpan. Lines are in STRINGS.
+
+import { CONFIG, STRINGS, type StringKey } from '../config';
+import { Gain } from './gains';
+import { Cause, PState, Weapon } from './player';
+import { RoomId } from './rooms';
+import { Kind } from './hairballs';
+import type { World } from './world';
+
+const N = CONFIG.narration;
+const HZ = CONFIG.loop.stepHz;
+
+interface NLine {
+  key: StringKey;
+  // Astonished register (counts against the budget).
+  ast: boolean;
+  // 0: said once per save. Otherwise it may repeat after this many seconds.
+  every: number;
+}
+
+function line(key: StringKey, ast = false, every = 0): NLine {
+  return { key, ast, every };
+}
+
+// Index = priority: when several wait, the lowest index goes first. Never reorder saved
+// lines' indices without a save upgrade (the said flags are stored by index).
+export const NL = {
+  DeathSun: 0, DeathMite: 1, DeathHairball: 2, DeathTape: 3, DeathFirst: 4, DeathRepeat: 5,
+  MatDown: 6, EliteDown: 7, EliteBypass: 8, MatIntro: 9, EliteIntro: 10, MuIntro: 11, MatPhase2: 12,
+  MuPhase2: 13, MuBaited: 14, MuDock: 15, Skip: 16, CableTwo: 17, CableOne: 18, Glimpse: 19,
+  NestSweep: 20, RemnantLost: 21, RemnantBroken: 22, RemnantNear: 23, HubFirst: 24, R1First: 25,
+  R3First: 26, R7First: 27, R4First: 28, HubLater: 29, HubDoor: 30, R1Mites: 31, R1Sun: 32,
+  WallJump: 33, NestFirst: 34, HitTape: 35, HitVent: 36, HitSnap: 37, AstMite: 38, AstHeal: 39,
+  AstDoor: 40, AstShortcut: 41, AstClimb: 42, AstNest: 43, AstCable: 44, AstLand: 45,
+  AsideHealCut: 46, AsideNeedle: 47, AsideDrift: 48, AsideHeal: 49, AsideSun: 50, AsideIdle: 51,
+} as const;
+
+export const LINES: readonly NLine[] = [
+  line('n.death.sun', true),
+  line('n.death.mite', true),
+  line('n.death.hairball', true),
+  line('n.death.tape', true),
+  line('n.death.first'),
+  line('n.death.repeat', false, N.deathRepeatS),
+  line('n.mat.down'),
+  line('n.elite.down'),
+  line('n.elite.bypass'),
+  line('n.mat.intro'),
+  line('n.elite.intro'),
+  line('n.mu.intro'),
+  line('n.mat.phase2'),
+  line('n.mu.phase2'),
+  line('n.mu.baited'),
+  line('n.mu.dock'),
+  line('n.skip'),
+  line('n.cable.two'),
+  line('n.cable.one'),
+  line('n.glimpse'),
+  line('n.nest.sweep'),
+  line('n.remnant.lost'),
+  line('n.remnant.broken'),
+  line('n.remnant.near'),
+  line('n.hub.first'),
+  line('n.r1.first'),
+  line('n.r3.first'),
+  line('n.r7.first'),
+  line('n.r4.first'),
+  line('n.hub.later'),
+  line('n.hub.door'),
+  line('n.r1.mites'),
+  line('n.r1.sun'),
+  line('n.walljump'),
+  line('n.nest.first'),
+  line('n.hit.tape', true),
+  line('n.hit.vent', true),
+  line('n.hit.snap', true),
+  line('n.ast.mite', true),
+  line('n.ast.heal', true),
+  line('n.ast.door', true),
+  line('n.ast.shortcut', true),
+  line('n.ast.climb', true),
+  line('n.ast.nest', true),
+  line('n.ast.cable', true),
+  line('n.ast.land', true),
+  line('n.aside.healcut'),
+  line('n.aside.needle'),
+  line('n.aside.drift'),
+  line('n.aside.heal'),
+  line('n.aside.sun'),
+  line('n.aside.idle'),
+];
+
+// Fill pools (decision 144: a documentary narrator almost never stops). Built once from the
+// STRINGS keys n.f.<context>.<n>; each context is one pool.
+export const Ctx = {
+  Hub: 0, R1: 1, R3: 2, R7: 3, R4: 4, Run: 5, Air: 6, Still: 7, Mites: 8, Hairball: 9, Low: 10,
+  Heal: 11, Rest: 12, Hit: 13, Rich: 14, Shield: 15, Lens: 16, Cling: 17, Mu: 18, Boss: 19,
+  Warden: 20, Ast: 21,
+} as const;
+const CTX_NAMES = ['hub', 'r1', 'r3', 'r7', 'r4', 'run', 'air', 'still', 'mites', 'hairball', 'low', 'heal', 'rest', 'hit', 'rich', 'shield', 'lens', 'cling', 'mu', 'boss', 'warden', 'ast'];
+export const POOLS: readonly (readonly StringKey[])[] = CTX_NAMES.map((c) => {
+  const out: StringKey[] = [];
+  for (let i = 1; ; i++) {
+    const k = `n.f.${c}.${i}`;
+    if (!(k in STRINGS)) break;
+    out.push(k as StringKey);
+  }
+  return out;
+});
+
+export class Narration {
+  readonly said = new Uint8Array(LINES.length);
+  // Step each trigger fired at (-1 none), and when each line last went out.
+  readonly pendingAt = new Float64Array(LINES.length).fill(-1);
+  readonly lastAt = new Float64Array(LINES.length).fill(-1e9);
+  // Lines out since the last astonished one (starts open).
+  sinceAst = 99;
+  linesOut = 0;
+  astOut = 0;
+  fillsOut = 0;
+  // Fill lines used this session, per pool (a pool repeats only once all its lines are used).
+  private readonly used: Uint8Array[] = POOLS.map((p) => new Uint8Array(p.length));
+  private quietT = 0;
+  private hitT = 1e9;
+  private runT = 0;
+  private t = 0;
+  private started = false;
+  private room = -1;
+  private roomChanges = 0;
+  private deaths = 0;
+  private hazardHits = 0;
+  private hurts = 0;
+  private wallJumps = 0;
+  private heals = 0;
+  private kills = 0;
+  private doors = 0;
+  private cables = 0;
+  private breaks = 0;
+  private sweeps = 0;
+  private lost = 0;
+  private rests = 0;
+  private eliteFight = false;
+  private eliteDone = false;
+  private cableB = false;
+  private denFight = false;
+  private denDone = false;
+  private muOn = false;
+  private muPhase = 1;
+  private fooled = 0;
+  private docks = 0;
+  private skip = 0;
+  private shortcut = 0;
+  private glimpse = -1;
+  private prevHealT = 0;
+  private driftT = 0;
+  private sunT = 0;
+  private idleT = 0;
+  private jumpChain = 0;
+  private lastWallJumpT = -1e9;
+  private fallTop = 0;
+  private wasGround = true;
+  private cableSeenArmed = false;
+
+  // Saved flags: two 31-bit masks (save keys nar0 and nar1).
+  mask(i: number): number {
+    let m = 0;
+    for (let b = 0; b < 31; b++) {
+      const k = i * 31 + b;
+      if (k < LINES.length && this.said[k] === 1) m |= 1 << b;
+    }
+    return m;
+  }
+
+  load(m0: number, m1: number): void {
+    for (let k = 0; k < LINES.length; k++) {
+      const m = k < 31 ? m0 : m1;
+      this.said[k] = (m >> k % 31) & 1;
+    }
+  }
+
+  // @hot
+  // Once per world step. inputOn: any key or touch held this step. can: the speech queue
+  // would start a narrator line at once. Returns the line to say, or null.
+  step(w: World, inputOn: boolean, can: boolean): StringKey | null {
+    this.t++;
+    if (w.ending.active() || w.fadeT >= 0) return null;
+    this.watch(w, inputOn);
+    if (!can) {
+      this.quietT = 0;
+      return null;
+    }
+    this.quietT++;
+    const k = this.pick();
+    if (k !== null || this.quietT < N.fillQuietS * HZ) return k;
+    return this.fill(w);
+  }
+
+  // A fill line for the moment: the first context that applies and still has an unused line,
+  // with the weapon, wall and astonished pools mixed in now and then; the room's pool last.
+  private fill(w: World): StringKey | null {
+    const p = w.player;
+    const n = this.fillsOut + 1;
+    let k: StringKey | null = null;
+    if (n % N.astFillEvery === 0 && this.sinceAst >= N.astEvery - 1) k = this.take(Ctx.Ast);
+    if (k === null && n % N.gearEvery === 0) {
+      if (p.clinging) k = this.take(Ctx.Cling);
+      else if (p.weapon === Weapon.Shield) k = this.take(Ctx.Shield);
+      else if (p.weapon === Weapon.Lens) k = this.take(Ctx.Lens);
+    }
+    if (k === null) k = this.take(this.moment(w));
+    if (k === null) k = this.take(this.roomCtx(w.room.id), true);
+    if (k === null) return null;
+    this.fillsOut++;
+    this.linesOut++;
+    if (k.startsWith('n.f.ast.')) {
+      this.sinceAst = 0;
+      this.astOut++;
+    } else this.sinceAst++;
+    return k;
+  }
+
+  // What is going on right now, most pressing first.
+  private moment(w: World): number {
+    const p = w.player;
+    if (w.mu.on) return Ctx.Mu;
+    if (w.warden.fightOn) return Ctx.Warden;
+    if (w.arena.fightOn || w.den.fightOn) return Ctx.Boss;
+    if (p.state === PState.Rest) return Ctx.Rest;
+    if (p.healT > 0) return Ctx.Heal;
+    if (this.hitT < N.hitS * HZ) return Ctx.Hit;
+    if (p.wisps <= N.lowWisps) return Ctx.Low;
+    const hb = w.hairballs.pool.active;
+    for (let i = 0; i < w.hairballs.pool.count; i++) {
+      if (hb[i]!.kind === Kind.Hairball && Math.abs(hb[i]!.x - p.x) < N.hairballNearPx) return Ctx.Hairball;
+    }
+    const ms = w.mites.pool.active;
+    for (let i = 0; i < w.mites.pool.count; i++) if (Math.abs(ms[i]!.x - p.x) < N.mitesFightPx) return Ctx.Mites;
+    if (p.dust >= p.dustCap) return Ctx.Rich;
+    if (!p.onGround) return Ctx.Air;
+    if (this.idleT >= N.stillS * HZ) return Ctx.Still;
+    if (this.runT >= N.runS * HZ) return Ctx.Run;
+    return this.roomCtx(w.room.id);
+  }
+
+  private roomCtx(id: number): number {
+    if (id === RoomId.R1) return Ctx.R1;
+    if (id === RoomId.R3) return Ctx.R3;
+    if (id === RoomId.R7) return Ctx.R7;
+    if (id === RoomId.R4) return Ctx.R4;
+    return Ctx.Hub;
+  }
+
+  // The next unused line of a pool, in order. A used-up pool gives nothing (the room's pool
+  // speaks instead); when the room's pool itself is used up (wrap), every pool starts again.
+  private take(ctx: number, wrap = false): StringKey | null {
+    const pool = POOLS[ctx]!;
+    const u = this.used[ctx]!;
+    for (let pass = 0; pass < (wrap ? 2 : 1); pass++) {
+      for (let i = 0; i < pool.length; i++) {
+        if (u[i] === 1) continue;
+        u[i] = 1;
+        return pool[i]!;
+      }
+      if (wrap) for (let c = 0; c < this.used.length; c++) this.used[c]!.fill(0);
+    }
+    return null;
+  }
+
+  private mark(i: number): void {
+    const l = LINES[i]!;
+    if (l.every === 0 && this.said[i] === 1) return;
+    if (l.every > 0 && this.t - this.lastAt[i]! < l.every * HZ) return;
+    if (this.pendingAt[i]! < 0) this.pendingAt[i] = this.t;
+  }
+
+  private pick(): StringKey | null {
+    const stale = N.pendingS * HZ;
+    let best = -1;
+    for (let i = 0; i < LINES.length; i++) {
+      const at = this.pendingAt[i]!;
+      if (at < 0) continue;
+      if (this.t - at > stale) {
+        this.pendingAt[i] = -1;
+        continue;
+      }
+      if (best >= 0) continue;
+      if (LINES[i]!.ast && this.sinceAst < N.astEvery - 1) continue;
+      best = i;
+    }
+    if (best < 0) return null;
+    const l = LINES[best]!;
+    this.pendingAt[best] = -1;
+    this.said[best] = 1;
+    this.lastAt[best] = this.t;
+    this.linesOut++;
+    if (l.ast) {
+      this.sinceAst = 0;
+      this.astOut++;
+    } else this.sinceAst++;
+    return l.key;
+  }
+
+  private watch(w: World, inputOn: boolean): void {
+    const p = w.player;
+    const room = w.room;
+    const id = room.id;
+    if (!this.started) {
+      this.started = true;
+      this.sync(w);
+    }
+    const changed = w.roomChanges !== this.roomChanges || id !== this.room;
+    if (changed) {
+      if (id === RoomId.Hub && this.room >= 0 && this.room !== RoomId.Hub && this.said[NL.HubFirst] === 1) this.mark(NL.HubLater);
+      if (this.room >= 0 && this.room !== id) this.cableSeenArmed = true;
+      this.room = id;
+      this.roomChanges = w.roomChanges;
+    }
+    this.rooms(w);
+    this.deathsAndHits(w);
+    this.bosses(w);
+    this.gains(w);
+    this.moves(w, inputOn);
+    void p;
+  }
+
+  private rooms(w: World): void {
+    const p = w.player;
+    const id = w.room.id;
+    if (id === RoomId.Hub) {
+      this.mark(NL.HubFirst);
+      if (p.x > w.room.w - N.hubDoorPx) this.mark(NL.HubDoor);
+    } else if (id === RoomId.R1) this.mark(NL.R1First);
+    else if (id === RoomId.R3) this.mark(NL.R3First);
+    else if (id === RoomId.R7) this.mark(NL.R7First);
+    else if (id === RoomId.R4) this.mark(NL.R4First);
+    if (id === RoomId.R1) {
+      const ms = w.mites.pool.active;
+      for (let i = 0; i < w.mites.pool.count; i++) {
+        if (Math.abs(ms[i]!.x - p.x) < N.mitesNearPx) {
+          this.mark(NL.R1Mites);
+          break;
+        }
+      }
+    }
+    const sun = this.inSun(w);
+    this.sunT = sun ? this.sunT + 1 : 0;
+    if (sun && id === RoomId.R1) this.mark(NL.R1Sun);
+    if (this.sunT >= N.sunS * HZ) this.mark(NL.AsideSun);
+    if (w.remnantRoom === id && Math.abs(p.x - w.remnantX) < N.remnantNearPx) this.mark(NL.RemnantNear);
+    if (this.cableSeenArmed) {
+      const r = w.room;
+      const bSeen = w.arena.cableCut && r.cableX >= 0 && Math.abs(p.x - r.cableX) < N.cableSeenPx;
+      const aSeen = w.gains[Gain.CableA] === 1 && r.cableAX >= 0 && Math.abs(p.x - r.cableAX) < N.cableSeenPx;
+      if (bSeen || aSeen) this.mark(NL.AstCable);
+    }
+  }
+
+  private inSun(w: World): boolean {
+    const sb = w.room.sunbeams;
+    const x = w.player.x;
+    for (let i = 0; i < sb.length; i += 2) if (x >= sb[i]! && x <= sb[i]! + sb[i + 1]!) return true;
+    return false;
+  }
+
+  private deathsAndHits(w: World): void {
+    const p = w.player;
+    if (p.deaths !== this.deaths) {
+      this.deaths = p.deaths;
+      const c = p.cause;
+      const small = c === Cause.Mite || c === Cause.Hairball || c === Cause.Tape || c === Cause.Snap || c === Cause.Vent;
+      let i = -1;
+      if (small && this.sunT > 0 && this.said[NL.DeathSun] === 0) i = NL.DeathSun;
+      else if (c === Cause.Mite && this.said[NL.DeathMite] === 0) i = NL.DeathMite;
+      else if (c === Cause.Hairball && this.said[NL.DeathHairball] === 0) i = NL.DeathHairball;
+      else if ((c === Cause.Tape || c === Cause.Snap) && this.said[NL.DeathTape] === 0) i = NL.DeathTape;
+      else if (c === Cause.Vent && this.said[NL.HitVent] === 0) i = NL.HitVent;
+      else if (this.said[NL.DeathFirst] === 0) i = NL.DeathFirst;
+      else i = NL.DeathRepeat;
+      this.mark(i);
+    }
+    if (p.hazardHits !== this.hazardHits) {
+      this.hazardHits = p.hazardHits;
+      if (p.state !== PState.Dead) {
+        if (p.cause === Cause.Tape) this.mark(NL.HitTape);
+        else if (p.cause === Cause.Vent) this.mark(NL.HitVent);
+        else if (p.cause === Cause.Snap) this.mark(NL.HitSnap);
+      }
+    }
+    if (p.hurts !== this.hurts) {
+      if (this.prevHealT > 0) this.mark(NL.AsideHealCut);
+      this.hurts = p.hurts;
+      this.hitT = 0;
+    } else this.hitT++;
+    this.prevHealT = p.healT;
+    if (w.remnantBreaks !== this.breaks) {
+      this.breaks = w.remnantBreaks;
+      this.mark(NL.RemnantBroken);
+    }
+    if (w.remnantLost !== this.lost) {
+      this.lost = w.remnantLost;
+      this.mark(NL.RemnantLost);
+    }
+    if (w.remnantSweeps !== this.sweeps) {
+      this.sweeps = w.remnantSweeps;
+      this.mark(NL.NestSweep);
+    }
+  }
+
+  private bosses(w: World): void {
+    const a = w.arena;
+    if (a.fightOn && !this.eliteFight) this.mark(NL.EliteIntro);
+    this.eliteFight = a.fightOn;
+    if (a.eliteDone && !this.eliteDone) this.mark(NL.EliteDown);
+    this.eliteDone = a.eliteDone;
+    if (a.cableCut && !this.cableB && !a.eliteDone) this.mark(NL.EliteBypass);
+    this.cableB = a.cableCut;
+    const d = w.den;
+    if (d.fightOn && !this.denFight) this.mark(NL.MatIntro);
+    this.denFight = d.fightOn;
+    if (d.fightOn && d.boss !== null && w.hairballs.phase2(d.boss)) this.mark(NL.MatPhase2);
+    if (d.done && !this.denDone) this.mark(NL.MatDown);
+    this.denDone = d.done;
+    const m = w.mu;
+    if (m.on && !this.muOn) {
+      this.mark(NL.MuIntro);
+      if (!w.usedOther && w.player.weapon === 0) this.mark(NL.AsideNeedle);
+    }
+    this.muOn = m.on;
+    if (m.on && m.phase === 2 && this.muPhase !== 2) this.mark(NL.MuPhase2);
+    this.muPhase = m.phase;
+    if (m.fooled !== this.fooled) {
+      if (m.on) this.mark(NL.MuBaited);
+      this.fooled = m.fooled;
+    }
+    if (m.docks !== this.docks) {
+      if (m.on) this.mark(NL.MuDock);
+      this.docks = m.docks;
+    }
+  }
+
+  private gains(w: World): void {
+    const cables = w.gains[Gain.CableA]! + (w.arena.cableCut ? 1 : 0);
+    if (cables > this.cables) {
+      this.mark(cables >= 2 ? NL.CableTwo : NL.CableOne);
+      this.cableSeenArmed = false;
+    }
+    this.cables = cables;
+    if (w.gains[Gain.Skip]! > this.skip) this.mark(NL.Skip);
+    this.skip = w.gains[Gain.Skip]!;
+    if (w.gains[Gain.Shortcut]! > this.shortcut) this.mark(NL.AstShortcut);
+    this.shortcut = w.gains[Gain.Shortcut]!;
+    if (w.glimpseT >= 0 && this.glimpse < 0) this.mark(NL.Glimpse);
+    this.glimpse = w.glimpseT;
+    if (w.kills > this.kills && this.kills === 0) this.mark(NL.AstMite);
+    this.kills = w.kills;
+    if (w.doorsUsed > this.doors && this.doors === 0) this.mark(NL.AstDoor);
+    this.doors = w.doorsUsed;
+    if (w.rests > this.rests) {
+      if (this.rests === 0) this.mark(NL.NestFirst);
+      else if (this.said[NL.NestFirst] === 1) this.mark(NL.AstNest);
+    }
+    this.rests = w.rests;
+  }
+
+  private moves(w: World, inputOn: boolean): void {
+    const p = w.player;
+    if (p.wallJumps > this.wallJumps) {
+      this.mark(NL.WallJump);
+      this.jumpChain = this.t - this.lastWallJumpT <= N.climbChainS * HZ ? this.jumpChain + 1 : 1;
+      this.lastWallJumpT = this.t;
+      if (this.jumpChain >= N.climbJumps) this.mark(NL.AstClimb);
+    }
+    this.wallJumps = p.wallJumps;
+    if (p.heals > this.heals) {
+      if (this.heals === 0) this.mark(NL.AstHeal);
+      if (p.healSteps > N.slowHealS * HZ) this.mark(NL.AsideHeal);
+    }
+    this.heals = p.heals;
+    this.driftT = p.drifting ? this.driftT + 1 : 0;
+    this.runT = p.onGround && p.vx !== 0 ? this.runT + 1 : 0;
+    if (this.driftT >= N.driftS * HZ) this.mark(NL.AsideDrift);
+    const resting = p.state === PState.Rest;
+    this.idleT = inputOn || resting || p.state !== PState.Play ? 0 : this.idleT + 1;
+    if (this.idleT >= N.idleS * HZ) this.mark(NL.AsideIdle);
+    if (p.onGround) {
+      if (!this.wasGround && p.y - this.fallTop >= N.landFallPx && p.state === PState.Play) this.mark(NL.AstLand);
+      this.fallTop = p.y;
+    } else if (p.y < this.fallTop) this.fallTop = p.y;
+    this.wasGround = p.onGround;
+  }
+  // @hot-end
+
+  // Counters as they stand when narration starts (a Continue, or the cold open's hand-off),
+  // so nothing earlier fires as if it just happened.
+  private sync(w: World): void {
+    const p = w.player;
+    this.room = -1;
+    this.roomChanges = w.roomChanges;
+    this.deaths = p.deaths;
+    this.hazardHits = p.hazardHits;
+    this.hurts = p.hurts;
+    this.wallJumps = p.wallJumps;
+    this.heals = p.heals;
+    this.kills = w.kills;
+    this.doors = w.doorsUsed;
+    this.cables = w.gains[Gain.CableA]! + (w.arena.cableCut ? 1 : 0);
+    this.breaks = w.remnantBreaks;
+    this.sweeps = w.remnantSweeps;
+    this.lost = w.remnantLost;
+    this.rests = w.rests;
+    this.eliteDone = w.arena.eliteDone;
+    this.cableB = w.arena.cableCut;
+    this.denDone = w.den.done;
+    this.skip = w.gains[Gain.Skip]!;
+    this.shortcut = w.gains[Gain.Shortcut]!;
+    this.fallTop = p.y;
+  }
+}

@@ -18,6 +18,9 @@ export const Weapon = { Needle: 0, Lens: 1, Shield: 2 } as const;
 export type SlashDirT = (typeof SlashDir)[keyof typeof SlashDir];
 
 export const PState = { Play: 0, Hazard: 1, Dead: 2, Rest: 3 } as const;
+// What last hurt him (set by the world and traps before a hit; the narrator reads it on a
+// death: minions and traps astonish it, bosses and Mu do not, decision 141).
+export const Cause = { None: 0, Mite: 1, Hairball: 2, Boss: 3, Mu: 4, Tape: 5, Vent: 6, Snap: 7 } as const;
 export type PStateT = (typeof PState)[keyof typeof PState];
 
 // Seconds to whole steps.
@@ -116,6 +119,7 @@ export class Player {
   pounces = 0;
   hurts = 0;
   hazardHits = 0;
+  cause: number = Cause.None;
   deaths = 0;
   // First uses, for the one-time glyphs (decision 108): slash, drift, heal, rest.
   // First uses: 0 slash, 1 drift, 2 heal, 3 rest, 4 backflip shot, 5 heavy attack.

@@ -153,9 +153,18 @@ world.onRest = (roomId) => {
 };
 
 world.onNarrate = (key) => {
-  // The ending's lines are one scripted sequence: exempt from the 15 s gap (decision 128).
+  // The ending's lines are one scripted sequence: exempt from the gap (decision 128). Lines
+  // from play only come when the queue can start one at once, so the waiver changes nothing.
   speech.waiveNarratorGap();
   speech.say(Speaker.Narrator, key, gameTime);
+  // Firsts already said stay said across sessions (two masks; written only when they change).
+  const m0 = world.narration.mask(0);
+  const m1 = world.narration.mask(1);
+  if (m0 !== save.data.flags['nar0'] || m1 !== save.data.flags['nar1']) {
+    save.data.flags['nar0'] = m0;
+    save.data.flags['nar1'] = m1;
+    save.write();
+  }
 };
 
 const touch = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -247,6 +256,7 @@ function startPlay(): void {
     world.arena.setProgress(f['eliteDone'] === 1, f['cableB'] === 1, f['lens'] === 1);
     for (let i = 0; i < GAIN_KEYS.length; i++) world.gains[i] = f[GAIN_KEYS[i]!] === 1 ? 1 : 0;
     world.applyGains();
+    world.narration.load(f['nar0'] ?? 0, f['nar1'] ?? 0);
     world.enterAtNest(f['benchRoom'] ?? 0);
     world.gear.setMask(f['worn'] ?? 0);
     world.playSteps = (f['playS'] ?? 0) * CONFIG.loop.stepHz;
@@ -301,11 +311,12 @@ function step(dt: number): void {
     return;
   }
   if (mode === 'game' && phase === 'play' && inWorld) {
+    world.narrateOk = speech.canNarrate(gameTime);
     world.step(input);
     // The Ability button shows once a weapon gives a move (decision 50); DOM write on change only.
     if (world.arena.lensOwned !== input.abilityVisible) input.setAbilityVisible(world.arena.lensOwned);
     sfx.setHum(humFor(0, false));
-    speech.tellActive = world.mites.anyTell() || world.hairballs.anyTell() || world.traps.anyTell();
+    speech.tellActive = world.mites.anyTell() || world.hairballs.anyTell() || world.traps.anyTell() || world.mu.anyTell() || world.warden.anyWindup();
   } else if (mode === 'game' && phase === 'play') {
     coldOpen.step(input, dt, gameTime);
     sfx.setHum(humFor(Math.abs(coldOpen.muX - coldOpen.x), coldOpen.muOnstage()));

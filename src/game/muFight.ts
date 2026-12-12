@@ -96,6 +96,13 @@ export class MuFight {
   bodyHits = 0;
   turretHits = 0;
   minTellSeen = 1e9;
+
+  // @hot
+  // True while a move's tell is on its body (the narrator stays quiet, decision 119).
+  anyTell(): boolean {
+    return this.on && (this.state === MuMove.DashTell || this.state === MuMove.FlickTell || this.state === MuMove.EdgeTell);
+  }
+  // @hot-end
   attempts = 0;
   // A Mu line to say (the world hands it to the speech queue and clears it), or null.
   line: StringKey | null = null;

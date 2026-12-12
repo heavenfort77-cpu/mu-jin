@@ -643,3 +643,38 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
   play: p95 0.010 ms, worst 6.2 ms (one outlier; CPU only, not a GPU or phone figure). The
   CI perf job still measures the arena stress scene, not this fight.
 - Local: npm run check exit 0, unit 191/191, single file 271.9 kB.
+
+## Batch 21: the narrator through play (2026-12-12, session 9)
+- Owner: "build to T1" with "1. Narrator lines through play: lock the script so we can wire
+  room first visits, deaths, bosses and asides" (read as: every line in
+  claude/Narrator-Script.md and the astonished proposals in claude/Narrator-Tone.md is
+  locked as written; not asked). Mid-batch, decision 144: "refer to documentary, they
+  almost never stop comment": the narrator gap goes from 15 s to 6 s start to start
+  (CONFIG.speech.narratorMinGapS), and fill lines keep him talking.
+- Locked lines wired (src/game/narration.ts, 52 triggers, priority by index): deaths by
+  cause (Cause on the player: minions and traps astonished, bosses and Mu deadpan, decision
+  141), the Elite, the Matriarch, Mu (intro, phase 2, baited, dock), cables, the skip, the
+  glimpse, nest rests and Mu's sweep, the Remnant (near, broken, lost), room first visits
+  (hub, R1, R3, R7, R4), Mu's door seen, the first mites and sunbeam, wall-jumps, trap
+  hits, the astonished firsts (mite kill, heal, door, shortcut, 3 wall-jumps in a row,
+  second rest, a cut cable seen on a later visit, a 150 px fall), and asides (heal cut,
+  needle only at Mu, long drift, slow heal, long sun, idle 20 s). Not wired: the T2/T3
+  room lines, R8 (not built), the void tiles (not built), the missed-jump aside (no clear
+  trigger); the brick-fields line is retired (bricks became tape, decision 142).
+- Fill lines (106 proposals in 22 pools: each room, running, air, still, mites, hairball,
+  low health, heal, rest, a hit, full gauge, shield, lens, wall cling, Mu, bosses, the
+  Warden, astonished): after 1.5 s of free quiet, the pool for the moment, else the room's;
+  a pool repeats only after the room's pool is used up.
+- Budget: astonished at most 1 in 4, never two in a row. Firsts are saved (flags nar0,
+  nar1). Silent while Mu speaks and during tells (now also Mu's tells and the Warden's
+  wind-ups).
+- Clips: decoded on demand (the cold open's 3 at boot): about 160 clips decoded at once
+  would be about 150 MB at 48 kHz (estimate), over the phone budget. Rendering the 161 new
+  clips (take K, 8 seeds, 32 kbps) runs in batch 21b; until then new lines use the speech
+  voice.
+- Checks: tests/unit/narration.test.ts (7): keys in STRINGS and the script, 18 words max;
+  first visit line then at least 12 lines in 2 standing minutes with no fill repeated; mite
+  death astonished then deadpan; the astonished budget under load; saved firsts; the rest
+  pool at a nest; silence during tells and Mu. speech.test.ts gap test rewritten for the new
+  rule (game changed on purpose). Local: npm run check exit 0, unit 198/198, single file
+  297.0 kB.

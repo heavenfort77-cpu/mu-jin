@@ -36,14 +36,17 @@ describe('speech queue', () => {
     expect(v.cancels).toBe(1);
     expect(q.current).toBe(Speaker.Mu);
   });
-  it('narrator at most one line per 15 s; stale lines are dropped', () => {
+  it('narrator lines start at most one per narratorMinGapS (decision 144); stale lines are dropped', () => {
     const { q, v } = mk();
     q.say(Speaker.Narrator, 'test.narrator', 0);
     q.update(0);
     v.end?.();
-    q.update(3);
-    q.say(Speaker.Narrator, 'test.narrator', 3);
-    for (let t = 3; t < CONFIG.speech.narratorMinGapS; t += 1) q.update(t);
+    q.update(0.5);
+    // Said just after the first line started: it must wait out the gap, and by then it is
+    // older than narratorStaleS (the gap is not shorter than the stale window), so it drops.
+    q.say(Speaker.Narrator, 'test.narrator', 0);
+    expect(CONFIG.speech.narratorMinGapS).toBeGreaterThanOrEqual(CONFIG.speech.narratorStaleS);
+    for (let t = 1; t < CONFIG.speech.narratorMinGapS; t += 1) q.update(t);
     expect(q.current).toBe(-1);
     q.update(CONFIG.speech.narratorMinGapS + 0.1);
     expect(q.current).toBe(-1);
