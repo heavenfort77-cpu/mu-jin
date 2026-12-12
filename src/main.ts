@@ -72,6 +72,10 @@ const loop = new FixedLoop(CONFIG.loop.stepHz, CONFIG.loop.maxDeltaS, CONFIG.loo
 const arena = new TestArena();
 // Perf scene bot (batch 31, dev): drives the real fights for the perf gate.
 const perfBot = new PerfBot();
+// Perf control (batch 31, dev): the frame clears only, while play and sound go on, so the
+// gate compares drawing on and off at the same moment (CI run 83: the runner's own frame
+// rate swung 0.52-1.0 over 5 minutes on a blank page).
+let perfDrawOff = false;
 
 let phase: Phase = 'tap';
 let warmStart = 0;
@@ -462,6 +466,12 @@ function stepMusic(): void {
 }
 
 function draw(alpha: number): void {
+  if (perfDrawOff) {
+    view.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    view.ctx.clearRect(0, 0, view.canvas.width, view.canvas.height);
+    perf.drawCalls = 1;
+    return;
+  }
   if (mode === 'game' && phase === 'play' && inWorld) {
     perf.drawCalls = world.draw(view.ctx, alpha, view.backingScale, input.touchUi);
   } else if (mode === 'game' && phase === 'play') {
@@ -708,6 +718,10 @@ const game = {
     perfBot.start(kind === 'mu' ? PerfFight.Mu : PerfFight.Warden);
   },
   perfBotSteps: () => perfBot.steps,
+  // dev: the perf control, drawing switched off while play goes on (batch 31).
+  perfDrawOff: (on: boolean) => {
+    perfDrawOff = on;
+  },
   // dev: scene switch for the perf runs.
   setScene: (s: SceneName) => {
     perfBot.stop(input);

@@ -318,5 +318,14 @@ test('batch 31: perfFight plays the Mu fight into phase 3, the Warden fight, the
     const g = (window as unknown as W).__game.state().fight;
     return g.muOn && g.muPhase === 3;
   }, null, { timeout: 120_000, polling: 250 });
+  // The perf control: drawing off, play goes on, frames still counted; then back on.
+  const d0 = await page.evaluate(() => (window as unknown as W).__game.draws());
+  await page.evaluate(() => (window as unknown as W).__game.perfDrawOff(true));
+  await waitSteps(page, 120);
+  const d1 = await page.evaluate(() => (window as unknown as W).__game.draws());
+  await page.evaluate(() => (window as unknown as W).__game.perfDrawOff(false));
+  await waitSteps(page, 30);
+  expect(d1).toBeGreaterThan(d0);
+  expect((await st(page)).fight.muOn).toBe(true);
   noErrors(errors);
 });

@@ -1126,3 +1126,12 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
   round: 1.03 1.04 1.17 / 1.16 1.13 0.61 / 1.01 1.05 1.12. Not proven: runner drift, or
   our page slowing the browser. Control added: tests/e2e/perf-drift.spec.ts, blank page
   only, never loads the game, 14 windows (workflow_dispatch input drift; job "drift").
+- CI run 83 (f0c7126, drift job): blank page only, never loading the game, 14 windows
+  of 600 frames: 28.19 27.34 31.39 37.08 36.04 37.27 36.81 36.40 33.52 27.76 20.47
+  25.39 21.03 19.26 (0.52 of max) over 5.3 min. Proven: the runner's frame rate drifts
+  by itself; a blank page timed at another moment cannot be the fps control.
+- Control now at the same moment in the same scene: __game.perfDrawOff(on) clears the
+  frame only while play, bot and sound go on. Each sample: 4 pairs of 2.5 s windows
+  (drawing off, then on); gate per heavy sample: fps >= 58, or on/off >= 0.95 (the 95%
+  threshold kept). p95 and worst from the drawing-on windows, heap across the sample.
+  e2e "batch 31: perfFight" also toggles the control.
