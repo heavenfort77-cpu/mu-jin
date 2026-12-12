@@ -739,7 +739,7 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
   (the game changed on purpose; the check is not loosened) / proof: the next CI run. All
   other e2e tests passed in both runs (21 of 22), unit 201/201.
 
-## Perf drop after batch 21b (2026-12-12, session 9; open, cause not found)
+## Perf drop after batch 21b (2026-12-12, session 9; closed by batch 23a, see below)
 - CI run 43 (6488d79), perf job, two attempts: stress 15.59 fps vs blank page 33.74
   (ratio 0.46); attempt 2: 14.51 vs 35.68 (0.41). Before: run 40 (9a39d78) 27.69 vs 30.72
   (0.90), run 39 (b9be445) 18.88 vs 21.82 (0.87). Own work unchanged (stress p95 0.80 ms).
@@ -758,3 +758,35 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
   prompt order. Measured, not yet in the game: docs/MUSIC.md (mapping, tempo, key, loudness,
   phone-speaker risks, loop and budget plan). Decision 146 recorded there (documentary
   narration: sequences, quiet at fight peaks, field notes; a score).
+
+## Batch 23a: audio out of the JS bundle (2026-12-12, session 10)
+- Change: narrator clips leave the JS bundle. Each clip is a non-JS data block in the page
+  (<script type="application/octet-stream" data-audio="narrator/KEY">); src/core/audioPack.ts
+  reads a block's text only when that clip is decoded. src/script/narratorClips.ts removed;
+  scripts/voice/narrator_clips.py now writes clips/narrator/index.json. Single file kept
+  (decision 61). JS bundle 194.2 kB (was about 4 MB); page 3988.0 kB.
+- Also fixed on the same lines: a decode that threw at once left ClipVoice.pending above 0.
+- New check (own commit 75d86b2): singlefile-check fails on a base64 run of 2000+ characters
+  in any JS script and on any indexed clip without its block. Mutation proof: both faults
+  injected into dist, both FAIL, exit 1; clean build PASS (session 10).
+- Note: commit 75d86b2 also carries the removal of narratorClips.ts (staged earlier), so it
+  does not build alone; b1f084f is the complete change. Rewriting it needed a force-push,
+  which was not done.
+- Ladder (perf job, stress fps / reference-scene fps in the same job):
+  clips in JS (6488d79 and docs-only commits on top, same game code): run 43a1 0.58,
+  43a2 0.47, 45 1.09, 46 0.95, 47 1.02, 49 0.49. Stress-only collapse in 3 of 6.
+  no clips: run 40 1.09, run 44 1.21.
+  23a (b1f084f): runs 48 1.10, 50 1.16, 51 0.90, 54 0.82, 55 0.91 (whole VM slow: blank
+  20.82, reference 16.38, stress 14.93), 56 1.03. Stress-only collapse in 0 of 6.
+  Game work p95 0.6-0.8 ms in every run on both sides: the lost time is outside our JS.
+- Cause: the 3.87 MB of base64 clip strings in the JS bundle (the only difference between
+  the two sides) / removed by: batch 23a / proof: runs 48, 50, 51, 54, 55, 56. Mechanism
+  inside the browser not measured (not proven why it hit only the 760-call scene).
+- Still failing in every run, before and after, unchanged: the blank-page control gate (the
+  Mac runner caps at 20-39 fps), so the fps gate is judged against the control and
+  reference. The S25 soak still decides before any itch upload (decision 51).
+- Checks on b1f084f: unit 202/202, e2e 22/22, hotcheck, banned words, singlefile PASS.
+- Measuring branches to delete on GitHub when done: bisect-22, measure-23a-1,
+  measure-23a-2, batch-23a.
+- Music (next) goes in as data blocks in the same way; the new check covers it.
+
