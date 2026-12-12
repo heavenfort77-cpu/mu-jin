@@ -408,6 +408,56 @@ export const CONFIG = {
     pool: 24,
   },
 
+  // Batch 8b: the Tangled Hairball (GDD 8, T0 bruiser). Values are proposals.
+  hairball: {
+    // Ball radius, px (the body box is 2r wide and 2r tall).
+    r: 22,
+    // Needle hits to unravel it.
+    hp: 6,
+    // Slow roll while wandering, px per step.
+    walkSpeed: 0.6,
+    // Notices the dustball within this distance, px across and up/down.
+    noticeX: 380,
+    noticeY: 160,
+    // Shiver before a roll, s (fairness: at least 0.4 s).
+    rollTellS: 0.6,
+    // Roll speed, px per step (a jump clears the ball: apex about 90 px vs 44 px tall).
+    rollSpeed: 6.5,
+    // Longest roll, s; it also stops at walls, brick beds and room edges.
+    rollMaxS: 1.4,
+    // Dizzy after a roll, s: the punish or heal window.
+    dizzyS: 0.9,
+    // Rear-back before a snare spit, s (fairness: at least 0.4 s).
+    spitTellS: 0.5,
+    // Spits only when the dustball is at least this far, px; closer, it rolls.
+    spitMinX: 200,
+    // Time between spits, s.
+    spitCoolS: 2.2,
+    // Strand launch speed upward, px per step; the across speed is aimed at the dustball.
+    strandVy: -6.5,
+    // Strand radius for hits, px.
+    strandR: 7,
+    // Snare: run speed factor and how long it lasts, s; any slash cuts it (never a full stop).
+    snareSlow: 0.5,
+    snareS: 1.5,
+    // Pause between moves, s.
+    restS: 0.5,
+    // Contact damage while rolling, wisps (standard), and otherwise (chip).
+    rollWisps: 4,
+    contactWisps: 2,
+    // Motes dropped when it unravels.
+    motes: 6,
+    // Pool sizes: hairballs alive at once and strands in flight.
+    pool: 4,
+    strandPool: 8,
+    // Colours (box prototype, not final art).
+    col: '#8d7a68',
+    colTell: '#c79f73',
+    colDizzy: '#a9988a',
+    colStrand: '#e8dcc6',
+    colSnare: 'rgba(232,220,198,0.8)',
+  },
+
   // Batch 8: the Remnant (GDD 4, decisions 27, 75, 111). Values are proposals.
   remnant: {
     // Gauge cap while a Remnant is unbroken (GDD 4: cracked to 64).

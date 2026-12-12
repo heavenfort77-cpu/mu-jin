@@ -37,6 +37,9 @@ export class Player {
   dust: number = 0;
   // Gauge cap: P.dustMax, or the crack cap while a Remnant is unbroken (GDD 4).
   dustCap: number = P.dustMax;
+  // Snare steps left: run speed is slowed, never stopped; any slash cuts it (decision 68).
+  snareT = 0;
+  snares = 0;
   iframes = 0;
   stun = 0;
   recoil = 0;
@@ -125,10 +128,11 @@ export class Player {
       return;
     }
     if (this.stun > 0) this.stun--;
+    if (this.snareT > 0) this.snareT--;
     this.stepHeal(input);
     const free = this.stun === 0 && this.healT === 0;
     if (free) {
-      this.vx = input.moveX * P.runSpeed;
+      this.vx = input.moveX * P.runSpeed * (this.snareT > 0 ? CONFIG.hairball.snareSlow : 1);
       if (input.moveX !== 0) this.facing = input.moveX > 0 ? 1 : -1;
     } else if (this.healT > 0) {
       this.vx = 0;
@@ -178,6 +182,7 @@ export class Player {
   }
 
   private startSlash(input: Input): void {
+    this.snareT = 0;
     this.slashId++;
     this.slashCool = this.slashCoolSteps;
     this.slashActive = this.slashActiveSteps;
@@ -242,6 +247,13 @@ export class Player {
     }
   }
 
+  // A snare strand hit: slowed for a moment (GDD 8).
+  snare(steps: number): void {
+    if (this.state !== PState.Play) return;
+    this.snareT = steps;
+    this.snares++;
+  }
+
   addMote(): void {
     this.dust = Math.min(this.dustCap, this.dust + P.dustPerMote);
   }
@@ -304,6 +316,7 @@ export class Player {
     this.wisps = P.maxWisps;
     this.dust = 0;
     this.iframes = 0;
+    this.snareT = 0;
     this.state = PState.Play;
   }
 

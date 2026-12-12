@@ -287,7 +287,9 @@ describe('core loop: bot run through R1', () => {
     expect(p.drifts, 'drifts').toBeGreaterThan(0);
     expect(w.mites.hops, 'hops').toBeGreaterThan(0);
     expect(w.mites.minTellSeen / CONFIG.loop.stepHz, 'shortest tell s').toBeGreaterThanOrEqual(0.4);
-    expect(w.mites.pool.misses + w.motes.misses + w.flecks.misses, 'pool misses').toBe(0);
+    expect(w.mites.pool.misses + w.motes.misses + w.flecks.misses + w.hairballs.pool.misses + w.hairballs.strands.misses, 'pool misses').toBe(0);
+    expect(w.hairballs.minTellSeen / CONFIG.loop.stepHz, 'shortest hairball tell s').toBeGreaterThanOrEqual(0.4);
+    console.log('hairball: rolls', w.hairballs.rolls, 'spits', w.hairballs.spits, 'snares', p.snares, 'unravelled', w.hairballKills);
     console.log('bot R1: s', (t / 60).toFixed(1), 'kills', w.kills, 'drifts', p.drifts, 'hurts', p.hurts,
       'hazard', p.hazardHits, 'heals', p.heals, 'wisps', p.wisps, 'dust', p.dust);
   });
@@ -409,6 +411,82 @@ describe('the Remnant (batch 8, GDD 4)', () => {
     run(w, inp, 6);
     expect(w.remnantBreaks).toBe(1);
     expect(w.player.dust).toBeGreaterThanOrEqual(40);
+  });
+});
+
+describe('the Tangled Hairball (batch 8b, GDD 8)', () => {
+  const B = CONFIG.hairball;
+  function withBall(px: number, bx = 2300) {
+    const { w, inp } = make(R1, px);
+    w.mites.pool.releaseAll();
+    const o = w.hairballs.pool.active[0]!;
+    o.x = bx;
+    o.px = bx;
+    return { w, inp, o };
+  }
+
+  it('needle hits never move it; 6 unravel it for 6 motes and Dust', () => {
+    const { w, inp, o } = withBall(2200, 2300);
+    const x0 = o.x;
+    let hits = 0;
+    for (let i = 0; i < 600 && w.hairballKills === 0; i++) {
+      const held: number[] = [];
+      if (i % 24 === 0) held.push(A.Slash);
+      step(w, inp, held, w.player.x < o.x - 60 ? 1 : 0);
+      if (o.alive && o.flash === 0) {
+        hits++;
+        if (o.state !== 2) expect(Math.abs(o.x - x0) < 1 || o.state !== 0).toBe(true);
+      }
+    }
+    expect(w.hairballKills).toBe(1);
+    expect(hits).toBe(B.hp - 1);
+    expect(w.motes.count).toBe(B.motes);
+  });
+
+  it('a roll has a tell of at least 0.4 s, stops at a brick bed or wall, then it is dizzy', () => {
+    const { w, inp, o } = withBall(2450, 2150);
+    const seen: number[] = [];
+    for (let i = 0; i < 400; i++) {
+      step(w, inp, [], 0);
+      if (seen[seen.length - 1] !== o.state) seen.push(o.state);
+      if (o.state === 3) break;
+    }
+    expect(seen).toContain(1);
+    expect(seen).toContain(2);
+    expect(o.state).toBe(3);
+    expect(w.hairballs.minTellSeen / CONFIG.loop.stepHz).toBeGreaterThanOrEqual(0.4);
+    expect(o.x + B.r).toBeLessThanOrEqual(2600 + 0.01);
+  });
+
+  it('jumping over a roll takes no hit', () => {
+    const { w, inp, o } = withBall(2400, 2230);
+    let jumped = false;
+    for (let i = 0; i < 300 && o.state !== 3; i++) {
+      const held: number[] = [];
+      if (o.state === 2 && Math.abs(o.x - w.player.x) < 110 && w.player.onGround && !jumped) {
+        held.push(A.Jump);
+        jumped = true;
+      } else if (!w.player.onGround && w.player.vy < 0) held.push(A.Jump);
+      step(w, inp, held, 0);
+    }
+    expect(jumped).toBe(true);
+    expect(w.player.hurts).toBe(0);
+  });
+
+  it('a strand slows, never stops; any slash cuts the snare', () => {
+    const { w, inp, o } = withBall(2550, 2250);
+    for (let i = 0; i < 400 && w.player.snares === 0; i++) step(w, inp, [], 0);
+    expect(w.hairballs.spits).toBeGreaterThanOrEqual(1);
+    expect(w.player.snares).toBe(1);
+    o.x = 1950;
+    o.px = 1950;
+    step(w, inp, [], 1);
+    expect(w.player.vx).toBeCloseTo(P.runSpeed * B.snareSlow, 5);
+    expect(w.player.vx).toBeGreaterThan(0);
+    step(w, inp, [A.Slash], 1);
+    expect(w.player.snareT).toBe(0);
+    step(w, inp, [], 1);
+    expect(w.player.vx).toBeCloseTo(P.runSpeed, 5);
   });
 });
 

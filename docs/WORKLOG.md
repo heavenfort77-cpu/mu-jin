@@ -187,3 +187,25 @@
   restore, die-and-recover bot), 1 e2e (death saves it, reload keeps it, one slash breaks
   it). Mutation: removing the Remnant fails 5 unit tests; ignoring the crack cap fails 1.
 - Local: banned words, typecheck, hotcheck PASS, unit 114/114, single file 194.3 kB.
+
+## Batch 8b: the Tangled Hairball (2026-12-12, session 7)
+- Built (GDD 8, T0 bruiser; numbers are proposals in CONFIG.hairball): src/game/hairballs.ts.
+  It wanders slowly; within 380 px it picks a move: closer than 200 px, it shivers 0.6 s
+  and rolls like a boulder (6.5 px per step, up to 1.4 s, stops at walls, brick beds and room
+  edges), then is dizzy 0.9 s (the punish window); farther, it rears back 0.5 s and spits a
+  strand aimed at the dustball's core (every 2.2 s at most). A strand slows him to half
+  run speed for 1.5 s, never a stop, no damage; any slash cuts it, and the needle cuts
+  strands in the air. High knockback resistance: needle hits never move or stagger it.
+  6 hits unravel it for 6 motes. Contact: 4w while rolling, 2w otherwise. Pools of 4 balls
+  and 8 strands. Its tells silence the narrator like mite tells.
+- R1 stand-in: one Hairball at x 2050, on the open floor between the block and bed 2
+  (proposal; the Hairball Elite at the deep end is a later batch).
+- Found by the tests and fixed: strands were aimed at the floor under the dustball, so
+  they passed below his core and missed a player standing still.
+- Checks: 4 unit tests (no knockback and 6 hits to unravel; roll tell, stop at a bed and
+  dizzy; a jump clears a roll; snare slows, a slash cuts it), the R1 bot now also asserts
+  the hairball tells are at least 0.4 s and no pool misses; 1 e2e (rolls and spits in a
+  browser). Mutation: a 0.3 s roll tell fails 3 tests; a slash that does not cut the snare
+  fails 1. Bot R1: 23.2 s, 15 kills, 6 drifts, 1 hit, 0 deaths; hairball 2 rolls, 2 spits,
+  0 snares, not unravelled. Test hook added: clearMites().
+- Local: banned words, typecheck, hotcheck PASS, unit 118/118, single file 200.2 kB.

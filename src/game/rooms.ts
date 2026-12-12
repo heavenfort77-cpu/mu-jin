@@ -27,6 +27,8 @@ export interface RoomDef {
   hazards: Float32Array;
   // Mite start x positions (they stand on the floor).
   mites: Float32Array;
+  // Tangled Hairballs' start x on the floor (batch 8b).
+  hairballs: Float32Array;
   // Bench centre x, or -1.
   benchX: number;
   // Room through the left and right edges, or -1.
@@ -51,6 +53,7 @@ export const HUB: RoomDef = {
   solids: Float32Array.of(0, FLOOR, W * CONFIG.coldOpen.roomScreensX, H - FLOOR),
   hazards: Float32Array.of(),
   mites: Float32Array.of(),
+  hairballs: Float32Array.of(),
   // Under the radiator, where the family slept.
   benchX: 230,
   exitL: -1,
@@ -84,6 +87,8 @@ export const R1: RoomDef = {
     2240, 2320, 2400, 2480, 2540,
     3080, 3160, 3240, 3320, 3400, 3480,
   ),
+  // One bruiser on the open floor between the block and the second bed (proposal).
+  hairballs: Float32Array.of(2050),
   benchX: -1,
   exitL: RoomId.Hub,
   exitR: -1,

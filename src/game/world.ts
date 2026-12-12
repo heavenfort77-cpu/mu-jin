@@ -8,6 +8,7 @@ import { A, type Input } from '../core/input';
 import { Pool, type Pooled } from '../core/pool';
 import { S, silentSfx, type SfxSink } from '../core/sfx';
 import { drawHubBack } from './hubArt';
+import { BState, Hairballs } from './hairballs';
 import { Mites, MState, type Mite } from './mites';
 import { Player, PState, SlashDir } from './player';
 import { HUB, ROOMS, type RoomDef } from './rooms';
@@ -16,6 +17,7 @@ const W = CONFIG.world;
 const P = CONFIG.player;
 const M = CONFIG.mite;
 const RM = CONFIG.remnant;
+const B = CONFIG.hairball;
 const HZ = CONFIG.loop.stepHz;
 
 class Bit implements Pooled {
@@ -43,6 +45,7 @@ function resetBit(b: Bit): void {
 export class World {
   readonly player: Player;
   readonly mites = new Mites();
+  readonly hairballs = new Hairballs();
   readonly motes = new Pool<Bit>(W.motePool, () => new Bit(), resetBit);
   readonly flecks = new Pool<Bit>(W.fleckPool, () => new Bit(), resetBit);
   readonly cam = new Camera(CONFIG.view.width, CONFIG.view.height, CONFIG.camera);
@@ -65,6 +68,9 @@ export class World {
   onRemnant: (() => void) | null = null;
   // Called when Mu sweeps the Remnant on a bench rest, so main can voice it (decision 111).
   onSweep: (() => void) | null = null;
+  hairballKills = 0;
+  strandsCut = 0;
+  private readonly snareSteps = Math.round(B.snareS * HZ);
   private seenDeaths = 0;
   private bobT = 0;
   private pendingRoom: RoomDef = HUB;
@@ -86,6 +92,7 @@ export class World {
     this.room = room;
     this.cam.setRoom(room.w, room.h);
     this.mites.spawnRoom(room);
+    this.hairballs.spawnRoom(room);
     this.motes.releaseAll();
     this.flecks.releaseAll();
     this.player.place(x, room.floorY);
@@ -124,9 +131,11 @@ export class World {
     if (p.state === PState.Hazard && p.stateT >= p.hazardSteps) p.finishHazard();
     if (p.state === PState.Dead && p.stateT >= p.deathSteps) this.startFade(HUB, HUB.benchX, true);
     this.mites.step(this.room, p.x, p.y);
+    this.hairballs.step(this.room, p.x, p.y);
     if (p.state === PState.Play) {
       this.slashHits();
       this.contacts();
+      this.strandHits();
       this.hazards();
       this.bench(input);
       this.exits();
@@ -185,11 +194,43 @@ export class World {
       const my = m.y;
       if (this.mites.hit(m, p.x)) this.killed(mx, my);
     }
+    const hb = this.hairballs.pool.active;
+    for (let i = this.hairballs.pool.count - 1; i >= 0; i--) {
+      const o = hb[i]!;
+      if (o.hitBy === p.slashId) continue;
+      if (o.x + B.r < b[0]! || o.x - B.r > b[0]! + b[2]!) continue;
+      if (o.y < b[1]! || o.y - 2 * B.r > b[1]! + b[3]!) continue;
+      o.hitBy = p.slashId;
+      this.fleckBurst(o.x, o.y - B.r);
+      p.onSlashHit();
+      this.sfx.play(S.feltPuff);
+      const ox = o.x;
+      const oy = o.y;
+      if (this.hairballs.hit(o)) this.unravelled(ox, oy);
+    }
+    // The needle cuts strands in the air.
+    const st = this.hairballs.strands.active;
+    for (let i = this.hairballs.strands.count - 1; i >= 0; i--) {
+      const o = st[i]!;
+      if (o.x + B.strandR < b[0]! || o.x - B.strandR > b[0]! + b[2]!) continue;
+      if (o.y + B.strandR < b[1]! || o.y - B.strandR > b[1]! + b[3]!) continue;
+      this.hairballs.strands.release(o);
+      this.strandsCut++;
+    }
+  }
+
+  private unravelled(x: number, y: number): void {
+    this.hairballKills++;
+    this.dropMotes(x, y - B.r, B.motes);
   }
 
   private killed(x: number, y: number): void {
     this.kills++;
-    for (let k = 0; k < M.motes; k++) {
+    this.dropMotes(x, y, M.motes);
+  }
+
+  private dropMotes(x: number, y: number, n: number): void {
+    for (let k = 0; k < n; k++) {
       const o = this.motes.acquire();
       if (o === null) return;
       o.x = x;
@@ -216,6 +257,31 @@ export class World {
       p.hurt(M.contactWisps, m.x);
       return;
     }
+    const hb = this.hairballs.pool.active;
+    for (let i = 0; i < this.hairballs.pool.count; i++) {
+      const o = hb[i]!;
+      if (p.x + r < o.x - B.r || p.x - r > o.x + B.r) continue;
+      if (cy + r < o.y - 2 * B.r || cy - r > o.y) continue;
+      p.hurt(o.state === BState.Roll ? B.rollWisps : B.contactWisps, o.x);
+      return;
+    }
+  }
+
+  // A strand that reaches the dustball's core snares him (slow, never a stop; no damage).
+  private strandHits(): void {
+    const p = this.player;
+    const cy = p.coreY();
+    const reach = P.coreR + B.strandR;
+    const st = this.hairballs.strands.active;
+    for (let i = this.hairballs.strands.count - 1; i >= 0; i--) {
+      const o = st[i]!;
+      const dx = o.x - p.x;
+      const dy = o.y - cy;
+      if (dx * dx + dy * dy > reach * reach) continue;
+      this.hairballs.strands.release(o);
+      p.snare(this.snareSteps);
+      this.sfx.play(S.feltPuff);
+    }
   }
 
   private hazards(): void {
@@ -240,6 +306,7 @@ export class World {
     this.rests++;
     if (this.remnantRoom >= 0) this.sweepRemnant();
     this.mites.spawnRoom(this.room);
+    this.hairballs.spawnRoom(this.room);
     if (this.onRest !== null) this.onRest(this.room.id);
   }
 
@@ -387,6 +454,7 @@ export class World {
     calls += this.drawRoom(ctx);
     calls += this.drawGlyphs(ctx, touch);
     calls += this.drawMites(ctx, alpha);
+    calls += this.drawHairballs(ctx, alpha);
     calls += this.drawBits(ctx, alpha);
     calls += this.drawRemnant(ctx);
     calls += this.drawPlayer(ctx, alpha);
@@ -521,6 +589,40 @@ export class World {
     return calls;
   }
 
+  private drawHairballs(ctx: CanvasRenderingContext2D, alpha: number): number {
+    let calls = 0;
+    const a = this.hairballs.pool.active;
+    for (let i = 0; i < this.hairballs.pool.count; i++) {
+      const o = a[i]!;
+      const s = o.state;
+      const tell = s === BState.RollTell || s === BState.SpitTell;
+      // Shiver before a roll, rear back before a spit: the tells are shapes, not colour alone.
+      const shake = s === BState.RollTell ? ((o.t >> 1) % 2 === 0 ? -2 : 2) : 0;
+      const rise = s === BState.SpitTell ? 6 : 0;
+      const x = o.px + (o.x - o.px) * alpha + shake;
+      ctx.fillStyle = o.flash < 4 ? W.colDustCore : tell ? B.colTell : s === BState.Dizzy ? B.colDizzy : B.col;
+      ctx.beginPath();
+      ctx.arc(x, o.y - B.r - rise, B.r, 0, Math.PI * 2);
+      ctx.fill();
+      calls++;
+    }
+    const st = this.hairballs.strands.active;
+    if (this.hairballs.strands.count > 0) {
+      ctx.fillStyle = B.colStrand;
+      ctx.beginPath();
+      for (let i = 0; i < this.hairballs.strands.count; i++) {
+        const o = st[i]!;
+        const x = o.px + (o.x - o.px) * alpha;
+        const y = o.py + (o.y - o.py) * alpha;
+        ctx.moveTo(x + B.strandR, y);
+        ctx.arc(x, y, B.strandR, 0, Math.PI * 2);
+      }
+      ctx.fill();
+      calls++;
+    }
+    return calls;
+  }
+
   private drawRemnant(ctx: CanvasRenderingContext2D): number {
     if (this.remnantRoom !== this.room.id) return 0;
     const x = this.remnantX;
@@ -555,6 +657,17 @@ export class World {
     ctx.arc(x, y, P.coreR, 0, Math.PI * 2);
     ctx.fill();
     calls += 2;
+    if (p.snareT > 0) {
+      ctx.strokeStyle = B.colSnare;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x - P.drawR, y - 6);
+      ctx.lineTo(x + P.drawR, y + 6);
+      ctx.moveTo(x - P.drawR, y + 6);
+      ctx.lineTo(x + P.drawR, y - 6);
+      ctx.stroke();
+      calls++;
+    }
     if (p.healT > 0) {
       ctx.strokeStyle = W.colHeal;
       ctx.lineWidth = 2;

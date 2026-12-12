@@ -124,3 +124,20 @@ test('remnant: death leaves it, a reload keeps it, one slash breaks it', async (
   expect((await page.evaluate(() => (window as unknown as W).__game.flags()))['remnantRoom']).toBe(-1);
   noErrors(errors);
 });
+
+// Batch 8b: the Tangled Hairball rolls and spits in a real browser; nothing leaks.
+test('hairball: shivers and rolls, rears back and spits, no errors', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = await boot(page);
+  await page.evaluate(() => (window as unknown as W).__game.enterRoom(1, 2350));
+  await page.evaluate(() => (window as unknown as W).__game.clearMites());
+  await page.evaluate(() => (window as unknown as W).__game.setWisps(20));
+  await page.waitForFunction(() => {
+    const s = (window as unknown as W).__game.state().world;
+    return s.rolls >= 1 && s.spits >= 1;
+  }, null, { timeout: 40_000 });
+  const s = await st(page);
+  expect(s.world.hairballs).toBe(1);
+  expect(s.world.poolMisses).toBe(0);
+  noErrors(errors);
+});

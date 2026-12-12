@@ -26,6 +26,7 @@ writes (use `src/core/dom.ts`), audio-node creation and console calls inside.
 ## Test hooks (`window.__game`)
 Read-only: `state()`, `steps()`, `draws()`, `rafTicks()`, `gameTime()`, `perf()`, `flags()`, `saveCode()`.
 Dev actions: `perfReset()`, `perfSample()`, `setScene()`, `say()`, `loseBakes()`, `setFlag()`,
-`loadCode()`, `newGame()`, `throwOnce()`, `setAbility()`.
+`loadCode()`, `newGame()`, `throwOnce()`, `setAbility()`, `replayColdOpen()`, `enterRoom()`, `setWisps()`,
+`setDust()`, `clearMites()`.
 
 `src/arena/` is a harness only (box and shapes), not game content.

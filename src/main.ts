@@ -242,7 +242,7 @@ function step(dt: number): void {
   if (mode === 'game' && phase === 'play' && inWorld) {
     world.step(input);
     sfx.setHum(humFor(0, false));
-    speech.tellActive = world.mites.anyTell();
+    speech.tellActive = world.mites.anyTell() || world.hairballs.anyTell();
   } else if (mode === 'game' && phase === 'play') {
     coldOpen.step(input, dt, gameTime);
     sfx.setHum(humFor(Math.abs(coldOpen.muX - coldOpen.x), coldOpen.muOnstage()));
@@ -392,13 +392,19 @@ const game = {
       motesTaken: world.motesTaken,
       rests: world.rests,
       dustCap: world.player.dustCap,
+      hairballs: world.hairballs.pool.count,
+      hairballKills: world.hairballKills,
+      rolls: world.hairballs.rolls,
+      spits: world.hairballs.spits,
+      snares: world.player.snares,
+      snared: world.player.snareT > 0,
       remnantRoom: world.remnantRoom,
       remnantDust: world.remnantDust,
       remnantBreaks: world.remnantBreaks,
       remnantSweeps: world.remnantSweeps,
       fading: world.fadeT >= 0,
       minTellS: world.mites.minTellSeen / CONFIG.loop.stepHz,
-      poolMisses: world.mites.pool.misses + world.motes.misses + world.flecks.misses,
+      poolMisses: world.mites.pool.misses + world.motes.misses + world.flecks.misses + world.hairballs.pool.misses + world.hairballs.strands.misses,
     },
     cold: {
       phase: coldOpen.phase,
@@ -480,6 +486,8 @@ const game = {
   setDust: (n: number) => {
     world.player.dust = n;
   },
+  // dev: remove the room's mites so one enemy can be tested alone.
+  clearMites: () => world.mites.pool.releaseAll(),
   // dev: speech test lines.
   say: (sp: SpeakerId, key: StringKey) => speech.say(sp, key, gameTime),
   // dev: blank every baked layer as Android would.
