@@ -12,10 +12,11 @@ import type { RoomDef } from './rooms';
 
 const B = CONFIG.hairball;
 const E = CONFIG.elite;
+const MA = CONFIG.matriarch;
 const HZ = CONFIG.loop.stepHz;
 
-export const BState = { Walk: 0, RollTell: 1, Roll: 2, Dizzy: 3, SpitTell: 4, Rest: 5, BurstTell: 6 } as const;
-export const Kind = { Hairball: 0, Elite: 1 } as const;
+export const BState = { Walk: 0, RollTell: 1, Roll: 2, Dizzy: 3, SpitTell: 4, Rest: 5, BurstTell: 6, ShakeTell: 7 } as const;
+export const Kind = { Hairball: 0, Elite: 1, Matriarch: 2 } as const;
 
 // The numbers each kind owns (the Elite's table has the same keys as the Hairball's).
 interface KindDef {
@@ -37,6 +38,12 @@ interface KindDef {
   motes: number;
   spitFan: number;
   spitFanVx: number;
+  shakeOn: boolean;
+  shakeTellS: number;
+  shakeMites: number;
+  longRollS: number;
+  tangleS: number;
+  phase2At: number;
   burstOn: boolean;
   burstTellS: number;
   burstDarts: number;
@@ -45,7 +52,7 @@ interface KindDef {
   unravelMinK: number;
   speedMaxK: number;
 }
-export const KINDS: readonly KindDef[] = [B, E];
+export const KINDS: readonly KindDef[] = [B, E, MA];
 
 // Step counts per kind, worked out once.
 class KindSteps {
@@ -56,7 +63,13 @@ class KindSteps {
   readonly dizzy: number;
   readonly rest: number;
   readonly spitCool: number;
+  readonly shakeTell: number;
+  readonly longRoll: number;
+  readonly tangle: number;
   constructor(k: KindDef) {
+    this.shakeTell = Math.round(k.shakeTellS * HZ);
+    this.longRoll = Math.round(k.longRollS * HZ);
+    this.tangle = Math.round(k.tangleS * HZ);
     this.rollTell = Math.round(k.rollTellS * HZ);
     this.spitTell = Math.round(k.spitTellS * HZ);
     this.burstTell = Math.round(k.burstTellS * HZ);
@@ -66,7 +79,7 @@ class KindSteps {
     this.spitCool = Math.round(k.spitCoolS * HZ);
   }
 }
-const STEPS: readonly KindSteps[] = [new KindSteps(B), new KindSteps(E)];
+const STEPS: readonly KindSteps[] = [new KindSteps(B), new KindSteps(E), new KindSteps(MA)];
 
 export class Hairball implements Pooled {
   alive = false;
@@ -90,6 +103,8 @@ export class Hairball implements Pooled {
   hitBy = 0;
   // Steps since the last needle hit, for the hit flash.
   flash = 99;
+  // How long the current dizzy lasts, steps (longer after the Matriarch's long roll).
+  dizzyFor = 0;
 }
 
 function resetBall(b: Hairball): void {
@@ -108,6 +123,7 @@ function resetBall(b: Hairball): void {
   b.lastMove = 0;
   b.hitBy = 0;
   b.flash = 99;
+  b.dizzyFor = 0;
 }
 
 // A flying bit of hair: a snare strand (falls) or a Burst dart (flies straight).
@@ -143,6 +159,11 @@ export class Hairballs {
   rolls = 0;
   spits = 0;
   bursts = 0;
+  shakes = 0;
+  tangles = 0;
+  // Mites a Shake dropped this step, and where (the world spawns them).
+  shakeDrop = 0;
+  shakeX = 0;
 
   spawnRoom(room: RoomDef): void {
     this.pool.releaseAll();
@@ -173,12 +194,13 @@ export class Hairballs {
     const a = this.pool.active;
     for (let i = 0; i < this.pool.count; i++) {
       const s = a[i]!.state;
-      if (s === BState.RollTell || s === BState.SpitTell || s === BState.BurstTell) return true;
+      if (s === BState.RollTell || s === BState.SpitTell || s === BState.BurstTell || s === BState.ShakeTell) return true;
     }
     return false;
   }
 
   step(room: RoomDef, tx: number, ty: number): void {
+    this.shakeDrop = 0;
     const a = this.pool.active;
     for (let i = 0; i < this.pool.count; i++) this.stepOne(a[i]!, room, tx, ty);
     this.stepFlying(this.strands, room, CONFIG.player.gravity);
@@ -212,12 +234,12 @@ export class Hairballs {
     if (b.state === BState.Walk) {
       if (!this.roll(b, room, k.walkSpeed)) b.dir = -b.dir;
       if (near) this.choose(b, dx);
-    } else if (b.state === BState.RollTell || b.state === BState.SpitTell || b.state === BState.BurstTell) {
+    } else if (b.state === BState.RollTell || b.state === BState.SpitTell || b.state === BState.BurstTell || b.state === BState.ShakeTell) {
       this.stepTell(b, tx, ty);
     } else if (b.state === BState.Roll) {
-      if (!this.roll(b, room, k.rollSpeed * b.speedK) || b.t >= st.rollMax) this.go(b, BState.Dizzy);
+      if (!this.roll(b, room, k.rollSpeed * b.speedK) || b.t >= st.rollMax) this.endRoll(b, st);
     } else if (b.state === BState.Dizzy) {
-      if (b.t >= st.dizzy) this.go(b, BState.Rest);
+      if (b.t >= b.dizzyFor) this.go(b, BState.Rest);
     } else if (b.t >= st.rest) {
       if (near) this.choose(b, dx);
       else this.go(b, BState.Walk);
@@ -231,6 +253,7 @@ export class Hairballs {
     if (b.state === BState.RollTell) return st.rollTell;
     if (b.state === BState.SpitTell) return st.spitTell;
     if (b.state === BState.BurstTell) return st.burstTell;
+    if (b.state === BState.ShakeTell) return st.shakeTell;
     return 0;
   }
 
@@ -245,8 +268,31 @@ export class Hairballs {
       return;
     }
     if (b.state === BState.SpitTell) this.spit(b, tx, ty);
+    else if (b.state === BState.ShakeTell) this.shake(b);
     else this.burst(b);
     this.go(b, BState.Rest);
+  }
+
+  // After a roll: dizzy, or tangled in her own hair after a long one (the Matriarch's
+  // window to punish or heal, decision 71).
+  private endRoll(b: Hairball, st: KindSteps): void {
+    const long = b.t >= st.longRoll;
+    b.dizzyFor = long ? st.tangle : st.dizzy;
+    if (long) this.tangles++;
+    this.go(b, BState.Dizzy);
+  }
+
+  // The Shake: she shakes Dust Mites out of her hair (the world spawns them at shakeX).
+  private shake(b: Hairball): void {
+    this.shakeDrop = KINDS[b.kind]!.shakeMites;
+    this.shakeX = b.x;
+    this.shakes++;
+  }
+
+  // Phase 2 (decision 70): from phase2At of her health left.
+  phase2(b: Hairball): boolean {
+    const k = KINDS[b.kind]!;
+    return b.hp <= k.hp * k.phase2At;
   }
 
   // Far and ready: spit. Close: the Elite alternates Burst and Roll. Otherwise: roll.
@@ -255,8 +301,10 @@ export class Hairballs {
     const k = KINDS[b.kind]!;
     b.dir = dx < 0 ? -1 : 1;
     let next: number = BState.RollTell;
-    if (Math.abs(dx) >= k.spitMinX && b.spitCool === 0) next = BState.SpitTell;
-    else if (Math.abs(dx) < k.spitMinX && k.burstOn && b.lastMove !== BState.BurstTell) next = BState.BurstTell;
+    const close = Math.abs(dx) < k.spitMinX;
+    if (!close && b.spitCool === 0) next = BState.SpitTell;
+    else if (close && k.burstOn && b.lastMove !== BState.BurstTell) next = BState.BurstTell;
+    else if (close && k.shakeOn && this.phase2(b) && b.lastMove !== BState.ShakeTell) next = BState.ShakeTell;
     b.lastMove = next;
     this.go(b, next);
   }

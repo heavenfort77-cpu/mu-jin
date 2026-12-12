@@ -56,6 +56,9 @@ describe('enemy tells are poses on the body (decision 137)', () => {
     ['elite roll', TellKind.Roll, CONFIG.elite.rollTellS],
     ['elite spit', TellKind.Spit, CONFIG.elite.spitTellS],
     ['elite burst', TellKind.Burst, CONFIG.elite.burstTellS],
+    ['matriarch roll', TellKind.Roll, CONFIG.matriarch.rollTellS],
+    ['matriarch spit', TellKind.Spit, CONFIG.matriarch.spitTellS],
+    ['matriarch shake', TellKind.Shake, CONFIG.matriarch.shakeTellS],
     ['Mu dash', TellKind.MuDash, C.dashTellS],
   ];
 

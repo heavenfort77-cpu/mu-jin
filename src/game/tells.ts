@@ -8,7 +8,7 @@ import { CONFIG } from '../config';
 
 const T = CONFIG.tells;
 
-export const TellKind = { MiteHop: 0, Roll: 1, Spit: 2, Burst: 3, MuDash: 4 } as const;
+export const TellKind = { MiteHop: 0, Roll: 1, Spit: 2, Burst: 3, MuDash: 4, Shake: 5 } as const;
 export type TellKindId = (typeof TellKind)[keyof typeof TellKind];
 
 // Pose slots in the output array.
@@ -62,6 +62,11 @@ export function tellPose(kind: TellKindId, t: number, needS: number, dir: number
   } else if (kind === TellKind.Burst) {
     out[P_SX] = 1 + T.burstPuffK * e;
     out[P_SY] = out[P_SX]!;
+  } else if (kind === TellKind.Shake) {
+    // Hunches tall and narrow and shivers side to side, shaking her hair loose.
+    out[P_SX] = 1 + (T.shakeSx - 1) * e;
+    out[P_SY] = 1 + (T.shakeSy - 1) * e;
+    out[P_DX] = shiver * T.shakeShiverPx;
   } else {
     out[P_DX] = -dir * T.muBackPx * e;
     out[P_LIFT] = T.muLiftRad * e;

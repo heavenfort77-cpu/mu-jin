@@ -434,3 +434,25 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
   burrow both ways; cable A; one-way Den drop and the mouth climb; Den climb to the hub;
   Mu's door stays shut; the warm-air skip lands on the upper floor without wall-jump.
   Mutation: no updraft fails 1; no wall slide fails 3; door locks ignored fails 1.
+- CI run 30 (14556ee): checks PASS (unit 154/154, e2e 21/21, single file 226.6 kB).
+
+## Batch 14: the Tangled Matriarch (2026-12-12, session 8)
+- A third hairball kind (CONFIG.matriarch; Kind.Matriarch): r 40, 50 needle hits, Roll
+  (tell 0.7 s), Snare spit of 3 strands (0.6 s), and from half unravelled (phase 2,
+  decision 70) the Shake up close, alternating with the Roll (tell 0.8 s: hunches tall
+  and shivers, tells.ts) that drops 3 Dust Mites, the fight's mote source. A roll of
+  1.5 s or more leaves her tangled for 2.0 s (decision 71); shorter rolls 0.9 s dizzy.
+  Shrinks to 0.65 and speeds to 1.35x as she unravels. No motes from her.
+- src/game/den.ts: walking 60 px past the gate (R3 x 1000) shuts it and wakes her; beaten,
+  the gate opens, Static Cling is granted at once (card "Static Cling · jump off walls")
+  and the Thimble Shield lies where she unravelled (card "Thimble Shield · Knight").
+  Gains matriarchDone, cling, shield saved at once. A death inside resets her; the
+  Remnant waits 90 px outside the gate (the boss-arena rule, GDD 4, now for both arenas).
+- Found by the tests: the Den's "won" flag was cleared at the start of its own step before
+  the world read it; the world now reads it after the step's hits and clears it.
+- Measured (Needle bots, perfect dodgers): cautious 59.9 s, 5 hits taken, 0 deaths; bold
+  67.8 s, 0 deaths. With 44 hits or a 1.6 s long roll the bots died once: the fight is
+  sensitive to these numbers (proposals). A player's time is not measured (guess: longer).
+- Checks: 4 unit tests (tests/unit/den.test.ts) plus her 3 tells in the tells test.
+  Mutation: no self-tangle fails 2; no Shake fails 1.
+- Local: unit 158/158, single file 230.4 kB.

@@ -12,6 +12,7 @@ import { Arena } from './arena';
 import { BState, Hairballs, Kind, KINDS, type Strand } from './hairballs';
 import { Mites, MState, type Mite } from './mites';
 import { Player, PState, SlashDir, Weapon } from './player';
+import { Den } from './den';
 import { Gain, GAIN_KEYS } from './gains';
 import { doorAt, doorOpen, drawFeatures, hitCableA, hitPlug } from './roomFeatures';
 import { GATE_OPEN_X, HUB, ROOMS, type RoomDef } from './rooms';
@@ -23,6 +24,7 @@ const M = CONFIG.mite;
 const RM = CONFIG.remnant;
 const B = CONFIG.hairball;
 const E = CONFIG.elite;
+const MA = CONFIG.matriarch;
 const L = CONFIG.lens;
 const J = CONFIG.juice;
 const HZ = CONFIG.loop.stepHz;
@@ -57,6 +59,7 @@ export class World {
   readonly mites = new Mites();
   readonly hairballs = new Hairballs();
   readonly arena = new Arena();
+  readonly den = new Den();
   // Attack feel (batch 11): hit-stop steps left, shake size and age, its offset this step,
   // impact bursts (life = steps left), and the reduce-flash setting (no shake).
   hitStop = 0;
@@ -144,6 +147,7 @@ export class World {
     this.mites.spawnRoom(room);
     this.hairballs.spawnRoom(room);
     this.arena.spawn(room, this.hairballs);
+    this.den.spawn(room, this.hairballs);
     this.motes.releaseAll();
     this.flecks.releaseAll();
     this.bolts.releaseAll();
@@ -165,6 +169,7 @@ export class World {
   // Apply the gains to the player and the rooms (also after Continue restores them).
   applyGains(): void {
     this.player.cling = this.gains[Gain.Cling] === 1;
+    this.den.setProgress(this.gains[Gain.MatriarchDone] === 1, this.gains[Gain.Shield] === 1);
     for (let r = 0; r < ROOMS.length; r++) {
       const room = ROOMS[r]!;
       if (room.plugSolid < 0) continue;
@@ -216,9 +221,11 @@ export class World {
     if (p.state === PState.Dead && p.stateT >= p.deathSteps) this.startFade(this.nestRoom, this.nestRoom.nestX, true);
     this.mites.step(this.room, p.x, p.y);
     this.hairballs.step(this.room, p.x, p.y);
+    this.shakeMites();
     if (p.state === PState.Play) {
       this.arena.step(this.room, this.hairballs, p.x, p.y);
       if (this.arena.lensOwned && !this.lensKnown) this.pickLens();
+      this.den.step(this.room, this.hairballs, p.x, p.y);
       this.fireShot();
       this.stepSun();
       this.slashHits();
@@ -229,6 +236,7 @@ export class World {
       this.nest(input);
       this.doors(input);
       this.exits();
+      this.denGains();
     }
     if (p.hurts !== this.seenHurts) {
       this.seenHurts = p.hurts;
@@ -399,6 +407,7 @@ export class World {
       for (let k = 0; k < n; k++) {
         if (!this.hairballs.hit(o)) continue;
         if (kind === Kind.Elite) this.arena.unravelled(this.room, o, ox);
+        else if (kind === Kind.Matriarch) this.den.unravelled(this.room, o, ox);
         else this.unravelled(ox, oy, r);
         break;
       }
@@ -603,6 +612,7 @@ export class World {
     this.mites.spawnRoom(this.room);
     this.hairballs.spawnRoom(this.room);
     this.arena.spawn(this.room, this.hairballs);
+    this.den.spawn(this.room, this.hairballs);
     if (this.onRest !== null) this.onRest(this.room.id);
   }
 
@@ -610,7 +620,8 @@ export class World {
   // an older unbroken one is lost (GDD 4). The gauge cracks to RM.crackCap until it breaks.
   private leaveRemnant(): void {
     const p = this.player;
-    const out = this.arena.remnantOutside(this.room);
+    const outE = this.arena.remnantOutside(this.room);
+    const out = outE >= 0 ? outE : this.den.remnantOutside(this.room);
     this.remnantRoom = this.room.id;
     this.remnantX = out >= 0 ? out : p.safeX;
     this.remnantY = out >= 0 ? this.room.floorY : p.safeY;
@@ -652,6 +663,30 @@ export class World {
     this.remnantDust = dust;
     this.player.dustCap = roomId >= 0 ? RM.crackCap : P.dustMax;
     if (this.player.dust > this.player.dustCap) this.player.dust = this.player.dustCap;
+  }
+
+  // The Matriarch's Shake drops mites around her (the fight's mote source, decision 71).
+  private shakeMites(): void {
+    const n = this.hairballs.shakeDrop;
+    for (let i = 0; i < n; i++) {
+      const x = this.hairballs.shakeX + (i - (n - 1) / 2) * CONFIG.den.shakeSpreadPx;
+      this.mites.spawnAt(x, this.room.floorY, i % 2 === 0 ? -1 : 1);
+    }
+  }
+
+  // The Matriarch beaten: Static Cling at once; the Thimble Shield when picked up.
+  private denGains(): void {
+    if (this.den.wonNow) {
+      this.den.wonNow = false;
+      this.gain(Gain.MatriarchDone);
+      this.gain(Gain.Cling);
+      this.arena.showCard('card.cling');
+    }
+    if (this.den.shieldNow) {
+      this.den.shieldNow = false;
+      this.gain(Gain.Shield);
+      this.arena.showCard('card.shield');
+    }
   }
 
   // Doors (batch 13): standing in one and pressing Up goes through, if it is open.
@@ -767,6 +802,7 @@ export class World {
     calls += this.drawRoom(ctx);
     calls += drawFeatures(ctx, room, this.bobT, this.gains[Gain.CableA] === 1, this.arena.cableCut, this.nearDoor);
     calls += this.arena.draw(ctx, room);
+    calls += this.den.draw(ctx, room);
     calls += this.drawGlyphs(ctx, touch);
     calls += this.drawMites(ctx, alpha);
     calls += this.drawHairballs(ctx, alpha);
@@ -923,12 +959,12 @@ export class World {
     for (let i = 0; i < this.hairballs.pool.count; i++) {
       const o = a[i]!;
       const s = o.state;
-      const look = o.kind === Kind.Elite ? E : B;
+      const look = o.kind === Kind.Elite ? E : o.kind === Kind.Matriarch ? MA : B;
       // Tells are poses (decision 137): shiver and lean back before a roll, rear up and back
       // before a spit, puff up before a Burst; colour only as the closing flash.
       const need = this.hairballs.tellSteps(o);
       const p = this.pose;
-      const kind = s === BState.RollTell ? TellKind.Roll : s === BState.SpitTell ? TellKind.Spit : TellKind.Burst;
+      const kind = s === BState.RollTell ? TellKind.Roll : s === BState.SpitTell ? TellKind.Spit : s === BState.ShakeTell ? TellKind.Shake : TellKind.Burst;
       if (need > 0) tellPose(kind, o.t / HZ, need / HZ, o.dir, p);
       else restPose(p);
       const x = o.px + (o.x - o.px) * alpha + p[P_DX]!;

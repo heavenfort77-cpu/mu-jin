@@ -488,6 +488,15 @@ export const CONFIG = {
     // Strands per spit and their spread across, px per step between neighbours.
     spitFan: 1,
     spitFanVx: 0,
+    // Shake (the Matriarch only): off for the plain Hairball.
+    shakeOn: false,
+    shakeTellS: 0.8,
+    shakeMites: 0,
+    // Self-tangle after a long roll (the Matriarch only): roll this long, s, then tangled, s.
+    longRollS: 99,
+    tangleS: 0,
+    // Share of health left where phase 2 begins (1 = from the start).
+    phase2At: 1,
     // Burst (Elite only): off for the plain Hairball.
     burstOn: false,
     burstTellS: 0.8,
@@ -550,6 +559,13 @@ export const CONFIG = {
     // Three strands per spit, spread across, px per step.
     spitFan: 3,
     spitFanVx: 1.4,
+    // No Shake or self-tangle (the Matriarch's).
+    shakeOn: false,
+    shakeTellS: 0.8,
+    shakeMites: 0,
+    longRollS: 99,
+    tangleS: 0,
+    phase2At: 1,
     // Burst: it puffs up (tell, s), then sheds a ring of hair darts (count, speed px per
     // step, chip damage in wisps). Used when the dustball is close.
     burstOn: true,
@@ -606,6 +622,10 @@ export const CONFIG = {
     spitSy: 1.18,
     // Elite before a Burst: puff size as a share of r.
     burstPuffK: 0.2,
+    // Matriarch before a Shake: width and height factors, shiver each way px.
+    shakeSx: 0.85,
+    shakeSy: 1.2,
+    shakeShiverPx: 4,
     // Mu before a dash: rocks back from its target, px (drawn only; the body stays solid).
     muBackPx: 6,
     // Mu before a dash: nose lift, radians (the front rises on its rear wheel).
@@ -618,6 +638,74 @@ export const CONFIG = {
     muScanHz: 1,
     // Mu's turret scan slit: width, px.
     muSlitW: 8,
+  },
+
+  // Batch 14: the Tangled Matriarch (GDD 8, decisions 66-72), R3's guardian. Same keys as
+  // hairball (per-kind table); strand, snare and drawing values are shared from hairball.
+  // About 2 minutes, 2 phases: from half unravelled she adds the Shake. Values are proposals.
+  matriarch: {
+    // Ball radius at full size, px.
+    r: 40,
+    // Needle hits to unravel her (bots: cautious 59.9 s, bold 67.8 s, batch 14).
+    hp: 50,
+    walkSpeed: 0.5,
+    noticeX: 900,
+    noticeY: 220,
+    // Roll: tell, s (at least 0.4 s), speed px per step, longest roll s.
+    rollTellS: 0.7,
+    rollSpeed: 6.5,
+    rollMaxS: 2.0,
+    // Dizzy after a short roll (stopped by a wall early), s.
+    dizzyS: 0.9,
+    // Snare spit: tell s, at least this far px, time between spits s.
+    spitTellS: 0.6,
+    spitMinX: 260,
+    spitCoolS: 2.4,
+    restS: 0.7,
+    rollWisps: 4,
+    contactWisps: 2,
+    // Bosses shed no motes (GDD 4); the Shake's mites are the fight's mote source.
+    motes: 0,
+    spitFan: 3,
+    spitFanVx: 1.2,
+    // Shake (phase 2, up close, alternating with the Roll): tell s, mites dropped.
+    shakeOn: true,
+    shakeTellS: 0.8,
+    shakeMites: 3,
+    // Self-tangle: a roll this long, s, leaves her tangled this long, s (heal or punish).
+    longRollS: 1.5,
+    tangleS: 2.0,
+    // Phase 2 from half unravelled (decision 70).
+    phase2At: 0.5,
+    // No Burst.
+    burstOn: false,
+    burstTellS: 0.8,
+    burstDarts: 0,
+    dartSpeed: 0,
+    dartWisps: 0,
+    // Smaller and faster as she unravels: to 0.65 of her size and 1.35x (cap 1.4x).
+    unravelMinK: 0.65,
+    speedMaxK: 1.35,
+    // Colours (box prototype).
+    col: '#6a5446',
+    colTellFlash: '#c9956a',
+    colDizzy: '#8f7d70',
+  },
+
+  // Batch 14: the Matriarch's arena in R3 and what she leaves. Values are proposals.
+  den: {
+    // The fight starts this far past the gate, px.
+    startInPx: 60,
+    // Where the Remnant waits outside the gate, px before it.
+    remnantOutPx: 90,
+    // Shake: spacing of the dropped mites, px.
+    shakeSpreadPx: 34,
+    // The Thimble Shield on the floor: pickup reach, drawn size, px.
+    pickPx: 28,
+    shieldR: 11,
+    colShield: '#c9ced3',
+    colShieldRim: '#6f777e',
+    colGate: '#2a1f19',
   },
 
   // Batch 13: the T0 loop's room features (GDD 7). Values are proposals.
@@ -952,6 +1040,8 @@ export const STRINGS = {
   'glyph.slashTouch': 'Slash',
   // Gear card on picking up the Lens, and on swapping at a nest (decision 8: item + class).
   'card.lens': 'Lens · Archer',
+  'card.shield': 'Thimble Shield · Knight',
+  'card.cling': 'Static Cling · jump off walls',
   'card.needle': 'Needle',
   // First-use glyph for the heavy attack (batch 10).
   'glyph.heavy': 'Hold J',

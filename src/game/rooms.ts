@@ -62,6 +62,9 @@ export interface RoomDef {
   // Cable A at the Den's mouth (x on the floor it hangs to, and that floor's y), or -1.
   cableAX: number;
   cableAY: number;
+  // The Matriarch's arena (batch 14): gate x (-1 none) and her start x.
+  denX: number;
+  bossX: number;
 }
 
 export const DOOR_OPEN = 0;
@@ -123,6 +126,8 @@ export const HUB: RoomDef = {
   plugX: 1040,
   cableAX: -1,
   cableAY: 0,
+  denX: -1,
+  bossX: -1,
 };
 
 // R1 Carpet Thicket stand-in, 4 screens wide: two mite packs, a Hairball, two toy-brick beds
@@ -184,6 +189,8 @@ export const R1: RoomDef = {
   plugX: 0,
   cableAX: -1,
   cableAY: 0,
+  denX: -1,
+  bossX: -1,
 };
 
 // R3 Tangled Den, 2 screens: the mouth (a raised shelf joined to R1, cable A on it), a
@@ -230,6 +237,8 @@ export const R3: RoomDef = {
   plugX: 0,
   cableAX: 420,
   cableAY: R3_MOUTH_Y,
+  denX: 1000,
+  bossX: 1500,
 };
 
 export const ROOMS: readonly RoomDef[] = [HUB, R1, R3];

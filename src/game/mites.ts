@@ -72,6 +72,23 @@ export class Mites {
     }
   }
 
+  // One mite dropped at x on the floor (the Matriarch's Shake); false if the pool is full.
+  // It starts resting, so it waits a moment before it can tell and hop.
+  spawnAt(x: number, floorY: number, dir: number): boolean {
+    const m = this.pool.acquire();
+    if (m === null) return false;
+    m.x = x;
+    m.y = floorY;
+    m.px = x;
+    m.py = floorY;
+    m.hp = M.hp;
+    m.dir = dir;
+    m.onGround = true;
+    m.state = MState.Rest;
+    m.t = 0;
+    return true;
+  }
+
   // @hot
   // Any mite crouching for a hop (the narrator stays quiet during tells, decision 119).
   anyTell(): boolean {
