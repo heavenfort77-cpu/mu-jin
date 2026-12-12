@@ -10,7 +10,8 @@ import { A, type Input } from '../core/input';
 import { S, silentSfx, type SfxSink } from '../core/sfx';
 import { Speaker, type SpeechQueue } from '../core/speech';
 import { HeatMap } from './heatMap';
-import { drawHubBack } from './hubArt';
+import { drawHubBack, drawNest } from './hubArt';
+import { HUB } from './rooms';
 
 export const Phase = {
   Rest: 0,
@@ -100,7 +101,8 @@ export class ColdOpen {
     this.saidHome = false;
     this.heat.reset();
     for (let i = 0; i < FAMILY; i++) {
-      this.famX[i] = 170 + i * 38;
+      // Curled up in the hub's lint nest (decision 133).
+      this.famX[i] = HUB.nestX - C.familySpacePx + i * C.familySpacePx;
       this.famY[i] = this.floorY;
     }
     this.famPX.set(this.famX);
@@ -350,6 +352,7 @@ export class ColdOpen {
     ctx.fillStyle = C.colBack;
     ctx.fillRect(cx, cy, V.width, V.height);
     calls += drawHubBack(ctx, this.floorY, this.roomW, this.roomH);
+    calls += drawNest(ctx, HUB.nestX, this.floorY, false);
     const a = alpha;
     ctx.fillStyle = C.colFamily;
     for (let i = 0; i < FAMILY; i++) {

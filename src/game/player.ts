@@ -310,7 +310,7 @@ export class Player {
     this.slashActive = 0;
   }
 
-  // Respawn at a bench: full health, no Dust (the Remnant holds it, batch 8).
+  // Respawn at a nest: full health, no Dust (the Remnant holds it, batch 8).
   respawn(x: number, y: number): void {
     this.place(x, y);
     this.wisps = P.maxWisps;
@@ -326,7 +326,7 @@ export class Player {
     this.wisps = P.maxWisps;
     this.vx = 0;
     this.used[3] = 1;
-    this.sfx.play(S.chirpBench);
+    this.sfx.play(S.chirpNest);
   }
 
   stand(): void {

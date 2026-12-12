@@ -19,5 +19,5 @@ export const SCRIPT: readonly ScriptLine[] = [
   { trigger: 'coldopen.mu.leave', key: 'mu.dock', speaker: 'mu' },
   { trigger: 'coldopen.after', key: 'n.open.predator', speaker: 'narrator' },
   { trigger: 'coldopen.imu', key: 'n.open.imu', speaker: 'narrator' },
-  { trigger: 'world.bench.sweep', key: 'mu.collected', speaker: 'mu' },
+  { trigger: 'world.nest.sweep', key: 'mu.collected', speaker: 'mu' },
 ];

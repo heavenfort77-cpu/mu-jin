@@ -209,3 +209,13 @@
   fails 1. Bot R1: 23.2 s, 15 kills, 6 drifts, 1 hit, 0 deaths; hairball 2 rolls, 2 spits,
   0 snares, not unravelled. Test hook added: clearMites().
 - Local: banned words, typecheck, hotcheck PASS, unit 118/118, single file 200.2 kB.
+
+## Batch 8c: the bench becomes a lint nest (2026-12-12, session 7)
+- Owner: "bench dont match dust"; chose the lint nest (decision 133).
+- The rest, save and respawn spot is a lint nest: a low bowl of fluff with a hollow
+  (drawNest in src/game/hubArt.ts), warm while resting. The hub's nest is the family's: they
+  sleep in it in the cold open (spaced CONFIG.coldOpen.familySpacePx 23 on HUB.nestX), and
+  it is empty after Mu takes them. Code names bench -> nest (nestX, nestReachPx, chirpNest,
+  enterAtNest, trigger world.nest.sweep). The stored save keys "bench" and "benchRoom" are
+  kept so older saves still load.
+- Local: banned words, typecheck, hotcheck PASS, unit 118/118, single file 200.5 kB.

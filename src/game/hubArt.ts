@@ -28,4 +28,22 @@ export function drawHubBack(ctx: CanvasRenderingContext2D, floorY: number, roomW
   ctx.fillRect(dx + 142, dy + 64, 16, 16);
   return 19;
 }
+// The lint nest (decision 133): a low bowl of fluff with a hollow. The family sleeps in the
+// hub's nest in the cold open; the dustball rests, saves and respawns at nests after it.
+export function drawNest(ctx: CanvasRenderingContext2D, nx: number, fy: number, lit: boolean): number {
+  const W = CONFIG.world;
+  ctx.fillStyle = lit ? W.colNestLit : W.colNest;
+  ctx.beginPath();
+  ctx.ellipse(nx, fy - 7, W.nestRx, W.nestRy, 0, 0, Math.PI * 2);
+  ctx.moveTo(nx - W.nestRx + 15, fy - 12);
+  ctx.arc(nx - W.nestRx + 8, fy - 12, 7, 0, Math.PI * 2);
+  ctx.moveTo(nx + W.nestRx - 1, fy - 12);
+  ctx.arc(nx + W.nestRx - 8, fy - 12, 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = W.colNestHollow;
+  ctx.beginPath();
+  ctx.ellipse(nx, fy - 11, W.nestRx * 0.62, W.nestRy * 0.4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  return 2;
+}
 // @hot-end

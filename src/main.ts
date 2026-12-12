@@ -115,6 +115,7 @@ world.onSweep = () => {
   speech.say(Speaker.Mu, 'mu.collected', gameTime);
 };
 world.onRest = (roomId) => {
+  // Stored key kept from before the lint nest (decision 133) so older saves still load.
   save.data.flags['benchRoom'] = roomId;
   save.write();
 };
@@ -193,7 +194,7 @@ function startPlay(): void {
     if (params.get('bot') === '1') arena.bot = true;
   } else if (save.data.flags['coldOpenDone'] === 1) {
     coldOpen.skip();
-    world.enterAtBench();
+    world.enterAtNest();
     const rr = save.data.flags['remnantRoom'];
     if (rr !== undefined && rr >= 0) {
       world.setRemnant(rr, save.data.flags['remnantX'] ?? 0, save.data.flags['remnantY'] ?? 0, save.data.flags['remnantDust'] ?? 0);

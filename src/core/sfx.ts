@@ -9,7 +9,7 @@ import { render, type Preset } from './synth';
 
 export const SFX_NAMES = [
   'feltStep', 'feltJump', 'feltLand', 'feltSlash', 'feltHurt', 'feltPuff', 'feltHeal',
-  'chirpHappy', 'chirpSad', 'chirpBench', 'chirpHeal',
+  'chirpHappy', 'chirpSad', 'chirpNest', 'chirpHeal',
   'muBeep', 'muServo', 'muDash', 'muBump', 'muSwallow', 'muHum',
   'chimeStart', 'chimeDetect', 'chimeLearn', 'chimeCollect', 'chimeDock',
 ] as const satisfies readonly (keyof typeof CONFIG.sfx)[];

@@ -166,8 +166,8 @@ export const CONFIG = {
     chirpHappy: { peak: 0.3, layers: [{ wave: 'sine', f0: 1400, f1: 1900, dur: 0.09, gain: 1, attack: 0.015, vibHz: 9, vibCents: 40 }, { wave: 'sine', f0: 1500, f1: 2100, dur: 0.11, gain: 0.9, delay: 0.12, attack: 0.015, vibHz: 9, vibCents: 40 }] },
     // Chirp, sad (after the imu line): two slow downward glides.
     chirpSad: { peak: 0.28, layers: [{ wave: 'sine', f0: 1500, f1: 1000, dur: 0.26, gain: 1, attack: 0.03, vibHz: 6, vibCents: 50 }, { wave: 'sine', f0: 1300, f1: 900, dur: 0.3, gain: 0.8, delay: 0.32, attack: 0.03, vibHz: 6, vibCents: 50 }] },
-    // Chirp at the bench.
-    chirpBench: { peak: 0.28, layers: [{ wave: 'sine', f0: 1200, f1: 1600, dur: 0.12, gain: 1, attack: 0.02 }, { wave: 'sine', f0: 1600, f1: 1400, dur: 0.16, gain: 0.8, delay: 0.15, attack: 0.02 }] },
+    // Chirp at the nest.
+    chirpNest: { peak: 0.28, layers: [{ wave: 'sine', f0: 1200, f1: 1600, dur: 0.12, gain: 1, attack: 0.02 }, { wave: 'sine', f0: 1600, f1: 1400, dur: 0.16, gain: 0.8, delay: 0.15, attack: 0.02 }] },
     // Chirp after a heal.
     chirpHeal: { peak: 0.25, layers: [{ wave: 'sine', f0: 1300, f1: 1800, dur: 0.14, gain: 1, attack: 0.02, vibHz: 8, vibCents: 30 }] },
     // Mu status beep: a clean band-limited square.
@@ -229,7 +229,7 @@ export const CONFIG = {
     // screen, so the family is always in view (owner 2026-12-12: "most would miss it if they
     // don't follow Mu").
     stageScreensX: 1,
-    // Dustball start x, px: beside the family (who sit at 170-246).
+    // Dustball start x, px: beside the family (who sit in the hub's nest at 207-253).
     dustStartX: 290,
     // Where Mu stops after rolling in, as a fraction of the stage width.
     muStopFrac: 0.7,
@@ -245,6 +245,8 @@ export const CONFIG = {
     dustR: 14,
     // Family members' radius, px.
     familyR: 10,
+    // Space between family members in the lint nest, px (they sit centred on it).
+    familySpacePx: 23,
     // Mu body width, px (prototype; MU_SCALE 2 art later).
     muW: 190,
     // Mu body height, px. Flat like a real robot vacuum (about 0.27 of its width); 52 lets a
@@ -372,7 +374,7 @@ export const CONFIG = {
     hazardResetS: 0.45,
     // Safe ground must be at least this far from a hazard's edge, px.
     safeMarginPx: 40,
-    // Hold after death before the bench respawn, s.
+    // Hold after death before the nest respawn, s.
     deathS: 1.4,
   },
 
@@ -492,8 +494,12 @@ export const CONFIG = {
     flecksPerHit: 5,
     // Room change fade, each way, s.
     roomFadeS: 0.25,
-    // Bench rest reach from the bench centre, px.
-    benchReachPx: 40,
+    // Rest reach from the lint nest's centre, px (decision 133: the rest, save and respawn
+    // spot is a lint nest, not a bench).
+    nestReachPx: 40,
+    // Lint nest size: half-width and half-height of its bowl, px.
+    nestRx: 40,
+    nestRy: 10,
     // A button glyph shows when the dustball is within this distance of its spot, px.
     glyphRangePx: 260,
     // Box prototype colours (not final art).
@@ -503,8 +509,10 @@ export const CONFIG = {
     colSolidTop: '#6a5646',
     colSpikeLight: 'rgba(255,236,200,0.55)',
     colSpike: '#141010',
-    colBench: '#8a6a4a',
-    colBenchLit: '#e8b878',
+    // Lint nest fluff, its hollow, and the warm fluff while resting in it.
+    colNest: '#a99c8c',
+    colNestHollow: '#4e4238',
+    colNestLit: '#e8c99a',
     colDust: '#d9cbb6',
     colDustCore: '#f4ecdf',
     colSlash: 'rgba(255,248,236,0.9)',

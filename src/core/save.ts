@@ -12,7 +12,8 @@ export interface Settings {
 
 export interface SaveData {
   v: number;
-  // Bench id for Continue; null = new game.
+  // Rest spot (lint nest) id for Continue; null = new game. The key name is kept from before
+  // decision 133 so older saves still load.
   bench: string | null;
   // Permanent gains and world flags by id.
   flags: Record<string, number>;
@@ -146,7 +147,7 @@ export class SaveStore {
     return this.available;
   }
 
-  // Call on bench rest and every permanent gain (decision 73). Returns false if not written.
+  // Call on a nest rest and every permanent gain (decision 73). Returns false if not written.
   write(): boolean {
     if (this.storage === null || !this.available) return false;
     try {

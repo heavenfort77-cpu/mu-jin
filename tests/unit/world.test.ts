@@ -197,8 +197,8 @@ describe('core loop: needle', () => {
   });
 });
 
-describe('core loop: death and bench', () => {
-  it('death respawns at the hub bench with full health and no Dust', () => {
+describe('core loop: death and nest', () => {
+  it('death respawns at the hub nest with full health and no Dust', () => {
     const { w, inp } = make(R1, 400);
     w.player.wisps = 2;
     w.player.dust = 50;
@@ -206,13 +206,13 @@ describe('core loop: death and bench', () => {
     expect(w.player.deaths).toBe(1);
     run(w, inp, w.player.deathSteps + 40);
     expect(w.room.id).toBe(HUB.id);
-    expect(w.player.x).toBe(HUB.benchX);
+    expect(w.player.x).toBe(HUB.nestX);
     expect(w.player.wisps).toBe(P.maxWisps);
     expect(w.player.dust).toBe(0);
   });
 
-  it('resting at the bench refills health and calls the save', () => {
-    const { w, inp } = make(HUB, HUB.benchX + 10);
+  it('resting at the nest refills health and calls the save', () => {
+    const { w, inp } = make(HUB, HUB.nestX + 10);
     let saved = -1;
     w.onRest = (id) => {
       saved = id;
@@ -370,13 +370,13 @@ describe('the Remnant (batch 8, GDD 4)', () => {
     expect(w.player.dustCap).toBe(RM.crackCap);
   });
 
-  it('resting at a bench lets Mu sweep it (Dust lost, gauge mended); respawning does not', () => {
+  it('resting at a nest lets Mu sweep it (Dust lost, gauge mended); respawning does not', () => {
     const { w, inp } = dieInR1(50);
     expect(w.room.id).toBe(HUB.id);
     expect(w.remnantRoom).toBe(R1.id);
     let swept = 0;
     w.onSweep = () => swept++;
-    goTo(w, inp, HUB.benchX);
+    goTo(w, inp, HUB.nestX);
     run(w, inp, 1, [A.Up]);
     expect(swept).toBe(1);
     expect(w.remnantRoom).toBe(-1);
@@ -387,7 +387,7 @@ describe('the Remnant (batch 8, GDD 4)', () => {
 
   it('Continue restores a saved Remnant with the cracked gauge', () => {
     const w = new World();
-    w.enterAtBench();
+    w.enterAtNest();
     w.setRemnant(R1.id, 900, R1.floorY, 40);
     expect(w.player.dustCap).toBe(RM.crackCap);
     w.enter(R1, 860);
@@ -399,7 +399,7 @@ describe('the Remnant (batch 8, GDD 4)', () => {
     expect(w.player.dust).toBe(40);
   });
 
-  it('die-and-recover: a bot walks back from the bench and breaks it', () => {
+  it('die-and-recover: a bot walks back from the nest and breaks it', () => {
     const { w, inp } = dieInR1(40);
     const rx = w.remnantX;
     for (let i = 0; i < 4000 && w.room.id !== R1.id; i++) run(w, inp, 1, [], 1);

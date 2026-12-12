@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 import { boot, noErrors, st, waitSteps, type W } from './helpers';
 
 // Batch 6, the core loop in a real browser: slash mites for Dust, heal with it, walk
-// between rooms, die and come back to the bench. Waits on game state, never the clock.
-test('core loop: slash for Dust, heal, room change, death to the bench', async ({ page }) => {
+// between rooms, die and come back to the nest. Waits on game state, never the clock.
+test('core loop: slash for Dust, heal, room change, death to the nest', async ({ page }) => {
   test.setTimeout(120_000);
   const errors = await boot(page);
   await page.evaluate(() => (window as unknown as W).__game.enterRoom(1, 420));
@@ -38,7 +38,7 @@ test('core loop: slash for Dust, heal, room change, death to the bench', async (
   await page.keyboard.down('KeyA');
   await page.waitForFunction(() => (window as unknown as W).__game.state().world.room === 0, null, { timeout: 20_000 });
   await page.keyboard.up('KeyA');
-  // Death: one wisp left, walk into the first pack; respawn at the hub bench, full health.
+  // Death: one wisp left, walk into the first pack; respawn at the hub nest, full health.
   await page.evaluate(() => (window as unknown as W).__game.enterRoom(1, 400));
   await page.evaluate(() => (window as unknown as W).__game.setWisps(1));
   await page.keyboard.down('KeyD');

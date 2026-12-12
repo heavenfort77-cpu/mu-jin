@@ -29,8 +29,8 @@ export interface RoomDef {
   mites: Float32Array;
   // Tangled Hairballs' start x on the floor (batch 8b).
   hairballs: Float32Array;
-  // Bench centre x, or -1.
-  benchX: number;
+  // Lint nest centre x, or -1: rest, save and respawn spot (decision 133).
+  nestX: number;
   // Room through the left and right edges, or -1.
   exitL: number;
   exitR: number;
@@ -55,7 +55,7 @@ export const HUB: RoomDef = {
   mites: Float32Array.of(),
   hairballs: Float32Array.of(),
   // Under the radiator, where the family slept.
-  benchX: 230,
+  nestX: 230,
   exitL: -1,
   exitR: RoomId.R1,
   glyphs: [{ x: 230, y: FLOOR - 70, key: 'glyph.rest', touchKey: 'glyph.restTouch', use: 3 }],
@@ -89,7 +89,7 @@ export const R1: RoomDef = {
   ),
   // One bruiser on the open floor between the block and the second bed (proposal).
   hairballs: Float32Array.of(2050),
-  benchX: -1,
+  nestX: -1,
   exitL: RoomId.Hub,
   exitR: -1,
   glyphs: [

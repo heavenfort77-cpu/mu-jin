@@ -201,7 +201,7 @@ test('cold open plays to the imu line, then Continue skips it', async ({ page })
   const s = await st(page);
   expect(s.cold.phase).toBe(10);
   expect(s.cold.swallowed).toBe(3);
-  // Batch 6: Continue starts in the world at the hub bench.
+  // Batch 6: Continue starts in the world at the hub nest.
   expect(s.scene).toBe('world');
   expect(s.world.room).toBe(0);
   noErrors(errors);

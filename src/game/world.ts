@@ -1,5 +1,5 @@
 // The world after the cold open (batch 6, box prototype): the hub and an R1 stand-in, the
-// dustball's kit, Dust Mites, motes, toy-brick beds, the bench and death. It proves the
+// dustball's kit, Dust Mites, motes, toy-brick beds, the nest and death. It proves the
 // core loop: slash for Dust, heal with it, drift over the bricks, die and come back.
 
 import { CONFIG, str } from '../config';
@@ -7,7 +7,7 @@ import { Camera } from '../core/camera';
 import { A, type Input } from '../core/input';
 import { Pool, type Pooled } from '../core/pool';
 import { S, silentSfx, type SfxSink } from '../core/sfx';
-import { drawHubBack } from './hubArt';
+import { drawHubBack, drawNest } from './hubArt';
 import { BState, Hairballs } from './hairballs';
 import { Mites, MState, type Mite } from './mites';
 import { Player, PState, SlashDir } from './player';
@@ -66,7 +66,7 @@ export class World {
   remnantSweeps = 0;
   // Called when the Remnant appears, breaks or is swept, so main can save it (decision 75).
   onRemnant: (() => void) | null = null;
-  // Called when Mu sweeps the Remnant on a bench rest, so main can voice it (decision 111).
+  // Called when Mu sweeps the Remnant on a nest rest, so main can voice it (decision 111).
   onSweep: (() => void) | null = null;
   hairballKills = 0;
   strandsCut = 0;
@@ -100,9 +100,9 @@ export class World {
     this.fadeT = -1;
   }
 
-  // Continue and respawn: at the hub bench.
-  enterAtBench(): void {
-    this.enter(HUB, HUB.benchX);
+  // Continue and respawn: at the hub nest.
+  enterAtNest(): void {
+    this.enter(HUB, HUB.nestX);
   }
 
   // Hand-off from the cold open: same room, same spot, no fade.
@@ -129,7 +129,7 @@ export class World {
     }
     p.step(input, this.room);
     if (p.state === PState.Hazard && p.stateT >= p.hazardSteps) p.finishHazard();
-    if (p.state === PState.Dead && p.stateT >= p.deathSteps) this.startFade(HUB, HUB.benchX, true);
+    if (p.state === PState.Dead && p.stateT >= p.deathSteps) this.startFade(HUB, HUB.nestX, true);
     this.mites.step(this.room, p.x, p.y);
     this.hairballs.step(this.room, p.x, p.y);
     if (p.state === PState.Play) {
@@ -137,7 +137,7 @@ export class World {
       this.contacts();
       this.strandHits();
       this.hazards();
-      this.bench(input);
+      this.nest(input);
       this.exits();
     }
     if (p.deaths !== this.seenDeaths) {
@@ -297,10 +297,10 @@ export class World {
     }
   }
 
-  private bench(input: Input): void {
+  private nest(input: Input): void {
     const p = this.player;
-    if (this.room.benchX < 0 || !p.onGround) return;
-    if (Math.abs(p.x - this.room.benchX) > W.benchReachPx) return;
+    if (this.room.nestX < 0 || !p.onGround) return;
+    if (Math.abs(p.x - this.room.nestX) > W.nestReachPx) return;
     if (input.pressed[A.Up] === 0) return;
     p.rest();
     this.rests++;
@@ -336,7 +336,7 @@ export class World {
     if (this.onRemnant !== null) this.onRemnant();
   }
 
-  // Resting at a bench with the Remnant unbroken: Mu's offstage pass vacuums it. The Dust is
+  // Resting at a nest with the Remnant unbroken: Mu's offstage pass vacuums it. The Dust is
   // lost, the gauge is mended (decision 111). Respawning is not resting.
   private sweepRemnant(): void {
     this.player.dustCap = P.dustMax;
@@ -504,13 +504,9 @@ export class World {
       ctx.fill();
       calls += 2;
     }
-    if (room.benchX >= 0) {
+    if (room.nestX >= 0) {
       const lit = this.player.state === PState.Rest;
-      ctx.fillStyle = lit ? W.colBenchLit : W.colBench;
-      ctx.fillRect(room.benchX - 34, room.floorY - 18, 68, 8);
-      ctx.fillRect(room.benchX - 30, room.floorY - 10, 6, 10);
-      ctx.fillRect(room.benchX + 24, room.floorY - 10, 6, 10);
-      calls += 3;
+      calls += drawNest(ctx, room.nestX, room.floorY, lit);
     }
     if (room.eliteX >= 0) {
       // The deep end: a closed shape where the Hairball Elite and cable B go (later).
