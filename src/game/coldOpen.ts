@@ -1,6 +1,7 @@
 // Cold open (GDD 2, decisions 105-107, 116-122): about 60 s in the hub. The family rests
-// under the radiator; Mu rolls in, scans, tags the dustball and dashes at it twice, the
-// second time where the player's dodges taught it to aim; then it swallows the family and
+// under the radiator; Mu rolls in, scans with its turret, winds up on its own body (decision
+// 137) and dashes at the dustball twice, the second time where the player's dodges taught it
+// to aim; then it swallows the family and
 // leaves. Playable but cannot be lost. The narrator frames it; the imu line closes it.
 // BOX-AND-SHAPE PROTOTYPE (studio rule 1): shapes only, art after the owner approves the beats.
 
@@ -12,6 +13,9 @@ import { Speaker, type SpeechQueue } from '../core/speech';
 import { HeatMap } from './heatMap';
 import { drawHubBack, drawNest } from './hubArt';
 import { HUB } from './rooms';
+import { newPose, P_DX, P_FLASH, P_LIFT, restPose, TellKind, tellPose } from './tells';
+
+const T = CONFIG.tells;
 
 export const Phase = {
   Rest: 0,
@@ -58,6 +62,8 @@ export class ColdOpen {
   muX = 0;
   muPX = 0;
   muDir = -1;
+  // Mu's wheel angle, radians (they rev through a tell).
+  wheelA = 0;
   dashIndex = 0;
   target = 0;
   firstTarget = 0;
@@ -73,6 +79,7 @@ export class ColdOpen {
   private readonly sfx: SfxSink;
   private saidHome = false;
   private overMu = false;
+  private readonly muPose = newPose();
 
   constructor(speech: SpeechQueue, sfx: SfxSink = silentSfx) {
     this.speech = speech;
@@ -96,6 +103,7 @@ export class ColdOpen {
     this.dodges = 0;
     this.muX = this.stageW + C.muW;
     this.muPX = this.muX;
+    this.wheelA = 0;
     this.dashIndex = 0;
     this.swallowed = 0;
     this.saidHome = false;
@@ -197,6 +205,9 @@ export class ColdOpen {
         break;
     }
     this.solidMu();
+    // Wheels roll with Mu, and rev up in place through a tell.
+    if (this.phase === Phase.Tell) this.wheelA += T.muRevRad * Math.min(1, this.t / C.dashTellS);
+    else this.wheelA += (this.muX - this.muPX) / T.muWheelR;
     this.cam.follow(this.x, this.y - 40, this.vx === 0 ? 0 : this.facing);
   }
 
@@ -365,40 +376,7 @@ export class ColdOpen {
       calls++;
     }
     const mx = this.muPX + (this.muX - this.muPX) * a;
-    if (mx - C.muW / 2 < this.roomW) {
-      const top = this.floorY - C.muH;
-      ctx.fillStyle = C.colMu;
-      ctx.fillRect(mx - C.muW / 2, top, C.muW, C.muH);
-      ctx.fillStyle = C.colMuTurret;
-      ctx.fillRect(mx - 22, top - 16, 44, 16);
-      calls += 2;
-      const scanning = this.phase === Phase.Scan || this.phase === Phase.Tell;
-      if (scanning) {
-        ctx.strokeStyle = C.colScan;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        const sweep = Math.sin(this.total * 6) * 120;
-        for (let i = -2; i <= 2; i++) {
-          ctx.moveTo(mx, top - 10);
-          ctx.lineTo(this.x + sweep + i * 50, this.floorY);
-        }
-        ctx.stroke();
-        calls++;
-      }
-      if (this.phase === Phase.Tell || this.phase === Phase.Scan) {
-        const tx = this.phase === Phase.Tell ? this.target : this.px + (this.x - this.px) * a;
-        const blink = this.phase === Phase.Tell && ((this.t * 8) | 0) % 2 === 0;
-        ctx.fillStyle = C.colPin;
-        ctx.beginPath();
-        ctx.moveTo(tx, this.floorY - 70);
-        ctx.lineTo(tx + 9, this.floorY - 58);
-        ctx.lineTo(tx, this.floorY - 46);
-        ctx.lineTo(tx - 9, this.floorY - 58);
-        ctx.closePath();
-        if (!blink) ctx.fill();
-        calls++;
-      }
-    }
+    if (mx - C.muW / 2 < this.roomW) calls += this.drawMu(ctx, mx);
     ctx.fillStyle = C.colDust;
     ctx.beginPath();
     ctx.arc(this.px + (this.x - this.px) * a, this.py + (this.y - this.py) * a - C.dustR, C.dustR, 0, Math.PI * 2);
@@ -412,6 +390,73 @@ export class ColdOpen {
       calls++;
     }
     return calls;
+  }
+
+  // Mu's tells are on its body only (decision 137): scanning, a red slit sweeps the turret
+  // face; in a tell the slit and the front lens turn to the target, Mu rocks back with its
+  // nose lifted on the rear wheel, revs its wheels, and the lens glints just before the
+  // dash. Nothing is drawn on the floor or at the target.
+  drawMu(ctx: CanvasRenderingContext2D, mx: number): number {
+    const p = this.muPose;
+    const tell = this.phase === Phase.Tell;
+    const face = tell ? (this.target >= this.muX ? 1 : -1) : this.muDir;
+    if (tell) tellPose(TellKind.MuDash, this.t, C.dashTellS, face, p);
+    else restPose(p);
+    const top = this.floorY - C.muH;
+    const bx = mx + p[P_DX]!;
+    const pivot = bx - (face * C.muW) / 2;
+    ctx.save();
+    ctx.translate(pivot, this.floorY);
+    ctx.rotate(-face * p[P_LIFT]!);
+    ctx.translate(-pivot, -this.floorY);
+    ctx.fillStyle = C.colMu;
+    ctx.fillRect(bx - C.muW / 2, top, C.muW, C.muH);
+    ctx.fillStyle = C.colMuTurret;
+    ctx.fillRect(bx - C.turretHalfW, top - C.turretH, C.turretHalfW * 2, C.turretH);
+    let calls = 2 + this.drawWheels(ctx, bx);
+    const lensX = bx + face * (C.muW / 2 - C.lensInsetPx);
+    const lensY = top + C.muH * 0.45;
+    ctx.fillStyle = C.colLens;
+    ctx.beginPath();
+    ctx.arc(lensX, lensY, C.lensR, 0, Math.PI * 2);
+    ctx.fill();
+    calls++;
+    if (this.phase === Phase.Scan || tell) {
+      const reach = C.turretHalfW - T.muSlitW / 2;
+      const off = tell ? face * reach : Math.sin(this.total * Math.PI * 2 * T.muScanHz) * reach;
+      ctx.fillStyle = C.colScan;
+      ctx.fillRect(bx + off - T.muSlitW / 2, top - C.turretH * 0.7, T.muSlitW, C.turretH * 0.3);
+      calls++;
+    }
+    if (p[P_FLASH]! > 0) {
+      ctx.fillStyle = C.colGlint;
+      const g = C.glintPx;
+      ctx.fillRect(lensX - C.lensR * 1.6, lensY - g / 2, C.lensR * 3.2, g);
+      ctx.fillRect(lensX - g / 2, lensY - C.lensR * 1.6, g, C.lensR * 3.2);
+      calls += 2;
+    }
+    ctx.restore();
+    return calls;
+  }
+
+  // Two wheels at the body's lower corners, each with a spoke that turns with wheelA.
+  private drawWheels(ctx: CanvasRenderingContext2D, bx: number): number {
+    const r = T.muWheelR;
+    const cy = this.floorY - r;
+    const ca = Math.cos(this.wheelA) * r;
+    const sa = Math.sin(this.wheelA) * r;
+    for (let i = -1; i <= 1; i += 2) {
+      const cx = bx + i * (C.muW / 2 - C.wheelInsetPx);
+      ctx.fillStyle = C.colWheel;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = C.colMuTurret;
+      const k = C.spokePx;
+      ctx.fillRect(cx - ca * 0.6 - k / 2, cy - sa * 0.6 - k / 2, k, k);
+      ctx.fillRect(cx + ca * 0.6 - k / 2, cy + sa * 0.6 - k / 2, k, k);
+    }
+    return 6;
   }
   // @hot-end
 }

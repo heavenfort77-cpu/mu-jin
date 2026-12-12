@@ -13,6 +13,7 @@ import { BState, Hairballs, Kind, KINDS, type Strand } from './hairballs';
 import { Mites, MState, type Mite } from './mites';
 import { Player, PState, SlashDir, Weapon } from './player';
 import { HUB, ROOMS, type RoomDef } from './rooms';
+import { newPose, P_DX, P_DY, P_FLASH, P_SX, P_SY, restPose, TellKind, tellPose } from './tells';
 
 const W = CONFIG.world;
 const P = CONFIG.player;
@@ -69,6 +70,8 @@ export class World {
   private readonly burstSteps = Math.round(J.burstS * HZ);
   private readonly smearHold = Math.round(J.smearHoldS * HZ);
   private readonly fx = new Float32Array(2);
+  // Tell pose, reused every draw (decision 137).
+  private readonly pose = newPose();
   // Lens bolts in flight (batch 9b): life is steps left; vx, vy speed; big = backflip shot.
   readonly bolts = new Pool<Bit>(L.boltPool, () => new Bit(), resetBit);
   boltHits = 0;
@@ -814,12 +817,15 @@ export class World {
       const m: Mite = a[i]!;
       const x = m.px + (m.x - m.px) * alpha;
       const y = m.py + (m.y - m.py) * alpha;
-      const tell = m.state === MState.Tell;
+      // Tell: a crouch that squashes low and backs off from the dustball, then a body flash.
+      const p = this.pose;
+      if (m.state === MState.Tell) tellPose(TellKind.MiteHop, m.t / HZ, M.tellS, m.dir, p);
+      else restPose(p);
       const f = this.recoil(m.state === MState.Stagger ? m.t : 99);
-      const h = (tell ? M.h * 0.6 : M.h) * f[1]!;
-      const w = (tell ? M.halfW * 2.4 : M.halfW * 2) * f[0]!;
-      ctx.fillStyle = tell ? W.colMiteTell : W.colMite;
-      ctx.fillRect(x - w / 2, y - h, w, h);
+      const h = M.h * p[P_SY]! * f[1]!;
+      const w = M.halfW * 2 * p[P_SX]! * f[0]!;
+      ctx.fillStyle = p[P_FLASH]! > 0 ? W.colMiteFlash : W.colMite;
+      ctx.fillRect(x + p[P_DX]! - w / 2, y - h, w, h);
     }
     return n;
   }
@@ -859,17 +865,20 @@ export class World {
       const o = a[i]!;
       const s = o.state;
       const look = o.kind === Kind.Elite ? E : B;
-      const tell = s === BState.RollTell || s === BState.SpitTell || s === BState.BurstTell;
-      // Tells are shapes, not colour alone: shiver before a roll, rear back before a spit,
-      // puff up before a Burst.
-      const shake = s === BState.RollTell ? ((o.t >> 1) % 2 === 0 ? -B.shakePx : B.shakePx) : 0;
-      const rise = s === BState.SpitTell ? B.rearPx : 0;
-      const r = s === BState.BurstTell ? o.r * (1 + E.puffK) : o.r;
-      const x = o.px + (o.x - o.px) * alpha + shake;
-      ctx.fillStyle = o.flash < B.flashSteps ? W.colDustCore : tell ? look.colTell : s === BState.Dizzy ? look.colDizzy : look.col;
+      // Tells are poses (decision 137): shiver and lean back before a roll, rear up and back
+      // before a spit, puff up before a Burst; colour only as the closing flash.
+      const need = this.hairballs.tellSteps(o);
+      const p = this.pose;
+      const kind = s === BState.RollTell ? TellKind.Roll : s === BState.SpitTell ? TellKind.Spit : TellKind.Burst;
+      if (need > 0) tellPose(kind, o.t / HZ, need / HZ, o.dir, p);
+      else restPose(p);
+      const x = o.px + (o.x - o.px) * alpha + p[P_DX]!;
+      ctx.fillStyle = o.flash < B.flashSteps ? W.colDustCore : p[P_FLASH]! > 0 ? look.colTellFlash : s === BState.Dizzy ? look.colDizzy : look.col;
       const f = this.recoil(o.flash);
+      const rx = o.r * p[P_SX]! * f[0]!;
+      const ry = o.r * p[P_SY]! * f[1]!;
       ctx.beginPath();
-      ctx.ellipse(x, o.y - o.r * f[1]! - rise, r * f[0]!, r * f[1]!, 0, 0, Math.PI * 2);
+      ctx.ellipse(x, o.y - ry + p[P_DY]!, rx, ry, 0, 0, Math.PI * 2);
       ctx.fill();
       calls++;
     }

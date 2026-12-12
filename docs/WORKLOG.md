@@ -336,3 +336,31 @@
 - Elite fight with hit stop: cautious bot 56.5 s, bold 37.4 s.
 - Local: banned words, typecheck, hotcheck PASS, unit 142/142, single file 219.0 kB; shape
   ratchet no new FAIL.
+
+## Batch 12: enemy tells are poses (2026-12-12, session 8)
+- Owner (decision 137): "refer to similar game, enemies should have tell but not colour
+  strip of attack zone". Read against Hollow Knight, Dead Cells, Ender Lilies: a quick snap
+  into a wind-up pose held until the move, then one short body flash; nothing marks the
+  floor or the target.
+- src/game/tells.ts: one pose function for every tell (width and height factors, drawn
+  offset away from the target, shiver, nose lift, closing flash); values in CONFIG.tells,
+  each a proposal. Snap 0.1 s, flash 0.1 s. Tell lengths unchanged (all at least 0.4 s).
+- Mu, cold open: removed the red scan lines to the floor and the blinking tag pin at the
+  dash target. Scan: a red slit sweeps the turret face only (open question to the owner
+  whether even this may stay). Tell: slit and front lens turn to the target, Mu rocks back
+  6 px with its nose lifted 0.07 rad on the rear wheel, wheels rev, the lens glints in
+  the last 0.1 s. Mu now has wheels and a front lens (box prototype parts).
+- Dust Mites: crouch 1.35 x 0.5 and back off 5 px; orange only as the closing flash.
+- Hairball and Elite: roll = squash, lean back 7 px, shiver; spit = rear up 8 px, back
+  5 px, stretch tall; Burst = puff 0.2 of r; tell colour only as the closing flash. Shapes
+  now sit on the floor (the old puff grew around the centre).
+- Retired keys: coldOpen.colPin, hairball.shakePx and rearPx, elite.puffK, colTell and
+  colMiteTell (now colTellFlash and colMiteFlash, flash only).
+- Checks: 4 unit tests (tests/unit/tells.test.ts): every tell at least 0.4 s, snaps to a
+  pose at least 0.15 from rest, flash only at the end; Mu's drawing stays inside its body
+  box, no line paths; nothing drawn near the dash target; mites and hairballs keep body
+  colour until the flash. Mutation: floor line from Mu fails 1; pin at the target fails 1;
+  whole-tell mite colour fails 1; flash with no pose fails 1.
+- Rendered check (scratch @napi-rs/canvas, not in the repo): "Mu-jin batch 12 tell
+  frames.png", colour and grey rows.
+- Local: banned words, typecheck, hotcheck PASS, unit 146/146, single file 220.9 kB.

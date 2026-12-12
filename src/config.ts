@@ -249,6 +249,18 @@ export const CONFIG = {
     familySpacePx: 23,
     // Mu body width, px (prototype; MU_SCALE 2 art later).
     muW: 190,
+    // Mu turret half-width and height, px (box prototype).
+    turretHalfW: 22,
+    turretH: 16,
+    // Front lens: radius and inset from the body's front edge, px.
+    lensR: 6,
+    lensInsetPx: 16,
+    // Wheels: inset of each wheel's centre from the body's end, px.
+    wheelInsetPx: 26,
+    // Wheel spoke marks (two per wheel, show the rev), px square.
+    spokePx: 4,
+    // Lens glint cross line thickness, px.
+    glintPx: 2,
     // Mu body height, px. Flat like a real robot vacuum (about 0.27 of its width); 52 lets a
     // jump clear a dash with about 20 px to spare (64 needed frame-perfect timing, 2026-12-12).
     muH: 52,
@@ -258,7 +270,7 @@ export const CONFIG = {
     muDashSpeed: 11,
     // Tell before each sweep dash, s (fairness rule: at least 0.4 s; GDD 9).
     dashTellS: 0.9,
-    // LiDAR scan time before the tag pin locks, s.
+    // LiDAR scan time (on the turret) before Mu picks its dash target, s.
     scanS: 1.6,
     // Knockback when Mu bumps the dustball, px per step (cannot lose: no damage, decision 106).
     bumpVel: 9,
@@ -290,8 +302,13 @@ export const CONFIG = {
     colFamily: '#bfae96',
     colMu: '#eef0f2',
     colMuTurret: '#c9ced4',
-    colScan: 'rgba(255,40,40,0.75)',
-    colPin: '#ff3b30',
+    // Red scan slit on the turret face (decision 137: the scan stays on Mu's body; whether
+    // even this may stay is asked of the owner).
+    colScan: '#ff3b30',
+    // Wheels, the front lens and the lens glint (the tell's closing flash).
+    colWheel: '#2b2f34',
+    colLens: '#3a4048',
+    colGlint: '#ffffff',
     colDoor: '#191410',
     colPlug: '#d8d2c8',
     colCord: '#8a7f72',
@@ -469,9 +486,6 @@ export const CONFIG = {
     pool: 4,
     strandPool: 16,
     dartPool: 32,
-    // Tells drawn as shapes: shiver before a roll, px each way; rear-back height before a spit, px.
-    shakePx: 2,
-    rearPx: 6,
     // Steps the ball flashes after a needle hit.
     flashSteps: 4,
     // Snare marks on the dustball: half-height of the crossed strands and line width, px.
@@ -479,7 +493,8 @@ export const CONFIG = {
     snareLineW: 2,
     // Colours (box prototype, not final art).
     col: '#8d7a68',
-    colTell: '#c79f73',
+    // Body flash at the end of a tell only (decision 137: the pose carries the tell).
+    colTellFlash: '#c79f73',
     colDizzy: '#a9988a',
     colStrand: '#e8dcc6',
     colSnare: 'rgba(232,220,198,0.8)',
@@ -535,13 +550,59 @@ export const CONFIG = {
     dartLifeS: 2.5,
     // Ring offset so the darts fan around the horizontal, radians (one dart grazes low).
     dartOffset: 0.3927,
-    // Puff size during the Burst tell, as a share of r.
-    puffK: 0.18,
     // Colours (box prototype, not final art).
     col: '#5e4d42',
-    colTell: '#b98a5c',
+    // Body flash at the end of a tell only.
+    colTellFlash: '#b98a5c',
     colDizzy: '#8a7a6e',
     colDart: '#e8dcc6',
+  },
+
+  // Decision 137 (owner, 2026-12-12): enemy tells are poses on the enemy's body, as in
+  // similar games; never a coloured mark of the zone a move will hit. Each tell snaps into a
+  // wind-up pose, holds it, and ends with one short body flash. Lengths stay in each enemy's
+  // table (all at least 0.4 s). Pose values are studio proposals.
+  tells: {
+    // Time to snap into the wind-up pose, s (then held until the move).
+    easeS: 0.1,
+    // Closing body flash, s: one per tell, well under 3 flashes a second.
+    flashS: 0.1,
+    // Dust Mite crouch: width factor.
+    miteSx: 1.35,
+    // Dust Mite crouch: height factor.
+    miteSy: 0.5,
+    // Dust Mite backs off from the dustball while crouching, px.
+    miteBackPx: 5,
+    // Hairball before a roll: shiver each way, px.
+    rollShakePx: 2,
+    // Hairball before a roll: leans back from the dustball, px.
+    rollBackPx: 7,
+    // Hairball before a roll: width factor (squashed, coiled).
+    rollSx: 1.12,
+    // Hairball before a roll: height factor.
+    rollSy: 0.88,
+    // Hairball before a spit: rears up, px.
+    spitRisePx: 8,
+    // Hairball before a spit: rears back from the dustball, px.
+    spitBackPx: 5,
+    // Hairball before a spit: width factor (drawn in).
+    spitSx: 0.86,
+    // Hairball before a spit: height factor (stretched tall).
+    spitSy: 1.18,
+    // Elite before a Burst: puff size as a share of r.
+    burstPuffK: 0.2,
+    // Mu before a dash: rocks back from its target, px (drawn only; the body stays solid).
+    muBackPx: 6,
+    // Mu before a dash: nose lift, radians (the front rises on its rear wheel).
+    muLiftRad: 0.07,
+    // Mu's wheels: radius, px.
+    muWheelR: 10,
+    // Mu's wheels revving through a tell: top spin, radians per step.
+    muRevRad: 0.9,
+    // Mu's turret scan slit: sweeps per second while scanning.
+    muScanHz: 1,
+    // Mu's turret scan slit: width, px.
+    muSlitW: 8,
   },
 
   // Batch 9: the arena, cable B and the Lens at R1's deep end. Values are proposals.
@@ -795,7 +856,8 @@ export const CONFIG = {
     // Slash arc line width, px.
     slashArcW: 3,
     colMite: '#6d4d44',
-    colMiteTell: '#ff9a5a',
+    // Mite body flash at the end of its crouch only (decision 137).
+    colMiteFlash: '#ff9a5a',
     colMote: '#f2dfb8',
     colFleck: '#fff2d8',
     colHeal: 'rgba(255,214,150,0.8)',

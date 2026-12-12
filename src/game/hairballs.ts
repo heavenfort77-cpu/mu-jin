@@ -213,7 +213,7 @@ export class Hairballs {
       if (!this.roll(b, room, k.walkSpeed)) b.dir = -b.dir;
       if (near) this.choose(b, dx);
     } else if (b.state === BState.RollTell || b.state === BState.SpitTell || b.state === BState.BurstTell) {
-      this.stepTell(b, st, tx, ty);
+      this.stepTell(b, tx, ty);
     } else if (b.state === BState.Roll) {
       if (!this.roll(b, room, k.rollSpeed * b.speedK) || b.t >= st.rollMax) this.go(b, BState.Dizzy);
     } else if (b.state === BState.Dizzy) {
@@ -224,9 +224,19 @@ export class Hairballs {
     }
   }
 
+  // Length of the ball's current tell, steps (0 when it is not in a tell); drawing uses it
+  // to time the closing flash.
+  tellSteps(b: Hairball): number {
+    const st = STEPS[b.kind]!;
+    if (b.state === BState.RollTell) return st.rollTell;
+    if (b.state === BState.SpitTell) return st.spitTell;
+    if (b.state === BState.BurstTell) return st.burstTell;
+    return 0;
+  }
+
   // A tell ends in its move; the tell's length is checked for fairness.
-  private stepTell(b: Hairball, st: KindSteps, tx: number, ty: number): void {
-    const need = b.state === BState.RollTell ? st.rollTell : b.state === BState.SpitTell ? st.spitTell : st.burstTell;
+  private stepTell(b: Hairball, tx: number, ty: number): void {
+    const need = this.tellSteps(b);
     if (b.t < need) return;
     if (b.t < this.minTellSeen) this.minTellSeen = b.t;
     if (b.state === BState.RollTell) {
