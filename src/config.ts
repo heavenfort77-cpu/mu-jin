@@ -439,6 +439,8 @@ export const CONFIG = {
     strandVy: -6.5,
     // Strand radius for hits, px.
     strandR: 7,
+    // Strand launch height above the floor, as a multiple of the ball's radius.
+    strandLaunchK: 1.6,
     // Snare: run speed factor and how long it lasts, s; any slash cuts it (never a full stop).
     snareSlow: 0.5,
     snareS: 1.5,
@@ -452,6 +454,14 @@ export const CONFIG = {
     // Pool sizes: hairballs alive at once and strands in flight.
     pool: 4,
     strandPool: 8,
+    // Tells drawn as shapes: shiver before a roll, px each way; rear-back height before a spit, px.
+    shakePx: 2,
+    rearPx: 6,
+    // Steps the ball flashes after a needle hit.
+    flashSteps: 4,
+    // Snare marks on the dustball: half-height of the crossed strands and line width, px.
+    snareCrossPx: 6,
+    snareLineW: 2,
     // Colours (box prototype, not final art).
     col: '#8d7a68',
     colTell: '#c79f73',
@@ -473,6 +483,11 @@ export const CONFIG = {
     bobHz: 0.5,
     // Height of the Remnant's centre above the ground where it waits, px.
     floatPx: 26,
+    // Bright core size as a share of the drawn radius.
+    coreK: 0.35,
+    // Gauge crack mark: line width, px, and its points as x, y offsets from the crack's top, px.
+    crackLineW: 1.5,
+    crackPath: [-2, -3, 3, 4, -1, 8, 2, 13] as readonly number[],
     // Colours (box prototype, not final art).
     colRemnant: 'rgba(150,160,190,0.55)',
     colRemnantCore: 'rgba(205,212,235,0.9)',
@@ -500,6 +515,16 @@ export const CONFIG = {
     // Lint nest size: half-width and half-height of its bowl, px.
     nestRx: 40,
     nestRy: 10,
+    // Height of the bowl's centre above the floor, px.
+    nestBowlY: 7,
+    // Rim tufts: radius, inset from the bowl's ends, height above the floor, px.
+    nestTuftR: 7,
+    nestTuftIn: 8,
+    nestTuftY: 12,
+    // The hollow he curls up in: height above the floor, px, and its size as a share of the bowl.
+    nestHollowY: 11,
+    nestHollowKx: 0.62,
+    nestHollowKy: 0.4,
     // A button glyph shows when the dustball is within this distance of its spot, px.
     glyphRangePx: 260,
     // Box prototype colours (not final art).

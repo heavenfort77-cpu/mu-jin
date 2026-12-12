@@ -219,3 +219,16 @@
   enterAtNest, trigger world.nest.sweep). The stored save keys "bench" and "benchRoom" are
   kept so older saves still load.
 - Local: banned words, typecheck, hotcheck PASS, unit 118/118, single file 200.5 kB.
+
+## Batch 8d: clean-code pass on this session's code (2026-12-12, session 7)
+- Owner ran the game-code-clean skill. TS modules, so 18.4 and 18.6 apply (HTML checks skipped).
+- Ratchet (function length max 60, nesting max 4, trailing comments; TypeScript 5 parser in
+  a scratch folder, since TypeScript 7 has no JS API), 7cab8de vs 23f747d: one new FAIL,
+  world.ts drawPlayer 61 lines (the snare marks) / fixed: drawSnare() split out. After:
+  no new FAIL. Already over before this session and left alone (18.1): coldOpen step (81)
+  and draw (70), main.ts state hook (79).
+- Bare numbers in this session's drawing code moved to CONFIG with a comment line each:
+  nest shape (nestBowlY, nestTuft*, nestHollow*), Remnant core and gauge crack (coreK,
+  crackLineW, crackPath), Hairball tells and snare marks (shakePx, rearPx, flashSteps,
+  snareCrossPx, snareLineW), strand launch height (strandLaunchK). Look unchanged.
+- Local: banned words, typecheck, hotcheck PASS, unit 118/118, single file 201.0 kB.

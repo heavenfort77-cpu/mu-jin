@@ -161,7 +161,7 @@ export class Hairballs {
     if (o === null) return;
     this.spits++;
     o.x = b.x;
-    o.y = b.y - B.r * 1.6;
+    o.y = b.y - B.r * B.strandLaunchK;
     o.px = o.x;
     o.py = o.y;
     // Flight time to the floor from the launch height, then the across speed to land on tx.
@@ -189,6 +189,7 @@ export class Hairballs {
     }
     const s = room.solids;
     for (let i = 0; i < s.length; i += 4) {
+      // Skip the floor it stands on (a solid whose top is at its feet, within half a pixel).
       if (s[i + 1]! >= b.y - 0.5) continue;
       if (s[i + 1]! + s[i + 3]! <= b.y - 2 * B.r) continue;
       if (lead > s[i]! && lead < s[i]! + s[i + 2]!) return false;

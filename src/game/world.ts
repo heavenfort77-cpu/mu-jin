@@ -593,10 +593,10 @@ export class World {
       const s = o.state;
       const tell = s === BState.RollTell || s === BState.SpitTell;
       // Shiver before a roll, rear back before a spit: the tells are shapes, not colour alone.
-      const shake = s === BState.RollTell ? ((o.t >> 1) % 2 === 0 ? -2 : 2) : 0;
-      const rise = s === BState.SpitTell ? 6 : 0;
+      const shake = s === BState.RollTell ? ((o.t >> 1) % 2 === 0 ? -B.shakePx : B.shakePx) : 0;
+      const rise = s === BState.SpitTell ? B.rearPx : 0;
       const x = o.px + (o.x - o.px) * alpha + shake;
-      ctx.fillStyle = o.flash < 4 ? W.colDustCore : tell ? B.colTell : s === BState.Dizzy ? B.colDizzy : B.col;
+      ctx.fillStyle = o.flash < B.flashSteps ? W.colDustCore : tell ? B.colTell : s === BState.Dizzy ? B.colDizzy : B.col;
       ctx.beginPath();
       ctx.arc(x, o.y - B.r - rise, B.r, 0, Math.PI * 2);
       ctx.fill();
@@ -629,9 +629,23 @@ export class World {
     ctx.fill();
     ctx.fillStyle = RM.colRemnantCore;
     ctx.beginPath();
-    ctx.arc(x, y, RM.drawR * 0.35, 0, Math.PI * 2);
+    ctx.arc(x, y, RM.drawR * RM.coreK, 0, Math.PI * 2);
     ctx.fill();
     return 2;
+  }
+
+  // Snared: crossed strands over the dustball until a slash cuts them.
+  private drawSnare(ctx: CanvasRenderingContext2D, x: number, y: number): number {
+    const h = B.snareCrossPx;
+    ctx.strokeStyle = B.colSnare;
+    ctx.lineWidth = B.snareLineW;
+    ctx.beginPath();
+    ctx.moveTo(x - P.drawR, y - h);
+    ctx.lineTo(x + P.drawR, y + h);
+    ctx.moveTo(x - P.drawR, y + h);
+    ctx.lineTo(x + P.drawR, y - h);
+    ctx.stroke();
+    return 1;
   }
 
   private drawPlayer(ctx: CanvasRenderingContext2D, alpha: number): number {
@@ -653,17 +667,7 @@ export class World {
     ctx.arc(x, y, P.coreR, 0, Math.PI * 2);
     ctx.fill();
     calls += 2;
-    if (p.snareT > 0) {
-      ctx.strokeStyle = B.colSnare;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(x - P.drawR, y - 6);
-      ctx.lineTo(x + P.drawR, y + 6);
-      ctx.moveTo(x - P.drawR, y + 6);
-      ctx.lineTo(x + P.drawR, y - 6);
-      ctx.stroke();
-      calls++;
-    }
+    if (p.snareT > 0) calls += this.drawSnare(ctx, x, y);
     if (p.healT > 0) {
       ctx.strokeStyle = W.colHeal;
       ctx.lineWidth = 2;
@@ -729,12 +733,11 @@ export class World {
       ctx.fillStyle = RM.colCrack;
       ctx.fillRect(cx, gy, gx + gw - cx, 10);
       ctx.strokeStyle = RM.colCrackLine;
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = RM.crackLineW;
       ctx.beginPath();
-      ctx.moveTo(cx - 2, gy - 3);
-      ctx.lineTo(cx + 3, gy + 4);
-      ctx.lineTo(cx - 1, gy + 8);
-      ctx.lineTo(cx + 2, gy + 13);
+      const c = RM.crackPath;
+      ctx.moveTo(cx + c[0]!, gy + c[1]!);
+      for (let k = 2; k < c.length; k += 2) ctx.lineTo(cx + c[k]!, gy + c[k + 1]!);
       ctx.stroke();
       crack = 2;
     }

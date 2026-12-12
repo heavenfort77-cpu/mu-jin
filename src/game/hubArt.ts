@@ -34,15 +34,18 @@ export function drawNest(ctx: CanvasRenderingContext2D, nx: number, fy: number, 
   const W = CONFIG.world;
   ctx.fillStyle = lit ? W.colNestLit : W.colNest;
   ctx.beginPath();
-  ctx.ellipse(nx, fy - 7, W.nestRx, W.nestRy, 0, 0, Math.PI * 2);
-  ctx.moveTo(nx - W.nestRx + 15, fy - 12);
-  ctx.arc(nx - W.nestRx + 8, fy - 12, 7, 0, Math.PI * 2);
-  ctx.moveTo(nx + W.nestRx - 1, fy - 12);
-  ctx.arc(nx + W.nestRx - 8, fy - 12, 7, 0, Math.PI * 2);
+  ctx.ellipse(nx, fy - W.nestBowlY, W.nestRx, W.nestRy, 0, 0, Math.PI * 2);
+  const lx = nx - W.nestRx + W.nestTuftIn;
+  const rx = nx + W.nestRx - W.nestTuftIn;
+  const ty = fy - W.nestTuftY;
+  ctx.moveTo(lx + W.nestTuftR, ty);
+  ctx.arc(lx, ty, W.nestTuftR, 0, Math.PI * 2);
+  ctx.moveTo(rx + W.nestTuftR, ty);
+  ctx.arc(rx, ty, W.nestTuftR, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = W.colNestHollow;
   ctx.beginPath();
-  ctx.ellipse(nx, fy - 11, W.nestRx * 0.62, W.nestRy * 0.4, 0, 0, Math.PI * 2);
+  ctx.ellipse(nx, fy - W.nestHollowY, W.nestRx * W.nestHollowKx, W.nestRy * W.nestHollowKy, 0, 0, Math.PI * 2);
   ctx.fill();
   return 2;
 }
