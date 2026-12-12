@@ -816,3 +816,12 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
   (assets-src/music, 34 MB) so no later session depends on chat uploads (the session-9
   handoff pointed at uploads only that chat could read). Cut: 10 cues, all seams PASS, pack
   2.7 MB; local check PASS (unit 211/211, single file 7625.4 kB, JS 199.7 kB).
+- Perf with music (main 848eb4a, page 7625.4 kB): run 60 attempt 1 blank 19.04 / reference
+  16.91 / stress 17.07 (0.89, 0.90 of blank); attempt 2 blank 35.97 / reference 13.08 /
+  stress 15.14 (0.36, 0.42): a drop. Own work p95 0.8 ms in both. Gate fps FAIL both.
+- Ladder round 1 (run 61, 744e1d7, stress fps, A B C C B A): default (music decoded) 26.35,
+  24.10; ?music=0 16.74, 25.88; ?music=strip 17.79, 19.15; blank control 23.12 at the start,
+  19.63 at the end. Decoding is not the cause (default fastest); noise inside one variant
+  about +-25%. Gate test in the same run: stress 0.88 of blank (FAIL).
+- Ladder round 2 (run 62, 20f6337): the page with the music pack vs a page built without it
+  (nomusic.html, perf job only), A B B A A B. Result: see the next entry.
