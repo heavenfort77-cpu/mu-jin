@@ -24,8 +24,8 @@ Per-frame and per-event code sits between `// @hot` and `// @hot-end` lines;
 writes (use `src/core/dom.ts`), audio-node creation and console calls inside.
 
 ## Test hooks (`window.__game`)
-Read-only: `state()` (includes `music`: on, playing, decoded, held, errors, starts, stings, duckWrites, evictions), `steps()`, `draws()`, `rafTicks()`, `gameTime()`, `perf()`, `flags()`, `saveCode()`.
-Dev actions: `perfReset()`, `perfSample()`, `setScene()`, `say()`, `loseBakes()`, `setFlag()`,
+Read-only: `state()` (includes `music`: on, playing, decoded, held, errors, starts, stings, duckWrites, evictions), `steps()`, `draws()`, `rafTicks()`, `gameTime()`, `perf()` (fps over the soak window; emaFps the HUD value), `perfBotSteps()`, `flags()`; `state().fight` (batch 31: Mu and Warden fight state), `saveCode()`.
+Dev actions: `perfReset()`, `perfSample()`, `setScene()`, `perfFight()` (batch 31: the bot-played Mu phase 3 or Warden fight for the perf gate), `say()`, `loseBakes()`, `setFlag()`,
 `loadCode()`, `newGame()`, `throwOnce()`, `setAbility()`, `replayColdOpen()`, `enterRoom()`, `setWisps()`,
 `setDust()`, `clearMites()`.
 

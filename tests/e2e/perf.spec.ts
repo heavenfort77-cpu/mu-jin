@@ -1,32 +1,59 @@
 import { expect, test } from '@playwright/test';
 import { boot, type W } from './helpers';
 
-type Snap = { skipped?: number; rafs?: number; pass: boolean; p95: number; worst: number; frames: number; long: number; heapGrowthMb: number; calls: number; fps: number; line: string };
+type Scene = 'reference' | 'stress' | 'mu' | 'warden';
+type Snap = { p95: number; worst: number; frames: number; long: number; heapGrowthMb: number; calls: number; fps: number; emaFps: number };
+type Sample = Snap & { scene: Scene; round: number; rafs: number; skipped: number; sfx: number; audio: string; proof: boolean; proofLine: string };
 
-// Real play in the heaviest scene against an empty reference scene in the same run
-// (rule 25), tier locked (rule 31 analogue: desktop rung, top pixel-ratio step).
-// Settle 360 draws (~6 s), time 1200 draws (~20 s): game conditions, not wall clock.
-async function measure(page: import('@playwright/test').Page, scene: 'reference' | 'stress'): Promise<Snap> {
-  await page.evaluate((s) => (window as unknown as W).__game.setScene(s), scene);
-  const d0 = await page.evaluate(() => (window as unknown as W).__game.draws());
-  await page.waitForFunction((t) => (window as unknown as W).__game.draws() >= t, d0 + 360, { timeout: 120_000 });
-  await page.evaluate(() => (window as unknown as W).__game.perfReset());
-  const d1 = await page.evaluate(() => (window as unknown as W).__game.draws());
-  const r1 = await page.evaluate(() => (window as unknown as W).__game.rafTicks());
-  await page.waitForFunction((t) => (window as unknown as W).__game.draws() >= t, d1 + 1200, { timeout: 200_000 });
-  await page.evaluate(() => (window as unknown as W).__game.perfSample());
-  const snap = (await page.evaluate(() => (window as unknown as W).__game.perf())) as Snap;
-  const d2 = await page.evaluate(() => (window as unknown as W).__game.draws());
-  const r2 = await page.evaluate(() => (window as unknown as W).__game.rafTicks());
-  // rAF callbacks that did not draw: the 60 fps cap skipping early frames.
-  snap.skipped = r2 - r1 - (d2 - d1);
-  snap.rafs = r2 - r1;
-  return snap;
+// Batch 31: the fps gate swung 0.81-1.14 against the blank page on unchanged stress code
+// (runs 49016212823 to 49019342056). Cause: the fps read was a smoothed draw interval
+// (about the last 20 draws) taken at the window's end, against a blank page timed over
+// 600 frames before boot. Now: fps over the whole soak window, the blank page timed before
+// and after, and the scenes in interleaved rounds so runner drift hits each one alike.
+// Heavy scenes: the arena stress scene (kept) and the real heaviest play, the three-phase
+// Mu fight held in phase 3 and the Warden fight held in its late mode, a bot playing and
+// sounds on. Settle and window wait on game time (rule 18), not draws or the wall clock.
+const SETTLE_S = 6;
+const WINDOW_S = 20;
+const ROUNDS = 3;
+const SCENES: Scene[] = ['reference', 'stress', 'mu', 'warden'];
+const HEAVY: Scene[] = ['stress', 'mu', 'warden'];
+
+async function untilGameTime(page: import('@playwright/test').Page, s: number): Promise<void> {
+  const t0 = await page.evaluate(() => (window as unknown as W).__game.gameTime());
+  await page.waitForFunction((t) => (window as unknown as W).__game.gameTime() >= t, t0 + s, { timeout: 180_000, polling: 250 });
 }
 
-// Control: a blank page counting rAF frames in the same browser and run. If it also runs
-// below 60, the runner caps the frame rate and fps is judged against the control.
-async function controlFps(page: import('@playwright/test').Page): Promise<number> {
+async function measure(page: import('@playwright/test').Page, scene: Scene, round: number): Promise<Sample> {
+  await page.evaluate((s) => {
+    const g = (window as unknown as W).__game;
+    if (s === 'mu' || s === 'warden') g.perfFight(s);
+    else g.setScene(s);
+  }, scene);
+  await untilGameTime(page, SETTLE_S);
+  await page.evaluate(() => (window as unknown as W).__game.perfReset());
+  const a = await page.evaluate(() => {
+    const g = (window as unknown as W).__game;
+    return { d: g.draws(), r: g.rafTicks(), sfx: g.state().sfxPlayed };
+  });
+  await untilGameTime(page, WINDOW_S);
+  await page.evaluate(() => (window as unknown as W).__game.perfSample());
+  const b = await page.evaluate(() => {
+    const g = (window as unknown as W).__game;
+    return { snap: g.perf() as Snap, d: g.draws(), r: g.rafTicks(), st: g.state() };
+  });
+  const f = b.st.fight;
+  // Proof the heavy fights were really played: in the last phase, the fight on, no deaths.
+  const proof =
+    scene === 'mu' ? f.muOn && f.muPhase === f.muPhases && f.muPhases === 3 && f.deaths === 0 && f.botSteps > 0
+    : scene === 'warden' ? f.wardenOn && f.deaths === 0 && f.botSteps > 0
+    : true;
+  const proofLine = scene === 'mu' ? `muOn=${f.muOn} phase=${f.muPhase}/${f.muPhases} heat=${f.muHeat.toFixed(1)} deaths=${f.deaths}` : scene === 'warden' ? `wardenOn=${f.wardenOn} hp=${f.wardenHp.toFixed(0)} deaths=${f.deaths}` : '';
+  return { ...b.snap, scene, round, rafs: b.r - a.r, skipped: b.r - a.r - (b.d - a.d), sfx: b.st.sfxPlayed - a.sfx, audio: b.st.audioCtx, proof, proofLine };
+}
+
+// Blank page counting rAF frames in the same browser: the runner's own frame rate.
+async function blankFps(page: import('@playwright/test').Page): Promise<number> {
   await page.goto('about:blank');
   return page.evaluate(
     () =>
@@ -44,8 +71,14 @@ async function controlFps(page: import('@playwright/test').Page): Promise<number
   );
 }
 
-test('perf gate: stress vs reference', async ({ page }) => {
-  const ctrl = await controlFps(page);
+const median = (xs: number[]): number => {
+  const s = [...xs].sort((x, y) => x - y);
+  const m = s.length >> 1;
+  return s.length % 2 === 1 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
+};
+
+test('perf gate: real heaviest fights and stress vs blank page, interleaved rounds', async ({ page }) => {
+  const blankBefore = await blankFps(page);
   await boot(page, '?tier=desktop&pr=1.5&perf=1');
   const gpu = await page.evaluate(() => {
     const c = document.createElement('canvas').getContext('webgl');
@@ -53,24 +86,44 @@ test('perf gate: stress vs reference', async ({ page }) => {
     return ext ? String(c!.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : 'unknown';
   });
   const software = /swiftshader|llvmpipe|software/i.test(gpu);
-  const ref = await measure(page, 'reference');
-  const stress = await measure(page, 'stress');
-  const s = await page.evaluate(() => (window as unknown as W).__game.state());
+  const s0 = await page.evaluate(() => (window as unknown as W).__game.state());
+  const samples: Sample[] = [];
+  for (let r = 1; r <= ROUNDS; r++) for (const sc of SCENES) samples.push(await measure(page, sc, r));
+  const blankAfter = await blankFps(page);
+  const ctrl = median([blankBefore, blankAfter]);
+
   const f = (x: number) => x.toFixed(2);
-  console.log(`PERFRUN control blank-page fps=${ctrl.toFixed(2)}`);
-  console.log(`PERFRUN gpu="${gpu}" software=${software} rung=${s.rung} pr=${s.pixelRatio} particles=${s.particles} boxes=${s.boxes} poolMisses=${s.poolMisses}`);
-  for (const [name, r] of [['reference', ref], ['stress', stress]] as const) {
-    console.log(`PERFRUN ${name} p95=${f(r.p95)}ms worst=${f(r.worst)}ms fps=${f(r.fps)} long=${r.long} heap+=${f(r.heapGrowthMb)}MB calls=${r.calls} frames=${r.frames} rafs=${r.rafs} skipped=${r.skipped}`);
+  console.log(`PERFRUN control blank-page fps before=${f(blankBefore)} after=${f(blankAfter)} median=${f(ctrl)}`);
+  console.log(`PERFRUN gpu="${gpu}" software=${software} rung=${s0.rung} pr=${s0.pixelRatio}`);
+  for (const x of samples) {
+    console.log(
+      `PERFRUN r${x.round} ${x.scene} fps=${f(x.fps)} (${f(x.fps / ctrl)} of blank) emaFps=${f(x.emaFps)} p95=${f(x.p95)}ms worst=${f(x.worst)}ms long=${x.long} heap+=${f(x.heapGrowthMb)}MB calls=${x.calls} frames=${x.frames} rafs=${x.rafs} skipped=${x.skipped} sfx=${x.sfx} audio=${x.audio} ${x.proofLine}`,
+    );
   }
+  for (const sc of SCENES) {
+    const xs = samples.filter((x) => x.scene === sc);
+    const w = xs.map((x) => x.fps / ctrl);
+    const e = xs.map((x) => x.emaFps / ctrl);
+    console.log(`PERFRUN spread ${sc} window ratio ${f(Math.min(...w))}-${f(Math.max(...w))}, smoothed ratio ${f(Math.min(...e))}-${f(Math.max(...e))}`);
+  }
+
+  // Every sample of every heavy scene must pass (no median over samples: a gate per sample).
+  const heavy = samples.filter((x) => HEAVY.includes(x.scene));
+  const fights = samples.filter((x) => x.scene === 'mu' || x.scene === 'warden');
+  const all = (n: string, ok: (x: Sample) => boolean): [string, boolean] => {
+    const bad = heavy.filter((x) => !ok(x)).map((x) => `r${x.round} ${x.scene}`);
+    return [`${n} (every heavy sample${bad.length ? '; fails: ' + bad.join(', ') : ''})`, bad.length === 0];
+  };
   const gates: [string, boolean][] = [
-    ['p95 <= 10ms (stress)', stress.p95 <= 10],
-    ['worst <= 25ms (stress)', stress.worst <= 25],
-    ['heap flat <= 2MB (stress)', stress.heapGrowthMb <= 2],
-    ['fps >= 58, or >= 95% of a capped blank-page control (stress)', software ? true : stress.fps >= Math.min(58, ctrl * 0.95)],
+    all('p95 <= 10ms', (x) => x.p95 <= 10),
+    all('worst <= 25ms', (x) => x.worst <= 25),
+    all('heap flat <= 2MB', (x) => x.heapGrowthMb <= 2),
+    all('fps >= 58, or >= 95% of a capped blank-page control', (x) => software || x.fps >= Math.min(58, ctrl * 0.95)),
+    [`fights played: last phase, fight on, no deaths (${fights.filter((x) => x.proof).length} of ${fights.length})`, fights.every((x) => x.proof)],
+    [`sounds on in the fights: audio running and sounds played (${fights.filter((x) => x.audio === 'running' && x.sfx > 0).length} of ${fights.length})`, fights.every((x) => x.audio === 'running' && x.sfx > 0)],
     ['blank-page control >= 58 fps (runner not capped)', ctrl >= 58],
     ['real GPU', !software],
   ];
   for (const [n, ok] of gates) console.log(`GATE ${ok ? 'PASS' : 'FAIL'} ${n}`);
   expect(gates.filter((g) => !g[1]).map((g) => g[0])).toEqual([]);
 });
-

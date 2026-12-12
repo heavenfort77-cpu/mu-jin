@@ -1084,3 +1084,33 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
 - Local: unit 292/292, all checks PASS, page 5324.3 kB.
 - Follow-up: dev link #mu3 (or ?room=mu3): R7's nest with every T1 gain, so the fight
   has three phases; no save. e2e smoke test "mu3".
+
+## Batch 31 (session 12, 2026-12-13): perf gate measures the whole window, real heaviest scenes
+- Owner: "next" = HANDOFF-session11 "Next" item 1. Measurement and test-tool change only
+  (no game rules changed), in its own commit (rule: numbers stay comparable).
+- Cause (named from the code, to be proven by the run): the gate's fps was
+  1000 / PerfMeter.intervalMs, a smoothed draw interval (alpha 0.05, about the last 20
+  draws) read at the end of the window, compared against a blank page timed over 600
+  frames once, before boot. A ratio of 1.14 (run 49018526021) is impossible for a
+  whole-window average on a capped runner, so the read was not one.
+- Removed by: PerfMeter.soakFps() = drawn frames over the soak window (first to last drawn
+  frame); perf().fps now reads it, perf().emaFps keeps the old value for comparison.
+- Perf spec: blank page before boot and after the last sample (control = their median);
+  3 interleaved rounds of reference, stress, mu, warden; settle 6 s and window 20 s of
+  game time each (rule 18). Every heavy sample (stress, mu, warden) must pass p95, worst,
+  heap and fps (>= 95% of the blank control); no median over samples. New gates: the
+  fights were really played (last phase, fight on, no deaths) and sounds were on (audio
+  context running, sounds played). Log: per-sample lines and the spread of window and
+  smoothed ratios per scene.
+- Perf browser: --autoplay-policy=no-user-gesture-required, so the synthetic tap on the
+  card starts audio (before, the audio context could stay suspended in the perf run).
+- Real heaviest scenes: src/game/perfBot.ts (dev, @hot, no allocations) plays the fight:
+  walks to the boss, slashes in reach, jumps a Mu dash, runs from Max Suction or a Warden
+  wind-up. Dev holds: full wisps; Mu pushed to the line of phase 3 and held under
+  overheat; the Warden held at its late-mode HP (0.35 of 220) and refilled under 20%.
+  Hook __game.perfFight('mu' | 'warden'), perfBotSteps(), state().fight. #mu3 and
+  #warden setup now shared functions (enterMu3, enterWardenSet).
+- Tests: tests/unit/perfBot.test.ts (2): 90 s each; Mu in phase 3 for > 60 s, Max
+  Suction tells > 3, no overheat, no deaths; Warden on, late mode > 80 s, > 20 hits, no
+  deaths. Mutation proof 5 of 5 killed. e2e: "batch 31: perfFight ..." (Linux).
+- Local: unit 295/295, banned words, typecheck, hot-code, build, single file PASS.

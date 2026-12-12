@@ -295,3 +295,21 @@ test('mu3: the dev link starts at R7 with Compress, a three-phase fight, without
   expect((await st(page)).world.room).toBe(3);
   noErrors(errors);
 });
+
+test('batch 31: perfFight plays the Mu fight into phase 3 and the Warden fight, no deaths, no errors', async ({ page }) => {
+  const errors = await boot(page, '?tier=desktop&pr=1.25');
+  await page.evaluate(() => (window as unknown as W).__game.perfFight('mu'));
+  await page.waitForFunction(() => {
+    const f = (window as unknown as W).__game.state().fight;
+    return f.muOn && f.muPhase === 3;
+  }, null, { timeout: 120_000, polling: 250 });
+  await waitSteps(page, 240);
+  let f = (await st(page)).fight;
+  expect([f.muOn, f.muPhase, f.muPhases, f.deaths]).toEqual([true, 3, 3, 0]);
+  await page.evaluate(() => (window as unknown as W).__game.perfFight('warden'));
+  await page.waitForFunction(() => (window as unknown as W).__game.state().fight.wardenOn, null, { timeout: 60_000, polling: 250 });
+  await waitSteps(page, 240);
+  f = (await st(page)).fight;
+  expect([f.wardenOn, f.deaths]).toEqual([true, 0]);
+  noErrors(errors);
+});

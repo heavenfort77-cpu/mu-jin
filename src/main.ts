@@ -3,6 +3,7 @@
 
 import { CONFIG, str, type StringKey } from './config';
 import { TestArena, type SceneName } from './arena/testArena';
+import { PerfBot, PerfFight } from './game/perfBot';
 import { ColdOpen } from './game/coldOpen';
 import { COMPRESS_TEST, ROGUE_TEST, RoomId, ROOMS } from './game/rooms';
 import { Gain, GAIN_KEYS } from './game/gains';
@@ -69,6 +70,8 @@ const perf = new PerfMeter();
 const perfOn = perfRequested(location.search, location.hash);
 const loop = new FixedLoop(CONFIG.loop.stepHz, CONFIG.loop.maxDeltaS, CONFIG.loop.drawCapFps, CONFIG.loop.drawSlotToleranceMs);
 const arena = new TestArena();
+// Perf scene bot (batch 31, dev): drives the real fights for the perf gate.
+const perfBot = new PerfBot();
 
 let phase: Phase = 'tap';
 let warmStart = 0;
@@ -286,25 +289,9 @@ function startPlay(): void {
   } else if (sandboxRogue) {
     enterRogueTest();
   } else if (sandboxMu3) {
-    coldOpen.skip();
-    world.arena.setProgress(true, true, true);
-    for (const g of [Gain.CableA, Gain.Cling, Gain.Shield, Gain.MatriarchDone, Gain.Compress, Gain.WardenDone, Gain.Pin]) world.gains[g] = 1;
-    world.applyGains();
-    world.player.weapon = 0;
-    world.applyLoadout();
-    world.enterAtNest(RoomId.R7);
-    bakeRoomNow();
-    inWorld = true;
+    enterMu3();
   } else if (sandboxWarden) {
-    coldOpen.skip();
-    world.arena.setProgress(true, true, true);
-    for (const g of [Gain.CableA, Gain.Cling, Gain.Shield, Gain.MatriarchDone]) world.gains[g] = 1;
-    world.applyGains();
-    world.player.weapon = 0;
-    world.applyLoadout();
-    world.enterAtNest(RoomId.R4);
-    bakeRoomNow();
-    inWorld = true;
+    enterWardenSet();
   } else if (save.data.flags['coldOpenDone'] === 1) {
     coldOpen.skip();
     const f = save.data.flags;
@@ -336,6 +323,32 @@ function startPlay(): void {
 }
 
 // The Compress test room with Compress owned (dev; also a test hook).
+// #mu3 (batch 30): R7's nest with every T1 gain, so the Mu fight has three phases.
+function enterMu3(): void {
+  coldOpen.skip();
+  world.arena.setProgress(true, true, true);
+  for (const g of [Gain.CableA, Gain.Cling, Gain.Shield, Gain.MatriarchDone, Gain.Compress, Gain.WardenDone, Gain.Pin]) world.gains[g] = 1;
+  world.applyGains();
+  world.player.weapon = 0;
+  world.applyLoadout();
+  world.enterAtNest(RoomId.R7);
+  bakeRoomNow();
+  inWorld = true;
+}
+
+// #warden (batch 20): R4's nest with the T0 gains.
+function enterWardenSet(): void {
+  coldOpen.skip();
+  world.arena.setProgress(true, true, true);
+  for (const g of [Gain.CableA, Gain.Cling, Gain.Shield, Gain.MatriarchDone]) world.gains[g] = 1;
+  world.applyGains();
+  world.player.weapon = 0;
+  world.applyLoadout();
+  world.enterAtNest(RoomId.R4);
+  bakeRoomNow();
+  inWorld = true;
+}
+
 function enterCompressTest(): void {
   coldOpen.skip();
   world.gains[Gain.Compress] = 1;
@@ -389,6 +402,7 @@ function step(dt: number): void {
   if (throwOnce) testThrow();
   gameTime += dt;
   if (mode === 'arena' || phase === 'calibrate') arena.driveBot(input);
+  else if (inWorld) perfBot.drive(world, input);
   input.latch(dt);
   if (input.pressed[A.Pause] && phase === 'play') {
     setMenu(!menuOpen);
@@ -631,12 +645,14 @@ const game = {
     clipsPlayed: voice.clipsPlayed,
     sfxReady: sfx.ready,
     sfxPlayed: sfx.played,
+    audioCtx: audio.ctx === null ? 'none' : audio.ctx.state,
     sfxBuildMs: sfx.buildMs,
     sfxBuildMaxStepMs: sfx.buildMaxStepMs,
     warmWaitMs,
     humLevel: sfx.humLevel,
     humWrites: sfx.humWrites,
     rogue: { stepThroughs: world.player.stepThroughs, flurries: world.player.flurries, evades: world.player.evades, crits: world.crits, pockets: world.gear.pockets, worn: world.gear.mask(), pinX: world.pinX, abilityOn: input.abilityVisible },
+    fight: { muOn: world.mu.on, muPhase: world.mu.phase, muPhases: world.mu.phases, muHeat: world.mu.heat, wardenOn: world.warden.fightOn, wardenHp: world.warden.members[0]!.hp, deaths: world.player.deaths, botSteps: perfBot.steps },
     compress: { owned: world.player.compress, pellet: world.player.compressed, slamming: world.player.slamming, bodyH: world.player.bodyH, compresses: world.player.compresses, slams: world.player.slams, webBreaks: world.webBreaks },
     music: { fetches: musicFiles.fetches, fetchFailures: musicFiles.failures, on: music.available, playing: music.playing, decoded: music.decoded, held: music.decodedCount, errors: music.decodeErrors, starts: music.starts, stings: music.stings, duckWrites: music.duckWrites, evictions: music.evictions },
     caption: speech.currentKey,
@@ -663,14 +679,30 @@ const game = {
     heapGrowthMb: perf.heapGrowthMb(),
     heapMb: perf.heapNowMb,
     calls: perf.drawCalls,
-    fps: 1000 / perf.intervalMs,
+    fps: perf.soakFps(),
+    emaFps: 1000 / perf.intervalMs,
     line: perf.line(),
   }),
   // dev: perf soak control for the perf runs.
   perfReset: () => perf.resetSoak(),
   perfSample: () => perf.sampleHeap(),
+  // dev: the real heaviest scenes for the perf runs (batch 31): 'mu' = the three-phase Mu
+  // fight held in phase 3, 'warden' = the Warden fight held in its late mode; a bot plays.
+  perfFight: (kind: 'mu' | 'warden') => {
+    mode = 'game';
+    speech.stopAll();
+    if (kind === 'mu') enterMu3();
+    else {
+      enterWardenSet();
+      const r4 = ROOMS[RoomId.R4]!;
+      world.player.place(r4.wardenX + CONFIG.warden.startInPx + 60, r4.floorY);
+    }
+    perfBot.start(kind === 'mu' ? PerfFight.Mu : PerfFight.Warden);
+  },
+  perfBotSteps: () => perfBot.steps,
   // dev: scene switch for the perf runs.
   setScene: (s: SceneName) => {
+    perfBot.stop(input);
     mode = 'arena';
     arena.setScene(s);
   },

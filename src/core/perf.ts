@@ -31,7 +31,13 @@ export class PerfMeter {
   drawCalls = 0;
   private t0 = 0;
   private lastFrameT = 0;
+  // Smoothed draw interval: the HUD line only (about the last 20 draws). The perf gate
+  // reads soakFps(), over the whole soak window (batch 31: the smoothed value read at a
+  // window's end swung 0.81-1.14 against the blank page on unchanged code).
   intervalMs = 16.7;
+  // First and last drawn-frame start since the soak reset.
+  soakT0 = 0;
+  soakT1 = 0;
   // Event marks for the long-frame log: code and time.
   private readonly markCode = new Int32Array(32);
   private readonly markT = new Float64Array(32);
@@ -56,6 +62,8 @@ export class PerfMeter {
     this.ringPos = (this.ringPos + 1) % this.ring.length;
     this.hRoll[binOf(ms)]!++;
     this.hSoak[binOf(ms)]!++;
+    if (this.soakFrames === 0) this.soakT0 = this.t0;
+    this.soakT1 = this.t0;
     this.soakFrames++;
     if (ms > this.soakWorst) this.soakWorst = ms;
     if (ms > CONFIG.perf.longFrameLogMs) {
@@ -85,6 +93,11 @@ export class PerfMeter {
     return pct(this.hSoak, this.soakFrames, 0.95);
   }
 
+  // Draws per second over the soak window (0 until two frames drew).
+  soakFps(): number {
+    return this.soakFrames > 1 && this.soakT1 > this.soakT0 ? ((this.soakFrames - 1) * 1000) / (this.soakT1 - this.soakT0) : 0;
+  }
+
   heapGrowthMb(): number {
     return this.heapStartMb < 0 ? 0 : this.heapNowMb - this.heapStartMb;
   }
@@ -104,6 +117,8 @@ export class PerfMeter {
     this.soakFrames = 0;
     this.soakWorst = 0;
     this.soakLong = 0;
+    this.soakT0 = 0;
+    this.soakT1 = 0;
     this.heapStartMb = -1;
     this.sampleHeap();
   }
