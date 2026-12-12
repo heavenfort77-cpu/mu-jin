@@ -259,3 +259,18 @@ test('compress: S + K in the test room makes a pellet; K unfolds it', async ({ p
   await page.waitForFunction(() => (window as unknown as W).__game.state().compress.pellet === false);
   noErrors(errors);
 });
+
+// Batch 27: the Rogue test room with real keys: K steps through; the Cloak picked up is worn.
+test('rogue: K steps through with the Safety Pin; the Ability button is on; the Cloak is worn when walked into', async ({ page }) => {
+  const errors = await boot(page);
+  await page.evaluate(() => (window as unknown as W).__game.rogueTest());
+  await waitSteps(page, 30);
+  expect((await st(page)).rogue.pockets).toBe(CONFIG.rogue.pocketsT1);
+  expect((await st(page)).rogue.abilityOn).toBe(true);
+  await page.keyboard.press('KeyK');
+  await page.waitForFunction(() => (window as unknown as W).__game.state().rogue.stepThroughs === 1);
+  await page.keyboard.down('KeyD');
+  await page.waitForFunction(() => ((window as unknown as W).__game.state().rogue.worn & 16) === 16, null, { timeout: 20_000 });
+  await page.keyboard.up('KeyD');
+  noErrors(errors);
+});

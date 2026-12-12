@@ -69,6 +69,8 @@ export class MuFight {
   x = 0;
   px = 0;
   dir = -1;
+  // Hits from behind with the Rogue 2-piece (batch 27, tests).
+  crits = 0;
   target = 0;
   heat = 0;
   phases = 2;
@@ -340,7 +342,8 @@ export class MuFight {
 
   // Needle-hits n on a box (x, y, w, h) from swing id: Heat on the body, double on the
   // turret. True if it landed.
-  hitBox(b: Float32Array, id: number, n: number, floorY: number): boolean {
+  // crit: needle-hits added from behind (Rogue 2-piece; GDD 6: the Rogue backstabs the filter).
+  hitBox(b: Float32Array, id: number, n: number, floorY: number, crit = 0, fromX = 0): boolean {
     if (!this.on || this.state === MuMove.Overheat || this.state === MuMove.Intro) return false;
     if (id === this.hitBy) return false;
     const top = floorY - C.muH;
@@ -352,7 +355,9 @@ export class MuFight {
     this.hitBy = id;
     if (onTurret) this.turretHits++;
     else this.bodyHits++;
-    this.addHeat(n * U.heatPerHit * (onTurret ? U.turretK : 1));
+    const back = crit > 0 && (this.x - fromX) * this.dir > 0;
+    if (back) this.crits++;
+    this.addHeat((back ? n + crit : n) * U.heatPerHit * (onTurret ? U.turretK : 1));
     return true;
   }
 

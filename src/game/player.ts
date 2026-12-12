@@ -15,7 +15,7 @@ const HZ = CONFIG.loop.stepHz;
 
 // Slam (batch 24): the Compress ground slam's hit at the feet on landing.
 export const SlashDir = { None: 0, Side: 1, Up: 2, Down: 3, Slam: 4 } as const;
-export const Weapon = { Needle: 0, Lens: 1, Shield: 2 } as const;
+export const Weapon = { Needle: 0, Lens: 1, Shield: 2, Pin: 3 } as const;
 export type SlashDirT = (typeof SlashDir)[keyof typeof SlashDir];
 
 export const PState = { Play: 0, Hazard: 1, Dead: 2, Rest: 3 } as const;
@@ -128,6 +128,26 @@ export class Player {
   // spends it. sinceWallJump: steps since the last wall-jump.
   static = 0;
   sinceWallJump = 999;
+  // Rogue kit (batch 27, GDD 6): step-through steps left, its direction and cooldown; Ability
+  // held steps since the press (Pin Flurry); flurry stabs left, steps to the next, cooldown;
+  // set by the world from the loadout: all 5 pieces worn, the Cloak's every-Nth miss (0 off),
+  // extra needle-hits on a back (0 without the 2-piece), Watch Gear, Dryer Sheet.
+  stepT = 0;
+  stepDir = 1;
+  stepCool = 0;
+  stepThroughs = 0;
+  abilityHoldT = 0;
+  flurryLeft = 0;
+  flurryGap = 0;
+  flurryCool = 0;
+  flurries = 0;
+  rogueFull = false;
+  evadeEvery = 0;
+  evadeCount = 0;
+  evades = 0;
+  critBonus = 0;
+  watchGear = false;
+  dryer = false;
   pounces = 0;
   hurts = 0;
   hazardHits = 0;
@@ -158,6 +178,14 @@ export class Player {
   readonly dashSteps = steps(CONFIG.knight.chargeS);
   readonly dashCoolSteps = steps(CONFIG.knight.chargeCoolS);
   readonly pounceSteps = steps(CONFIG.stat.pounceS);
+  readonly stepSteps = steps(CONFIG.rogue.stepS);
+  readonly stepCoolSteps = steps(CONFIG.rogue.stepCoolS);
+  readonly stepCoolWatchSteps = steps(CONFIG.rogue.stepCoolS * CONFIG.rogue.watchCoolK);
+  readonly stabCoolSteps = steps(P.slashCooldownS * CONFIG.rogue.stabCoolK);
+  readonly flurryHoldSteps = steps(CONFIG.rogue.flurryHoldS);
+  readonly flurryGapSteps = steps(CONFIG.rogue.flurryGapS);
+  readonly flurryCoolSteps = steps(CONFIG.rogue.flurryCoolS);
+  readonly evadeIframeSteps = steps(CONFIG.rogue.evadeIframeS);
   // Heal channel, steps: 1.0 s + 0.125 s per 25 armor (GDD 4); set with the armor.
   healSteps = steps(P.healS);
   readonly iframeSteps = steps(P.iframesS);
@@ -185,6 +213,9 @@ export class Player {
     this.wallJumpT = 0;
     this.clinging = false;
     this.dashT = 0;
+    this.stepT = 0;
+    this.flurryLeft = 0;
+    this.abilityHoldT = 0;
     this.slashActive = 0;
     this.slashDir = SlashDir.None;
     this.healT = 0;
@@ -220,6 +251,8 @@ export class Player {
     if (this.slashActive > 0) this.slashActive--;
     if (this.comboT > 0) this.comboT--;
     if (this.dashCool > 0) this.dashCool--;
+    if (this.stepCool > 0) this.stepCool--;
+    if (this.flurryCool > 0) this.flurryCool--;
     if (this.sinceWallJump < 999) this.sinceWallJump++;
     if (this.swingAge < 99) this.swingAge++;
     if (this.state !== PState.Play) {
@@ -255,6 +288,7 @@ export class Player {
       this.dashT--;
       this.vx = this.slashFacing * CONFIG.knight.chargeVx;
     }
+    this.stepStep();
     this.stepCling(input, free, room);
     this.stepJump(input, free);
     if (input.pressed[A.Slash] && (this.slashCool > 0 || !free)) this.slashBuf = this.slashBufSteps;
@@ -269,12 +303,15 @@ export class Player {
     const compressIn = this.stepCompress(input, free, room);
     if (!compressIn && free && input.pressed[A.Ability] && this.weapon === Weapon.Lens && this.pips > 0 && this.slashCool === 0) this.backflip();
     if (!compressIn && free && input.pressed[A.Ability] && this.weapon === Weapon.Shield && this.dashCool === 0 && this.slashCool === 0) this.shieldCharge();
+    if (!compressIn && free && input.pressed[A.Ability] && this.weapon === Weapon.Pin && this.stepCool === 0) this.stepThrough();
+    this.stepFlurry(input, free);
     this.vy += P.gravity;
     if (this.vy > P.maxFall) this.vy = P.maxFall;
     if (this.slamming) {
       this.vx = 0;
       this.vy = CONFIG.compress.slamVy;
     }
+    if (this.stepT > 0 && this.vy > 0) this.vy = 0;
     this.stepDrift(input, free, room);
     if (this.clinging && this.vy > P.wallSlide) this.vy = P.wallSlide;
     this.moveX(this.vx, room);
@@ -363,6 +400,74 @@ export class Player {
     this.dashCool = this.dashCoolSteps;
     this.swing(KN.chargeHits, KN.bashReachPx, KN.bashThickPx, this.dashSteps);
     this.sfx.play(S.feltJump);
+  }
+
+  // Step-through (Ability, Safety Pin): a short straight rush through any body, untouchable
+  // while it lasts; at its end he turns round to face the back he passed (CONFIG.rogue).
+  private stepThrough(): void {
+    this.stepThroughs++;
+    this.snareT = 0;
+    this.stepDir = this.facing;
+    this.stepT = this.stepSteps;
+    this.stepCool = this.watchGear ? this.stepCoolWatchSteps : this.stepCoolSteps;
+    this.iframes = Math.max(this.iframes, this.stepSteps);
+    this.abilityHoldT = 1;
+    this.chargeT = 0;
+    this.charged = false;
+    this.sfx.play(S.feltJump);
+  }
+
+  private stepStep(): void {
+    if (this.stepT === 0) return;
+    this.stepT--;
+    this.vx = this.stepDir * CONFIG.rogue.stepVx;
+    if (this.stepT === 0 && CONFIG.rogue.stepTurn) this.facing = -this.stepDir;
+  }
+
+  // Pin Flurry (the Rogue signature, all 5 pieces): Ability still held flurryHoldS after the
+  // press starts a run of quick stabs forward, one hit window each (decision 135's open input:
+  // the studio's assumption is hold Ability).
+  private stepFlurry(input: Input, free: boolean): void {
+    if (this.abilityHoldT > 0) {
+      if (input.held[A.Ability] === 1 && this.weapon === Weapon.Pin) this.abilityHoldT++;
+      else this.abilityHoldT = 0;
+      if (this.abilityHoldT >= this.flurryHoldSteps && this.rogueFull && this.flurryCool === 0 && free) {
+        this.abilityHoldT = 0;
+        this.flurryLeft = CONFIG.rogue.flurryStabs;
+        this.flurryGap = 0;
+        this.flurryCool = this.flurryCoolSteps;
+        this.flurries++;
+      }
+    }
+    if (this.flurryLeft === 0) return;
+    if (!free) {
+      this.flurryLeft = 0;
+      return;
+    }
+    if (this.flurryGap > 0) {
+      this.flurryGap--;
+      return;
+    }
+    const R = CONFIG.rogue;
+    this.flurryLeft--;
+    this.flurryGap = this.flurryGapSteps;
+    this.slashId++;
+    this.slashFacing = this.facing;
+    this.slashDir = SlashDir.Side;
+    this.comboStep = 0;
+    this.comboT = 0;
+    this.swing(R.flurryHits, R.stabReachPx + R.flurryReachPx, R.stabThickPx, this.flurryGapSteps);
+    this.slashCool = this.flurryGapSteps;
+    this.sfx.play(S.feltSlash);
+  }
+
+  // Set by the world when the loadout changes (batch 27): the Rogue's pieces and trinkets.
+  setRogue(full: boolean, cloak: boolean, critBonus: number, watch: boolean, dryer: boolean): void {
+    this.rogueFull = full;
+    this.evadeEvery = cloak ? CONFIG.rogue.evadeEvery : 0;
+    this.critBonus = critBonus;
+    this.watchGear = watch;
+    this.dryer = dryer;
   }
 
   // Set by the world when the loadout changes: armor, its heal channel, knockback factor.
@@ -510,8 +615,12 @@ export class Player {
     this.comboStep = chain ? this.comboStep + 1 : 1;
     const fin = this.comboStep === CONFIG.combo.steps;
     if (fin) this.finishers++;
-    this.swing((fin ? CONFIG.combo.finisherHits : 1) + extra, fin ? CONFIG.combo.finisherReachPx : 0, fin ? CONFIG.combo.finisherThickPx : 0, this.slashActiveSteps);
-    this.slashCool = fin ? this.finisherCoolSteps : this.slashCoolSteps;
+    // The Safety Pin stabs (batch 27): the Needle's combo, longer, thinner and quicker.
+    const pin = this.weapon === Weapon.Pin;
+    const addReach = pin ? CONFIG.rogue.stabReachPx : 0;
+    const addThick = pin ? CONFIG.rogue.stabThickPx : 0;
+    this.swing((fin ? CONFIG.combo.finisherHits : 1) + extra, (fin ? CONFIG.combo.finisherReachPx : 0) + addReach, (fin ? CONFIG.combo.finisherThickPx : 0) + addThick, this.slashActiveSteps);
+    this.slashCool = fin ? this.finisherCoolSteps : pin ? this.stabCoolSteps : this.slashCoolSteps;
     this.comboT = fin || this.slashDir === SlashDir.Down ? 0 : this.slashCool + this.comboWindowSteps;
   }
 
@@ -650,7 +759,7 @@ export class Player {
   // A snare strand hit: slowed for a moment (GDD 8).
   snare(steps: number): void {
     if (this.state !== PState.Play) return;
-    this.snareT = steps;
+    this.snareT = this.dryer ? Math.round(steps * CONFIG.rogue.dryerSnareK) : steps;
     this.snares++;
   }
 
@@ -663,9 +772,20 @@ export class Player {
     this.dust = Math.min(this.dustCap, this.dust + P.dustPerMote);
   }
 
-  // Enemy hit: i-frames first (resolve order GDD 4; armor and the rest arrive with gear).
+  // Enemy hit, in the GDD 4 resolve order: i-frames, then evasion (the Tissue Cloak: every
+  // Nth hit misses), then armor.
   hurt(wisps: number, fromX: number): boolean {
     if (this.iframes > 0 || this.state !== PState.Play) return false;
+    if (this.evadeEvery > 0) {
+      this.evadeCount++;
+      if (this.evadeCount % this.evadeEvery === 0) {
+        this.evades++;
+        this.iframes = this.evadeIframeSteps;
+        this.sfx.play(S.feltPuff);
+        return false;
+      }
+    }
+    this.flurryLeft = 0;
     this.healT = 0;
     this.chargeT = 0;
     this.charged = false;

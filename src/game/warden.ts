@@ -69,6 +69,8 @@ export class Warden {
   fightOn = false;
   done = false;
   fights = 0;
+  // Hits that landed on a turned back (Rogue 2-piece, batch 27).
+  crits = 0;
   mode: number = Mode.Scatter;
   modeT = 0;
   // Steps played in the fight; the step the last live strike ended (gap rule).
@@ -349,7 +351,8 @@ export class Warden {
 
   // A hit box (x, y, w, h) from a swing with id, worth n hits. Returns the number of members
   // touched; crumbles the Warden and curls larvae (wonNow, curls, curlX for the world).
-  hitBox(b: Float32Array, id: number, n: number, floorY: number): number {
+  // crit: needle-hits added when a member's back is turned to fromX (Rogue 2-piece, batch 27).
+  hitBox(b: Float32Array, id: number, n: number, floorY: number, crit = 0, fromX = 0): number {
     if (!this.fightOn) return 0;
     let touched = 0;
     for (let i = 0; i < 4; i++) {
@@ -362,7 +365,9 @@ export class Warden {
       if (m.x + hw < b[0]! || m.x - hw > b[0]! + b[2]!) continue;
       if (floorY < b[1]! || floorY - h > b[1]! + b[3]!) continue;
       m.hitBy = id;
-      m.hp -= n;
+      const back = crit > 0 && (m.x - fromX) * m.dir > 0;
+      if (back) this.crits++;
+      m.hp -= back ? n + crit : n;
       touched++;
       if (m.hp > 0) continue;
       m.state = WState.Down;

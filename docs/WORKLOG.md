@@ -978,3 +978,32 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
   sides of a switch (a larva leaving its recover pose in the switch step was counted as
   moving; the longer room made that coincide).
 - Local: unit 261/261, all checks PASS, page 4715.4 kB.
+
+## Batch 27 (session 11, 2026-12-13): Rogue gear
+- Gains Pin, Cloak, Shaving, WatchGear, Dryer (save keys appended; older saves load unset).
+- gear.ts: 8 wearable items by index (Knight 0-3, Rogue 4-7; worn mask grows to 8 bits, a
+  4-bit save reads back unchanged); one armor slot (the Cloak swaps the Shell out); pockets
+  4, or CONFIG.rogue.pocketsT1 (6) once the Warden crumbles (studio assumption: GDD 6 only
+  says "6 in T1"). Pieces counted per Way.
+- Safety Pin (Weapon.Pin = 3): the Needle's combo with +14 px reach, -6 px thickness, 0.75x
+  cooldown. Ability: step-through, 0.15 s straight rush at 9 px/step (about 81 px) through
+  any body, i-frames for its length, turns round at its end (stepTurn), 0.8 s wait (Watch
+  Gear 0.4 s). The Warden lays it down where it crumbles; walked into, it is owned and in
+  hand (as the Lens is); left there, it waits 300 px into the arena.
+- Tissue Cloak: every 4th enemy hit misses (after i-frames, before armor; 0.3 s i-frames).
+- Rogue 2-piece: a melee hit on a back (target faces along the line from him to it) adds 1
+  needle-hit; Pencil Shaving +1 more; bolts never crit. Mites, hairballs (Elite and
+  Matriarch too), the Warden team and Mu (heat; GDD 6 "backstabs the filter").
+- Pin Flurry (all 5 pieces): Ability still held 0.3 s after the press: 5 stabs, 0.08 s
+  apart, +20 px reach, 2 s wait (decision 135's input: the studio's assumption).
+- Dryer Sheet: snares last half as long.
+- Fix: the phone Ability button showed only with the Lens or Compress; a player with only
+  the Thimble Shield had no button for the shield charge. Cause: main.ts abilityOn read
+  lensOwned || compress / removed by: World.abilityOwned() counts the Shield and the Pin /
+  proof: rogue.test.ts "Ability button shows for the Shield alone".
+- Dev room: #rogue or ?room=rogue (the Pin, 6 pockets, the Cloak and three trinkets on the
+  floor, a nest, 2 mites and a hairball). The Cloak and trinkets move to R8 in batch 28.
+- Every number is in CONFIG.rogue (studio proposals). Box shapes only.
+- Tests: tests/unit/rogue.test.ts (13); e2e "rogue" in world.spec.ts. Mutation proof: 11 of
+  11 killed (evasion count, crit sign on world/Warden/Mu, pockets, armor slot, flurry gate,
+  turn, Dryer, Ability button, Pin drop).

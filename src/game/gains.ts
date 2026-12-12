@@ -24,6 +24,13 @@ export const Gain = {
   // T1 (batch 26): the Warden crumbled; R4's cobweb-pit cache.
   WardenDone: 17,
   CacheR4: 18,
+  // T1 (batch 27): the Rogue set. The Warden lays down the Safety Pin; the Cloak and the
+  // three trinkets wait in R8 (batch 28) and the #rogue test room for now.
+  Pin: 19,
+  Cloak: 20,
+  Shaving: 21,
+  WatchGear: 22,
+  Dryer: 23,
 } as const;
 export type GainId = (typeof Gain)[keyof typeof Gain];
 
@@ -48,4 +55,9 @@ export const GAIN_KEYS: readonly string[] = [
   'compress',
   'wardenDone',
   'cacheR4',
+  'pin',
+  'cloak',
+  'shaving',
+  'watchGear',
+  'dryer',
 ];

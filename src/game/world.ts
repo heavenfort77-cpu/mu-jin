@@ -19,7 +19,7 @@ import { Narration } from './narration';
 import { FeltArt } from './felt';
 import { Doc, Species } from './doc';
 import { Gain, GAIN_KEYS } from './gains';
-import { Gear, ITEM_CARDS } from './gear';
+import { Gear, ITEM_CARDS, ITEM_CLOAK, ITEM_DRYER, ITEM_SHAVING, ITEM_WATCH, itemOfGain, Way } from './gear';
 import { EndState, Ending } from './ending';
 import { MuFight } from './muFight';
 import { Traps } from './traps';
@@ -45,6 +45,8 @@ const MA = CONFIG.matriarch;
 const L = CONFIG.lens;
 const J = CONFIG.juice;
 const HZ = CONFIG.loop.stepHz;
+// Weapons in the swap cycle (Needle, Lens, Thimble Shield, Safety Pin).
+const WEAPONS = 4;
 
 class Bit implements Pooled {
   alive = false;
@@ -180,6 +182,10 @@ export class World {
   // The door the dustball stands in (index into room.doors, or -1) and doors used.
   nearDoor = -1;
   doorsUsed = 0;
+  // The Safety Pin on the arena floor after the Warden crumbles (batch 27), or -1.
+  pinX = -1;
+  // Melee hits that landed on a back with the Rogue 2-piece on (tests).
+  crits = 0;
   private readonly snareSteps = Math.round(B.snareS * HZ);
   private seenDeaths = 0;
   private bobT = 0;
@@ -208,6 +214,7 @@ export class World {
     this.arena.spawn(room, this.hairballs);
     this.den.spawn(room, this.hairballs);
     this.warden.spawn(room);
+    this.pinX = room.wardenX >= 0 && this.gains[Gain.WardenDone] === 1 && this.gains[Gain.Pin] === 0 ? room.wardenX + CONFIG.rogue.pinInPx : -1;
     this.mu.reset(room, this.muPhases());
     this.traps.spawn(room);
     this.motes.releaseAll();
@@ -236,6 +243,8 @@ export class World {
     this.player.cling = this.gains[Gain.Cling] === 1;
     this.player.compress = this.gains[Gain.Compress] === 1;
     this.warden.done = this.gains[Gain.WardenDone] === 1;
+    // Pockets reach 6 in T1 (GDD 6), once the Warden crumbles (studio assumption).
+    this.gear.pockets = this.gains[Gain.WardenDone] === 1 ? CONFIG.rogue.pocketsT1 : CONFIG.knight.pockets;
     this.den.setProgress(this.gains[Gain.MatriarchDone] === 1, this.gains[Gain.Shield] === 1);
     for (let r = 0; r < ROOMS.length; r++) {
       const room = ROOMS[r]!;
@@ -321,6 +330,7 @@ export class World {
       this.exits();
       this.denGains();
       this.wardenGains();
+      this.pinPick();
     }
     if (p.hurts !== this.seenHurts) {
       this.seenHurts = p.hurts;
@@ -392,7 +402,7 @@ export class World {
         if (bolt) return true;
       }
     }
-    if (this.room.muGateX >= 0 && this.mu.hitBox(b, id, n, this.room.floorY)) {
+    if (this.room.muGateX >= 0 && this.mu.hitBox(b, id, n, this.room.floorY, this.critFor(bolt), this.player.x)) {
       this.paid(bolt, n, this.mu.x, this.room.floorY - CONFIG.coldOpen.muH, S.muClank);
       if (bolt) return true;
     }
@@ -467,11 +477,12 @@ export class World {
       if (m.x + M.halfW < b[0]! || m.x - M.halfW > b[0]! + b[2]!) continue;
       if (m.y < b[1]! || m.y - M.h > b[1]! + b[3]!) continue;
       m.hitBy = id;
+      const nn = this.critN(n, bolt, m.x, m.dir);
       this.fleckBurst(m.x, m.y - M.h / 2);
-      this.paid(bolt, n, m.x, m.y - M.h / 2);
+      this.paid(bolt, nn, m.x, m.y - M.h / 2);
       const mx = m.x;
       const my = m.y;
-      for (let k = 0; k < n; k++) {
+      for (let k = 0; k < nn; k++) {
         if (!this.mites.hit(m, this.player.x)) continue;
         this.killed(mx, my);
         break;
@@ -489,13 +500,14 @@ export class World {
       if (o.x + o.r < b[0]! || o.x - o.r > b[0]! + b[2]!) continue;
       if (o.y < b[1]! || o.y - 2 * o.r > b[1]! + b[3]!) continue;
       o.hitBy = id;
+      const nn = this.critN(n, bolt, o.x, o.dir);
       this.fleckBurst(o.x, o.y - o.r);
-      this.paid(bolt, n, o.x, o.y - o.r);
+      this.paid(bolt, nn, o.x, o.y - o.r);
       const ox = o.x;
       const oy = o.y;
       const kind = o.kind;
       const r = o.r;
-      for (let k = 0; k < n; k++) {
+      for (let k = 0; k < nn; k++) {
         if (!this.hairballs.hit(o)) continue;
         if (kind === Kind.Elite) this.arena.unravelled(this.room, o, ox);
         else if (kind === Kind.Matriarch) this.den.unravelled(this.room, o, ox);
@@ -592,7 +604,7 @@ export class World {
   setWeapon(w: number): void {
     this.player.weapon = w;
     if (w !== Weapon.Needle) this.usedOther = true;
-    this.arena.showCard(w === Weapon.Lens ? 'card.lens' : w === Weapon.Shield ? 'card.shield' : 'card.needle');
+    this.arena.showCard(w === Weapon.Lens ? 'card.lens' : w === Weapon.Shield ? 'card.shield' : w === Weapon.Pin ? 'card.pin' : 'card.needle');
     this.applyLoadout();
     if (this.onWeapon !== null) this.onWeapon(w);
   }
@@ -855,6 +867,7 @@ export class World {
     if (p.drifts >= CONFIG.muHabit.drifts) return 'mu.habitDrift';
     if (p.weapon === Weapon.Lens) return 'mu.habitLens';
     if (p.weapon === Weapon.Shield) return 'mu.habitShield';
+    if (p.weapon === Weapon.Pin) return 'mu.habitPin';
     return 'mu.habitNeedle';
   }
 
@@ -929,10 +942,26 @@ export class World {
     p.hurt(w, fx);
   }
 
+  // Rogue 2-piece (GDD 6): extra needle-hits for a melee hit on a back (0 for bolts or none).
+  private critFor(bolt: boolean): number {
+    return bolt ? 0 : this.player.critBonus;
+  }
+
+  // Needle-hits for a hit on a target at tx facing tdir: a back is turned to him when the
+  // target faces the same way as the line from him to it.
+  private critN(n: number, bolt: boolean, tx: number, tdir: number): number {
+    const c = this.critFor(bolt);
+    if (c === 0 || (tx - this.player.x) * tdir <= 0) return n;
+    this.crits++;
+    return n + c;
+  }
+
   private wardenHits(b: Float32Array, id: number, n: number, bolt: boolean): boolean {
     const wd = this.warden;
     const curls = wd.curls;
-    if (wd.hitBox(b, id, n, this.room.floorY) === 0) return false;
+    const before = wd.crits;
+    if (wd.hitBox(b, id, n, this.room.floorY, this.critFor(bolt), this.player.x) === 0) return false;
+    this.crits += wd.crits - before;
     const y = this.room.floorY - CONFIG.warden.larvaH;
     const x = b[0]! + b[2]! / 2;
     this.fleckBurst(x, y);
@@ -952,6 +981,20 @@ export class World {
     this.gain(Gain.WardenDone);
     this.gain(Gain.Compress);
     this.arena.showCard('card.compress');
+    // It lays down the Safety Pin where it crumbled (batch 27).
+    if (this.gains[Gain.Pin] === 0) this.pinX = this.warden.members[0]!.x;
+  }
+
+  // The Safety Pin picked up: owned and in hand at once, as the Lens is (batch 27).
+  private pinPick(): void {
+    if (this.pinX < 0) return;
+    const p = this.player;
+    const r = CONFIG.knight.pickPx;
+    if (Math.abs(p.x - this.pinX) > r || Math.abs(p.y - this.room.floorY) > r) return;
+    this.pinX = -1;
+    this.gain(Gain.Pin);
+    this.sfx.play(S.chirpHappy);
+    this.setWeapon(Weapon.Pin);
   }
 
   // Doors (batch 13): standing in one and pressing Up goes through, if it is open.
@@ -992,25 +1035,36 @@ export class World {
     else if (input.pressed[A.Ability] && this.nextWeapon() !== p.weapon) this.setWeapon(this.nextWeapon());
   }
 
-  // The next owned weapon after the one in hand: Needle, Lens, Thimble Shield.
+  // The next owned weapon after the one in hand: Needle, Lens, Thimble Shield, Safety Pin.
   private nextWeapon(): number {
-    for (let k = 1; k <= 3; k++) {
-      const w = (this.player.weapon + k) % 3;
+    for (let k = 1; k <= WEAPONS; k++) {
+      const w = (this.player.weapon + k) % WEAPONS;
       if (this.owns(w)) return w;
     }
     return this.player.weapon;
   }
 
-  owns(w: number): boolean {
-    return w === Weapon.Needle || (w === Weapon.Lens && this.arena.lensOwned) || (w === Weapon.Shield && this.gains[Gain.Shield] === 1);
+  // A move on the Ability button is owned (decision 50): a weapon with a move, or Compress.
+  // The Thimble Shield alone counts too (before batch 27 only the Lens did).
+  abilityOwned(): boolean {
+    return this.arena.lensOwned || this.gains[Gain.Shield] === 1 || this.gains[Gain.Pin] === 1 || this.player.compress;
   }
 
-  // Armor and the Knight 2-piece bonus follow what is worn and held (GDD 4, 6).
+  owns(w: number): boolean {
+    return w === Weapon.Needle || (w === Weapon.Lens && this.arena.lensOwned) || (w === Weapon.Shield && this.gains[Gain.Shield] === 1) || (w === Weapon.Pin && this.gains[Gain.Pin] === 1);
+  }
+
+  // Armor, the Cloak, the trinkets and the 2-piece bonuses follow what is worn and held
+  // (GDD 4, 6). Rogue: 2 pieces crit a back; all 5 unlock the Pin Flurry.
   applyLoadout(): void {
     const g = this.gear;
     const kn = CONFIG.knight;
+    const R = CONFIG.rogue;
     const pieces = g.knightPieces(this.gains, this.player.weapon === Weapon.Shield);
     this.player.setArmor(g.armor(this.gains), pieces >= 2 ? kn.twoPieceKnock : 1);
+    const rogue = g.pieces(Way.Rogue, this.gains, this.player.weapon === Weapon.Pin);
+    const crit = rogue >= 2 ? R.critHits + (g.wearing(ITEM_SHAVING, this.gains) ? R.shavingCritHits : 0) : 0;
+    this.player.setRogue(rogue >= 5, g.wearing(ITEM_CLOAK, this.gains), crit, g.wearing(ITEM_WATCH, this.gains), g.wearing(ITEM_DRYER, this.gains));
   }
 
   private loadoutChanged(): void {
@@ -1065,8 +1119,9 @@ export class World {
       if (Math.abs(p.x - it[i]!) > r || Math.abs(p.y - it[i + 1]!) > r) continue;
       this.gain(id);
       this.itemsTaken++;
-      this.gear.autoWear(id - Gain.Shell);
-      this.arena.showCard(ITEM_CARDS[id - Gain.Shell]!);
+      const item = itemOfGain(id);
+      this.gear.autoWear(item);
+      this.arena.showCard(ITEM_CARDS[item]!);
       this.sfx.play(S.chirpHappy);
       this.loadoutChanged();
     }
@@ -1444,18 +1499,34 @@ export class World {
       if (this.gains[id] === 1) continue;
       const x = it[i]!;
       const y = it[i + 1]! - K.itemR - 2 + Math.sin(this.bobT * 0.08 + i) * 2;
-      ctx.fillStyle = id === Gain.Shell ? K.colShell : K.colTrinket;
+      const armor = id === Gain.Shell || id === Gain.Cloak;
+      ctx.fillStyle = id === Gain.Shell ? K.colShell : id === Gain.Cloak ? CONFIG.rogue.colCloak : id >= Gain.Shaving ? CONFIG.rogue.colTrinket : K.colTrinket;
       ctx.strokeStyle = K.colItemRim;
       ctx.lineWidth = 2;
       ctx.beginPath();
-      if (id === Gain.Shell) ctx.ellipse(x, y + 3, K.itemR * 1.3, K.itemR, 0, Math.PI, 0);
+      if (armor) ctx.ellipse(x, y + 3, K.itemR * 1.3, K.itemR, 0, Math.PI, 0);
       else ctx.arc(x, y, K.itemR, 0, Math.PI * 2);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
       calls += 2;
     }
+    if (this.pinX >= 0) calls += this.drawPin(ctx, this.pinX, this.room.floorY - K.itemR - 2 + Math.sin(this.bobT * 0.08) * 2);
     return calls;
+  }
+
+  // The Safety Pin (box prototype): a bar with a loop at one end, on the floor or as the HUD icon.
+  private drawPin(ctx: CanvasRenderingContext2D, x: number, y: number): number {
+    const r = CONFIG.knight.itemR;
+    ctx.strokeStyle = CONFIG.rogue.colPin;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x - r * 1.4, y + r * 0.6);
+    ctx.lineTo(x + r * 1.2, y - r * 0.6);
+    ctx.moveTo(x - r * 1.4 + r * 0.45, y + r * 0.6);
+    ctx.arc(x - r * 1.4, y + r * 0.6, r * 0.45, 0, Math.PI * 2);
+    ctx.stroke();
+    return 1;
   }
 
   // Dust caches: a fluffy tuft of lint on the detour's ledge.
@@ -1512,6 +1583,7 @@ export class World {
 
   private drawGear(ctx: CanvasRenderingContext2D): number {
     const p = this.player;
+    if (p.weapon === Weapon.Pin) return this.drawPin(ctx, L.iconX, L.iconY);
     if (p.weapon === Weapon.Shield) {
       ctx.fillStyle = CONFIG.knight.colShell;
       ctx.beginPath();
@@ -1624,7 +1696,7 @@ export class World {
   private drawSmear(ctx: CanvasRenderingContext2D, x: number, y: number): number {
     const p = this.player;
     const active = p.swingHeavy ? p.heavyActiveSteps : p.slashActiveSteps;
-    if (p.swingAge >= active + this.smearHold || p.weapon !== Weapon.Needle) return 0;
+    if (p.swingAge >= active + this.smearHold || (p.weapon !== Weapon.Needle && p.weapon !== Weapon.Pin)) return 0;
     const b = this.box;
     p.swingBox(b);
     const fade = p.swingAge < active ? 1 : 1 - (p.swingAge - active) / this.smearHold;

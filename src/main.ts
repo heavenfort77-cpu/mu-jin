@@ -4,9 +4,10 @@
 import { CONFIG, str, type StringKey } from './config';
 import { TestArena, type SceneName } from './arena/testArena';
 import { ColdOpen } from './game/coldOpen';
-import { COMPRESS_TEST, RoomId, ROOMS } from './game/rooms';
+import { COMPRESS_TEST, ROGUE_TEST, RoomId, ROOMS } from './game/rooms';
 import { Gain, GAIN_KEYS } from './game/gains';
 import { World } from './game/world';
+import { Weapon } from './game/player';
 import { Audio } from './core/audio';
 import { BrowserVoice } from './core/browserVoice';
 import { DomAudioPack, FetchAudioPack } from './core/audioPack';
@@ -58,7 +59,9 @@ const audio = new Audio();
 const sandboxWarden = location.hash.includes('warden') || params.get('room') === 'r4' || import.meta.env.VITE_WARDEN === '1';
 // Compress test room (batch 24, dev): starts there with Compress owned; no save.
 const sandboxCompress = location.hash.includes('compress') || params.get('room') === 'compress';
-const save = new SaveStore(sandboxWarden || sandboxCompress ? null : defaultStorage());
+// Rogue test room (batch 27, dev): the Safety Pin in hand, the Cloak and trinkets to pick up; no save.
+const sandboxRogue = location.hash.includes('rogue') || params.get('room') === 'rogue';
+const save = new SaveStore(sandboxWarden || sandboxCompress || sandboxRogue ? null : defaultStorage());
 const perf = new PerfMeter();
 const perfOn = perfRequested(location.search, location.hash);
 const loop = new FixedLoop(CONFIG.loop.stepHz, CONFIG.loop.maxDeltaS, CONFIG.loop.drawCapFps, CONFIG.loop.drawSlotToleranceMs);
@@ -193,7 +196,7 @@ const tierParam = params.get('tier');
 if (tierParam === 'desktop' || tierParam === 'phone') view.lock(tierParam as Rung, Number(params.get('pr') ?? '1.5'));
 view.fit();
 
-if (!save.boot() && !sandboxWarden && !sandboxCompress) ui.showNotice(str('save.failed'), 0, 8);
+if (!save.boot() && !sandboxWarden && !sandboxCompress && !sandboxRogue) ui.showNotice(str('save.failed'), 0, 8);
 speech.voiceOn = save.data.settings.voice;
 // Batch 11: the reduce-flash setting also turns off screen shake.
 world.reduceMotion = save.data.settings.reduceFlash;
@@ -275,6 +278,8 @@ function startPlay(): void {
     if (params.get('bot') === '1') arena.bot = true;
   } else if (sandboxCompress) {
     enterCompressTest();
+  } else if (sandboxRogue) {
+    enterRogueTest();
   } else if (sandboxWarden) {
     coldOpen.skip();
     world.arena.setProgress(true, true, true);
@@ -326,6 +331,21 @@ function enterCompressTest(): void {
   inWorld = true;
 }
 
+// The Rogue test room: Compress, the Warden beaten (6 pockets), the Safety Pin in hand (dev;
+// also a test hook).
+function enterRogueTest(): void {
+  coldOpen.skip();
+  for (const g of [Gain.Cling, Gain.Compress, Gain.WardenDone, Gain.Pin]) world.gains[g] = 1;
+  world.applyGains();
+  world.player.weapon = Weapon.Pin;
+  world.applyLoadout();
+  mode = 'game';
+  world.enter(ROGUE_TEST, 260);
+  world.nestRoom = ROGUE_TEST;
+  bakeRoomNow();
+  inWorld = true;
+}
+
 function begin(): void {
   if (phase !== 'tap') return;
   audio.unlock();
@@ -365,7 +385,7 @@ function step(dt: number): void {
     world.doc.speaking = speech.current === Speaker.Narrator;
     world.step(input);
     // The Ability button shows once a weapon gives a move (decision 50); DOM write on change only.
-    const abilityOn = world.arena.lensOwned || world.player.compress;
+    const abilityOn = world.abilityOwned();
     if (abilityOn !== input.abilityVisible) input.setAbilityVisible(abilityOn);
     sfx.setHum(humFor(Math.abs(world.mu.x - world.player.x), world.mu.on));
     speech.tellActive = world.mites.anyTell() || world.hairballs.anyTell() || world.traps.anyTell() || world.mu.anyTell() || world.warden.anyWindup();
@@ -601,6 +621,7 @@ const game = {
     warmWaitMs,
     humLevel: sfx.humLevel,
     humWrites: sfx.humWrites,
+    rogue: { stepThroughs: world.player.stepThroughs, flurries: world.player.flurries, evades: world.player.evades, crits: world.crits, pockets: world.gear.pockets, worn: world.gear.mask(), pinX: world.pinX, abilityOn: input.abilityVisible },
     compress: { owned: world.player.compress, pellet: world.player.compressed, slamming: world.player.slamming, bodyH: world.player.bodyH, compresses: world.player.compresses, slams: world.player.slams, webBreaks: world.webBreaks },
     music: { fetches: musicFiles.fetches, fetchFailures: musicFiles.failures, on: music.available, playing: music.playing, decoded: music.decoded, held: music.decodedCount, errors: music.decodeErrors, starts: music.starts, stings: music.stings, duckWrites: music.duckWrites, evictions: music.evictions },
     caption: speech.currentKey,
@@ -649,6 +670,7 @@ const game = {
   // dev: put the dustball in a room (0 hub, 1 R1, 2 R3) at x (and feet y, default floor).
   // dev: the Compress test room (batch 24).
   compressTest: () => enterCompressTest(),
+  rogueTest: () => enterRogueTest(),
   enterRoom: (id: number, x: number, y?: number) => {
     mode = 'game';
     world.enter(ROOMS[id]!, x, y);

@@ -1,19 +1,50 @@
-// Gear beyond the weapon (batch 15, GDD 4 and 6): the Knight's Bottle-cap Shell and three
-// trinkets, pockets (4 in T0, a trinket takes 2), the armor sum and its damage reduction, the
-// Knight 2-piece bonus, and the nest loadout panel (Down while resting). Ownership is in the
-// world's gains; what is worn is here and saved by main.
+// Gear beyond the weapon (batch 15, GDD 4 and 6; the Rogue set in batch 27): the Knight's
+// Bottle-cap Shell and three trinkets, the Rogue's Tissue Cloak and three trinkets, one armor
+// slot, pockets (4 in T0, 6 once the Warden crumbles; a trinket takes 2), the armor sum and
+// its damage reduction, pieces per Way, and the nest loadout panel (Down while resting).
+// Ownership is in the world's gains; what is worn is here and saved by main.
 
 import { CONFIG, str, type StringKey } from '../config';
 import { Gain } from './gains';
 
 const K = CONFIG.knight;
 
-// Wearable items: index into the arrays below; gain = Gain.Shell + index.
-export const ITEM_COUNT = 4;
+// Ways (GDD 6) that have pieces so far.
+export const Way = { Knight: 0, Rogue: 1 } as const;
+
+// Wearable items, by index. The save keeps one worn bit per index, so new items go at the end.
+export const ITEM_COUNT = 8;
 export const ITEM_SHELL = 0;
-const ITEM_KEYS: readonly StringKey[] = ['gear.shell', 'gear.button', 'gear.penny', 'gear.paperclip'];
-export const ITEM_CARDS: readonly StringKey[] = ['card.shell', 'card.button', 'card.penny', 'card.paperclip'];
-const WEAPON_KEYS: readonly StringKey[] = ['gear.needle', 'gear.lens', 'gear.shield'];
+export const ITEM_CLOAK = 4;
+export const ITEM_SHAVING = 5;
+export const ITEM_WATCH = 6;
+export const ITEM_DRYER = 7;
+export const ITEM_GAIN: readonly number[] = [
+  Gain.Shell, Gain.Button, Gain.Penny, Gain.Paperclip,
+  Gain.Cloak, Gain.Shaving, Gain.WatchGear, Gain.Dryer,
+];
+const ITEM_WAY: readonly number[] = [0, 0, 0, 0, 1, 1, 1, 1];
+// Armors share the one armor slot and cost no pockets; the rest are trinkets.
+const ITEM_ARMOR: readonly number[] = [1, 0, 0, 0, 1, 0, 0, 0];
+const ITEM_KEYS: readonly StringKey[] = [
+  'gear.shell', 'gear.button', 'gear.penny', 'gear.paperclip',
+  'gear.cloak', 'gear.shaving', 'gear.watch', 'gear.dryer',
+];
+export const ITEM_CARDS: readonly StringKey[] = [
+  'card.shell', 'card.button', 'card.penny', 'card.paperclip',
+  'card.cloak', 'card.shaving', 'card.watch', 'card.dryer',
+];
+const WEAPON_KEYS: readonly StringKey[] = ['gear.needle', 'gear.lens', 'gear.shield', 'gear.pin'];
+
+// The wearable item a gain is (-1 if it is not one).
+export function itemOfGain(gain: number): number {
+  for (let i = 0; i < ITEM_COUNT; i++) if (ITEM_GAIN[i] === gain) return i;
+  return -1;
+}
+
+export function isArmor(item: number): boolean {
+  return ITEM_ARMOR[item] === 1;
+}
 
 // Damage after armor (GDD 4): DR = A/(A+100) capped, rounded to the nearest wisp, minimum 1.
 export function armorDamage(wisps: number, armor: number): number {
@@ -25,6 +56,8 @@ export function armorDamage(wisps: number, armor: number): number {
 export class Gear {
   // Worn flags per item (only owned items can be worn).
   readonly worn = new Uint8Array(ITEM_COUNT);
+  // Pockets now: K.pockets in T0, CONFIG.rogue.pocketsT1 once the Warden crumbles (the world sets it).
+  pockets: number = K.pockets;
   // Loadout panel: open, cursor row, rows shown (built when opened).
   open = false;
   cursor = 0;
@@ -33,43 +66,68 @@ export class Gear {
   // The panel's footer, rebuilt only when the loadout changes (no strings per frame).
   private footer = '';
 
-  // Pockets used by worn trinkets (the Shell is armor: no pocket cost, GDD 6).
+  // Pockets used by worn trinkets (armor costs none, GDD 6).
   pocketsUsed(): number {
     let n = 0;
-    for (let i = 1; i < ITEM_COUNT; i++) n += this.worn[i]! * K.pocketsPer;
+    for (let i = 0; i < ITEM_COUNT; i++) if (ITEM_ARMOR[i] === 0) n += this.worn[i]! * K.pocketsPer;
     return n;
   }
 
+  // Knight plate (GDD 6): armor per worn Knight piece (the Shell and each Knight trinket).
   armor(gains: Uint8Array): number {
     let a = 0;
-    for (let i = 0; i < ITEM_COUNT; i++) if (this.worn[i] === 1 && gains[Gain.Shell + i] === 1) a += K.armorPer;
+    for (let i = 0; i < ITEM_COUNT; i++) if (ITEM_WAY[i] === Way.Knight && this.worn[i] === 1 && gains[ITEM_GAIN[i]!] === 1) a += K.armorPer;
     return a;
   }
 
-  // Knight pieces worn (the Thimble Shield as weapon counts).
-  knightPieces(gains: Uint8Array, shieldInHand: boolean): number {
-    let n = shieldInHand ? 1 : 0;
-    for (let i = 0; i < ITEM_COUNT; i++) if (this.worn[i] === 1 && gains[Gain.Shell + i] === 1) n++;
+  // Pieces of one Way worn, plus 1 when that Way's weapon is in hand.
+  pieces(way: number, gains: Uint8Array, weaponInHand: boolean): number {
+    let n = weaponInHand ? 1 : 0;
+    for (let i = 0; i < ITEM_COUNT; i++) if (ITEM_WAY[i] === way && this.worn[i] === 1 && gains[ITEM_GAIN[i]!] === 1) n++;
     return n;
   }
 
-  // A new item picked up is worn at once when it fits (the Shell always fits).
-  autoWear(item: number): void {
-    if (item === ITEM_SHELL || this.pocketsUsed() + K.pocketsPer <= K.pockets) this.worn[item] = 1;
+  // Kept for the batch 15 callers and tests.
+  knightPieces(gains: Uint8Array, shieldInHand: boolean): number {
+    return this.pieces(Way.Knight, gains, shieldInHand);
   }
 
-  // Toggle an item; a trinket goes on only if its pockets are free. True if it changed.
+  // Worn and owned.
+  wearing(item: number, gains: Uint8Array): boolean {
+    return this.worn[item] === 1 && gains[ITEM_GAIN[item]!] === 1;
+  }
+
+  private armorWorn(): number {
+    for (let i = 0; i < ITEM_COUNT; i++) if (ITEM_ARMOR[i] === 1 && this.worn[i] === 1) return i;
+    return -1;
+  }
+
+  // A new item picked up is worn at once when it fits: an armor when the slot is empty, a
+  // trinket when its pockets are free.
+  autoWear(item: number): void {
+    if (ITEM_ARMOR[item] === 1) {
+      if (this.armorWorn() < 0) this.worn[item] = 1;
+      return;
+    }
+    if (this.pocketsUsed() + K.pocketsPer <= this.pockets) this.worn[item] = 1;
+  }
+
+  // Toggle an item. An armor swaps out the worn armor; a trinket goes on only if its pockets
+  // are free. True if it changed.
   toggle(item: number): boolean {
     if (this.worn[item] === 1) {
       this.worn[item] = 0;
       return true;
     }
-    if (item !== ITEM_SHELL && this.pocketsUsed() + K.pocketsPer > K.pockets) return false;
+    if (ITEM_ARMOR[item] === 1) {
+      const on = this.armorWorn();
+      if (on >= 0) this.worn[on] = 0;
+    } else if (this.pocketsUsed() + K.pocketsPer > this.pockets) return false;
     this.worn[item] = 1;
     return true;
   }
 
-  // Bitmask for the save, and back.
+  // Bitmask for the save, and back. Older saves hold 4 bits; the new bits read as 0.
   mask(): number {
     let m = 0;
     for (let i = 0; i < ITEM_COUNT; i++) m |= this.worn[i]! << i;
@@ -86,13 +144,13 @@ export class Gear {
     this.cursor = 0;
     this.rows[0] = -1;
     let n = 1;
-    for (let i = 0; i < ITEM_COUNT; i++) if (gains[Gain.Shell + i] === 1) this.rows[n++] = i;
+    for (let i = 0; i < ITEM_COUNT; i++) if (gains[ITEM_GAIN[i]!] === 1) this.rows[n++] = i;
     this.rowCount = n;
     this.refresh(gains);
   }
 
   refresh(gains: Uint8Array): void {
-    this.footer = str('gear.pockets') + ' ' + this.pocketsUsed() + '/' + K.pockets + '   ' + str('gear.armor') + ' ' + this.armor(gains);
+    this.footer = str('gear.pockets') + ' ' + this.pocketsUsed() + '/' + this.pockets + '   ' + str('gear.armor') + ' ' + this.armor(gains);
   }
 
   // Screen space: the panel over the nest.

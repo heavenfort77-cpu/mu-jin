@@ -1048,6 +1048,58 @@ export const CONFIG = {
     colPanelCursor: 'rgba(232,201,154,0.25)',
   },
 
+  // Batch 27: the Safety Pin Rogue (GDD 6). Every value is a studio proposal.
+  rogue: {
+    // Safety Pin stab: reach added to each Needle swing, px (a thin, long stab).
+    stabReachPx: 14,
+    // Safety Pin stab: thickness added to each Needle swing, px (negative is thinner).
+    stabThickPx: -6,
+    // Safety Pin stab: factor on the Needle's time between swings (faster).
+    stabCoolK: 0.75,
+    // Step-through (Ability): how long it lasts, s; he cannot be hit for that long.
+    stepS: 0.15,
+    // Step-through speed, px per step (about 81 px in all, through any body).
+    stepVx: 9,
+    // Time between step-throughs, s.
+    stepCoolS: 0.8,
+    // Turn round at the end of a step-through, to face the back just passed.
+    stepTurn: true,
+    // Watch Gear: factor on the step-through's time between uses.
+    watchCoolK: 0.5,
+    // Pin Flurry (all 5 Rogue pieces): Ability held this long from the press, s.
+    flurryHoldS: 0.3,
+    // Pin Flurry: stabs in one flurry.
+    flurryStabs: 5,
+    // Pin Flurry: time between its stabs, s.
+    flurryGapS: 0.08,
+    // Pin Flurry: needle-hits per stab.
+    flurryHits: 1,
+    // Pin Flurry: reach added to each stab beyond the Pin's, px.
+    flurryReachPx: 20,
+    // Pin Flurry: time before the next flurry, s.
+    flurryCoolS: 2,
+    // Tissue Cloak: every Nth enemy hit misses him.
+    evadeEvery: 4,
+    // Tissue Cloak: i-frames after a missed hit, s (so one strike is not counted twice).
+    evadeIframeS: 0.3,
+    // Rogue 2-piece: needle-hits added to a melee hit on a back turned to him.
+    critHits: 1,
+    // Pencil Shaving: needle-hits added on top of a crit.
+    shavingCritHits: 1,
+    // Dryer Sheet: factor on how long a snare slows him.
+    dryerSnareK: 0.5,
+    // Pockets once the Warden crumbles (GDD 6: 6 in T1).
+    pocketsT1: 6,
+    // Where the Safety Pin lies on a return to R4 if it was left there: px past the arena's start.
+    pinInPx: 300,
+    // Items on the ground and the HUD icon (box prototype colours).
+    colPin: '#c8ccd2',
+    // Tissue Cloak on the ground.
+    colCloak: '#f1ede4',
+    // Rogue trinkets on the ground.
+    colTrinket: '#e2c79d',
+  },
+
   // Batch 15: the Static meter (GDD 5). Proposals.
   stat: {
     // Fills from carpet friction (running on a carpet room's floor) and wall slides, per
@@ -1957,6 +2009,7 @@ export const STRINGS = {
   'mu.habitDrift': 'Subject logged. Airborne drift: frequent.',
   'mu.habitLens': 'Subject logged. Carries a lens.',
   'mu.habitShield': 'Subject logged. Carries a thimble.',
+  'mu.habitPin': 'Subject logged. Carries a pin. Approaches from behind.',
   'mu.habitNeedle': 'Subject logged. Armed: one needle.',
   'mu.hintA': 'Foreign matter detected: den entrance.',
   'mu.hintB': 'Foreign matter detected: carpet, far east.',
@@ -1970,6 +2023,12 @@ export const STRINGS = {
   'card.button': 'Shirt Button · Knight trinket',
   'card.penny': 'Dropped Penny · Knight trinket',
   'card.paperclip': 'Paperclip · Knight trinket',
+  'card.pin': 'Safety Pin · Rogue · Ability steps through',
+  'card.cloak': 'Tissue Cloak · Rogue armor · every 4th hit misses',
+  'card.shaving': 'Pencil Shaving · Rogue trinket · sharper crits',
+  'card.watch': 'Watch Gear · Rogue trinket · quicker step-through',
+  'card.dryer': 'Dryer Sheet · Rogue trinket · snares slip off',
+  'card.pockets': 'Pockets · 6',
   'gear.title': 'Loadout',
   'gear.weapon': 'Weapon',
   'gear.needle': 'Needle',
@@ -1979,6 +2038,11 @@ export const STRINGS = {
   'gear.button': 'Shirt Button',
   'gear.penny': 'Dropped Penny',
   'gear.paperclip': 'Paperclip',
+  'gear.pin': 'Safety Pin',
+  'gear.cloak': 'Tissue Cloak',
+  'gear.shaving': 'Pencil Shaving',
+  'gear.watch': 'Watch Gear',
+  'gear.dryer': 'Dryer Sheet',
   'gear.on': 'on',
   'gear.off': 'off',
   'gear.pockets': 'Pockets',

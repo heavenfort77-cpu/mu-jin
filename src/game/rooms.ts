@@ -476,3 +476,49 @@ export const COMPRESS_TEST: RoomDef = {
   dockX: -1,
   wardenX: -1,
 };
+
+// Rogue test room (batch 27, dev only: ?room=rogue or #rogue, never saved). Id 8 is outside
+// the real rooms. The Safety Pin in hand and 6 pockets; left to right: a lint nest (Up rests,
+// Down opens the loadout), the Tissue Cloak and the three Rogue trinkets on the floor, two
+// mites and a hairball to step through and stab in the back. The real home of the Cloak and
+// trinkets is R8 (batch 28). Box prototype.
+const RT_W = W * 2;
+export const ROGUE_TEST: RoomDef = {
+  id: 8 as RoomIdT,
+  w: RT_W,
+  h: H,
+  floorY: FLOOR,
+  solids: Float32Array.of(0, FLOOR, RT_W, H - FLOOR),
+  hazards: Float32Array.of(),
+  mites: Float32Array.of(1050, 1350),
+  hairballs: Float32Array.of(1600),
+  sunbeams: Float32Array.of(),
+  nestX: 160,
+  exitL: -1,
+  exitR: -1,
+  glyphs: [],
+  hubArt: false,
+  arenaX: -1,
+  gateSolid: -1,
+  eliteX: -1,
+  cableX: -1,
+  doors: Float32Array.of(),
+  updrafts: Float32Array.of(),
+  artSolids: 0,
+  webs: Int16Array.of(),
+  plugSolid: -1,
+  plugGain: -1,
+  plugX: 0,
+  cableAX: -1,
+  cableAY: FLOOR,
+  denX: -1,
+  bossX: -1,
+  carpet: false,
+  items: Float32Array.of(380, FLOOR, Gain.Cloak, 480, FLOOR, Gain.Shaving, 580, FLOOR, Gain.WatchGear, 680, FLOOR, Gain.Dryer),
+  caches: Float32Array.of(),
+  traps: Float32Array.of(),
+  muGateX: -1,
+  muTopSolid: -1,
+  dockX: -1,
+  wardenX: -1,
+};
