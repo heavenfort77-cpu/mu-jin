@@ -824,4 +824,14 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
   19.63 at the end. Decoding is not the cause (default fastest); noise inside one variant
   about +-25%. Gate test in the same run: stress 0.88 of blank (FAIL).
 - Ladder round 2 (run 62, 20f6337): the page with the music pack vs a page built without it
-  (nomusic.html, perf job only), A B B A A B. Result: see the next entry.
+  (nomusic.html, perf job only), A B B A A B. Stress fps: music page 17.36, 17.39, 15.03
+  (mean 16.6); no-music page 22.79, 26.30, 19.46 (mean 22.9). Every music sample is below
+  every no-music sample, in interleaved order; blank control 23.44 at the start, 19.38 at
+  the end; own work p95 0.8 ms on both pages. Gate test in the same run: reference 30.52,
+  stress 22.07, blank 29.06 (stress 0.76, FAIL).
+- Cause (named, mechanism not measured): the page size. The 3.6 MB music pack makes the page
+  7.8 M characters (4.1 M without); decoding it is not the cause (round 1), and removing its
+  blocks from the DOM at boot did not help (round 1), so the cost follows the document's size,
+  not what our code does with it. Same pattern as batch 23a (3.9 MB of base64 in JS).
+  Not yet removed: the fix changes decision 61 (one self-contained file) or the music's
+  quality; options go to the owner.
