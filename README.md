@@ -29,4 +29,7 @@ Dev actions: `perfReset()`, `perfSample()`, `setScene()`, `say()`, `loseBakes()`
 `loadCode()`, `newGame()`, `throwOnce()`, `setAbility()`, `replayColdOpen()`, `enterRoom()`, `setWisps()`,
 `setDust()`, `clearMites()`.
 
+URL switches for measuring: `?music=0` (music never decoded), `?music=strip` (music data
+blocks removed at boot).
+
 `src/arena/` is a harness only (box and shapes), not game content.

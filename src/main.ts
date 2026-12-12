@@ -97,6 +97,10 @@ const ui = new Ui(root, {
 const voice = new ClipVoice(audio, new BrowserVoice(), new DomAudioPack(document, 'narrator'));
 const speech = new SpeechQueue(voice, ui);
 const sfx = new Sfx(audio);
+// Dev switches for the perf ladder (session 10): ?music=0 never decodes music; ?music=strip
+// also removes the music data blocks from the page before anything reads them.
+const musicParam = params.get('music');
+if (musicParam === 'strip') for (const el of document.querySelectorAll('script[data-audio^="music/"]')) el.remove();
 const music = new Music(audio, new DomAudioPack(document, 'music'), MUSIC_LOOPS);
 // Mutated each step (no allocation): what the music director reads.
 const musicState: MusicState = { coldOpen: false, ending: false, muFight: false, bossFight: false, wardenFight: false, room: -1, danger: false };
@@ -310,7 +314,7 @@ function begin(): void {
   if (phase !== 'tap') return;
   audio.unlock();
   voice.prepare();
-  music.prepare();
+  if (musicParam !== '0') music.prepare();
   if (view.locked) {
     rebake();
     startWarm();
