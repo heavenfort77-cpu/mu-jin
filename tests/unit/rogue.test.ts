@@ -264,4 +264,14 @@ describe('Rogue gear (batch 27)', () => {
     expect(w.player.rogueFull).toBe(true);
     expect(w.player.evadeEvery).toBe(R.evadeEvery);
   });
+
+  it('the Rogue test room (id 8, outside the doc tables) starts no chapter card or stamp, so play is not paused', () => {
+    // Cause of run 75's e2e failure: STAMP[8] and CH_TITLE[8] read undefined, which is !== null.
+    const { w } = make(HUB, 500);
+    w.doc.on = true;
+    w.enter(ROGUE_TEST, 260);
+    expect(w.doc.chapters).toBe(0);
+    w.enter(R1, 100);
+    expect(w.doc.chapters).toBe(1);
+  });
 });

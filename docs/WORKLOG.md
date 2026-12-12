@@ -1007,3 +1007,10 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
 - Tests: tests/unit/rogue.test.ts (13); e2e "rogue" in world.spec.ts. Mutation proof: 11 of
   11 killed (evasion count, crit sign on world/Warden/Mu, pockets, armor slot, flurry gate,
   turn, Dryer, Ability button, Pin drop).
+- Run 75 (9c7b1e2): unit 273/273; e2e 26/28. (1) "rogue" e2e: K did nothing. Cause: doc.ts
+  read STAMP[8] and CH_TITLE[8] as undefined, which is !== null, so entering the id-8 test
+  room started a chapter card and paused play / removed by: (x ?? null) !== null in
+  doc.enter / proof: rogue.test.ts "starts no chapter card" (mutation killed) and the next
+  run's e2e. (2) "a narrator line survives the pause menu": caption null after the menu
+  opened; passed in runs 71-74; no change in this batch touches speech. Cause not found
+  yet; watched in the next run.

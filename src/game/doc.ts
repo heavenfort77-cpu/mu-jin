@@ -66,12 +66,13 @@ export class Doc {
   enter(roomId: number): void {
     if (!this.on || roomId === this.lastRoom) return;
     this.lastRoom = roomId;
-    if (STAMP[roomId] !== null) {
+    // A room outside the table (the dev test rooms, ids 7 and 8) has no stamp or chapter.
+    if ((STAMP[roomId] ?? null) !== null) {
       this.stampT = 0;
       this.stampRoom = roomId;
     }
     const bit = 1 << (CHAP_BIT + roomId);
-    if (CH_TITLE[roomId] !== null && (this.seen & bit) === 0) {
+    if ((CH_TITLE[roomId] ?? null) !== null && (this.seen & bit) === 0) {
       this.seen |= bit;
       this.chapT = 0;
       this.chapRoom = roomId;
