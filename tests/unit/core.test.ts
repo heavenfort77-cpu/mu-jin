@@ -101,6 +101,16 @@ describe('Camera', () => {
     for (let i = 0; i < 600; i++) c.follow(1920, 270, 1);
     expect(c.x - (1920 - 480)).toBeGreaterThan(CONFIG.camera.lookAheadPx * 0.9);
   });
+  it('the view stays put once the dustball stands still (no drift back to centre)', () => {
+    const c = new Camera(960, 540, CONFIG.camera);
+    c.setRoom(3840, 540);
+    c.snap(1920, 270);
+    for (let i = 0; i < 600; i++) c.follow(1920, 270, -1);
+    for (let i = 0; i < 60; i++) c.follow(1920, 270, 0);
+    const settled = c.x;
+    for (let i = 0; i < 300; i++) c.follow(1920, 270, 0);
+    expect(Math.abs(c.x - settled)).toBeLessThan(0.5);
+  });
 });
 
 describe('readStick Down zone (decision 49)', () => {

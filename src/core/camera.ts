@@ -50,11 +50,13 @@ export class Camera {
     this.prevY = this.y;
   }
 
-  // facing: -1, 0 or 1.
+  // facing: -1 or 1 while moving, 0 while standing. Standing holds the look-ahead where it
+  // is: letting it drift back to centre slid the view 90 px after every stop (owner report
+  // 2026-12-12, "dragged to the right" after running left).
   follow(tx: number, ty: number, facing: number): void {
     this.prevX = this.x;
     this.prevY = this.y;
-    this.look += (facing * this.lookAheadPx - this.look) * this.lookLerp;
+    if (facing !== 0) this.look += (facing * this.lookAheadPx - this.look) * this.lookLerp;
     const gx = this.clampX(tx + this.look - this.viewW / 2);
     const gy = this.clampY(ty - this.viewH / 2 + this.biasPx);
     this.x = this.clampX(this.x + (gx - this.x) * this.followLerp);

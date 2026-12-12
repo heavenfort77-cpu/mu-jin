@@ -114,3 +114,11 @@
   unit test "the imu line follows it within 3 s of its end".
 - Check changed on purpose: the old test required 15 s between all three narrator lines;
   it now requires 15 s before the predator line only (decision 128).
+
+## Batch 6c: view drift when standing (2026-12-12, session 6)
+- Owner: "why do i keep getting drag to the right?", then picked "the view shifts while he
+  stays put".
+- cause: Camera.follow got facing 0 when standing, so the 90 px look-ahead eased back to
+  centre after every stop (stop after running left = view slides right) / removed by:
+  facing 0 now holds the look-ahead / proof: unit test "the view stays put once the dustball
+  stands still" (fails on the old code, passes now).
