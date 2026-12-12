@@ -561,3 +561,20 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
   by: the shelf moved to 100 px clear of the wall (x 1600-1740) / proof: npm run check exit
   0, unit 174/174. Process: commits now wait on the check's exit code.
 - Not tested: that the R3 cache shelf is reachable (by springing off the climb wall).
+
+## Session 8: documentary tone and a documentary-style sample (2026-12-12)
+- Owner (decision 140): "deadpan documentary with some astonishing tone when something
+  expected happen", and "put in graphic for T0 in documentary style". Read literally (not
+  asked): the narrator stays deadpan and is astonished at the expected. claude/Narrator-Tone.md
+  rewritten: two registers, budget (at most one astonished line in four), guardrails, 8
+  astonished T0 proposals, astonished delivery (phrase by phrase, flattest seed for the
+  set-up, largest final rise for the wonder phrase, 0.45 s pause, no pitch shifting) and a
+  wonder chime proposal (tonal, 1-4 kHz, ducked under the voice).
+- Graphics: one sample at play size first (studio rule 4): tools/art/doc-sample.mjs draws
+  an R1 screen in the approved Macro Felt style (code ported from the style test) with a
+  proposed Dust Mite design (felted bead, eight hair legs, bead eyes, mandible tufts; one
+  standing, one in its crouch tell) and the documentary layer: letterbox while the narrator
+  speaks, a location stamp, a field-guide species card with a pointer line and a 1 mm scale
+  bar, the caption in the bottom bar, vignette and grain; plus a chapter card ("Chapter I ·
+  The Carpet Thicket"). Not in the game; waiting for the owner's approval. The mite's
+  readability against the carpet is not measured yet.
