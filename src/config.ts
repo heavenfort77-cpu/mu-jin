@@ -150,7 +150,8 @@ export const CONFIG = {
   // Cue keys: theme, home, thicket, tangle (thicket in danger), den, boss, mu, ending,
   // underbed, sting. Room order: Hub, R1, R3, R7, R4 (RoomId). Mapping: studio proposals.
   music: {
-    // Music plays at all (needs the music pack in the page).
+    // Music plays at all. Shipped as files music/KEY.mp3 beside index.html (decision 147,
+    // owner, 2026-12-12: separate files in the itch zip, not inside the page).
     on: true,
     // Music bus gain: the loops are at -18 LUFS, so 0.4 sits about 8 dB under the narrator.
     gain: 0.4,

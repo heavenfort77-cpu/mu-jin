@@ -10,6 +10,7 @@
     "hotcheck": "node scripts/hotcheck.mjs src",
     "test": "vitest run",
     "e2e": "playwright test",
+    "zip": "cd dist && rm -f ../mu-jin.zip && zip -qr ../mu-jin.zip .",
     "check": "node scripts/banned-words.mjs && npm run typecheck && npm run hotcheck && npm run test && npm run build && node scripts/singlefile-check.mjs"
   },
   "devDependencies": {

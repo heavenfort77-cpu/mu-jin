@@ -835,3 +835,19 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
   not what our code does with it. Same pattern as batch 23a (3.9 MB of base64 in JS).
   Not yet removed: the fix changes decision 61 (one self-contained file) or the music's
   quality; options go to the owner.
+
+## Batch 23c (session 10, 2026-12-12): music as files beside the page (decision 147)
+- Decision 147 (owner, 2026-12-12): option A, ship the music as separate files next to
+  index.html in the itch zip, loaded room by room. Changes decision 61 for music only; the
+  page stays one self-contained file (narrator clips as data blocks).
+- Cause: the page size with the music pack inside (run 62: stress fps 16.6 vs 22.9 mean) /
+  removed by: music/KEY.mp3 emitted beside index.html, fetched per room with one retry
+  (src/core/audioPack.ts FetchAudioPack), page 3993.9 kB / proof: this batch's CI run.
+- A cue whose file cannot be fetched fades out (no last-room music carried in); e2e blocks
+  music/den.mp3 and checks the room goes silent and the game plays on.
+- Release check (scripts/singlefile-check.mjs): dist = index.html + music/KEY.mp3 for each
+  key, same sizes, nothing else, no music in the page. Fault proof: a missing file, an extra
+  file and a music block in the page each FAIL; clean PASS.
+- `npm run zip` -> mu-jin.zip (index.html + music/). Ladder code removed (perf job back to
+  25 min); ?music=0 kept.
+- Local: unit 212/212, hotcheck, banned words, secret scan PASS, single file 3993.9 kB.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../../src/config';
 import type { Audio } from '../../src/core/audio';
-import type { ClipSource } from '../../src/core/audioPack';
+import type { AsyncClipSource } from '../../src/core/audioPack';
 import { cueFor, cuesForRoom, Music, type MusicState } from '../../src/core/music';
 import { RoomId } from '../../src/game/rooms';
 
@@ -34,8 +34,9 @@ class Ctx {
     const key = new TextDecoder().decode(bytes);
     return new Promise((res, rej) => this.pending.push({ key, ok: !key.startsWith('bad'), res, rej: () => rej(new Error('bad')) }));
   }
-  // Resolves every decode started so far.
+  // Resolves every decode started so far (after the fetches land).
   async flush(): Promise<void> {
+    await new Promise((r) => setTimeout(r, 0));
     // Keys starting with "slow" stay decoding.
     const keep = this.pending.filter((p) => p.key.startsWith('slow'));
     for (const p of this.pending) {
@@ -47,12 +48,14 @@ class Ctx {
     await new Promise((r) => setTimeout(r, 0));
   }
 }
-class Pack implements ClipSource {
+// Files starting with "gone" cannot be fetched (as a blocked file on the server).
+class Pack implements AsyncClipSource {
   constructor(private readonly ks: string[]) {}
   get size(): number { return this.ks.length; }
-  keys(): readonly string[] { return this.ks; }
   has(k: string): boolean { return this.ks.includes(k); }
-  bytes(k: string): ArrayBuffer | null { return new TextEncoder().encode(k).buffer as ArrayBuffer; }
+  load(k: string): Promise<ArrayBuffer> {
+    return k.startsWith('gone') ? Promise.reject(new Error('404')) : Promise.resolve(new TextEncoder().encode(k).buffer as ArrayBuffer);
+  }
 }
 const LOOPS = { home: { start: 0.5, end: 58.5 }, thicket: { start: 0.5, end: 50.5 }, tangle: { start: 0.5, end: 40.5 }, sting: { start: 0, end: 0 } };
 const ALL = ['theme', 'home', 'thicket', 'tangle', 'den', 'boss', 'mu', 'ending', 'underbed', 'sting'];
@@ -152,8 +155,8 @@ describe('music (decision 146, batch 23b)', () => {
     expect(music.playing).toBe('home');
   });
 
-  it('silence fades the cue out; a failed decode is counted and stays silent', async () => {
-    const { ctx, music } = rig(['home', 'bad']);
+  it('silence fades the cue out; a failed decode or a file that cannot be fetched is counted and stays silent', async () => {
+    const { ctx, music } = rig(['home', 'bad', 'gone']);
     music.prepare();
     await ctx.flush();
     music.setCue('home');
@@ -164,6 +167,14 @@ describe('music (decision 146, batch 23b)', () => {
     music.setCue('bad');
     await ctx.flush();
     expect(music.decodeErrors).toBe(1);
+    expect(music.playing).toBe('');
+    music.setCue('home');
+    await ctx.flush();
+    expect(music.playing).toBe('home');
+    music.setCue('gone');
+    await ctx.flush();
+    expect(music.decodeErrors).toBe(2);
+    // The last room's cue fades out instead of playing on.
     expect(music.playing).toBe('');
   });
 
@@ -191,6 +202,29 @@ describe('music (decision 146, batch 23b)', () => {
     expect(M.preloadByRoom.length).toBe(Object.keys(RoomId).length);
     for (let r = 0; r < M.roomCues.length; r++) {
       for (const k of [M.roomCues[r]!, M.dangerCues[r]!]) if (k !== '') expect(M.preloadByRoom[r]!.includes(k), `room ${r} preloads ${k}`).toBe(true);
+    }
+  });
+});
+
+describe('music files beside the page (decision 147)', () => {
+  it('fetches DIR/KEY.mp3, retries once, then rejects and counts the failure', async () => {
+    const { FetchAudioPack } = await import('../../src/core/audioPack');
+    const real = globalThis.fetch;
+    const urls: string[] = [];
+    let failFirst = 1;
+    globalThis.fetch = (async (u: string) => {
+      urls.push(u);
+      if (u.includes('gone') || failFirst-- > 0) return { ok: false } as Response;
+      return { ok: true, arrayBuffer: async () => new ArrayBuffer(4) } as Response;
+    }) as typeof fetch;
+    try {
+      const p = new FetchAudioPack('music', ['home', 'gone']);
+      expect((await p.load('home')).byteLength).toBe(4);
+      expect(urls).toEqual(['music/home.mp3', 'music/home.mp3']);
+      await expect(p.load('gone')).rejects.toThrow();
+      expect([p.fetches, p.failures]).toEqual([4, 1]);
+    } finally {
+      globalThis.fetch = real;
     }
   });
 });

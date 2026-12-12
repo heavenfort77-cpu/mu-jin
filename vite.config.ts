@@ -6,8 +6,10 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 // the script engine never parses them, and a clip's text is read only when it is played.
 // Each pack is a folder with index.json (the keys) and KEY.mp3 per key.
 // A pack with no folder yet (music before the owner's files are cut) is skipped.
-// MUJIN_NO_MUSIC=1 builds the page without the music pack (perf control only, never shipped).
-const AUDIO_PACKS = process.env.MUJIN_NO_MUSIC === '1' ? ['narrator'] : ['narrator', 'music'];
+const AUDIO_PACKS = ['narrator'];
+// Packs shipped as files beside index.html (decision 147, 2026-12-12): music/KEY.mp3, fetched
+// per room. A 7.8 MB page ran the stress scene at about 73% of the 4.1 MB page (run 62).
+const FILE_PACKS = ['music'];
 
 function audioBlocks(): Plugin {
   return {
@@ -23,6 +25,13 @@ function audioBlocks(): Plugin {
         }
       }
       return tags;
+    },
+    generateBundle() {
+      for (const pack of FILE_PACKS) {
+        if (!existsSync(`clips/${pack}/index.json`)) continue;
+        const keys = JSON.parse(readFileSync(`clips/${pack}/index.json`, 'utf8')) as string[];
+        for (const k of keys) this.emitFile({ type: 'asset', fileName: `${pack}/${k}.mp3`, source: readFileSync(`clips/${pack}/${k}.mp3`) });
+      }
     },
   };
 }

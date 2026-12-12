@@ -29,7 +29,9 @@ Dev actions: `perfReset()`, `perfSample()`, `setScene()`, `say()`, `loseBakes()`
 `loadCode()`, `newGame()`, `throwOnce()`, `setAbility()`, `replayColdOpen()`, `enterRoom()`, `setWisps()`,
 `setDust()`, `clearMites()`.
 
-URL switches for measuring: `?music=0` (music never decoded), `?music=strip` (music data
-blocks removed at boot).
+URL switch for measuring: `?music=0` (music never loaded).
+
+Release (decision 147): `npm run zip` makes mu-jin.zip from dist (index.html plus music/*.mp3)
+for itch.io. The page alone still plays, without music, from file:// or as one HTML file.
 
 `src/arena/` is a harness only (box and shapes), not game content.

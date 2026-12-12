@@ -1,11 +1,11 @@
-// Music (decision 146, batch 23b): the owner's score as loops from the page's "music" data
-// blocks, cut by scripts/music/prep_music.py. Decoded when a room asks for them (at most
-// CONFIG.music.cacheMax at once), crossfaded on two fixed slots, ducked under the narrator.
-// With no music pack in the page every call is a no-op.
+// Music (decision 146, batch 23b): the owner's score as loops cut by
+// scripts/music/prep_music.py, shipped as files beside index.html (decision 147). Fetched and
+// decoded when a room asks for them (at most CONFIG.music.cacheMax at once), crossfaded on two
+// fixed slots, ducked under the narrator. With no music files every call is a no-op.
 
 import { CONFIG } from '../config';
 import type { Audio } from './audio';
-import type { ClipSource } from './audioPack';
+import type { AsyncClipSource } from './audioPack';
 
 export interface LoopPoints {
   readonly start: number;
@@ -46,7 +46,7 @@ export class Music {
 
   constructor(
     private readonly audio: Audio,
-    private readonly clips: ClipSource,
+    private readonly clips: AsyncClipSource,
     private readonly loops: Readonly<Record<string, LoopPoints>>,
   ) {}
 
@@ -89,20 +89,14 @@ export class Music {
     for (const k of keys) {
       this.touch(k);
       if (this.buffers.has(k) || this.decoding.has(k) || !this.clips.has(k)) continue;
-      const bytes = this.clips.bytes(k);
-      if (bytes === null) {
-        this.decodeErrors++;
-        continue;
-      }
       this.decoding.add(k);
-      try {
-        ctx.decodeAudioData(bytes).then(
+      this.clips
+        .load(k)
+        .then((bytes) => ctx.decodeAudioData(bytes))
+        .then(
           (buf) => this.onDecoded(k, buf),
           () => this.onFailed(k),
         );
-      } catch {
-        this.onFailed(k);
-      }
     }
   }
 
@@ -160,6 +154,12 @@ export class Music {
   private onFailed(k: string): void {
     this.decoding.delete(k);
     this.decodeErrors++;
+    // The room's cue cannot load: fade out rather than carry the last room's music in.
+    if (k === this.wanted && this.playing !== '') {
+      const M = CONFIG.music;
+      this.release(this.slots[this.main]!, M.fadeOutS);
+      this.playing = '';
+    }
   }
 
   private touch(k: string): void {

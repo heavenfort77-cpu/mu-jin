@@ -9,7 +9,7 @@ import { Gain, GAIN_KEYS } from './game/gains';
 import { World } from './game/world';
 import { Audio } from './core/audio';
 import { BrowserVoice } from './core/browserVoice';
-import { DomAudioPack } from './core/audioPack';
+import { DomAudioPack, FetchAudioPack } from './core/audioPack';
 import { ClipVoice } from './core/clipVoice';
 import { cueFor, cuesForRoom, Music, type MusicState } from './core/music';
 import { MUSIC_LOOPS } from './script/musicLoops';
@@ -97,11 +97,10 @@ const ui = new Ui(root, {
 const voice = new ClipVoice(audio, new BrowserVoice(), new DomAudioPack(document, 'narrator'));
 const speech = new SpeechQueue(voice, ui);
 const sfx = new Sfx(audio);
-// Dev switches for the perf ladder (session 10): ?music=0 never decodes music; ?music=strip
-// also removes the music data blocks from the page before anything reads them.
+// Dev switch for perf ladders: ?music=0 never loads music.
 const musicParam = params.get('music');
-if (musicParam === 'strip') for (const el of document.querySelectorAll('script[data-audio^="music/"]')) el.remove();
-const music = new Music(audio, new DomAudioPack(document, 'music'), MUSIC_LOOPS);
+const musicFiles = new FetchAudioPack('music', Object.keys(MUSIC_LOOPS));
+const music = new Music(audio, musicFiles, MUSIC_LOOPS);
 // Mutated each step (no allocation): what the music director reads.
 const musicState: MusicState = { coldOpen: false, ending: false, muFight: false, bossFight: false, wardenFight: false, room: -1, danger: false };
 let dangerUntil = -1;
@@ -583,7 +582,7 @@ const game = {
     warmWaitMs,
     humLevel: sfx.humLevel,
     humWrites: sfx.humWrites,
-    music: { on: music.available, playing: music.playing, decoded: music.decoded, held: music.decodedCount, errors: music.decodeErrors, starts: music.starts, stings: music.stings, duckWrites: music.duckWrites, evictions: music.evictions },
+    music: { fetches: musicFiles.fetches, fetchFailures: musicFiles.failures, on: music.available, playing: music.playing, decoded: music.decoded, held: music.decodedCount, errors: music.decodeErrors, starts: music.starts, stings: music.stings, duckWrites: music.duckWrites, evictions: music.evictions },
     caption: speech.currentKey,
     particles: arena.particles.count,
     boxes: arena.boxes.count,
