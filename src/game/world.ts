@@ -24,7 +24,7 @@ import { EndState, Ending } from './ending';
 import { MuFight } from './muFight';
 import { Traps } from './traps';
 import { doorAt, doorOpen, drawFeatures, hitCableA, hitPlug } from './roomFeatures';
-import { GATE_OPEN_X, HUB, R7, ROOMS, type RoomDef } from './rooms';
+import { GATE_OPEN_X, HUB, isCrack, R7, ROOMS, type RoomDef } from './rooms';
 import { newPose, P_DX, P_DY, P_FLASH, P_SX, P_SY, restPose, TellKind, tellPose } from './tells';
 
 const W = CONFIG.world;
@@ -182,6 +182,9 @@ export class World {
   // The door the dustball stands in (index into room.doors, or -1) and doors used.
   nearDoor = -1;
   doorsUsed = 0;
+  // Cracks squeezed through (batch 28, tests); a shut crack beeped this visit.
+  cracksUsed = 0;
+  private crackBeeped = false;
   // The Safety Pin on the arena floor after the Warden crumbles (batch 27), or -1.
   pinX = -1;
   // Melee hits that landed on a back with the Rogue 2-piece on (tests).
@@ -998,17 +1001,30 @@ export class World {
   }
 
   // Doors (batch 13): standing in one and pressing Up goes through, if it is open.
+  // Cracks (batch 28): a pellet in a crack goes through at once, no Up; a crack Mu's lock
+  // still holds beeps once per visit. Anyone else does not see a crack as a door.
   private doors(input: Input): void {
     const p = this.player;
     this.nearDoor = p.onGround ? doorAt(this.room, p.x, p.y) : -1;
-    if (this.nearDoor < 0 || input.pressed[A.Up] === 0) return;
+    if (this.nearDoor < 0) {
+      this.crackBeeped = false;
+      return;
+    }
     const d = this.room.doors;
     const i = this.nearDoor;
+    const crack = isCrack(d[i + 7]!);
+    if (crack && !p.compressed) {
+      this.nearDoor = -1;
+      return;
+    }
+    if (!crack && input.pressed[A.Up] === 0) return;
     if (!doorOpen(this.room, i, this.gains[Gain.CableA] === 1, this.arena.cableCut)) {
-      this.sfx.play(S.muBeep);
+      if (!crack || !this.crackBeeped) this.sfx.play(S.muBeep);
+      this.crackBeeped = crack;
       return;
     }
     this.doorsUsed++;
+    if (crack) this.cracksUsed++;
     const to = ROOMS[d[i + 4]!]!;
     this.startFade(to, d[i + 5]!, false, d[i + 6]!);
   }

@@ -8,7 +8,7 @@ import { CONFIG } from '../config';
 import type { StringKey } from '../config';
 import { Gain } from './gains';
 
-export const RoomId = { Hub: 0, R1: 1, R3: 2, R7: 3, R4: 4 } as const;
+export const RoomId = { Hub: 0, R1: 1, R3: 2, R7: 3, R4: 4, R8: 5 } as const;
 export type RoomIdT = (typeof RoomId)[keyof typeof RoomId];
 
 export interface Glyph {
@@ -49,7 +49,9 @@ export interface RoomDef {
   eliteX: number;
   cableX: number;
   // Doors, 8 floats each: x, y, w, h, target room, target x, target feet y, lock
-  // (DOOR_OPEN; DOOR_CABLES needs both cables cut; DOOR_UNBUILT not walkable yet).
+  // (DOOR_OPEN; DOOR_CABLES needs both cables cut; DOOR_UNBUILT not walkable yet;
+  // DOOR_CRACK a crack only a Compress pellet squeezes into, entered without Up;
+  // DOOR_CRACK_CABLES the same, also needing both cables cut).
   doors: Float32Array;
   // Warm air, x, y, w, h groups: a drift inside rises (decision 95).
   updrafts: Float32Array;
@@ -89,6 +91,13 @@ export interface RoomDef {
 export const DOOR_OPEN = 0;
 export const DOOR_CABLES = 1;
 export const DOOR_UNBUILT = 2;
+// Batch 28: cracks (GDD 7: Compress shrinks through cracks; T1 adds the crack route into R7).
+export const DOOR_CRACK = 3;
+export const DOOR_CRACK_CABLES = 4;
+
+export function isCrack(lock: number): boolean {
+  return lock === DOOR_CRACK || lock === DOOR_CRACK_CABLES;
+}
 
 const W = CONFIG.view.width;
 const H = CONFIG.view.height;
@@ -99,6 +108,17 @@ export const HUB_UPPER_Y = 230;
 // The hub's door to R4 (batch 26), on the upper floor between the plug and Mu's door.
 const R4_HUB_DOOR_X = 1250;
 const R3_MOUTH_Y = 230;
+// Cracks (batch 28): one is a slit this tall at floor level, this wide.
+const CRACK_H = CONFIG.crack.h;
+const CRACK_W = CONFIG.crack.w;
+// The hub's crack into R7 (T1): in the baseboard under Mu's door, on the ground floor.
+const HUB_CRACK_X = 1690;
+// R7's crack back to the hub, in the antechamber left of the nest.
+const R7_CRACK_X = 160;
+// R4's crack into the Laundry Pile (GDD 7 assumption: R4 ↔ R8 by Compress), in the crawl.
+const R4_CRACK_X = W + 880;
+// R8's crack back into R4, at its left end.
+const R8_CRACK_X = 40;
 
 // Hub (R2). The first screen is the cold open's stage and keeps its look: its only new
 // solid is the radiator's body, which the art already draws. Screen 2 holds the T0 loop:
@@ -139,6 +159,9 @@ export const HUB: RoomDef = {
     1850, HUB_UPPER_Y - 80, 44, 80, RoomId.R3, 1880, 100, DOOR_OPEN,
     // Under the bed (T1, batch 26): the way into R4, on the upper floor (wall-jump).
     R4_HUB_DOOR_X, HUB_UPPER_Y - 80, 44, 80, RoomId.R4, 86, FLOOR, DOOR_OPEN,
+    // The crack route into R7 (T1, batch 28): a pellet squeezes through the baseboard. It
+    // keeps Mu's lock: both cables cut (studio assumption, so T0's two goals still hold).
+    HUB_CRACK_X, FLOOR - CRACK_H, CRACK_W, CRACK_H, RoomId.R7, R7_CRACK_X + CRACK_W / 2, FLOOR, DOOR_CRACK_CABLES,
   ),
   // In front of the radiator: a narrow column of warm air to the ceiling; drifting in it
   // rises (the expert skip, decision 95; width and place are proposals).
@@ -333,6 +356,8 @@ export const R7: RoomDef = {
   doors: Float32Array.of(
     // Back out through Mu's door to the hub's upper floor.
     40, FLOOR - 100, 70, 100, RoomId.Hub, HUB_W - 145, HUB_UPPER_Y, DOOR_OPEN,
+    // The crack back to the hub's ground floor (batch 28).
+    R7_CRACK_X, FLOOR - CRACK_H, CRACK_W, CRACK_H, RoomId.Hub, HUB_CRACK_X + CRACK_W / 2, FLOOR, DOOR_CRACK,
   ),
   updrafts: Float32Array.of(),
   artSolids: 0,
@@ -400,6 +425,8 @@ export const R4: RoomDef = {
   doors: Float32Array.of(
     // Back up to the hub's upper floor.
     20, FLOOR - 80, 44, 80, RoomId.Hub, R4_HUB_DOOR_X + 22, HUB_UPPER_Y, DOOR_OPEN,
+    // A crack in the crawl into the Laundry Pile (batch 28).
+    R4_CRACK_X, FLOOR - CRACK_H, CRACK_W, CRACK_H, RoomId.R8, R8_CRACK_X + CRACK_W / 2 + 60, FLOOR, DOOR_CRACK,
   ),
   updrafts: Float32Array.of(),
   artSolids: 0,
@@ -421,7 +448,84 @@ export const R4: RoomDef = {
   wardenX: 2 * W,
 };
 
-export const ROOMS: readonly RoomDef[] = [HUB, R1, R3, R7, R4];
+// R8 Laundry Pile (T1, batch 28; GDD 7: the Rogue set, Compress squeezes between folds),
+// reached from R4's crawl by a crack. Three screens, box prototype; layout values are
+// proposals. 1: the crack back to R4, a lint nest, a fold with an 18 px gap under it (a
+// pellet's tunnel) holding the Tissue Cloak. 2: a stack of folds to climb (the Pencil
+// Shaving on top), two mites, a hairball, and a cobweb over a sock pit (the Watch Gear:
+// slam through). 3: a fold wall reaching to an 18 px gap at the floor, a tape snap past it,
+// and the Dryer Sheet at the far end.
+const R8W = W * 3;
+const R8_TUNNEL_X = 520;
+const R8_TUNNEL_W = 360;
+const R8_PIT_X = 1720;
+const R8_PIT_W = 110;
+const R8_PIT_D = 50;
+const R8_WALL_X = 2200;
+const R8_WALL_W = 200;
+export const R8: RoomDef = {
+  id: RoomId.R8,
+  w: R8W,
+  h: H,
+  floorY: FLOOR,
+  solids: Float32Array.of(
+    0, FLOOR, R8_PIT_X, H - FLOOR,
+    R8_PIT_X + R8_PIT_W, FLOOR, R8W - R8_PIT_X - R8_PIT_W, H - FLOOR,
+    R8_PIT_X, FLOOR + R8_PIT_D, R8_PIT_W, H - FLOOR - R8_PIT_D,
+    // Solid 3: the cobweb lid over the sock pit, flush with the floor.
+    R8_PIT_X, FLOOR, R8_PIT_W, 8,
+    // The fold over the tunnel (screen 1): its underside leaves CRACK_H for a pellet.
+    R8_TUNNEL_X, FLOOR - 120, R8_TUNNEL_W, 120 - CRACK_H,
+    // The stack of folds (screen 2), 70 px apart (a plain jump rises about 90 px).
+    1080, FLOOR - 70, 170, 14,
+    1290, FLOOR - 140, 170, 14,
+    1500, FLOOR - 210, 180, 14,
+    // The fold wall (screen 3), ceiling to CRACK_H above the floor.
+    R8_WALL_X, 0, R8_WALL_W, FLOOR - CRACK_H,
+  ),
+  hazards: Float32Array.of(),
+  mites: Float32Array.of(W + 180, W + 620),
+  hairballs: Float32Array.of(W + 420),
+  sunbeams: Float32Array.of(),
+  nestX: 300,
+  exitL: -1,
+  exitR: -1,
+  glyphs: [],
+  hubArt: false,
+  arenaX: -1,
+  gateSolid: -1,
+  eliteX: -1,
+  cableX: -1,
+  doors: Float32Array.of(
+    // Back through the crack into R4's crawl.
+    R8_CRACK_X, FLOOR - CRACK_H, CRACK_W, CRACK_H, RoomId.R4, R4_CRACK_X + CRACK_W / 2 - 70, FLOOR, DOOR_CRACK,
+  ),
+  updrafts: Float32Array.of(),
+  artSolids: 0,
+  webs: Int16Array.of(3),
+  plugSolid: -1,
+  plugGain: -1,
+  plugX: 0,
+  cableAX: -1,
+  cableAY: FLOOR,
+  denX: -1,
+  bossX: -1,
+  carpet: false,
+  items: Float32Array.of(
+    R8_TUNNEL_X + R8_TUNNEL_W / 2, FLOOR, Gain.Cloak,
+    1590, FLOOR - 210, Gain.Shaving,
+    R8_PIT_X + R8_PIT_W / 2, FLOOR + R8_PIT_D, Gain.WatchGear,
+    R8W - 120, FLOOR, Gain.Dryer,
+  ),
+  caches: Float32Array.of(),
+  traps: Float32Array.of(R8_WALL_X + R8_WALL_W + 200, 1),
+  muGateX: -1,
+  muTopSolid: -1,
+  dockX: -1,
+  wardenX: -1,
+};
+
+export const ROOMS: readonly RoomDef[] = [HUB, R1, R3, R7, R4, R8];
 
 // Compress test room (batch 24, dev only: ?room=compress or #compress, never saved). Id 7 is
 // outside the real rooms and has no stamp or chapter card. Left to right: a hairball to

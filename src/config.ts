@@ -207,14 +207,15 @@ export const CONFIG = {
     bootCues: ['theme', 'home', 'sting'] as readonly string[],
     // Cues that pick up where they left off when they come back (rooms, not fights).
     resume: ['home', 'thicket', 'tangle', 'den', 'underbed'] as readonly string[],
+    // (R8, batch 28: the Laundry Pile reuses 'home', the warm room cue, as a proposal.)
     // Each room's cue ('' = silence: R7 waits with Mu's hum until the fight).
-    roomCues: ['home', 'thicket', 'den', '', 'underbed'] as readonly string[],
+    roomCues: ['home', 'thicket', 'den', '', 'underbed', 'home'] as readonly string[],
     // A room's cue while danger lasts ('' = no change).
-    dangerCues: ['', 'tangle', '', '', ''] as readonly string[],
+    dangerCues: ['', 'tangle', '', '', '', 'tangle'] as readonly string[],
     // Seconds danger lasts after the last attack tell on screen.
     dangerHoldS: 8,
     // Cues decoded when a room is entered.
-    preloadByRoom: [['home'], ['thicket', 'tangle', 'boss'], ['den', 'boss'], ['mu', 'ending'], ['underbed', 'boss']] as readonly (readonly string[])[],
+    preloadByRoom: [['home'], ['thicket', 'tangle', 'boss'], ['den', 'boss'], ['mu', 'ending'], ['underbed', 'boss'], ['home', 'tangle']] as readonly (readonly string[])[],
     // Cold open, ending, Mu fight, Warden fight, hairball fights (Elite and Matriarch).
     coldOpenCue: 'theme',
     endingCue: 'ending',
@@ -1048,6 +1049,16 @@ export const CONFIG = {
     colPanelCursor: 'rgba(232,201,154,0.25)',
   },
 
+  // Batch 28: cracks only a Compress pellet squeezes through (GDD 7). Proposals.
+  crack: {
+    // Slit height at floor level, px (the pellet is CONFIG.compress.pelletH tall).
+    h: 18,
+    // Slit width, px.
+    w: 44,
+    // The slit drawn in the wall or baseboard.
+    col: '#0b0806',
+  },
+
   // Batch 27: the Safety Pin Rogue (GDD 6). Every value is a studio proposal.
   rogue: {
     // Safety Pin stab: reach added to each Needle swing, px (a thin, long stab).
@@ -1837,6 +1848,7 @@ export const STRINGS = {
   'doc.stamp.2': 'THE TANGLED DEN  ·  BENEATH THE THICKET',
   'doc.stamp.3': 'THE BASEBOARD ALTAR  ·  THE PREDATOR\'S DEN',
   'doc.stamp.4': 'UNDER THE GREAT CANOPY  ·  NO LIGHT TO SPEAK OF',
+  'doc.stamp.5': 'THE LAUNDRY PILE  ·  SOFT COUNTRY, LOW CEILINGS',
   'doc.chap.num.1': 'CHAPTER  I',
   'doc.chap.title.1': 'The Carpet Thicket',
   'doc.chap.sub.1': 'In which the dust goes looking for its family.',
@@ -1849,6 +1861,9 @@ export const STRINGS = {
   'doc.chap.num.4': 'CHAPTER  IV',
   'doc.chap.title.4': 'Under the Great Canopy',
   'doc.chap.sub.4': 'In which it is very dark, and somebody is waiting.',
+  'doc.chap.num.5': 'CHAPTER  V',
+  'doc.chap.title.5': 'The Laundry Pile',
+  'doc.chap.sub.5': 'In which there is a great deal of fabric, and very little room.',
   'doc.scale': '1 mm',
   'doc.card.title.0': 'DUST MITE',
   'doc.card.latin.0': 'Acarus pulvereus',

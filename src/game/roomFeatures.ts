@@ -3,7 +3,7 @@
 // the state (gains); these are the checks and the drawing, free of allocations.
 
 import { CONFIG } from '../config';
-import { DOOR_CABLES, DOOR_OPEN, GATE_OPEN_X, type RoomDef } from './rooms';
+import { DOOR_CABLES, DOOR_CRACK, DOOR_CRACK_CABLES, DOOR_OPEN, GATE_OPEN_X, isCrack, type RoomDef } from './rooms';
 
 const F = CONFIG.features;
 
@@ -20,8 +20,8 @@ export function doorAt(room: RoomDef, x: number, y: number): number {
 // Whether door i can be walked through now.
 export function doorOpen(room: RoomDef, i: number, cableA: boolean, cableB: boolean): boolean {
   const lock = room.doors[i + 7]!;
-  if (lock === DOOR_OPEN) return true;
-  if (lock === DOOR_CABLES) return cableA && cableB && room.doors[i + 4]! >= 0;
+  if (lock === DOOR_OPEN || lock === DOOR_CRACK) return true;
+  if (lock === DOOR_CABLES || lock === DOOR_CRACK_CABLES) return cableA && cableB && room.doors[i + 4]! >= 0;
   return false;
 }
 
@@ -64,6 +64,13 @@ export function drawFeatures(ctx: CanvasRenderingContext2D, room: RoomDef, t: nu
   }
   const d = room.doors;
   for (let i = 0; i < d.length; i += 8) {
+    // A crack is a dark slit in every room, the hub's too (its art draws no cracks).
+    if (isCrack(d[i + 7]!)) {
+      ctx.fillStyle = CONFIG.crack.col;
+      ctx.fillRect(d[i]!, d[i + 1]!, d[i + 2]!, d[i + 3]!);
+      calls++;
+      continue;
+    }
     if (room.hubArt && d[i + 7]! !== DOOR_OPEN) continue;
     ctx.fillStyle = F.colDoorway;
     ctx.fillRect(d[i]!, d[i + 1]!, d[i + 2]!, d[i + 3]!);

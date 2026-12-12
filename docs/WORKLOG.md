@@ -1014,3 +1014,25 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
   run's e2e. (2) "a narrator line survives the pause menu": caption null after the menu
   opened; passed in runs 71-74; no change in this batch touches speech. Cause not found
   yet; watched in the next run.
+
+## Batch 28 (session 11, 2026-12-13): cracks and R8 Laundry Pile
+- Cracks (rooms.ts DOOR_CRACK, DOOR_CRACK_CABLES; CONFIG.crack): an 18 px slit at floor
+  level, drawn dark in every room (the hub's too). A Compress pellet standing in one goes
+  through at once (no Up) and arrives unfolded; unfolded, a crack is not a door. A crack
+  under Mu's lock beeps once per visit.
+- The crack route into R7 (GDD 10, T1): hub ground floor x 1690, under Mu's door, to R7's
+  antechamber (x 182, before the gate), and back. It keeps Mu's lock (both cables cut):
+  studio assumption, so T0's two goals and decision 104 still hold.
+- R4 ↔ R8 by Compress (GDD 7 assumption): a crack in R4's crawl at W+880.
+- R8 Laundry Pile (id 5), three screens, box prototype, layout values are proposals:
+  1 the crack to R4, a lint nest, a fold with an 18 px tunnel under it holding the Tissue
+  Cloak; 2 three folds 70 px apart to climb (Pencil Shaving on top), two mites, a hairball,
+  a cobweb over a 50 px sock pit (Watch Gear; slam through); 3 a fold wall down to an 18 px
+  gap, a tape snap, the Dryer Sheet at the far end. Doc stamp and chapter V texts are
+  proposals; music: 'home', danger 'tangle' (proposals). No narrator lines of its own (no
+  new voice clips rendered).
+- Tests: tests/unit/r8run.test.ts (3): the crack route both ways (unfolded no, pellet
+  without cables no, with cables yes); R4 → R8 → all four items by their gates → back to
+  R4 (the bot is unhurtable; a tape snap reset unfolds him, as it should). e2e "r8" draw
+  smoke test. Mutation proof: 7 of 7 killed.
+- Local: unit 277/277, all checks PASS, page 4723.9 kB.

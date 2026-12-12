@@ -274,3 +274,17 @@ test('rogue: K steps through with the Safety Pin; the Ability button is on; the 
   await page.keyboard.up('KeyD');
   noErrors(errors);
 });
+
+// Batch 28: R8 Laundry Pile and the cracks draw and run in the page (box prototype).
+test('r8: the Laundry Pile and the hub crack draw without errors', async ({ page }) => {
+  const errors = await boot(page);
+  await page.evaluate(() => (window as unknown as W).__game.rogueTest());
+  await waitSteps(page, 10);
+  await page.evaluate(() => (window as unknown as W).__game.enterRoom(5, 300));
+  await waitSteps(page, 60);
+  expect((await st(page)).world.room).toBe(5);
+  await page.evaluate(() => (window as unknown as W).__game.enterRoom(0, 1600));
+  await waitSteps(page, 30);
+  expect((await st(page)).world.room).toBe(0);
+  noErrors(errors);
+});
