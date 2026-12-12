@@ -366,3 +366,10 @@
 - Local: banned words, typecheck, hotcheck PASS, unit 146/146, single file 220.9 kB.
 - Owner, 2026-12-12 (decision 138): Mu keeps the red scan slit on its turret ("as it is
   robot with light is reasonable"). Comment beside CONFIG.coldOpen.colScan updated.
+
+## Batch 12b: Mu's red tell light (2026-12-12, session 8)
+- Owner (decision 139): "robot tell can be red light". Mu's front lens glows red
+  (CONFIG.coldOpen.colLensTell) through each dash tell, then the white glint at its end.
+  On Mu's body only; nothing on the floor.
+- Check: tells test asserts the red lens in the tell and the plain lens outside it;
+  mutation (no red lens) fails it.

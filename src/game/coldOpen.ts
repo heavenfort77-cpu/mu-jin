@@ -393,9 +393,9 @@ export class ColdOpen {
   }
 
   // Mu's tells are on its body only (decision 137): scanning, a red slit sweeps the turret
-  // face; in a tell the slit and the front lens turn to the target, Mu rocks back with its
-  // nose lifted on the rear wheel, revs its wheels, and the lens glints just before the
-  // dash. Nothing is drawn on the floor or at the target.
+  // face; in a tell the slit and the front lens turn to the target, the lens glows red
+  // (decision 139), Mu rocks back with its nose lifted on the rear wheel, revs its wheels,
+  // and the lens glints just before the dash. Nothing is drawn on the floor or at the target.
   drawMu(ctx: CanvasRenderingContext2D, mx: number): number {
     const p = this.muPose;
     const tell = this.phase === Phase.Tell;
@@ -416,7 +416,7 @@ export class ColdOpen {
     let calls = 2 + this.drawWheels(ctx, bx);
     const lensX = bx + face * (C.muW / 2 - C.lensInsetPx);
     const lensY = top + C.muH * 0.45;
-    ctx.fillStyle = C.colLens;
+    ctx.fillStyle = tell ? C.colLensTell : C.colLens;
     ctx.beginPath();
     ctx.arc(lensX, lensY, C.lensR, 0, Math.PI * 2);
     ctx.fill();

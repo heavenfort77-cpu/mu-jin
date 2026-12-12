@@ -102,6 +102,14 @@ describe('enemy tells are poses on the body (decision 137)', () => {
     const mid = recCtx();
     c.drawMu(mid.ctx, c.muX);
     expect(mid.rec.styles.includes(C.colGlint)).toBe(false);
+    // Red lens light through the tell (decision 139), plain lens outside it.
+    expect(mid.rec.styles.includes(C.colLensTell)).toBe(true);
+    expect(mid.rec.styles.includes(C.colLens)).toBe(false);
+    c.phase = Phase.Scan;
+    const scan = recCtx();
+    c.drawMu(scan.ctx, c.muX);
+    expect(scan.rec.styles.includes(C.colLens)).toBe(true);
+    c.phase = Phase.Tell;
     c.t = C.dashTellS - 0.02;
     const end = recCtx();
     c.drawMu(end.ctx, c.muX);

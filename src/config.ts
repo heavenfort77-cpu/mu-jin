@@ -308,6 +308,9 @@ export const CONFIG = {
     // Wheels, the front lens and the lens glint (the tell's closing flash).
     colWheel: '#2b2f34',
     colLens: '#3a4048',
+    // Owner, 2026-12-12 (decision 139): "robot tell can be red light". The front lens glows
+    // red through a dash tell (on Mu's body only, never on the floor).
+    colLensTell: '#ff3b30',
     colGlint: '#ffffff',
     colDoor: '#191410',
     colPlug: '#d8d2c8',
