@@ -133,3 +133,17 @@
   is held and the dustball stands still" (boots with no tier lock).
 - Batch 6c's camera change answered a misread report; it stays (the drift was real) but was
   not the owner's bug.
+
+## Batch 7: the pogo is cut, the Drift replaces it (2026-12-12, session 6)
+- Owner: "also i hate pogo", "the move itself too hollow knight" (decision 129); picked
+  Drift from three options (decision 130).
+- Removed: the pogo bounce (off mites and toy bricks), its glyph and CONFIG.player.pogoVel.
+  The down slash stays as an attack with no bounce.
+- Added: hold Jump while falling to float at CONFIG.player.driftFall (0.8 px per step); the
+  fluff puffs up 1.25x while drifting; glyph "Hold Space in the air" / "Hold Jump in the
+  air" at the first bed. A full jump plus drift carries about 400 px.
+- R1 stand-in: beds are now 220 and 280 px (a plain jump clears about 130 px, so both need
+  the drift; landing margins over 40 px by test).
+- Not built yet: Mu's suction pulling a drifting dustball (arrives with the Mu fight).
+- Local: typecheck, hotcheck PASS, unit 105/105 (bot R1: 22.4 s, 15 kills, 4 drifts, 0 hits,
+  0 hazard hits, 0 deaths), single file 191.5 kB.

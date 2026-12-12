@@ -67,3 +67,24 @@ test('after a real calibration boot nothing is held and the dustball stands stil
   expect(Math.abs(s1.x - s0.x)).toBeLessThan(1);
   noErrors(errors);
 });
+
+// Decision 130: hold Jump in the air to drift. A real browser crosses the first toy-brick
+// bed (220 px, wider than a plain jump) with no hazard hit.
+test('drift: holding Jump carries the dustball over a toy-brick bed', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = await boot(page);
+  await page.evaluate(() => (window as unknown as W).__game.enterRoom(1, 1320));
+  await waitSteps(page, 5);
+  await page.keyboard.down('KeyD');
+  await page.keyboard.down('Space');
+  await page.waitForFunction(() => {
+    const s = (window as unknown as W).__game.state();
+    return s.x > 1620 && s.onGround;
+  }, null, { timeout: 30_000 });
+  await page.keyboard.up('Space');
+  await page.keyboard.up('KeyD');
+  const s = await st(page);
+  expect(s.world.hazardHits).toBe(0);
+  expect(s.world.drifts).toBeGreaterThanOrEqual(1);
+  noErrors(errors);
+});

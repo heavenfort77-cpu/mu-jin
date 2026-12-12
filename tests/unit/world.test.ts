@@ -117,7 +117,8 @@ describe('core loop: needle', () => {
     expect(w.motesTaken + w.motes.count).toBeGreaterThan(0);
   });
 
-  it('a down slash in the air pogos off toy bricks without a hazard hit', () => {
+  // Decision 129 cut the pogo; decision 130 replaced it with the Drift.
+  it('a down slash on toy bricks does not bounce (no pogo)', () => {
     const { w, inp } = make(R1, 1300);
     w.mites.pool.releaseAll();
     w.player.x = 1480;
@@ -126,14 +127,55 @@ describe('core loop: needle', () => {
     w.player.py = w.player.y;
     w.player.onGround = false;
     let pressed = false;
-    for (let i = 0; i < 60 && w.player.pogos === 0; i++) {
+    for (let i = 0; i < 60 && w.player.hazardHits === 0; i++) {
       const near = w.player.y > FLOOR - 70;
       step(w, inp, near && !pressed ? [A.Down, A.Slash] : [A.Down]);
       if (near) pressed = true;
     }
-    expect(w.player.pogos).toBe(1);
-    expect(w.player.hazardHits).toBe(0);
-    expect(w.player.vy).toBeLessThan(0);
+    expect(w.player.hazardHits).toBe(1);
+  });
+
+  // Cross a toy-brick bed from its left edge: jump, then hold or let go of Jump.
+  const cross = (bed: number, hold: boolean) => {
+    const { w, inp } = make(R1, R1.hazards[bed * 4]! - 30);
+    w.mites.pool.releaseAll();
+    run(w, inp, 2);
+    const end = R1.hazards[bed * 4]! + R1.hazards[bed * 4 + 2]!;
+    for (let i = 0; i < 400 && w.player.hazardHits === 0; i++) {
+      const p = w.player;
+      if (p.onGround && p.x > end) break;
+      const jump = i === 0 || (!p.onGround && (hold || p.vy < 0));
+      step(w, inp, jump ? [A.Jump] : [], 1);
+    }
+    return w.player;
+  };
+
+  it('a plain jump does not clear a toy-brick bed', () => {
+    expect(cross(0, false).hazardHits).toBe(1);
+    expect(cross(1, false).hazardHits).toBe(1);
+  });
+
+  it('holding Jump drifts across both beds with room to spare', () => {
+    for (const bed of [0, 1]) {
+      const p = cross(bed, true);
+      expect(p.hazardHits, 'bed ' + bed).toBe(0);
+      expect(p.drifts).toBe(1);
+      const end = R1.hazards[bed * 4]! + R1.hazards[bed * 4 + 2]!;
+      expect(p.x - end, 'landing margin bed ' + bed).toBeGreaterThan(40);
+    }
+  });
+
+  it('drifting falls at the drift speed and stops when Jump is let go', () => {
+    const { w, inp } = make(R1, 300);
+    w.mites.pool.releaseAll();
+    w.player.y = FLOOR - 300;
+    w.player.onGround = false;
+    run(w, inp, 20, [A.Jump]);
+    expect(w.player.drifting).toBe(true);
+    expect(w.player.vy).toBeCloseTo(P.driftFall, 5);
+    run(w, inp, 10);
+    expect(w.player.drifting).toBe(false);
+    expect(w.player.vy).toBeGreaterThan(P.driftFall * 3);
   });
 
   it('falling on toy bricks costs 4 wisps and resets to safe ground', () => {
@@ -186,7 +228,7 @@ describe('core loop: death and bench', () => {
   });
 });
 
-// A plain bot plays R1 end to end: slash what is ahead, pogo the bricks, heal when low.
+// A plain bot plays R1 end to end: slash what is ahead, drift over the bricks, heal when low.
 // Fairness: every mite hop had a tell of at least 0.4 s; the run must reach the deep end.
 describe('core loop: bot run through R1', () => {
   it('reaches the deep end, and every hop was told', () => {
@@ -206,7 +248,7 @@ describe('core loop: bot run through R1', () => {
         if (Math.abs(a[i]!.y - p.y) < 40 && Math.abs(d) < Math.abs(near)) near = d;
         if (a[i]!.y > p.y + 20 && Math.abs(d) < 40) below = true;
       }
-      // A mite under a higher dustball: drop on it with a down slash (pogo).
+      // A mite under a higher dustball: drop on it with a down slash.
       if (below && !p.onGround && t - lastSlash > 22) {
         held.push(A.Down, A.Slash);
         lastSlash = t;
@@ -223,16 +265,13 @@ describe('core loop: bot run through R1', () => {
         held.push(A.Heal);
         mx = 0;
       }
-      // Toy-brick beds: jump at the edge, then pogo while above them.
+      // Toy-brick beds: jump at the edge, then hold Jump to drift across.
       const h = R1.hazards;
       for (let i = 0; i < h.length; i += 4) {
         if (p.onGround && p.x > h[i]! - 40 && p.x < h[i]!) held.push(A.Jump);
-        if (!p.onGround && p.x > h[i]! - 20 && p.x < h[i]! + h[i + 2]! + 10) {
-          held.push(A.Down);
-          if (p.vy > 0 && p.y > FLOOR - 60 && t - lastSlash > 22) {
-            held.push(A.Slash);
-            lastSlash = t;
-          }
+        if (!p.onGround && p.x > h[i]! - 60 && p.x < h[i]! + h[i + 2]! + 20) {
+          held.push(A.Jump);
+          mx = 1;
         }
       }
       if (p.onGround && (Math.abs(p.x - 990) < 6 || Math.abs(p.x - 1770) < 6)) held.push(A.Jump);
@@ -242,13 +281,14 @@ describe('core loop: bot run through R1', () => {
     const p = w.player;
     if (p.x < 3560) console.log('stuck', p.x, p.y, p.vx, p.vy, p.onGround, p.state, p.healT, p.wisps, p.dust, w.mites.pool.count, w.mites.pool.active.slice(0, w.mites.pool.count).map((m) => Math.round(m.x) + ':' + Math.round(m.y)).join(' '));
     expect(p.deaths, 'deaths').toBe(0);
+    expect(p.hazardHits, 'hazard hits').toBe(0);
     expect(p.x, 'reached x').toBeGreaterThanOrEqual(3560);
     expect(w.kills, 'kills').toBeGreaterThan(0);
-    expect(p.pogos, 'pogos').toBeGreaterThan(0);
+    expect(p.drifts, 'drifts').toBeGreaterThan(0);
     expect(w.mites.hops, 'hops').toBeGreaterThan(0);
     expect(w.mites.minTellSeen / CONFIG.loop.stepHz, 'shortest tell s').toBeGreaterThanOrEqual(0.4);
     expect(w.mites.pool.misses + w.motes.misses + w.flecks.misses, 'pool misses').toBe(0);
-    console.log('bot R1: s', (t / 60).toFixed(1), 'kills', w.kills, 'pogos', p.pogos, 'hurts', p.hurts,
+    console.log('bot R1: s', (t / 60).toFixed(1), 'kills', w.kills, 'drifts', p.drifts, 'hurts', p.hurts,
       'hazard', p.hazardHits, 'heals', p.heals, 'wisps', p.wisps, 'dust', p.dust);
   });
 });

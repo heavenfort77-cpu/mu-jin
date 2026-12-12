@@ -13,7 +13,7 @@ export interface Glyph {
   y: number;
   key: StringKey;
   touchKey: StringKey;
-  // Which first use hides it: 0 slash, 1 pogo, 2 heal, 3 rest.
+  // Which first use hides it: 0 slash, 1 drift, 2 heal, 3 rest.
   use: number;
 }
 
@@ -61,7 +61,7 @@ export const HUB: RoomDef = {
 };
 
 // R1 Carpet Thicket stand-in, 4 screens wide: three mite packs, two toy-brick beds that
-// ask for a pogo, a raised block and a high ledge.
+// ask for a drift (wider than a plain jump's 130 px), a raised block and a high ledge.
 const R1W = W * 4;
 export const R1: RoomDef = {
   id: RoomId.R1,
@@ -76,8 +76,8 @@ export const R1: RoomDef = {
     3640, FLOOR - 120, 200, 120,
   ),
   hazards: Float32Array.of(
-    1350, FLOOR - 18, 280, 18,
-    2600, FLOOR - 18, 360, 18,
+    1350, FLOOR - 18, 220, 18,
+    2600, FLOOR - 18, 280, 18,
   ),
   mites: Float32Array.of(
     470, 540, 610, 680,
@@ -89,7 +89,7 @@ export const R1: RoomDef = {
   exitR: -1,
   glyphs: [
     { x: 330, y: FLOOR - 90, key: 'glyph.slash', touchKey: 'glyph.slashTouch', use: 0 },
-    { x: 1290, y: FLOOR - 120, key: 'glyph.pogo', touchKey: 'glyph.pogoTouch', use: 1 },
+    { x: 1290, y: FLOOR - 120, key: 'glyph.drift', touchKey: 'glyph.driftTouch', use: 1 },
   ],
   hubArt: false,
   eliteX: 3740,

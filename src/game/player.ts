@@ -1,5 +1,5 @@
 // The dustball's kit for the core-loop prototype (batch 6, GDD 3-4): run, jump with short
-// hops, coyote time and buffer; the Needle's side, up and down slashes; the pogo; health in
+// hops, coyote time and buffer; the Needle's side, up and down slashes; the Drift (decision 130; the pogo was cut, 129); health in
 // wisps with i-frames; Dust and the held heal; hazard resets to safe ground; death.
 // Position: x is the centre, y the feet. Speeds are px per 60 Hz step.
 
@@ -45,7 +45,6 @@ export class Player {
   slashActive = 0;
   slashCool = 0;
   slashId = 0;
-  slashPogoed = false;
   // Heal channel steps so far; 0 when not healing.
   healT = 0;
   // Safe ground for hazard resets.
@@ -53,11 +52,13 @@ export class Player {
   safeY = 0;
   // Counters for tests and the narrator later.
   heals = 0;
-  pogos = 0;
+  // Drift: true while floating; drifts counts floats started.
+  drifting = false;
+  drifts = 0;
   hurts = 0;
   hazardHits = 0;
   deaths = 0;
-  // First uses, for the one-time glyphs (decision 108): slash, pogo, heal, rest.
+  // First uses, for the one-time glyphs (decision 108): slash, drift, heal, rest.
   readonly used = new Uint8Array(4);
   private coyote = 0;
   private buffer = 0;
@@ -96,6 +97,7 @@ export class Player {
     this.coyote = 0;
     this.buffer = 0;
     this.rising = false;
+    this.drifting = false;
   }
 
   // Core centre y (the hitbox).
@@ -137,9 +139,22 @@ export class Player {
     if (free && input.pressed[A.Slash] && this.slashCool === 0) this.startSlash(input);
     this.vy += P.gravity;
     if (this.vy > P.maxFall) this.vy = P.maxFall;
+    this.stepDrift(input, free);
     this.moveX(this.vx, room);
     this.moveY(this.vy, room);
     if (this.onGround) this.markSafe(room);
+  }
+
+  // Drift (decision 130): hold Jump while falling to float down slowly, like dust.
+  private stepDrift(input: Input, free: boolean): void {
+    const on = free && !this.onGround && this.vy > 0 && input.held[A.Jump] === 1;
+    if (on && !this.drifting) {
+      this.drifts++;
+      this.used[1] = 1;
+      this.sfx.play(S.feltPuff);
+    }
+    this.drifting = on;
+    if (on && this.vy > P.driftFall) this.vy = P.driftFall;
   }
 
   private stepJump(input: Input, free: boolean): void {
@@ -165,7 +180,6 @@ export class Player {
     this.slashCool = this.slashCoolSteps;
     this.slashActive = this.slashActiveSteps;
     this.slashFacing = this.facing;
-    this.slashPogoed = false;
     if (input.held[A.Up] === 1) this.slashDir = SlashDir.Up;
     else if (input.held[A.Down] === 1 && !this.onGround) this.slashDir = SlashDir.Down;
     else this.slashDir = SlashDir.Side;
@@ -216,27 +230,14 @@ export class Player {
     return true;
   }
 
-  // A needle hit landed: Dust, recoil on a side slash, bounce on a down slash (pogo).
-  onSlashHit(gainDust: boolean): void {
-    if (gainDust) this.dust = Math.min(P.dustMax, this.dust + P.dustPerHit);
-    if (this.slashDir === SlashDir.Down) {
-      this.pogo();
-    } else if (this.slashDir === SlashDir.Side) {
+  // A needle hit landed: Dust, and recoil on a side slash. A down slash does not bounce
+  // (the pogo was cut, decision 129).
+  onSlashHit(): void {
+    this.dust = Math.min(P.dustMax, this.dust + P.dustPerHit);
+    if (this.slashDir === SlashDir.Side) {
       this.recoil = this.recoilSteps;
       this.recoilDir = -this.slashFacing;
     }
-  }
-
-  // Pogo off an enemy or a toy brick: once per slash.
-  pogo(): void {
-    if (this.slashPogoed) return;
-    this.slashPogoed = true;
-    this.vy = P.pogoVel;
-    this.rising = false;
-    this.onGround = false;
-    this.pogos++;
-    this.used[1] = 1;
-    this.sfx.play(S.feltPuff);
   }
 
   addMote(): void {

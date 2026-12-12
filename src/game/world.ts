@@ -1,6 +1,6 @@
 // The world after the cold open (batch 6, box prototype): the hub and an R1 stand-in, the
 // dustball's kit, Dust Mites, motes, toy-brick beds, the bench and death. It proves the
-// core loop: slash for Dust, heal with it, pogo the bricks, die and come back.
+// core loop: slash for Dust, heal with it, drift over the bricks, die and come back.
 
 import { CONFIG, str } from '../config';
 import { Camera } from '../core/camera';
@@ -148,21 +148,11 @@ export class World {
       if (m.y < b[1]! || m.y - M.h > b[1]! + b[3]!) continue;
       m.hitBy = p.slashId;
       this.fleckBurst(m.x, m.y - M.h / 2);
-      p.onSlashHit(true);
+      p.onSlashHit();
       this.sfx.play(S.feltPuff);
       const mx = m.x;
       const my = m.y;
       if (this.mites.hit(m, p.x)) this.killed(mx, my);
-    }
-    // Toy bricks take a pogo (GDD 8: spikes you can pogo across).
-    if (p.slashDir !== SlashDir.Down || p.slashPogoed) return;
-    const h = this.room.hazards;
-    for (let i = 0; i < h.length; i += 4) {
-      if (b[0]! + b[2]! < h[i]! || b[0]! > h[i]! + h[i + 2]!) continue;
-      if (b[1]! + b[3]! < h[i + 1]! || b[1]! > h[i + 1]! + h[i + 3]!) continue;
-      p.onSlashHit(false);
-      this.fleckBurst(p.x, h[i + 1]!);
-      return;
     }
   }
 
@@ -462,7 +452,7 @@ export class World {
     ctx.globalAlpha = 0.25 + 0.6 * (p.wisps / P.maxWisps);
     ctx.fillStyle = W.colDust;
     ctx.beginPath();
-    ctx.arc(x, y, P.drawR, 0, Math.PI * 2);
+    ctx.arc(x, y, p.drifting ? P.drawR * P.driftPuff : P.drawR, 0, Math.PI * 2);
     ctx.fill();
     ctx.globalAlpha = 1;
     ctx.fillStyle = W.colDustCore;

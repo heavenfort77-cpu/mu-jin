@@ -334,8 +334,11 @@ export const CONFIG = {
     recoilVel: 4,
     // Push-back time, s.
     recoilS: 0.1,
-    // Pogo bounce speed after a down slash connects, px per step (proposal).
-    pogoVel: -9.5,
+    // Drift (decision 130, owner 2026-12-12; replaces the pogo, cut by decision 129): fall
+    // speed while Jump is held in the air, px per step. A full jump then carries about 400 px.
+    driftFall: 0.8,
+    // Drawn fluff grows by this factor while drifting.
+    driftPuff: 1.25,
     // Invulnerable time after a hit, s (proposal).
     iframesS: 1.0,
     // Knockback when hit, px per step: sideways, then up.
@@ -485,8 +488,8 @@ export const STRINGS = {
   'mu.dock': 'Returning to dock.',
   'glyph.slash': 'J',
   'glyph.slashTouch': 'Slash',
-  'glyph.pogo': '↓ + J in the air',
-  'glyph.pogoTouch': '↓ + Slash in the air',
+  'glyph.drift': 'Hold Space in the air',
+  'glyph.driftTouch': 'Hold Jump in the air',
   'glyph.heal': 'Hold L',
   'glyph.healTouch': 'Hold Heal',
   'glyph.rest': '↑ Rest',
