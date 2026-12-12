@@ -146,6 +146,51 @@ export const CONFIG = {
     warmCapS: 3,
   },
 
+  // Music (decision 146, batch 23b): the owner's Gemini score as loops (scripts/music).
+  // Cue keys: theme, home, thicket, tangle (thicket in danger), den, boss, mu, ending,
+  // underbed, sting. Room order: Hub, R1, R3, R7, R4 (RoomId). Mapping: studio proposals.
+  music: {
+    // Music plays at all (needs the music pack in the page).
+    on: true,
+    // Music bus gain: the loops are at -18 LUFS, so 0.4 sits about 8 dB under the narrator.
+    gain: 0.4,
+    // Share of the music gain kept while the narrator speaks (0.5 is about -6 dB).
+    duckGain: 0.5,
+    // Time constant in s of the duck going down when a line starts.
+    duckAttackS: 0.08,
+    // Time constant in s of the music coming back after a line.
+    duckReleaseS: 0.6,
+    // Crossfade in s between two cues (slow: the thicket pair has different tempos).
+    crossfadeS: 2.5,
+    // Fade out in s when the game asks for silence (R7 before the fight).
+    fadeOutS: 1.5,
+    // Short ramp in s that clears a slot still fading before a new cue starts on it.
+    clearS: 0.03,
+    // Decoded cues kept at once (about 11 MB per 60 s loop; the sting is tiny).
+    cacheMax: 4,
+    // Cues decoded right after the audio unlock.
+    bootCues: ['theme', 'home', 'sting'] as readonly string[],
+    // Cues that pick up where they left off when they come back (rooms, not fights).
+    resume: ['home', 'thicket', 'tangle', 'den', 'underbed'] as readonly string[],
+    // Each room's cue ('' = silence: R7 waits with Mu's hum until the fight).
+    roomCues: ['home', 'thicket', 'den', '', 'underbed'] as readonly string[],
+    // A room's cue while danger lasts ('' = no change).
+    dangerCues: ['', 'tangle', '', '', ''] as readonly string[],
+    // Seconds danger lasts after the last attack tell on screen.
+    dangerHoldS: 8,
+    // Cues decoded when a room is entered.
+    preloadByRoom: [['home'], ['thicket', 'tangle', 'boss'], ['den', 'boss'], ['mu', 'ending'], ['underbed', 'boss']] as readonly (readonly string[])[],
+    // Cold open, ending, Mu fight, Warden fight, hairball fights (Elite and Matriarch).
+    coldOpenCue: 'theme',
+    endingCue: 'ending',
+    muCue: 'mu',
+    wardenCue: 'boss',
+    bossCue: 'boss',
+    // The wonder sting's key, and its gain on the music bus; it plays on a chapter card.
+    stingCue: 'sting',
+    stingGain: 1.0,
+  },
+
   // Sound presets (GDD 12): felt for the dust, clean digital for Mu. Tonal sweeps only.
   // Layer: wave, f0 -> f1 Hz, dur s, gain, delay s, attack s, vibrato Hz and cents.
   // Every gameplay-critical sound has a 1-4 kHz layer (laptop speakers).

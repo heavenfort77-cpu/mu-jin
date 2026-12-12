@@ -1,11 +1,12 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
 // Audio packs live in the page as non-JS data blocks, not in the JS bundle (batch 23a):
 // the script engine never parses them, and a clip's text is read only when it is played.
 // Each pack is a folder with index.json (the keys) and KEY.mp3 per key.
-const AUDIO_PACKS = ['narrator'];
+// A pack with no folder yet (music before the owner's files are cut) is skipped.
+const AUDIO_PACKS = ['narrator', 'music'];
 
 function audioBlocks(): Plugin {
   return {
@@ -13,6 +14,7 @@ function audioBlocks(): Plugin {
     transformIndexHtml(html) {
       const tags = [];
       for (const pack of AUDIO_PACKS) {
+        if (!existsSync(`clips/${pack}/index.json`)) continue;
         const keys = JSON.parse(readFileSync(`clips/${pack}/index.json`, 'utf8')) as string[];
         for (const k of keys) {
           const b64 = readFileSync(`clips/${pack}/${k}.mp3`).toString('base64');

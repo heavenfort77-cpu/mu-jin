@@ -790,3 +790,25 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
   measure-23a-2, batch-23a.
 - Music (next) goes in as data blocks in the same way; the new check covers it.
 
+
+## Batch 23b (session 10, 2026-12-12): music player and prep script
+- Goal: HANDOFF "Next 2": the owner's score in the game as data blocks, loops cut from
+  inside, -18 LUFS, mono 48 kbps, crossfades, ducked under the narrator.
+- Blocked part: the owner's ten MP3s are not in this session (the session-9 workspace copy
+  is gone). The tracks go in when the owner attaches them again; everything else is built.
+- New: scripts/music/prep_music.py, src/core/music.ts (Music, cueFor, cuesForRoom),
+  CONFIG.music, src/script/musicLoops.ts (empty stub), vite.config.ts builds the music pack
+  when clips/music exists, main.ts stepMusic() (hot region, no allocation), state().music.
+- Prep proof (synthetic tracks, not committed): 9 loops at 57.60 s, within 2.3 ms of the
+  known phrase; every seam PASS; build with that pack: single file 8144.4 kB, JS 199.7 kB,
+  music 10 blocks.
+- Unit: tests/unit/music.test.ts, 9 tests (no-pack no-op, decode then start at loop points,
+  crossfade timing, resume wrapped into the loop, one duck write per change, decode cap,
+  silence fade, failed decode, director, every cue named exists and is preloaded).
+  Mutation proof: removing the duck guard, the resume store, the playing-cue and sting
+  eviction guards, or the danger branch each fails a test.
+- Local check on the committed state: banned words, typecheck, hotcheck PASS, unit 211/211,
+  single file 3993.2 kB, JS 199.4 kB.
+- e2e: tests/e2e/music.spec.ts skips until the music pack exists (skipped is not a pass).
+- Not measured: music decode and playback in a browser or on a GPU; the perf gate with music
+  runs once the real pack is in.

@@ -24,7 +24,7 @@ Per-frame and per-event code sits between `// @hot` and `// @hot-end` lines;
 writes (use `src/core/dom.ts`), audio-node creation and console calls inside.
 
 ## Test hooks (`window.__game`)
-Read-only: `state()`, `steps()`, `draws()`, `rafTicks()`, `gameTime()`, `perf()`, `flags()`, `saveCode()`.
+Read-only: `state()` (includes `music`: on, playing, decoded, held, errors, starts, stings, duckWrites, evictions), `steps()`, `draws()`, `rafTicks()`, `gameTime()`, `perf()`, `flags()`, `saveCode()`.
 Dev actions: `perfReset()`, `perfSample()`, `setScene()`, `say()`, `loseBakes()`, `setFlag()`,
 `loadCode()`, `newGame()`, `throwOnce()`, `setAbility()`, `replayColdOpen()`, `enterRoom()`, `setWisps()`,
 `setDust()`, `clearMites()`.

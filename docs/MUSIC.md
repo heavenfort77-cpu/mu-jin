@@ -46,3 +46,29 @@ Findings for the game:
 - Budget: the full tracks are 35 MB. In the game: one loop of about 45-75 s per cue, mono,
   48 kbps (about 3-4 MB for all), stored outside the JS bundle (the batch-21b perf drop came
   with 3.9 MB of base64 inside it). Integration waits for that fix.
+
+## In the game (batch 23b, session 10)
+
+Pipeline: `python3 scripts/music/prep_music.py SRC_DIR --review OUT.mp3` (SRC_DIR holds the
+ten MP3s under the names above). Per cue it finds a loop inside the track by matching
+harmony and timbre one loop length apart (40-66 s, 56 preferred), sets the length on the
+onset envelope so beats land on time across the seam, aligns the seam on the waveform,
+blends 0.3 s across it, levels to -18 LUFS / -1.5 dBTP, pads the loop with its own tail and
+head (0.5 s each, so a decoder's start offset cannot break the seam) and encodes mono
+48 kbps. The sting is the brightest 3 s, not looped. It then decodes every MP3 again and
+fails a cue whose seam jump is over 1.5x its loop's 99.9th percentile sample step. Outputs:
+clips/music/KEY.mp3, index.json, manifest.json (cut points, levels, seam ratio) and
+src/script/musicLoops.ts (loop points). The review MP3 holds 8 s either side of each seam.
+
+Proof on synthetic tracks (a known 19.2 s phrase, fade in and out; not committed): all 9
+loops 57.60 s, within 2.3 ms of three phrases; seam ratios 0.02-1.46; PASS.
+
+Player: src/core/music.ts. Cues are data blocks in the page ("music" pack, not JS),
+decoded on room entry (CONFIG.music.preloadByRoom), at most CONFIG.music.cacheMax held;
+two fixed crossfade slots, 2.5 s crossfades, room cues resume where they left off, the bus
+ducks about 6 dB while the narrator speaks. Director (studio proposals, CONFIG.music):
+cold open theme; hub home; R1 thicket, tangle for 8 s after any attack tell; R3 den; R7
+silent (Mu's hum) until the fight, then mu; R4 underbed; Elite, Matriarch and Warden fights
+boss; ending ending; the sting on each chapter card. With no pack the game is silent as
+before. Not yet run in a browser with real music (no pack yet): tests/e2e/music.spec.ts
+skips until the pack is in.

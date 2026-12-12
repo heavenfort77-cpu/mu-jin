@@ -11,6 +11,8 @@ import { Audio } from './core/audio';
 import { BrowserVoice } from './core/browserVoice';
 import { DomAudioPack } from './core/audioPack';
 import { ClipVoice } from './core/clipVoice';
+import { cueFor, cuesForRoom, Music, type MusicState } from './core/music';
+import { MUSIC_LOOPS } from './script/musicLoops';
 import { FeltArt } from './game/felt';
 import { humFor, Sfx } from './core/sfx';
 import { A, Input } from './core/input';
@@ -95,6 +97,12 @@ const ui = new Ui(root, {
 const voice = new ClipVoice(audio, new BrowserVoice(), new DomAudioPack(document, 'narrator'));
 const speech = new SpeechQueue(voice, ui);
 const sfx = new Sfx(audio);
+const music = new Music(audio, new DomAudioPack(document, 'music'), MUSIC_LOOPS);
+// Mutated each step (no allocation): what the music director reads.
+const musicState: MusicState = { coldOpen: false, ending: false, muFight: false, bossFight: false, wardenFight: false, room: -1, danger: false };
+let dangerUntil = -1;
+let musicRoom = -1;
+let musicChapters = 0;
 speech.onLineStart = (sp, key) => {
   if (sp === Speaker.Mu) sfx.chimeFor(key);
 };
@@ -302,6 +310,7 @@ function begin(): void {
   if (phase !== 'tap') return;
   audio.unlock();
   voice.prepare();
+  music.prepare();
   if (view.locked) {
     rebake();
     startWarm();
@@ -344,7 +353,32 @@ function step(dt: number): void {
   }
   else arena.step(input);
   speech.update(gameTime);
+  if (mode === 'game' && phase === 'play') stepMusic();
   ui.tick(gameTime);
+}
+
+// The score follows the game (decision 146): room, fights, danger after attack tells, the
+// sting on a chapter card, ducked under the narrator. Writes the audio graph on change only.
+function stepMusic(): void {
+  if (speech.tellActive) dangerUntil = gameTime + CONFIG.music.dangerHoldS;
+  const st = musicState;
+  st.coldOpen = !inWorld;
+  st.ending = inWorld && world.ending.active();
+  st.muFight = inWorld && world.mu.on;
+  st.bossFight = inWorld && (world.den.fightOn || world.arena.fightOn);
+  st.wardenFight = inWorld && world.warden.fightOn;
+  st.room = inWorld ? world.room.id : RoomId.Hub;
+  st.danger = gameTime < dangerUntil;
+  if (st.room !== musicRoom) {
+    musicRoom = st.room;
+    music.preload(cuesForRoom(st.room));
+  }
+  if (world.doc.chapters !== musicChapters) {
+    musicChapters = world.doc.chapters;
+    music.sting();
+  }
+  music.setCue(cueFor(st));
+  music.setDuck(speech.current === Speaker.Narrator);
 }
 
 function draw(alpha: number): void {
@@ -545,6 +579,7 @@ const game = {
     warmWaitMs,
     humLevel: sfx.humLevel,
     humWrites: sfx.humWrites,
+    music: { on: music.available, playing: music.playing, decoded: music.decoded, held: music.decodedCount, errors: music.decodeErrors, starts: music.starts, stings: music.stings, duckWrites: music.duckWrites, evictions: music.evictions },
     caption: speech.currentKey,
     particles: arena.particles.count,
     boxes: arena.boxes.count,
