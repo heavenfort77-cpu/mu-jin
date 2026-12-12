@@ -1114,3 +1114,7 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
   Suction tells > 3, no overheat, no deaths; Warden on, late mode > 80 s, > 20 hits, no
   deaths. Mutation proof 5 of 5 killed. e2e: "batch 31: perfFight ..." (Linux).
 - Local: unit 295/295, banned words, typecheck, hot-code, build, single file PASS.
+- Fix from CI run 81 (e2e "batch 31: perfFight" timed out waiting for the Warden fight).
+  Cause: enterWardenSet only added gains, so Gain.WardenDone left by enterMu3 kept the
+  Warden crumbled. Removed by: both dev set entries start from no gains and no gear
+  (gains.fill(0), gear.setMask(0)). Proof: the e2e now runs Mu, Warden, Mu again.

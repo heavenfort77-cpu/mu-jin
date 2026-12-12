@@ -296,7 +296,8 @@ test('mu3: the dev link starts at R7 with Compress, a three-phase fight, without
   noErrors(errors);
 });
 
-test('batch 31: perfFight plays the Mu fight into phase 3 and the Warden fight, no deaths, no errors', async ({ page }) => {
+test('batch 31: perfFight plays the Mu fight into phase 3, the Warden fight, then Mu again; no deaths, no errors', async ({ page }) => {
+  test.setTimeout(300_000);
   const errors = await boot(page, '?tier=desktop&pr=1.25');
   await page.evaluate(() => (window as unknown as W).__game.perfFight('mu'));
   await page.waitForFunction(() => {
@@ -311,5 +312,11 @@ test('batch 31: perfFight plays the Mu fight into phase 3 and the Warden fight, 
   await waitSteps(page, 240);
   f = (await st(page)).fight;
   expect([f.wardenOn, f.deaths]).toEqual([true, 0]);
+  // Back to Mu, as the perf rounds do: the fight comes back in phase 3.
+  await page.evaluate(() => (window as unknown as W).__game.perfFight('mu'));
+  await page.waitForFunction(() => {
+    const g = (window as unknown as W).__game.state().fight;
+    return g.muOn && g.muPhase === 3;
+  }, null, { timeout: 120_000, polling: 250 });
   noErrors(errors);
 });

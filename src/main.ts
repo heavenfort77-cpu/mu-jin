@@ -326,6 +326,10 @@ function startPlay(): void {
 // #mu3 (batch 30): R7's nest with every T1 gain, so the Mu fight has three phases.
 function enterMu3(): void {
   coldOpen.skip();
+  // Start from no gains or gear: perfFight re-enters these sets in turn (batch 31; a
+  // WardenDone left from #mu3 kept the Warden crumbled, CI run 81).
+  world.gains.fill(0);
+  world.gear.setMask(0);
   world.arena.setProgress(true, true, true);
   for (const g of [Gain.CableA, Gain.Cling, Gain.Shield, Gain.MatriarchDone, Gain.Compress, Gain.WardenDone, Gain.Pin]) world.gains[g] = 1;
   world.applyGains();
@@ -339,6 +343,10 @@ function enterMu3(): void {
 // #warden (batch 20): R4's nest with the T0 gains.
 function enterWardenSet(): void {
   coldOpen.skip();
+  // Start from no gains or gear: perfFight re-enters these sets in turn (batch 31; a
+  // WardenDone left from #mu3 kept the Warden crumbled, CI run 81).
+  world.gains.fill(0);
+  world.gear.setMask(0);
   world.arena.setProgress(true, true, true);
   for (const g of [Gain.CableA, Gain.Cling, Gain.Shield, Gain.MatriarchDone]) world.gains[g] = 1;
   world.applyGains();
