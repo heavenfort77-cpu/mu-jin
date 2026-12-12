@@ -1127,6 +1127,11 @@ export const CONFIG = {
   narration: {
     // An event's line waits this long for a free moment (the 15 s gap, a tell, Mu), s.
     pendingS: 8,
+    // Tutorial lines (decision 150) repeat at most this often until the move is done, s.
+    tutRepeatS: 25,
+    // The drift tutorial line once he has been falling this long without drifting, s. A
+    // tapped jump falls for about 0.12 s (7 steps at 60 Hz), so 0.1 catches it.
+    tutFallS: 0.1,
     // At most one astonished line in this many (tone brief; never two in a row).
     astEvery: 4,
     // Deadpan death lines repeat at most this often, s.
@@ -1622,6 +1627,12 @@ export const STRINGS = {
   'n.remnant.broken': 'Reclaimed. A rare moment of thrift on the plains.',
   'n.remnant.lost': 'Gone. The plains keep what the plains are given.',
   'n.aside.drift': 'He floats. Not flying, exactly. More a refusal to land.',
+  // Tutorial lines (decision 150, owner, 2026-12-12: "narrator should make comment to be
+  // tutorial on how to attack and float"). Proposals. They name the buttons: Slash, Jump.
+  'n.tut.slash': 'To survive here, the young dust must strike. Slash, and the needle flicks out.',
+  'n.tut.combo': 'Slash, slash, slash. Three in a row, and the third lands hardest.',
+  'n.tut.heavy': 'Now hold Slash. He gathers himself, and the blow comes down heavy.',
+  'n.tut.drift': 'Jump, and keep holding Jump. Dust does not fall like a stone. It drifts.',
   'n.aside.heal': 'He gathers himself slowly. In the wild, patience is a weapon. So is not getting hit.',
   'n.aside.healcut': 'Interrupted mid-gathering. The plains are not known for their manners.',
   'n.aside.idle': 'The young dust pauses to reflect. The predator, notably, does not.',

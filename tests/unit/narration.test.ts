@@ -150,4 +150,40 @@ describe('narrator through play (batch 21)', () => {
     q.say(Speaker.Mu, 'mu.pattern', 100);
     expect(q.canNarrate(100)).toBe(false);
   });
+
+  // Decision 150: the narrator teaches the attack and the drift, in order, until each is done.
+  it('tutorial: slash in R1, then the combo, then the heavy; each stops once done', () => {
+    const { w, said, step } = rig(R1, 300);
+    const keys = () => said.map((s) => s.key);
+    const run = (s: number, held: number[] = []) => { for (let i = 0; i < HZ * s; i++) step(0, i === 0 ? held : []); };
+    run(25);
+    expect(keys()[0]).toBe('n.r1.first');
+    expect(keys()).toContain('n.tut.slash');
+    expect(keys()).not.toContain('n.tut.combo');
+    run(1, [A.Slash]);
+    expect(w.player.used[0]).toBe(1);
+    run(25);
+    expect(keys()).toContain('n.tut.combo');
+    expect(keys()).not.toContain('n.tut.heavy');
+    w.player.finishers = 1;
+    run(25);
+    expect(keys()).toContain('n.tut.heavy');
+    w.player.used[5] = 1;
+    const n = said.length;
+    run(60);
+    expect(said.slice(n).filter((s) => s.key.startsWith('n.tut.') && s.key !== 'n.tut.drift')).toEqual([]);
+  });
+
+  it('tutorial: falling without drifting brings the drift line; drifting stops it', () => {
+    const { w, said, step } = rig(HUB, 400);
+    const keys = () => said.map((s) => s.key);
+    for (let k = 0; k < 8 && !keys().includes('n.tut.drift'); k++) {
+      for (let i = 0; i < HZ * 3; i++) step(0, i === 0 ? [A.Jump] : []);
+    }
+    expect(keys()).toContain('n.tut.drift');
+    w.player.used[1] = 1;
+    const n = said.length;
+    for (let k = 0; k < 15; k++) for (let i = 0; i < HZ * 3; i++) step(0, i === 0 ? [A.Jump] : []);
+    expect(said.slice(n).map((s) => s.key)).not.toContain('n.tut.drift');
+  });
 });

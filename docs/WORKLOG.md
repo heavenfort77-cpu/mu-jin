@@ -870,3 +870,17 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
   Slash"; touch buttons show Jump, Slash, Heal, Ability / proof: unit cold-open hint test,
   e2e "touch buttons show their names".
 - Local: unit 214/214, hotcheck, banned words, secret scan PASS, page 3995.4 kB.
+
+## Batch 23e (session 10, 2026-12-12): the narrator teaches attack and drift
+- Decision 150 (owner, 2026-12-12: "narrator should make comment to be tutorial on how to
+  attack and float"). Four lines (proposals; they name the buttons, Slash and Jump, as the
+  plates and phone buttons do): n.tut.slash (in R1 until the first slash), n.tut.combo
+  (after the first slash, until the first three-hit finisher), n.tut.heavy (after the first
+  finisher, until the first heavy), n.tut.drift (falling 0.1 s without drifting, until the
+  first drift; a tapped jump falls about 0.12 s). Each repeats every 25 s until the move is
+  done; a waiting line is dropped once its move is done. Pick order: deaths, bosses, cables
+  and first-visit lines, then the tutorial, then every other line.
+- Voiced now in Edwin take K (32 kbps, 8 seeds, seeds 7/5/4/8; 4.73, 4.73, 3.96, 5.09 s);
+  to be re-recorded with the rest in Gemini TTS (decision of the studio, session 10).
+- Unit: two tutorial tests (order R1 first-visit -> slash -> combo -> heavy, nothing after;
+  drift on falling, none once drifting). Local: unit 216/216, all checks PASS, page 4094.4 kB.

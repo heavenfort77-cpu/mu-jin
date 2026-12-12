@@ -39,6 +39,7 @@ export const NL = {
   WallJump: 33, NestFirst: 34, HitTape: 35, HitVent: 36, HitSnap: 37, AstMite: 38, AstHeal: 39,
   AstDoor: 40, AstShortcut: 41, AstClimb: 42, AstNest: 43, AstCable: 44, AstLand: 45,
   AsideHealCut: 46, AsideNeedle: 47, AsideDrift: 48, AsideHeal: 49, AsideSun: 50, AsideIdle: 51,
+  TutSlash: 52, TutCombo: 53, TutHeavy: 54, TutDrift: 55,
 } as const;
 
 export const LINES: readonly NLine[] = [
@@ -94,6 +95,19 @@ export const LINES: readonly NLine[] = [
   line('n.aside.heal'),
   line('n.aside.sun'),
   line('n.aside.idle'),
+  line('n.tut.slash', false, N.tutRepeatS),
+  line('n.tut.combo', false, N.tutRepeatS),
+  line('n.tut.heavy', false, N.tutRepeatS),
+  line('n.tut.drift', false, N.tutRepeatS),
+];
+
+// Pick order (decision 150): deaths, bosses, cables and a room's first-visit line set the
+// scene first; then the tutorial lines, ahead of every other remark; then the rest by index.
+const TUT = [NL.TutSlash, NL.TutCombo, NL.TutHeavy, NL.TutDrift] as const;
+const ORDER: readonly number[] = [
+  ...LINES.map((_, i) => i).filter((i) => i <= NL.R4First),
+  ...TUT,
+  ...LINES.map((_, i) => i).filter((i) => i > NL.R4First && !(TUT as readonly number[]).includes(i)),
 ];
 
 // Fill pools (decision 144: a documentary narrator almost never stops). Built once from the
@@ -166,6 +180,8 @@ export class Narration {
   private fallTop = 0;
   private wasGround = true;
   private cableSeenArmed = false;
+  // Steps falling without drifting (the drift tutorial line).
+  private tutFallT = 0;
 
   // Saved flags: two 31-bit masks (save keys nar0 and nar1).
   mask(i: number): number {
@@ -272,6 +288,11 @@ export class Narration {
     return null;
   }
 
+  private tut(i: number, want: boolean, done: boolean): void {
+    if (want) this.mark(i);
+    else if (done) this.pendingAt[i] = -1;
+  }
+
   private mark(i: number): void {
     const l = LINES[i]!;
     if (l.every === 0 && this.said[i] === 1) return;
@@ -282,7 +303,8 @@ export class Narration {
   private pick(): StringKey | null {
     const stale = N.pendingS * HZ;
     let best = -1;
-    for (let i = 0; i < LINES.length; i++) {
+    for (let o = 0; o < ORDER.length; o++) {
+      const i = ORDER[o]!;
       const at = this.pendingAt[i]!;
       if (at < 0) continue;
       if (this.t - at > stale) {
@@ -485,6 +507,18 @@ export class Narration {
     this.driftT = p.drifting ? this.driftT + 1 : 0;
     this.runT = p.onGround && p.vx !== 0 ? this.runT + 1 : 0;
     if (this.driftT >= N.driftS * HZ) this.mark(NL.AsideDrift);
+    // Tutorial (decision 150): slash in the carpet, then the three-hit combo, then the heavy;
+    // the drift whenever he falls without drifting. Each repeats until the move is done.
+    // A line still waiting is dropped once its move is done.
+    if (p.state === PState.Play) {
+      const slashed = p.used[0] === 1;
+      const comboed = p.finishers > 0;
+      this.tut(NL.TutSlash, !slashed && w.room.id === RoomId.R1, slashed);
+      this.tut(NL.TutCombo, slashed && !comboed, comboed);
+      this.tut(NL.TutHeavy, comboed && p.used[5] === 0, p.used[5] === 1);
+      this.tutFallT = p.used[1] === 0 && !p.onGround && p.vy > 0 ? this.tutFallT + 1 : 0;
+      this.tut(NL.TutDrift, this.tutFallT >= N.tutFallS * HZ, p.used[1] === 1);
+    }
     const resting = p.state === PState.Rest;
     this.idleT = inputOn || resting || p.state !== PState.Play ? 0 : this.idleT + 1;
     if (this.idleT >= N.idleS * HZ) this.mark(NL.AsideIdle);

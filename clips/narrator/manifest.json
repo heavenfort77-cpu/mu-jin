@@ -1303,6 +1303,38 @@
   "spoken": "He has skipped the matriarch entirely. Biologists will be writing about this for minutes.",
   "take": "K"
  },
+ "n.tut.combo": {
+  "pitch_spread_st": 4.2,
+  "seconds": 4.73,
+  "seed": 5,
+  "sig": "1eb4bc791a62",
+  "spoken": "Slash, slash, slash. Three in a row, and the third lands hardest.",
+  "take": "K"
+ },
+ "n.tut.drift": {
+  "pitch_spread_st": 3.31,
+  "seconds": 5.09,
+  "seed": 8,
+  "sig": "456b49422c76",
+  "spoken": "Jump, and keep holding Jump. Dust does not fall like a stone. It drifts.",
+  "take": "K"
+ },
+ "n.tut.heavy": {
+  "pitch_spread_st": 3.27,
+  "seconds": 3.96,
+  "seed": 4,
+  "sig": "40de3b464be9",
+  "spoken": "Now hold Slash. He gathers himself, and the blow comes down heavy.",
+  "take": "K"
+ },
+ "n.tut.slash": {
+  "pitch_spread_st": 3.41,
+  "seconds": 4.73,
+  "seed": 7,
+  "sig": "2e2a5c6efb93",
+  "spoken": "To survive here, the young dust must strike. Slash, and the needle flicks out.",
+  "take": "K"
+ },
  "n.walljump": {
   "pitch_spread_st": 2.77,
   "seconds": 5.35,
