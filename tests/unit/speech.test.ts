@@ -104,16 +104,17 @@ describe('speech queue with clip durations', () => {
   });
 });
 
-describe('narrator clips module', () => {
+describe('narrator clip index', () => {
   it('has a clip only for narrator script keys', async () => {
-    const { NARRATOR_CLIPS } = await import('../../src/script/narratorClips');
+    const { readFileSync } = await import('node:fs');
+    const keys = JSON.parse(readFileSync('clips/narrator/index.json', 'utf8')) as string[];
     const { SCRIPT } = await import('../../src/script/narrator');
     const nar = new Set(SCRIPT.filter((l) => l.speaker === 'narrator').map((l) => l.key));
-    for (const k of Object.keys(NARRATOR_CLIPS)) expect(nar.has(k as StringKey)).toBe(true);
+    for (const k of keys) expect(nar.has(k as StringKey)).toBe(true);
     // The cold open's lines have clips (take K, decision 126). Later lines are proposals
     // until the owner locks them; they play in the browser voice until rendered (batch 17).
     const open = SCRIPT.filter((l) => l.speaker === 'narrator' && l.trigger.startsWith('coldopen.'));
-    for (const l of open) expect(Object.keys(NARRATOR_CLIPS)).toContain(l.key);
+    for (const l of open) expect(keys).toContain(l.key);
   });
 });
 
@@ -128,5 +129,15 @@ describe('line start hook (decision 35)', () => {
       q.update(0);
     }
     expect(starts).toEqual(['mu.detected', 'mu.detected']);
+  });
+});
+
+describe('audio pack bytes (batch 23a)', () => {
+  it('turns base64 text back into the same bytes', async () => {
+    const { bytesOf } = await import('../../src/core/audioPack');
+    const src = new Uint8Array(256);
+    for (let i = 0; i < 256; i++) src[i] = i;
+    const back = new Uint8Array(bytesOf(Buffer.from(src).toString('base64')));
+    expect(Array.from(back)).toEqual(Array.from(src));
   });
 });

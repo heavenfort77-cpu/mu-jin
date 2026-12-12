@@ -9,10 +9,10 @@ import { Gain, GAIN_KEYS } from './game/gains';
 import { World } from './game/world';
 import { Audio } from './core/audio';
 import { BrowserVoice } from './core/browserVoice';
+import { DomAudioPack } from './core/audioPack';
 import { ClipVoice } from './core/clipVoice';
 import { FeltArt } from './game/felt';
 import { humFor, Sfx } from './core/sfx';
-import { NARRATOR_CLIPS } from './script/narratorClips';
 import { A, Input } from './core/input';
 import { FixedLoop } from './core/loop';
 import { PerfMeter, perfRequested } from './core/perf';
@@ -92,7 +92,7 @@ const ui = new Ui(root, {
     return ok;
   },
 });
-const voice = new ClipVoice(audio, new BrowserVoice(), NARRATOR_CLIPS);
+const voice = new ClipVoice(audio, new BrowserVoice(), new DomAudioPack(document, 'narrator'));
 const speech = new SpeechQueue(voice, ui);
 const sfx = new Sfx(audio);
 speech.onLineStart = (sp, key) => {

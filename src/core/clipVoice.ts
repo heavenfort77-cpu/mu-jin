@@ -6,6 +6,7 @@
 
 import type { StringKey } from '../config';
 import type { Audio } from './audio';
+import type { ClipSource } from './audioPack';
 import { Speaker, type SpeakerId, type VoiceBackend } from './speech';
 
 export class ClipVoice implements VoiceBackend {
@@ -29,21 +30,23 @@ export class ClipVoice implements VoiceBackend {
   constructor(
     private readonly audio: Audio,
     private readonly fallback: VoiceBackend,
-    private readonly clips: Partial<Record<StringKey, string>>,
+    private readonly clips: ClipSource,
   ) {
-    this.available = fallback.available || Object.keys(clips).length > 0;
+    this.available = fallback.available || clips.size > 0;
   }
 
   // Once, after the audio unlock. Decode errors leave that line on the fallback voice.
   prepare(): void {
     const ctx = this.audio.ctx;
     if (ctx === null || this.decoded > 0) return;
-    for (const k of Object.keys(this.clips) as StringKey[]) {
-      const b64 = this.clips[k];
-      if (b64 === undefined || !k.startsWith('n.open.')) continue;
+    for (const key of this.clips.keys()) {
+      if (!key.startsWith('n.open.')) continue;
+      const k = key as StringKey;
+      const bytes = this.clips.bytes(k);
+      if (bytes === null) continue;
       try {
         this.pending++;
-        ctx.decodeAudioData(bytesOf(b64)).then(
+        ctx.decodeAudioData(bytes).then(
           (buf) => {
             this.buffers.set(k, buf);
             this.decoded++;
@@ -55,6 +58,7 @@ export class ClipVoice implements VoiceBackend {
         );
       } catch {
         // Bad clip data: the browser voice speaks this line.
+        this.pending--;
       }
     }
   }
@@ -63,8 +67,8 @@ export class ClipVoice implements VoiceBackend {
   speak(speaker: SpeakerId, key: StringKey, text: string, onEnd: () => void): number {
     const ctx = this.audio.ctx;
     const bus = this.audio.voiceBus;
-    const b64 = speaker === Speaker.Narrator ? this.clips[key] : undefined;
-    if (b64 === undefined || ctx === null || bus === null || ctx.state !== 'running') {
+    const has = speaker === Speaker.Narrator && this.clips.has(key);
+    if (!has || ctx === null || bus === null || ctx.state !== 'running') {
       return this.fallback.speak(speaker, key, text, onEnd);
     }
     this.stopClip();
@@ -73,8 +77,13 @@ export class ClipVoice implements VoiceBackend {
       // Decode now and play when ready (a few ms); the queue waits on onEnd meanwhile.
       const tok = this.token;
       this.onEnd = onEnd;
+      const bytes = this.clips.bytes(key);
+      if (bytes === null) {
+        this.onEnd = null;
+        return this.fallback.speak(speaker, key, text, onEnd);
+      }
       try {
-        ctx.decodeAudioData(bytesOf(b64)).then(
+        ctx.decodeAudioData(bytes).then(
           (b) => {
             if (tok === this.token) this.play(b);
           },
@@ -133,12 +142,4 @@ export class ClipVoice implements VoiceBackend {
     }
     s.disconnect();
   }
-}
-
-// Base64 clip text to bytes for decodeAudioData (no fetch: works on file:// and itch).
-function bytesOf(b64: string): ArrayBuffer {
-  const bin = atob(b64);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return bytes.buffer;
 }
