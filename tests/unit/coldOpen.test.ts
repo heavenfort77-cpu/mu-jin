@@ -50,7 +50,7 @@ function run(bot: Bot, maxS = 120) {
     if (c.phase === Phase.Tell) tellS += DT;
     if (c.phase === Phase.Dash && lastPhase === Phase.Tell) { tells.push(tellS); tellS = 0; }
     if (c.phase < lastPhase && !(lastPhase === Phase.Learn && c.phase === Phase.Tell) && !(lastPhase === Phase.Dash && c.phase === Phase.Learn)) bad.push(`phase ${lastPhase}->${c.phase}`);
-    if (!Number.isFinite(c.x) || !Number.isFinite(c.y) || c.x < 0 || c.x > c.roomW || c.y > c.floorY + 0.001) bad.push(`player out at t=${now.toFixed(2)}`);
+    if (!Number.isFinite(c.x) || !Number.isFinite(c.y) || c.x < 0 || c.x > c.stageW || c.y > c.floorY + 0.001) bad.push(`player out at t=${now.toFixed(2)}`);
     lastPhase = c.phase;
   }
   return { c, log, now, done, tells, bad, plays };
@@ -95,12 +95,12 @@ describe('cold open (box prototype)', () => {
       if (c.x < x - 10) inp.keyHeld[A.Right] = 1;
       else if (c.x > x + 10) inp.keyHeld[A.Left] = 1;
     };
-    const r1 = run(stay(1500));
-    const r2 = run(stay(450));
+    const r1 = run(stay(820));
+    const r2 = run(stay(420));
     expect(r1.bad).toEqual([]);
     expect(r2.bad).toEqual([]);
-    expect(r1.c.learnedTarget).toBeGreaterThan(1300);
-    expect(r2.c.learnedTarget).toBeLessThan(700);
+    expect(r1.c.learnedTarget).toBeGreaterThan(720);
+    expect(r2.c.learnedTarget).toBeLessThan(520);
     expect(r1.c.phase).toBe(Phase.Done);
     expect(r2.c.phase).toBe(Phase.Done);
   });
@@ -123,13 +123,60 @@ describe('cold open (box prototype)', () => {
   });
 
   it('a jumping player can dodge over Mu and still cannot lose', () => {
+    // Steps out of the family's corner into Mu's lane first (the dustball starts beside them).
     const jumper: Bot = (c, inp) => {
+      if (c.x < 520 && c.phase < Phase.Dash) inp.keyHeld[A.Right] = 1;
       if (c.phase === Phase.Dash && Math.abs(c.muX - c.x) < 200 && c.onGround) inp.queued[A.Jump] = 1;
     };
     const r = run(jumper);
     expect(r.bad).toEqual([]);
     expect(r.c.dodges).toBeGreaterThanOrEqual(1);
     expect(r.c.phase).toBe(Phase.Done);
+  });
+
+  it('the family is on screen from the first frame until swallowed, whatever the player does', () => {
+    const V = CONFIG.view;
+    const R = CONFIG.coldOpen.familyR;
+    const bots: Bot[] = [
+      idle,
+      (_c, inp) => { inp.keyHeld[A.Right] = 1; },
+      (_c, inp) => { inp.keyHeld[A.Left] = 1; },
+      (c, inp) => { inp.keyHeld[c.total % 6 < 3 ? A.Right : A.Left] = 1; if (c.onGround) inp.queued[A.Jump] = 1; },
+      (c, inp) => { if (c.muX > c.x) inp.keyHeld[A.Right] = 1; else inp.keyHeld[A.Left] = 1; },
+    ];
+    for (const bot of bots) {
+      const log = new Log();
+      const sp = new SpeechQueue(new NoVoice(), log);
+      const c = new ColdOpen(sp);
+      const inp = new Input();
+      let now = 0;
+      let off = 0;
+      let swallowSeen = 0;
+      while (now < 120 && c.phase !== Phase.Done) {
+        now += DT;
+        inp.keyHeld.fill(0);
+        bot(c, inp);
+        inp.latch(DT);
+        c.step(inp, DT, now);
+        sp.update(now);
+        if (c.phase === Phase.Swallow) swallowSeen++;
+        if (c.swallowed === 3 && c.phase !== Phase.Swallow) continue;
+        for (let i = 0; i < 3; i++) {
+          const fx = c.famX[i]!;
+          if (fx - R < c.cam.x || fx + R > c.cam.x + V.width) off++;
+        }
+      }
+      expect(c.phase).toBe(Phase.Done);
+      expect(swallowSeen).toBeGreaterThan(0);
+      expect(off).toBe(0);
+    }
+  });
+
+  it('the dustball starts beside the family', () => {
+    const c = new ColdOpen(new SpeechQueue(new NoVoice(), new Log()));
+    const gap = c.x - CONFIG.coldOpen.dustR - (c.famX[2]! + CONFIG.coldOpen.familyR);
+    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeLessThanOrEqual(40);
   });
 
   it('skip() starts straight in the hub with the family gone', () => {

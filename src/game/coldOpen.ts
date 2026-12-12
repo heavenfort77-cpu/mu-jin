@@ -32,17 +32,19 @@ const FAMILY = 3;
 
 export class ColdOpen {
   readonly roomW = CONFIG.view.width * C.roomScreensX;
+  // The playable stage: the family's screen (see CONFIG.coldOpen.stageScreensX).
+  readonly stageW = CONFIG.view.width * C.stageScreensX;
   readonly roomH = CONFIG.view.height;
   readonly floorY = CONFIG.view.height - C.floorPx;
   readonly cam = new Camera(CONFIG.view.width, CONFIG.view.height, CONFIG.camera);
-  readonly heat = new HeatMap(this.roomW, C.heatBinPx);
+  readonly heat = new HeatMap(this.stageW, C.heatBinPx);
   phase: PhaseId = Phase.Rest;
   t = 0;
   total = 0;
   // Dustball (centre x, bottom y).
-  x = 330;
+  x: number = C.dustStartX;
   y = 0;
-  px = 330;
+  px: number = C.dustStartX;
   py = 0;
   vx = 0;
   vy = 0;
@@ -74,7 +76,7 @@ export class ColdOpen {
   constructor(speech: SpeechQueue, sfx: SfxSink = silentSfx) {
     this.speech = speech;
     this.sfx = sfx;
-    this.cam.setRoom(this.roomW, this.roomH);
+    this.cam.setRoom(this.stageW, this.roomH);
     this.reset();
   }
 
@@ -82,7 +84,7 @@ export class ColdOpen {
     this.phase = Phase.Rest;
     this.t = 0;
     this.total = 0;
-    this.x = 330;
+    this.x = C.dustStartX;
     this.px = this.x;
     this.y = this.floorY;
     this.py = this.y;
@@ -91,7 +93,7 @@ export class ColdOpen {
     this.stun = 0;
     this.bumps = 0;
     this.dodges = 0;
-    this.muX = this.roomW + C.muW;
+    this.muX = this.stageW + C.muW;
     this.muPX = this.muX;
     this.dashIndex = 0;
     this.swallowed = 0;
@@ -134,7 +136,7 @@ export class ColdOpen {
         if (this.t >= C.muArriveS) this.go(Phase.Enter, now);
         break;
       case Phase.Enter:
-        if (this.driveMu(this.roomW * 0.42, C.muDriveSpeed)) this.go(Phase.Scan, now);
+        if (this.driveMu(this.stageW * C.muStopFrac, C.muDriveSpeed)) this.go(Phase.Scan, now);
         break;
       case Phase.Scan:
         this.learn(1);
@@ -168,7 +170,7 @@ export class ColdOpen {
         this.stepSwallow(now);
         break;
       case Phase.Leave:
-        if (this.driveMu(this.roomW + C.muW, C.muDriveSpeed)) this.go(Phase.After, now);
+        if (this.driveMu(this.stageW + C.muW, C.muDriveSpeed)) this.go(Phase.After, now);
         break;
       case Phase.After:
         if (this.t >= C.beatGapS && this.speech.canNarrate(now)) {
@@ -209,7 +211,7 @@ export class ColdOpen {
     if (Math.abs(this.x - this.muX) >= half) return;
     let nx = this.x < this.muX ? this.muX - half : this.muX + half;
     if (nx < r + 20) nx = this.muX + half;
-    if (nx > this.roomW - r - 20) nx = this.muX - half;
+    if (nx > this.stageW - r - 20) nx = this.muX - half;
     this.x = nx;
   }
 
@@ -227,7 +229,7 @@ export class ColdOpen {
   // Dashes never reach the family's corner before the swallow beat.
   private clampTarget(x: number): number {
     const min = 300 + C.muW / 2;
-    const max = this.roomW - C.muW / 2 - 20;
+    const max = this.stageW - C.muW / 2 - 20;
     return x < min ? min : x > max ? max : x;
   }
 
@@ -283,7 +285,7 @@ export class ColdOpen {
     this.x += this.vx;
     this.y += this.vy;
     if (this.x < r + 20) this.x = r + 20;
-    if (this.x > this.roomW - r - 20) this.x = this.roomW - r - 20;
+    if (this.x > this.stageW - r - 20) this.x = this.stageW - r - 20;
     this.onGround = false;
     if (this.y >= this.floorY) {
       this.y = this.floorY;
@@ -336,7 +338,7 @@ export class ColdOpen {
 
   // Mu in the room (heard close) or offstage (heard through the walls, GDD 9).
   muOnstage(): boolean {
-    return this.muX > -C.muW && this.muX < this.roomW + C.muW;
+    return this.muX > -C.muW && this.muX < this.stageW + C.muW;
   }
 
   draw(ctx: CanvasRenderingContext2D, alpha: number, scale: number): number {

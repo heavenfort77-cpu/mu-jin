@@ -100,7 +100,7 @@ let inWorld = false;
 coldOpen.onDone = () => {
   save.data.flags['coldOpenDone'] = 1;
   save.write();
-  world.enterFromColdOpen(coldOpen.x, coldOpen.y);
+  world.enterFromColdOpen(coldOpen.x, coldOpen.y, coldOpen.cam.x, coldOpen.cam.y);
   inWorld = true;
 };
 world.onRest = (roomId) => {

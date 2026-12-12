@@ -155,3 +155,19 @@
 - Safeguard: scripts/banned-words.mjs fails `npm run check` and CI on any hit in tracked
   files (mutation-tested: a temp file with the word fails it).
 - Not changed: older commit messages (changing them means rewriting pushed history).
+
+## Batch 7c: family in view in the cold open (2026-12-12, session 7)
+- Owner: "opening protagonist is too far from family, most would miss it if don't follow mu".
+- cause: the cold open's camera followed the dustball across the 2-screen hub, and Mu's
+  dashes were aimed anywhere in it, so a player who ran right never saw the family being
+  swallowed at the left corner / removed by: the cold open plays on one stage, the family's
+  screen (CONFIG.coldOpen.stageScreensX 1): the dustball, the camera, Mu's stop point and
+  dash targets stay on it; the dustball starts beside the family (dustStartX 290); the hub
+  art is unchanged, so the hand-off shows no jump; the world camera starts where the cold
+  open's was and eases to the player / proof: unit "the family is on screen from the first
+  frame until swallowed, whatever the player does" (5 bots; the old 2-screen stage fails it
+  with 6123 off-screen frames), "the dustball starts beside the family", "the hand-off ...
+  eases to the player".
+- Checks changed on purpose: the learning test's stand spots moved to 820 / 420 (the stage
+  is now 960 px); the dodge bot steps into Mu's lane first (it now starts in the corner).
+- Local: banned words, typecheck, hotcheck PASS, unit 108/108, single file 191.7 kB.

@@ -225,6 +225,14 @@ export const CONFIG = {
   coldOpen: {
     // Room width in screens for the hub prototype (the full 4-screen hub comes later).
     roomScreensX: 2,
+    // Stage width in screens: the dustball, the camera and Mu's dashes stay on the family's
+    // screen, so the family is always in view (owner 2026-12-12: "most would miss it if they
+    // don't follow Mu").
+    stageScreensX: 1,
+    // Dustball start x, px: beside the family (who sit at 170-246).
+    dustStartX: 290,
+    // Where Mu stops after rolling in, as a fraction of the stage width.
+    muStopFrac: 0.7,
     // Floor height from the bottom of the room, in px.
     floorPx: 60,
     // Dustball run speed, px per step.

@@ -85,10 +85,15 @@ export class World {
   }
 
   // Hand-off from the cold open: same room, same spot, no fade.
-  enterFromColdOpen(x: number, y: number): void {
+  // The view starts where the cold open's camera was, then eases to the player: no jump.
+  enterFromColdOpen(x: number, y: number, camX: number, camY: number): void {
     this.enter(HUB, x);
     this.player.y = y;
     this.player.py = y;
+    this.cam.x = camX;
+    this.cam.prevX = camX;
+    this.cam.y = camY;
+    this.cam.prevY = camY;
   }
 
   // @hot

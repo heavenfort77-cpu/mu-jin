@@ -291,4 +291,22 @@ describe('core loop: bot run through R1', () => {
     console.log('bot R1: s', (t / 60).toFixed(1), 'kills', w.kills, 'drifts', p.drifts, 'hurts', p.hurts,
       'hazard', p.hazardHits, 'heals', p.heals, 'wisps', p.wisps, 'dust', p.dust);
   });
+
+  it('the hand-off from the cold open keeps the view where it was, then eases to the player', () => {
+    const w = new World();
+    w.enterFromColdOpen(920, HUB.floorY, 0, 0);
+    expect(w.cam.x).toBe(0);
+    expect(w.cam.prevX).toBe(0);
+    const inp = new Input();
+    let last = 0;
+    let maxStep = 0;
+    for (let i = 0; i < 120; i++) {
+      step(w, inp);
+      maxStep = Math.max(maxStep, Math.abs(w.cam.x - last));
+      last = w.cam.x;
+    }
+    expect(w.cam.x).toBeGreaterThan(100);
+    // Eased, never snapped: no step bigger than one follow-lerp of the whole gap.
+    expect(maxStep).toBeLessThanOrEqual(CONFIG.camera.followLerp * 460);
+  });
 });
