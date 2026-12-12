@@ -171,3 +171,19 @@
 - Checks changed on purpose: the learning test's stand spots moved to 820 / 420 (the stage
   is now 960 px); the dodge bot steps into Mu's lane first (it now starts in the corner).
 - Local: banned words, typecheck, hotcheck PASS, unit 108/108, single file 191.7 kB.
+
+## Batch 8: the Remnant (2026-12-12, session 7)
+- Built (GDD 4, decisions 27, 75, 111): death leaves the Remnant with the carried Dust at
+  the last safe ground before the death (so it is always reachable; proposal); the gauge
+  cracks to 64 (CONFIG.remnant.crackCap) until it breaks; one needle hit breaks it, returns
+  its Dust and mends the gauge; dying again first replaces it (the old Dust is lost);
+  resting at a bench with it unbroken lets Mu sweep it ("Debris collected.", trigger
+  world.bench.sweep): Dust lost, gauge mended; respawning is not resting. Saved at once in
+  flags remnantRoom/X/Y/Dust (-1 = none) and restored on Continue. HUD: the locked part of
+  the gauge is dark with a crack mark. Drawn as a pale bobbing tuft (box prototype).
+- Assumption: the Remnant is passive (no attack); GDD says only "broken by a hit".
+- Not built: the boss-arena rule (Remnant waits outside the door) until a boss exists.
+- Checks: 6 unit tests (leave, break, second death, bench sweep vs respawn, Continue
+  restore, die-and-recover bot), 1 e2e (death saves it, reload keeps it, one slash breaks
+  it). Mutation: removing the Remnant fails 5 unit tests; ignoring the crack cap fails 1.
+- Local: banned words, typecheck, hotcheck PASS, unit 114/114, single file 194.3 kB.

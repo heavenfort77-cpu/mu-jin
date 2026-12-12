@@ -35,6 +35,8 @@ export class Player {
   stateT = 0;
   wisps: number = P.maxWisps;
   dust: number = 0;
+  // Gauge cap: P.dustMax, or the crack cap while a Remnant is unbroken (GDD 4).
+  dustCap: number = P.dustMax;
   iframes = 0;
   stun = 0;
   recoil = 0;
@@ -233,7 +235,7 @@ export class Player {
   // A needle hit landed: Dust, and recoil on a side slash. A down slash does not bounce
   // (decision 129).
   onSlashHit(): void {
-    this.dust = Math.min(P.dustMax, this.dust + P.dustPerHit);
+    this.dust = Math.min(this.dustCap, this.dust + P.dustPerHit);
     if (this.slashDir === SlashDir.Side) {
       this.recoil = this.recoilSteps;
       this.recoilDir = -this.slashFacing;
@@ -241,7 +243,7 @@ export class Player {
   }
 
   addMote(): void {
-    this.dust = Math.min(P.dustMax, this.dust + P.dustPerMote);
+    this.dust = Math.min(this.dustCap, this.dust + P.dustPerMote);
   }
 
   // Enemy hit: i-frames first (resolve order GDD 4; armor and the rest arrive with gear).
@@ -296,7 +298,7 @@ export class Player {
     this.slashActive = 0;
   }
 
-  // Respawn at a bench: full health. Dust is lost until the Remnant lands (batch 7).
+  // Respawn at a bench: full health, no Dust (the Remnant holds it, batch 8).
   respawn(x: number, y: number): void {
     this.place(x, y);
     this.wisps = P.maxWisps;

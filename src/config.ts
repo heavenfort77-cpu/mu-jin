@@ -408,6 +408,27 @@ export const CONFIG = {
     pool: 24,
   },
 
+  // Batch 8: the Remnant (GDD 4, decisions 27, 75, 111). Values are proposals.
+  remnant: {
+    // Gauge cap while a Remnant is unbroken (GDD 4: cracked to 64).
+    crackCap: 64,
+    // Break radius around the Remnant's centre for a needle hit, px.
+    hitR: 18,
+    // Drawn radius, px.
+    drawR: 15,
+    // Bob height, px, and bob speed, cycles per second.
+    bobPx: 4,
+    bobHz: 0.5,
+    // Height of the Remnant's centre above the ground where it waits, px.
+    floatPx: 26,
+    // Colours (box prototype, not final art).
+    colRemnant: 'rgba(150,160,190,0.55)',
+    colRemnantCore: 'rgba(205,212,235,0.9)',
+    // Gauge part locked by the crack.
+    colCrack: 'rgba(25,18,14,0.85)',
+    colCrackLine: '#c9b79c',
+  },
+
   world: {
     // Mote pool size.
     motePool: 48,

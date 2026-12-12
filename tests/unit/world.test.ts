@@ -310,3 +310,105 @@ describe('core loop: bot run through R1', () => {
     expect(maxStep).toBeLessThanOrEqual(CONFIG.camera.followLerp * 460);
   });
 });
+
+describe('the Remnant (batch 8, GDD 4)', () => {
+  const RM = CONFIG.remnant;
+  function dieInR1(dust: number) {
+    const { w, inp } = make(R1, 400);
+    w.player.wisps = 2;
+    w.player.dust = dust;
+    for (let i = 0; i < 1200 && w.player.deaths === 0; i++) run(w, inp, 1, [], 1);
+    run(w, inp, w.player.deathSteps + 40);
+    return { w, inp };
+  }
+  function goTo(w: World, inp: Input, x: number) {
+    for (let i = 0; i < 2000 && Math.abs(w.player.x - x) > 4; i++) run(w, inp, 1, [], w.player.x < x ? 1 : -1);
+  }
+
+  it('death leaves it on safe ground in that room with the carried Dust; the gauge cracks to 64', () => {
+    let saves = 0;
+    const { w } = dieInR1(50);
+    expect(w.remnantRoom).toBe(R1.id);
+    expect(w.remnantDust).toBe(50);
+    expect(w.player.dust).toBe(0);
+    expect(w.player.dustCap).toBe(RM.crackCap);
+    const h = R1.hazards;
+    for (let i = 0; i < h.length; i += 4) expect(w.remnantX < h[i]! || w.remnantX > h[i]! + h[i + 2]!).toBe(true);
+    w.onRemnant = () => saves++;
+    for (let i = 0; i < 40; i++) w.player.addMote();
+    expect(w.player.dust).toBe(RM.crackCap);
+    expect(saves).toBe(0);
+  });
+
+  it('one needle hit breaks it: the Dust comes back and the gauge is mended', () => {
+    const { w, inp } = dieInR1(50);
+    let saves = 0;
+    w.onRemnant = () => saves++;
+    w.enter(R1, w.remnantX - 30);
+    w.player.facing = 1;
+    run(w, inp, 2);
+    run(w, inp, 1, [A.Slash]);
+    run(w, inp, 6);
+    expect(w.remnantRoom).toBe(-1);
+    expect(w.remnantBreaks).toBe(1);
+    expect(w.player.dustCap).toBe(P.dustMax);
+    expect(w.player.dust).toBeGreaterThanOrEqual(50);
+    expect(saves).toBe(1);
+  });
+
+  it('dying again first loses the old Dust: the new Remnant holds only what was carried', () => {
+    const { w } = dieInR1(50);
+    w.enter(R1, 400);
+    const inp = new Input();
+    w.player.wisps = 2;
+    w.player.dust = 12;
+    for (let i = 0; i < 1200 && w.player.deaths === 1; i++) run(w, inp, 1, [], 1);
+    expect(w.player.deaths).toBe(2);
+    expect(w.remnantDust).toBe(12);
+    expect(w.player.dustCap).toBe(RM.crackCap);
+  });
+
+  it('resting at a bench lets Mu sweep it (Dust lost, gauge mended); respawning does not', () => {
+    const { w, inp } = dieInR1(50);
+    expect(w.room.id).toBe(HUB.id);
+    expect(w.remnantRoom).toBe(R1.id);
+    let swept = 0;
+    w.onSweep = () => swept++;
+    goTo(w, inp, HUB.benchX);
+    run(w, inp, 1, [A.Up]);
+    expect(swept).toBe(1);
+    expect(w.remnantRoom).toBe(-1);
+    expect(w.remnantSweeps).toBe(1);
+    expect(w.player.dustCap).toBe(P.dustMax);
+    expect(w.player.dust).toBe(0);
+  });
+
+  it('Continue restores a saved Remnant with the cracked gauge', () => {
+    const w = new World();
+    w.enterAtBench();
+    w.setRemnant(R1.id, 900, R1.floorY, 40);
+    expect(w.player.dustCap).toBe(RM.crackCap);
+    w.enter(R1, 860);
+    const inp = new Input();
+    w.player.facing = 1;
+    run(w, inp, 1, [A.Slash]);
+    run(w, inp, 6);
+    expect(w.remnantRoom).toBe(-1);
+    expect(w.player.dust).toBe(40);
+  });
+
+  it('die-and-recover: a bot walks back from the bench and breaks it', () => {
+    const { w, inp } = dieInR1(40);
+    const rx = w.remnantX;
+    for (let i = 0; i < 4000 && w.room.id !== R1.id; i++) run(w, inp, 1, [], 1);
+    expect(w.room.id).toBe(R1.id);
+    w.mites.pool.releaseAll();
+    goTo(w, inp, rx - 30);
+    w.player.facing = 1;
+    run(w, inp, 1, [A.Slash]);
+    run(w, inp, 6);
+    expect(w.remnantBreaks).toBe(1);
+    expect(w.player.dust).toBeGreaterThanOrEqual(40);
+  });
+});
+

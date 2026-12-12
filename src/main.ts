@@ -103,6 +103,17 @@ coldOpen.onDone = () => {
   world.enterFromColdOpen(coldOpen.x, coldOpen.y, coldOpen.cam.x, coldOpen.cam.y);
   inWorld = true;
 };
+// The Remnant is saved at once (decision 75); -1 means none.
+world.onRemnant = () => {
+  save.data.flags['remnantRoom'] = world.remnantRoom;
+  save.data.flags['remnantX'] = world.remnantX;
+  save.data.flags['remnantY'] = world.remnantY;
+  save.data.flags['remnantDust'] = world.remnantDust;
+  save.write();
+};
+world.onSweep = () => {
+  speech.say(Speaker.Mu, 'mu.collected', gameTime);
+};
 world.onRest = (roomId) => {
   save.data.flags['benchRoom'] = roomId;
   save.write();
@@ -183,6 +194,10 @@ function startPlay(): void {
   } else if (save.data.flags['coldOpenDone'] === 1) {
     coldOpen.skip();
     world.enterAtBench();
+    const rr = save.data.flags['remnantRoom'];
+    if (rr !== undefined && rr >= 0) {
+      world.setRemnant(rr, save.data.flags['remnantX'] ?? 0, save.data.flags['remnantY'] ?? 0, save.data.flags['remnantDust'] ?? 0);
+    }
     inWorld = true;
   } else {
     coldOpen.reset();
@@ -376,6 +391,11 @@ const game = {
       motes: world.motes.count,
       motesTaken: world.motesTaken,
       rests: world.rests,
+      dustCap: world.player.dustCap,
+      remnantRoom: world.remnantRoom,
+      remnantDust: world.remnantDust,
+      remnantBreaks: world.remnantBreaks,
+      remnantSweeps: world.remnantSweeps,
       fading: world.fadeT >= 0,
       minTellS: world.mites.minTellSeen / CONFIG.loop.stepHz,
       poolMisses: world.mites.pool.misses + world.motes.misses + world.flecks.misses,

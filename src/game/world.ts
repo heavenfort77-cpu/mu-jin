@@ -15,6 +15,7 @@ import { HUB, ROOMS, type RoomDef } from './rooms';
 const W = CONFIG.world;
 const P = CONFIG.player;
 const M = CONFIG.mite;
+const RM = CONFIG.remnant;
 const HZ = CONFIG.loop.stepHz;
 
 class Bit implements Pooled {
@@ -53,6 +54,19 @@ export class World {
   // Room change fade: steps into the current fade, or -1 when none.
   fadeT = -1;
   onRest: ((roomId: number) => void) | null = null;
+  // The Remnant (GDD 4): room id (-1 none), where it waits (ground x, y) and its Dust.
+  remnantRoom = -1;
+  remnantX = 0;
+  remnantY = 0;
+  remnantDust = 0;
+  remnantBreaks = 0;
+  remnantSweeps = 0;
+  // Called when the Remnant appears, breaks or is swept, so main can save it (decision 75).
+  onRemnant: (() => void) | null = null;
+  // Called when Mu sweeps the Remnant on a bench rest, so main can voice it (decision 111).
+  onSweep: (() => void) | null = null;
+  private seenDeaths = 0;
+  private bobT = 0;
   private pendingRoom: RoomDef = HUB;
   private pendingX = 0;
   private pendingRespawn = false;
@@ -117,6 +131,11 @@ export class World {
       this.bench(input);
       this.exits();
     }
+    if (p.deaths !== this.seenDeaths) {
+      this.seenDeaths = p.deaths;
+      this.leaveRemnant();
+    }
+    this.bobT++;
     this.stepMotes();
     this.stepFlecks();
     this.cam.follow(p.x, p.y - 40, p.vx === 0 ? 0 : p.facing);
@@ -145,6 +164,13 @@ export class World {
     const p = this.player;
     const b = this.box;
     if (!p.slashBox(b)) return;
+    if (this.remnantRoom === this.room.id) {
+      const rx = this.remnantX;
+      const ry = this.remnantY - RM.floatPx;
+      if (rx + RM.hitR >= b[0]! && rx - RM.hitR <= b[0]! + b[2]! && ry + RM.hitR >= b[1]! && ry - RM.hitR <= b[1]! + b[3]!) {
+        this.breakRemnant();
+      }
+    }
     const a = this.mites.pool.active;
     for (let i = this.mites.pool.count - 1; i >= 0; i--) {
       const m = a[i]!;
@@ -212,8 +238,56 @@ export class World {
     if (input.pressed[A.Up] === 0) return;
     p.rest();
     this.rests++;
+    if (this.remnantRoom >= 0) this.sweepRemnant();
     this.mites.spawnRoom(this.room);
     if (this.onRest !== null) this.onRest(this.room.id);
+  }
+
+  // Death leaves the Remnant at the last safe ground (always reachable) with the carried Dust;
+  // an older unbroken one is lost (GDD 4). The gauge cracks to RM.crackCap until it breaks.
+  private leaveRemnant(): void {
+    const p = this.player;
+    this.remnantRoom = this.room.id;
+    this.remnantX = p.safeX;
+    this.remnantY = p.safeY;
+    this.remnantDust = p.dust;
+    p.dustCap = RM.crackCap;
+    if (this.onRemnant !== null) this.onRemnant();
+  }
+
+  // One needle hit breaks it: the gauge is mended and the Dust comes back.
+  private breakRemnant(): void {
+    const p = this.player;
+    p.dustCap = P.dustMax;
+    p.dust = Math.min(P.dustMax, p.dust + this.remnantDust);
+    this.fleckBurst(this.remnantX, this.remnantY - RM.floatPx);
+    this.remnantRoom = -1;
+    this.remnantDust = 0;
+    this.remnantBreaks++;
+    this.sfx.play(S.feltPuff);
+    this.sfx.play(S.chirpHappy);
+    if (this.onRemnant !== null) this.onRemnant();
+  }
+
+  // Resting at a bench with the Remnant unbroken: Mu's offstage pass vacuums it. The Dust is
+  // lost, the gauge is mended (decision 111). Respawning is not resting.
+  private sweepRemnant(): void {
+    this.player.dustCap = P.dustMax;
+    this.remnantRoom = -1;
+    this.remnantDust = 0;
+    this.remnantSweeps++;
+    if (this.onSweep !== null) this.onSweep();
+    if (this.onRemnant !== null) this.onRemnant();
+  }
+
+  // Continue: restore a saved Remnant (decision 75).
+  setRemnant(roomId: number, x: number, y: number, dust: number): void {
+    this.remnantRoom = roomId;
+    this.remnantX = x;
+    this.remnantY = y;
+    this.remnantDust = dust;
+    this.player.dustCap = roomId >= 0 ? RM.crackCap : P.dustMax;
+    if (this.player.dust > this.player.dustCap) this.player.dust = this.player.dustCap;
   }
 
   private exits(): void {
@@ -314,6 +388,7 @@ export class World {
     calls += this.drawGlyphs(ctx, touch);
     calls += this.drawMites(ctx, alpha);
     calls += this.drawBits(ctx, alpha);
+    calls += this.drawRemnant(ctx);
     calls += this.drawPlayer(ctx, alpha);
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     calls += this.drawHud(ctx);
@@ -446,6 +521,21 @@ export class World {
     return calls;
   }
 
+  private drawRemnant(ctx: CanvasRenderingContext2D): number {
+    if (this.remnantRoom !== this.room.id) return 0;
+    const x = this.remnantX;
+    const y = this.remnantY - RM.floatPx + Math.sin((this.bobT / HZ) * RM.bobHz * Math.PI * 2) * RM.bobPx;
+    ctx.fillStyle = RM.colRemnant;
+    ctx.beginPath();
+    ctx.arc(x, y, RM.drawR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = RM.colRemnantCore;
+    ctx.beginPath();
+    ctx.arc(x, y, RM.drawR * 0.35, 0, Math.PI * 2);
+    ctx.fill();
+    return 2;
+  }
+
   private drawPlayer(ctx: CanvasRenderingContext2D, alpha: number): number {
     const p = this.player;
     if (p.state === PState.Dead && p.stateT > 6) return 0;
@@ -524,9 +614,24 @@ export class World {
     ctx.fillRect(gx, gy, gw, 10);
     ctx.fillStyle = W.colHudDust;
     ctx.fillRect(gx, gy, (gw * p.dust) / P.dustMax, 10);
+    let crack = 0;
+    if (p.dustCap < P.dustMax) {
+      const cx = gx + (gw * p.dustCap) / P.dustMax;
+      ctx.fillStyle = RM.colCrack;
+      ctx.fillRect(cx, gy, gx + gw - cx, 10);
+      ctx.strokeStyle = RM.colCrackLine;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(cx - 2, gy - 3);
+      ctx.lineTo(cx + 3, gy + 4);
+      ctx.lineTo(cx - 1, gy + 8);
+      ctx.lineTo(cx + 2, gy + 13);
+      ctx.stroke();
+      crack = 2;
+    }
     ctx.fillStyle = W.colHudFrame;
     for (let k = 1; k < P.dustMax / P.healCost; k++) ctx.fillRect(gx + (gw * k * P.healCost) / P.dustMax - 1, gy - 2, 2, 14);
-    return tufts * 2 + 4;
+    return tufts * 2 + 4 + crack;
   }
   // @hot-end
 }

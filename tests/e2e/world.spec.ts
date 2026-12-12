@@ -88,3 +88,39 @@ test('drift: holding Jump carries the dustball over a toy-brick bed', async ({ p
   expect(s.world.drifts).toBeGreaterThanOrEqual(1);
   noErrors(errors);
 });
+
+// Batch 8: the Remnant is saved at once and survives a reload (decision 75); one needle hit
+// breaks it and mends the gauge.
+test('remnant: death leaves it, a reload keeps it, one slash breaks it', async ({ page }) => {
+  test.setTimeout(150_000);
+  const errors = await boot(page);
+  await page.evaluate(() => (window as unknown as W).__game.setFlag('coldOpenDone', 1));
+  await page.evaluate(() => (window as unknown as W).__game.enterRoom(1, 400));
+  await page.evaluate(() => (window as unknown as W).__game.setDust(40));
+  await page.evaluate(() => (window as unknown as W).__game.setWisps(1));
+  await page.keyboard.down('KeyD');
+  await page.waitForFunction(() => (window as unknown as W).__game.state().world.deaths === 1, null, { timeout: 30_000 });
+  await page.keyboard.up('KeyD');
+  const f = await page.evaluate(() => (window as unknown as W).__game.flags());
+  expect(f['remnantRoom']).toBe(1);
+  expect(f['remnantDust']).toBe(40);
+  await page.reload();
+  await page.locator('.card.tap').dispatchEvent('pointerdown');
+  await page.waitForFunction(() => (window as unknown as W).__game.state().phase === 'play', null, { timeout: 60_000 });
+  await page.waitForFunction(() => (window as unknown as W).__game.state().scene === 'world', null, { timeout: 20_000 });
+  const s1 = await st(page);
+  expect(s1.world.remnantRoom).toBe(1);
+  expect(s1.world.remnantDust).toBe(40);
+  expect(s1.world.dustCap).toBe(64);
+  const rx = f['remnantX']!;
+  await page.evaluate((x) => (window as unknown as W).__game.enterRoom(1, x - 30), rx);
+  // Short wait: a mite's tell is 27 steps, so the slash lands before any hop.
+  await waitSteps(page, 6);
+  await page.keyboard.press('KeyJ');
+  await page.waitForFunction(() => (window as unknown as W).__game.state().world.remnantBreaks === 1, null, { timeout: 10_000 });
+  const s2 = await st(page);
+  expect(s2.world.dustCap).toBe(96);
+  expect(s2.world.dust).toBeGreaterThanOrEqual(40);
+  expect((await page.evaluate(() => (window as unknown as W).__game.flags()))['remnantRoom']).toBe(-1);
+  noErrors(errors);
+});
