@@ -555,3 +555,9 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
 - Not done in this batch (planned): the pause map (decision 99), narrator event lines
   beyond the ending (proposals, waiting for the owner to lock the script), the perf run on
   the Mu fight, bot sweeps at several skill levels across T0.
+- Fix (batch 18b): 0e8b772 was pushed with one failing unit test (the Den climb test): the
+  check's output was filtered through grep, so its failure did not stop the commit. Cause:
+  a wall-jump springs 40 px out, which put his body 4 px under the shelf's end / removed
+  by: the shelf moved to 100 px clear of the wall (x 1600-1740) / proof: npm run check exit
+  0, unit 174/174. Process: commits now wait on the check's exit code.
+- Not tested: that the R3 cache shelf is reachable (by springing off the climb wall).

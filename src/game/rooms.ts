@@ -236,9 +236,9 @@ export const R3: RoomDef = {
     0, R3_MOUTH_Y, 500, FLOOR - R3_MOUTH_Y,
     R3W - 80, 100, 80, FLOOR - 100,
     GATE_OPEN_X, 0, CONFIG.eliteArena.gateW, FLOOR,
-    // A high shelf near the climb wall, 60 px clear of it so it never blocks the climb
-    // (the Den's detour, decision 94; reached by springing off the wall).
-    1640, 300, 140, 14,
+    // A high shelf near the climb wall, 100 px clear of it so it never blocks the climb (a
+    // wall-jump springs 40 px out; the Den's detour, decision 94).
+    1600, 300, 140, 14,
   ),
   hazards: Float32Array.of(),
   mites: Float32Array.of(560, 610, 660),
@@ -272,7 +272,7 @@ export const R3: RoomDef = {
   carpet: true,
   items: Float32Array.of(),
   // On a high shelf in the arena (wall-jump, after the Matriarch).
-  caches: Float32Array.of(1700, 300, Gain.CacheR3),
+  caches: Float32Array.of(1660, 300, Gain.CacheR3),
   muGateX: -1,
   muTopSolid: -1,
   dockX: -1,
