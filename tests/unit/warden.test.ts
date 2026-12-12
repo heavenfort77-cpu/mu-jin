@@ -37,7 +37,14 @@ function inR4() {
   return { w, inp };
 }
 
+// Batch 26: R4 has two screens before the arena; the fight tests start at its door with the
+// crawl's mites, hairball and tape cleared (the route test walks the whole room).
+const OFF = R4.wardenX - 960;
 function walkIn(w: World, inp: Input) {
+  if (w.player.x < R4.wardenX - 200) w.player.place(R4.wardenX - 150, R4.floorY);
+  w.mites.pool.releaseAll();
+  w.hairballs.pool.releaseAll();
+  w.traps.count = 0;
   for (let i = 0; i < 600 && !w.warden.fightOn; i++) step(w, inp, [], 1);
 }
 
@@ -196,24 +203,24 @@ describe("R4's boss set: four rules, one team (decision 143)", () => {
     const wd = w.warden;
     wd.mode = Mode.Chase;
     const [boss, amb, fl, shy] = wd.members as Member[];
-    boss!.x = 1700;
-    shy!.x = 1200;
-    const t = target(1400, 1);
-    expect(wd.target(boss!, t)).toBe(1400);
-    expect(wd.target(amb!, t)).toBe(1400 + 4 * TILE);
-    expect(wd.target(fl!, t)).toBe(2 * (1400 + 2 * TILE) - 1700);
+    boss!.x = (1700 + OFF);
+    shy!.x = (1200 + OFF);
+    const t = target((1400 + OFF), 1);
+    expect(wd.target(boss!, t)).toBe((1400 + OFF));
+    expect(wd.target(amb!, t)).toBe((1400 + OFF) + 4 * TILE);
+    expect(wd.target(fl!, t)).toBe(2 * ((1400 + OFF) + 2 * TILE) - (1700 + OFF));
     // The shy one: 200 px away (8+ tiles) it chases; closer it heads for its corner.
-    expect(wd.target(shy!, t)).toBe(1400);
-    shy!.x = 1350;
+    expect(wd.target(shy!, t)).toBe((1400 + OFF));
+    shy!.x = (1350 + OFF);
     expect(wd.target(shy!, t)).toBe(wd.left);
-    expect(wd.target(amb!, target(1400, -1))).toBe(1400 - 4 * TILE);
+    expect(wd.target(amb!, target((1400 + OFF), -1))).toBe((1400 + OFF) - 4 * TILE);
     wd.mode = Mode.Scatter;
     expect(wd.target(boss!, t)).toBe(wd.right);
     expect(wd.target(amb!, t)).toBe(wd.left);
     expect(wd.target(fl!, t)).toBe(wd.right);
     // Few dots left: the Warden never rests.
     boss!.hp = Math.floor(C.wardenHp * C.elroyAtK);
-    expect(wd.target(boss!, t)).toBe(1400);
+    expect(wd.target(boss!, t)).toBe((1400 + OFF));
     // Targets never leave the arena.
     wd.mode = Mode.Chase;
     expect(wd.target(fl!, target(wd.right - 10, 1))).toBe(wd.right);
@@ -228,13 +235,17 @@ describe("R4's boss set: four rules, one team (decision 143)", () => {
     let mode = wd.mode;
     for (let i = 0; i < HZ * 25; i++) {
       const before = wd.members.map((m) => m.dir);
+      const wasMoving = wd.members.map((m) => m.state === WState.Move);
       step(w, inp);
       mon.check(w);
       if (wd.mode !== mode) {
         mode = wd.mode;
         switches.push(Math.round((wd.stepN / HZ) * 10) / 10);
-        const turned = wd.members.filter((m, k) => m.state === WState.Move && m.dir === -before[k]!).length;
-        const moving = wd.members.filter((m) => m.state === WState.Move).length;
+        // Members moving on both sides of the switch (one leaving its recover pose in that
+        // very step was not moving to turn; batch 26's longer room made that coincide).
+        const turned = wd.members.filter((m, k) => wasMoving[k] && m.state === WState.Move && m.dir === -before[k]!).length;
+        const moving = wd.members.filter((m, k) => wasMoving[k] && m.state === WState.Move).length;
+        expect(moving).toBeGreaterThan(0);
         expect(turned).toBe(moving);
       }
     }
@@ -295,7 +306,7 @@ describe("R4's boss set: four rules, one team (decision 143)", () => {
     const { w, inp } = inR4();
     walkIn(w, inp);
     const wd = w.warden;
-    const stub = 1190;
+    const stub = R4.solids[2 * 4]!;
     wd.mode = Mode.Chase;
     wd.modeT = -99999;
     for (const m of wd.members) m.cd = 99999;

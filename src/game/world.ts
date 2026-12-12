@@ -235,6 +235,7 @@ export class World {
   applyGains(): void {
     this.player.cling = this.gains[Gain.Cling] === 1;
     this.player.compress = this.gains[Gain.Compress] === 1;
+    this.warden.done = this.gains[Gain.WardenDone] === 1;
     this.den.setProgress(this.gains[Gain.MatriarchDone] === 1, this.gains[Gain.Shield] === 1);
     for (let r = 0; r < ROOMS.length; r++) {
       const room = ROOMS[r]!;
@@ -941,13 +942,16 @@ export class World {
     return true;
   }
 
-  // The Warden crumbled: the gate opens. Its gains (Compress, the Safety Pin) are T1 and not
-  // built in the box prototype.
+  // The Warden crumbled: the gate opens and Clump Compress is his at once (batch 26). The
+  // Safety Pin comes with the Rogue gear (batch 27).
   private wardenGains(): void {
     if (!this.warden.wonNow) return;
     this.warden.wonNow = false;
     this.wardenWins++;
     this.warden.openGate(this.room);
+    this.gain(Gain.WardenDone);
+    this.gain(Gain.Compress);
+    this.arena.showCard('card.compress');
   }
 
   // Doors (batch 13): standing in one and pressing Up goes through, if it is open.

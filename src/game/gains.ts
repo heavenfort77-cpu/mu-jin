@@ -21,6 +21,9 @@ export const Gain = {
   Glimpse: 15,
   // T1 (batch 24): Clump Compress, from the Mothball Warden (batch 25 gives it in play).
   Compress: 16,
+  // T1 (batch 26): the Warden crumbled; R4's cobweb-pit cache.
+  WardenDone: 17,
+  CacheR4: 18,
 } as const;
 export type GainId = (typeof Gain)[keyof typeof Gain];
 
@@ -43,4 +46,6 @@ export const GAIN_KEYS: readonly string[] = [
   'endingSeen',
   'glimpse',
   'compress',
+  'wardenDone',
+  'cacheR4',
 ];

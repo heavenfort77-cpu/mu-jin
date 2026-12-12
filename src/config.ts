@@ -1990,6 +1990,7 @@ export const STRINGS = {
   'glyph.wallTouch': 'Jump against a wall',
   'glyph.loadoutTouch': 'Stick down: Loadout',
   'card.cling': 'Static Cling · jump off walls',
+  'card.compress': 'Clump Compress · Down + Ability',
   'card.needle': 'Needle',
   // First-use glyph for the heavy attack (batch 10).
   'glyph.heavy': 'Hold J',

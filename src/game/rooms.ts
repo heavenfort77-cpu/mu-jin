@@ -96,6 +96,8 @@ const FLOOR = H - CONFIG.coldOpen.floorPx;
 const HUB_W = W * CONFIG.coldOpen.roomScreensX;
 // The hub's upper floor (GDD 7: the Den's climb comes out here; Mu's door stands on it).
 export const HUB_UPPER_Y = 230;
+// The hub's door to R4 (batch 26), on the upper floor between the plug and Mu's door.
+const R4_HUB_DOOR_X = 1250;
 const R3_MOUTH_Y = 230;
 
 // Hub (R2). The first screen is the cold open's stage and keeps its look: its only new
@@ -135,6 +137,8 @@ export const HUB: RoomDef = {
     HUB_W - 205, HUB_UPPER_Y - 100, 120, 100, RoomId.R7, 75, FLOOR, DOOR_CABLES,
     // The gap in the skirting: the top of the Den's climb.
     1850, HUB_UPPER_Y - 80, 44, 80, RoomId.R3, 1880, 100, DOOR_OPEN,
+    // Under the bed (T1, batch 26): the way into R4, on the upper floor (wall-jump).
+    R4_HUB_DOOR_X, HUB_UPPER_Y - 80, 44, 80, RoomId.R4, 86, FLOOR, DOOR_OPEN,
   ),
   // In front of the radiator: a narrow column of warm air to the ceiling; drifting in it
   // rises (the expert skip, decision 95; width and place are proposals).
@@ -352,24 +356,38 @@ export const R7: RoomDef = {
 
 // R4 Under-Bed Abyss (T1), box prototype of the Warden's arena only (batch 20, decision
 // 143): screen 1 holds the lint nest, screen 2 the arena behind a gate, with two low
-// bed-slat stubs to stand on. Reached only by the dev link (#warden); no door from the hub
-// yet, so T0 is unchanged. Layout values are proposals.
-const R4W = W * 2;
+// bed-slat stubs to stand on. Batch 26 makes it a room: a door on the hub's upper floor
+// (reached by wall-jump, decisions 2 and 32), three screens: 1 the way in, the nest, a crack
+// of light and a cobweb over a pit (a Compress secret: slam through for a Dust cache); 2 the
+// dark crawl (slat stubs, mites, a hairball, a tape snap, a crack of light); 3 the arena.
+// Darkness waits for its art sample (studio rule 4). Layout values are proposals.
+const R4W = W * 3;
+// The cobweb pit on screen 1 (batch 26): x, width, depth below the floor.
+const R4_PIT_X = 700;
+const R4_PIT_W = 120;
+const R4_PIT_D = 50;
 export const R4: RoomDef = {
   id: RoomId.R4,
   w: R4W,
   h: H,
   floorY: FLOOR,
   solids: Float32Array.of(
-    0, FLOOR, R4W, H - FLOOR,
+    0, FLOOR, R4_PIT_X, H - FLOOR,
     GATE_OPEN_X, 0, CONFIG.eliteArena.gateW, FLOOR,
-    1190, FLOOR - 75, 120, 12,
-    1570, FLOOR - 75, 120, 12,
+    2 * W + 230, FLOOR - 75, 120, 12,
+    2 * W + 610, FLOOR - 75, 120, 12,
+    R4_PIT_X + R4_PIT_W, FLOOR, R4W - R4_PIT_X - R4_PIT_W, H - FLOOR,
+    R4_PIT_X, FLOOR + R4_PIT_D, R4_PIT_W, H - FLOOR - R4_PIT_D,
+    // Solid 6: the cobweb lid over the pit, flush with the floor.
+    R4_PIT_X, FLOOR, R4_PIT_W, 8,
+    W + 190, FLOOR - 75, 120, 12,
+    W + 640, FLOOR - 90, 120, 12,
   ),
   hazards: Float32Array.of(),
-  mites: Float32Array.of(),
-  hairballs: Float32Array.of(),
-  sunbeams: Float32Array.of(),
+  mites: Float32Array.of(W + 140, W + 760),
+  hairballs: Float32Array.of(W + 440),
+  // Cracks of light (decision 20): one by the nest, one in the crawl.
+  sunbeams: Float32Array.of(520, 70, W + 360, 60),
   nestX: 300,
   exitL: -1,
   exitR: -1,
@@ -379,10 +397,13 @@ export const R4: RoomDef = {
   gateSolid: 1,
   eliteX: -1,
   cableX: -1,
-  doors: Float32Array.of(),
+  doors: Float32Array.of(
+    // Back up to the hub's upper floor.
+    20, FLOOR - 80, 44, 80, RoomId.Hub, R4_HUB_DOOR_X + 22, HUB_UPPER_Y, DOOR_OPEN,
+  ),
   updrafts: Float32Array.of(),
   artSolids: 0,
-  webs: Int16Array.of(),
+  webs: Int16Array.of(6),
   plugSolid: -1,
   plugGain: -1,
   plugX: 0,
@@ -392,12 +413,12 @@ export const R4: RoomDef = {
   bossX: -1,
   carpet: false,
   items: Float32Array.of(),
-  caches: Float32Array.of(),
-  traps: Float32Array.of(),
+  caches: Float32Array.of(R4_PIT_X + R4_PIT_W / 2, FLOOR + R4_PIT_D, Gain.CacheR4),
+  traps: Float32Array.of(W + 520, 1),
   muGateX: -1,
   muTopSolid: -1,
   dockX: -1,
-  wardenX: W,
+  wardenX: 2 * W,
 };
 
 export const ROOMS: readonly RoomDef[] = [HUB, R1, R3, R7, R4];

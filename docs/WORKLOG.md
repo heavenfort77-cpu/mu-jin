@@ -955,3 +955,26 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
   tellSmall gap value does not (the tests read it from CONFIG; it is a design number).
 - Local: unit 259/259, all checks PASS, page 4714.9 kB.
 - Claude cannot hear audio: levels and character are the owner's call.
+
+## Batch 26 (session 11, 2026-12-13): R4 Under the Bed as a room
+- Hub: a door on the upper floor at x 1250 (between the plug and Mu's door), so only the
+  wall-jump or the expert drift reaches it (decisions 2, 32); drawn as a dark doorway (box).
+- R4 is three screens (was two): 1 the way in (door back to the hub), the lint nest, a crack
+  of light (sunbeam, decision 20), and a cobweb lid flush with the floor over a 50 px pit
+  holding a Dust cache (Gain.CacheR4): a Compress slam opens it on the way back; 2 the
+  crawl: two bed-slat stubs, two mites, a hairball, a tape snap, a crack of light; 3 the
+  Warden's arena (batch 20 set, moved one screen right, gate at 2W). Darkness waits for its
+  art sample (studio rule 4). Layout values are proposals.
+- The Warden crumbled gives Gain.WardenDone and Clump Compress at once with a card
+  ("Clump Compress · Down + Ability"); a crumbled Warden stays down on Continue. The Safety
+  Pin comes with the Rogue gear (batch 27), not as an item without its move.
+- Save keys 'wardenDone', 'cacheR4' (appended; older saves load with them unset).
+- Tests: tests/unit/r4run.test.ts (hub door on the upper floor → R4 → crawl → gate shuts →
+  crumble → Compress → back to the pit, slam through the web, cache taken, climb out, door
+  to the hub; Continue keeps the Warden down). Mutation proof: no Compress gain, no
+  WardenDone on Continue, no web, no hub door, cache out of reach: each fails.
+  warden.test.ts: fight tests start at the arena door with the crawl cleared, positions
+  shifted with the arena; the team-turn check now compares only members moving on both
+  sides of a switch (a larva leaving its recover pose in the switch step was counted as
+  moving; the longer room made that coincide).
+- Local: unit 261/261, all checks PASS, page 4715.4 kB.
