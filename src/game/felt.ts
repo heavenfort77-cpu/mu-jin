@@ -205,6 +205,141 @@ function bakeMite(g: Ctx2D, cx: number, feetY: number, face: number, crouch: num
   }
 }
 
+interface HairLook {
+  core: string;
+  deep: string;
+  mid: string;
+  light: string;
+  rim: string;
+}
+
+// Proposal (waiting for the owner): a felt hairball of radius R centred at (cx, cy): a dark
+// tangled core wrapped in arcs of hair lit from the one warm light, a few loose strands, bead
+// eyes peeking through. kind 1 (Elite) adds a crown of stiff strands; kind 2 (Matriarch)
+// wears the thimble as a helm and hangs two braided loops.
+export function bakeHairball(g: Ctx2D, cx: number, cy: number, R: number, kind: number, seed: number): void {
+  const H = F.hair;
+  const look: HairLook = kind === 1 ? H.elite : kind === 2 ? H.matriarch : H.ball;
+  const r = rng(seed);
+  const la = F.lightAngle;
+  const core = g.createRadialGradient(cx + Math.cos(la) * R * 0.2, cy + Math.sin(la) * R * 0.2, 1, cx, cy, R * 0.85);
+  core.addColorStop(0, look.deep);
+  core.addColorStop(1, look.core);
+  g.fillStyle = core;
+  g.beginPath();
+  g.arc(cx, cy, R * 0.85, 0, Math.PI * 2);
+  g.fill();
+  g.lineCap = 'round';
+  const strand = (k: number) => {
+    const a = r() * Math.PI * 2;
+    const span = 0.6 + r() * 1.1;
+    const rad = R * (0.5 + r() * 0.55);
+    const ox = (r() - 0.5) * R * 0.24;
+    const oy = (r() - 0.5) * R * 0.24;
+    const mid = a + span / 2;
+    const ld = Math.cos(mid - la) * (rad / R);
+    g.strokeStyle = ld > 0.55 ? look.rim : ld > 0.15 ? look.light : ld > -0.3 ? look.mid : look.deep;
+    g.globalAlpha = 0.75 + r() * 0.25;
+    g.lineWidth = (0.7 + r() * 0.9) * (R / 22);
+    g.beginPath();
+    g.arc(cx + ox, cy + oy, rad, a, a + span);
+    g.stroke();
+    void k;
+  };
+  for (let k = 0; k < H.strands; k++) strand(k);
+  // Loose strands curling out from the edge.
+  for (let k = 0; k < H.loose; k++) {
+    const a = r() * Math.PI * 2;
+    const x0 = cx + Math.cos(a) * R * 0.9;
+    const y0 = cy + Math.sin(a) * R * 0.9;
+    const x1 = cx + Math.cos(a + 0.3) * R * (1.2 + r() * 0.25);
+    const y1 = cy + Math.sin(a + 0.3) * R * (1.2 + r() * 0.25);
+    g.strokeStyle = Math.cos(a - la) > 0.3 ? look.light : look.mid;
+    g.globalAlpha = 0.8;
+    g.lineWidth = 0.8 * (R / 22);
+    g.beginPath();
+    g.moveTo(x0, y0);
+    g.quadraticCurveTo(x1 + (r() - 0.5) * R * 0.3, y0 + (r() - 0.5) * R * 0.3, x1, y1);
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+  // Bead eyes, low and to the front, half hidden by a few strands.
+  const er = Math.max(2, R * 0.11);
+  for (let k = -1; k <= 1; k += 2) {
+    const ex = cx + k * R * 0.28;
+    const ey = cy + R * 0.12;
+    g.fillStyle = F.eye;
+    g.beginPath();
+    g.arc(ex, ey, er, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = F.glint;
+    g.beginPath();
+    g.arc(ex - er * 0.35, ey - er * 0.4, er * 0.35, 0, Math.PI * 2);
+    g.fill();
+  }
+  for (let k = 0; k < 6; k++) {
+    const a = -Math.PI / 2 + (r() - 0.5) * 0.8;
+    g.strokeStyle = look.mid;
+    g.globalAlpha = 0.85;
+    g.lineWidth = 0.9 * (R / 22);
+    g.beginPath();
+    g.arc(cx + (r() - 0.5) * R * 0.5, cy - R * 0.55, R * 0.75, a + 0.9, a + 1.6);
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+  if (kind === 1) {
+    // The bull's crown: stiff strands bristling from the top.
+    for (let k = 0; k < 18; k++) {
+      const a = -Math.PI / 2 + (k / 17 - 0.5) * 1.6;
+      g.strokeStyle = k % 3 === 0 ? look.light : look.mid;
+      g.lineWidth = 1.2 * (R / 22);
+      g.beginPath();
+      g.moveTo(cx + Math.cos(a) * R * 0.8, cy + Math.sin(a) * R * 0.8);
+      g.lineTo(cx + Math.cos(a) * R * (1.25 + r() * 0.2), cy + Math.sin(a) * R * (1.25 + r() * 0.2));
+      g.stroke();
+    }
+  }
+  if (kind === 2) {
+    // Two braided loops hanging at her sides.
+    for (let s = -1; s <= 1; s += 2) {
+      for (let k = 0; k < 5; k++) {
+        g.strokeStyle = k % 2 === 0 ? look.light : look.mid;
+        g.lineWidth = 1.6 * (R / 22);
+        g.beginPath();
+        g.ellipse(cx + s * R * 0.92, cy + R * (0.05 + k * 0.16), R * 0.09, R * 0.07, 0, 0, Math.PI * 2);
+        g.stroke();
+      }
+    }
+    // The thimble, worn as a helm (she lays it down when beaten: the Thimble Shield).
+    const tw = R * 0.62;
+    const th = R * 0.55;
+    const tx = cx - tw / 2;
+    const ty = cy - R * 0.98 - th * 0.55;
+    const tg = g.createLinearGradient(tx, 0, tx + tw, 0);
+    tg.addColorStop(0, H.thimbleDark);
+    tg.addColorStop(0.35, H.thimble);
+    tg.addColorStop(1, H.thimbleDark);
+    g.fillStyle = tg;
+    g.beginPath();
+    g.moveTo(tx, ty + th);
+    g.lineTo(tx + tw * 0.08, ty + th * 0.15);
+    g.quadraticCurveTo(cx, ty - th * 0.12, tx + tw * 0.92, ty + th * 0.15);
+    g.lineTo(tx + tw, ty + th);
+    g.closePath();
+    g.fill();
+    g.fillStyle = H.thimbleDark;
+    for (let row = 0; row < 3; row++) {
+      for (let k = 0; k < 5; k++) {
+        g.beginPath();
+        g.arc(tx + tw * (0.2 + k * 0.15), ty + th * (0.32 + row * 0.2), Math.max(0.6, R * 0.018), 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+    g.fillStyle = H.thimble;
+    g.fillRect(tx - 1, ty + th - 2, tw + 2, 3);
+  }
+}
+
 // A carpet fibre rope (back row), sprite units.
 function rope(g: Ctx2D, x: number, baseY: number, h: number, w: number, r: () => number, lit: number): void {
   const C = F.carpet;

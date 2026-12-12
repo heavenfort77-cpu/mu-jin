@@ -712,3 +712,20 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
 - Perf: not measured on a GPU for the new art (the CI perf scene is the arena stress scene).
   Per frame it adds the finish plate and one or two backdrop screens (full-screen
   drawImage each) and one drawImage per creature.
+
+## Batch 21b: narrator clips for play (2026-12-12, session 9)
+- 161 new clips rendered with take K (Phonon Edwin, no processing, liveliest of 8 seeds by
+  pitch movement), 32 kbps mono (the cold open's 3 approved clips stay at 48 kbps, unchanged:
+  manifest entries and mp3 files not touched). 164 clips, 708 s in all (2.35-6.55 s each),
+  2.90 MB MP3, 3.87 MB base64. Only the cold open's clips decode at boot; the rest decode
+  when spoken (batch 21).
+- Single file grows from 314.7 kB to 3976.0 kB.
+- Check changed on purpose: scripts/banned-words.mjs now removes runs of 80+ base64
+  characters before scanning (3 false hits were random letters inside the clip data). Proof
+  that it still bites: the word in prose and in code still hits, inside a base64 run it does
+  not (node one-liner, session 9).
+- Also in this commit (switched off, CONFIG.felt.hairArtOn false): the felt hairball family
+  proposal (bakeHairball in felt.ts: tangle, Elite with a crown, Matriarch with braids and
+  the thimble worn as a helm), sample "Mu-jin hairball family sample.png", waiting for the
+  owner.
+- Local: npm run check exit 0, unit 201/201, single file 3976.0 kB.

@@ -1,4 +1,1204 @@
 {
+ "n.aside.drift": {
+  "pitch_spread_st": 4.0,
+  "seconds": 4.27,
+  "seed": 7,
+  "sig": "4858d807e38a",
+  "spoken": "He floats. Not flying, exactly. More a refusal to land.",
+  "take": "K"
+ },
+ "n.aside.heal": {
+  "pitch_spread_st": 3.24,
+  "seconds": 5.69,
+  "seed": 2,
+  "sig": "d040d45fc618",
+  "spoken": "He gathers himself slowly. In the wild, patience is a weapon. So is not getting hit.",
+  "take": "K"
+ },
+ "n.aside.healcut": {
+  "pitch_spread_st": 3.97,
+  "seconds": 3.55,
+  "seed": 8,
+  "sig": "ae4a67ab0937",
+  "spoken": "Interrupted mid-gathering. The plains are not known for their manners.",
+  "take": "K"
+ },
+ "n.aside.idle": {
+  "pitch_spread_st": 4.15,
+  "seconds": 4.22,
+  "seed": 6,
+  "sig": "9a01287dd380",
+  "spoken": "The young dust pauses to reflect. The predator, notably, does not.",
+  "take": "K"
+ },
+ "n.aside.needle": {
+  "pitch_spread_st": 3.45,
+  "seconds": 5.78,
+  "seed": 4,
+  "sig": "e9fe7ebe9b12",
+  "spoken": "Still armed with nothing but a needle. Remarkable. Possibly foolish. Mostly remarkable.",
+  "take": "K"
+ },
+ "n.aside.sun": {
+  "pitch_spread_st": 2.87,
+  "seconds": 4.01,
+  "seed": 3,
+  "sig": "a07e28808fe2",
+  "spoken": "He basks. The light is lovely. The light is also eating him.",
+  "take": "K"
+ },
+ "n.ast.cable": {
+  "pitch_spread_st": 2.97,
+  "seconds": 4.66,
+  "seed": 3,
+  "sig": "cffcdd22bb21",
+  "spoken": "The cable is cut. And it stays cut. Nature rarely offers such certainty.",
+  "take": "K"
+ },
+ "n.ast.climb": {
+  "pitch_spread_st": 3.73,
+  "seconds": 5.02,
+  "seed": 8,
+  "sig": "bd17e7783e46",
+  "spoken": "He climbs the wall by jumping at it. Repeatedly. Science has no explanation.",
+  "take": "K"
+ },
+ "n.ast.door": {
+  "pitch_spread_st": 3.91,
+  "seconds": 5.02,
+  "seed": 7,
+  "sig": "06a308609326",
+  "spoken": "He presses upward, and a passage opens. As it always has. Remarkable.",
+  "take": "K"
+ },
+ "n.ast.heal": {
+  "pitch_spread_st": 3.68,
+  "seconds": 4.22,
+  "seed": 2,
+  "sig": "9d137d634059",
+  "spoken": "He gathers himself, and is more himself. Somehow, this works.",
+  "take": "K"
+ },
+ "n.ast.land": {
+  "pitch_spread_st": 3.87,
+  "seconds": 4.34,
+  "seed": 5,
+  "sig": "badc129b505e",
+  "spoken": "He lands. On the floor. Where the floor was. Astonishing.",
+  "take": "K"
+ },
+ "n.ast.mite": {
+  "pitch_spread_st": 3.15,
+  "seconds": 5.21,
+  "seed": 5,
+  "sig": "67c90bcc8345",
+  "spoken": "The mite is struck, and the mite is gone. Cause, and then effect. Breathtaking.",
+  "take": "K"
+ },
+ "n.ast.nest": {
+  "pitch_spread_st": 3.28,
+  "seconds": 4.97,
+  "seed": 6,
+  "sig": "40924fd77df0",
+  "spoken": "He lies down in the nest. The nest holds. Truly, a marvel of the plains.",
+  "take": "K"
+ },
+ "n.ast.shortcut": {
+  "pitch_spread_st": 3.48,
+  "seconds": 5.4,
+  "seed": 5,
+  "sig": "27dee40bfc23",
+  "spoken": "A hole in the floor. He falls through it. Downward. Of course. Incredible.",
+  "take": "K"
+ },
+ "n.cable.one": {
+  "pitch_spread_st": 3.6,
+  "seconds": 3.72,
+  "seed": 3,
+  "sig": "20a6264fff38",
+  "spoken": "One vine severed. Somewhere on the cliff, something notices.",
+  "take": "K"
+ },
+ "n.cable.two": {
+  "pitch_spread_st": 4.05,
+  "seconds": 5.71,
+  "seed": 5,
+  "sig": "8470b7fb0d82",
+  "spoken": "The second vine falls. The den on the cliff is open. So, regrettably, is its door.",
+  "take": "K"
+ },
+ "n.death.first": {
+  "pitch_spread_st": 4.05,
+  "seconds": 4.61,
+  "seed": 6,
+  "sig": "2f8fd29960f1",
+  "spoken": "And so the dust is scattered. Fortunately, dust is famously good at coming back.",
+  "take": "K"
+ },
+ "n.death.hairball": {
+  "pitch_spread_st": 3.25,
+  "seconds": 5.09,
+  "seed": 6,
+  "sig": "4d7006a6c751",
+  "spoken": "Flattened by a rolling ball of hair. As balls of hair have always rolled. Astonishing.",
+  "take": "K"
+ },
+ "n.death.mite": {
+  "pitch_spread_st": 4.23,
+  "seconds": 5.5,
+  "seed": 6,
+  "sig": "da7946577063",
+  "spoken": "Undone. By a mite. A mite. The plains have never seen anything like it.",
+  "take": "K"
+ },
+ "n.death.repeat": {
+  "pitch_spread_st": 3.98,
+  "seconds": 3.41,
+  "seed": 2,
+  "sig": "249156c86dbf",
+  "spoken": "Scattered again. The population remains stable at one.",
+  "take": "K"
+ },
+ "n.death.sun": {
+  "pitch_spread_st": 3.86,
+  "seconds": 3.94,
+  "seed": 5,
+  "sig": "200dfcdbb9a7",
+  "spoken": "Drained in the light, where it is warmest. Nature has a sense of humour.",
+  "take": "K"
+ },
+ "n.death.tape": {
+  "pitch_spread_st": 3.18,
+  "seconds": 5.45,
+  "seed": 7,
+  "sig": "a450225dfa47",
+  "spoken": "He has landed on the tape. The tape was sticky. It is still sticky. Remarkable.",
+  "take": "K"
+ },
+ "n.elite.bypass": {
+  "pitch_spread_st": 2.96,
+  "seconds": 3.86,
+  "seed": 7,
+  "sig": "b4346b58e6a3",
+  "spoken": "He took the vine and left the beast intact. Rude. Effective.",
+  "take": "K"
+ },
+ "n.elite.down": {
+  "pitch_spread_st": 3.36,
+  "seconds": 5.21,
+  "seed": 3,
+  "sig": "3be63908c886",
+  "spoken": "The great tangle comes undone. In its wake, a lens. Nature rewards the persistent.",
+  "take": "K"
+ },
+ "n.elite.intro": {
+  "pitch_spread_st": 3.57,
+  "seconds": 5.5,
+  "seed": 6,
+  "sig": "4af67df0cf7b",
+  "spoken": "A bull hairball, in its prime. It has been rolling here for weeks. It will not stop now.",
+  "take": "K"
+ },
+ "n.end.broom": {
+  "pitch_spread_st": 4.51,
+  "seconds": 5.45,
+  "seed": 8,
+  "sig": "d39dfb517c5d",
+  "spoken": "Footsteps. A giant. A broom. And the dust, as always, says yes.",
+  "take": "K"
+ },
+ "n.end.light": {
+  "pitch_spread_st": 3.54,
+  "seconds": 5.09,
+  "seed": 4,
+  "sig": "b05db1dc067d",
+  "spoken": "The family, together in the light. For a moment, nothing is happening. It is perfect.",
+  "take": "K"
+ },
+ "n.end.overheat": {
+  "pitch_spread_st": 3.13,
+  "seconds": 4.42,
+  "seed": 5,
+  "sig": "5cc05c68aceb",
+  "spoken": "The great machine falters. Heat, at last, where there was only cold order.",
+  "take": "K"
+ },
+ "n.f.air.1": {
+  "pitch_spread_st": 4.39,
+  "seconds": 4.2,
+  "seed": 7,
+  "sig": "24083bbfbea4",
+  "spoken": "Up he goes, and down he comes, as dust has done since the first sneeze.",
+  "take": "K"
+ },
+ "n.f.air.2": {
+  "pitch_spread_st": 3.21,
+  "seconds": 3.41,
+  "seed": 8,
+  "sig": "a516dc07b346",
+  "spoken": "He drifts, as dust prefers, taking the long way down.",
+  "take": "K"
+ },
+ "n.f.air.3": {
+  "pitch_spread_st": 4.04,
+  "seconds": 4.08,
+  "seed": 6,
+  "sig": "bd87251e0a99",
+  "spoken": "A leap. Small, by any measure. Enormous, by his.",
+  "take": "K"
+ },
+ "n.f.air.4": {
+  "pitch_spread_st": 4.08,
+  "seconds": 4.63,
+  "seed": 2,
+  "sig": "59b96680db04",
+  "spoken": "Airborne. Briefly. Gloriously. Then, as ever, floor.",
+  "take": "K"
+ },
+ "n.f.air.5": {
+  "pitch_spread_st": 4.23,
+  "seconds": 4.42,
+  "seed": 6,
+  "sig": "1e7838bb21c5",
+  "spoken": "He hangs in the air a moment, considering his options. Gravity has only one.",
+  "take": "K"
+ },
+ "n.f.air.6": {
+  "pitch_spread_st": 3.76,
+  "seconds": 4.75,
+  "seed": 1,
+  "sig": "5ede6da2f6ef",
+  "spoken": "The drift. An ancient technique, mostly involving not trying very hard.",
+  "take": "K"
+ },
+ "n.f.ast.1": {
+  "pitch_spread_st": 3.64,
+  "seconds": 5.76,
+  "seed": 5,
+  "sig": "8025d4f73d72",
+  "spoken": "He walks. One side, then the other. Somehow it carries him forward. Extraordinary.",
+  "take": "K"
+ },
+ "n.f.ast.2": {
+  "pitch_spread_st": 2.96,
+  "seconds": 3.84,
+  "seed": 3,
+  "sig": "69d4ad8b4579",
+  "spoken": "He turns around. Now he faces the other way. Astonishing.",
+  "take": "K"
+ },
+ "n.f.ast.3": {
+  "pitch_spread_st": 3.02,
+  "seconds": 4.58,
+  "seed": 5,
+  "sig": "15ce0c51587b",
+  "spoken": "The floor is still there. It was there before. It is there again. Remarkable.",
+  "take": "K"
+ },
+ "n.f.ast.4": {
+  "pitch_spread_st": 3.18,
+  "seconds": 4.49,
+  "seed": 4,
+  "sig": "f6dea8c91ebb",
+  "spoken": "He is still dust. After all of this. Still dust. Incredible.",
+  "take": "K"
+ },
+ "n.f.boss.1": {
+  "pitch_spread_st": 3.35,
+  "seconds": 4.13,
+  "seed": 4,
+  "sig": "475b7d102bf1",
+  "spoken": "Size, on the plains, is usually the end of the argument. Usually.",
+  "take": "K"
+ },
+ "n.f.boss.2": {
+  "pitch_spread_st": 3.66,
+  "seconds": 5.54,
+  "seed": 8,
+  "sig": "6ae448fc4ea9",
+  "spoken": "He circles. The great tangle circles back. A dance, of sorts. A rough one.",
+  "take": "K"
+ },
+ "n.f.boss.3": {
+  "pitch_spread_st": 3.99,
+  "seconds": 4.01,
+  "seed": 5,
+  "sig": "fa46991cabb3",
+  "spoken": "Strands fly. Some of them, encouragingly, are not his.",
+  "take": "K"
+ },
+ "n.f.boss.4": {
+  "pitch_spread_st": 3.6,
+  "seconds": 4.3,
+  "seed": 2,
+  "sig": "233d7bc7ad64",
+  "spoken": "Every blow unravels a little more of it. It does not seem to mind. Yet.",
+  "take": "K"
+ },
+ "n.f.cling.1": {
+  "pitch_spread_st": 3.56,
+  "seconds": 4.34,
+  "seed": 7,
+  "sig": "8c14b6a2f347",
+  "spoken": "He clings to the cliff by sheer static. And grudge. Mostly static.",
+  "take": "K"
+ },
+ "n.f.cling.2": {
+  "pitch_spread_st": 3.51,
+  "seconds": 4.34,
+  "seed": 6,
+  "sig": "3bbe9100c5b4",
+  "spoken": "Charged with static, he crackles faintly. The plains find this unsettling.",
+  "take": "K"
+ },
+ "n.f.hairball.1": {
+  "pitch_spread_st": 3.41,
+  "seconds": 3.89,
+  "seed": 5,
+  "sig": "73707a8b1e67",
+  "spoken": "A hairball. Mostly hair. The rest is best not discussed.",
+  "take": "K"
+ },
+ "n.f.hairball.2": {
+  "pitch_spread_st": 4.1,
+  "seconds": 5.09,
+  "seed": 7,
+  "sig": "6a3c011fd987",
+  "spoken": "It rolls, because that is what it is. One cannot blame it. One can avoid it.",
+  "take": "K"
+ },
+ "n.f.hairball.3": {
+  "pitch_spread_st": 3.38,
+  "seconds": 5.11,
+  "seed": 6,
+  "sig": "a2aa7466d122",
+  "spoken": "The tangle gathers itself. It has done this before. So, increasingly, has he.",
+  "take": "K"
+ },
+ "n.f.hairball.4": {
+  "pitch_spread_st": 3.39,
+  "seconds": 4.56,
+  "seed": 8,
+  "sig": "1f8a1231f81b",
+  "spoken": "Hairballs are slow to anger and quick to roll. A poor combination for everyone.",
+  "take": "K"
+ },
+ "n.f.heal.1": {
+  "pitch_spread_st": 3.98,
+  "seconds": 4.34,
+  "seed": 7,
+  "sig": "5b79e687feb1",
+  "spoken": "He draws the loose motes back in. Dust is, above all, a collector.",
+  "take": "K"
+ },
+ "n.f.heal.2": {
+  "pitch_spread_st": 3.92,
+  "seconds": 3.72,
+  "seed": 2,
+  "sig": "26e623265404",
+  "spoken": "Gathering. A quiet art. Interruptions are frowned upon.",
+  "take": "K"
+ },
+ "n.f.heal.3": {
+  "pitch_spread_st": 3.99,
+  "seconds": 2.9,
+  "seed": 1,
+  "sig": "6f2c407ae6ff",
+  "spoken": "Fibre by fibre, he becomes more of himself again.",
+  "take": "K"
+ },
+ "n.f.hit.1": {
+  "pitch_spread_st": 3.83,
+  "seconds": 4.18,
+  "seed": 2,
+  "sig": "c2e22c398057",
+  "spoken": "Struck. He loses a little of himself, and keeps the rest out of spite.",
+  "take": "K"
+ },
+ "n.f.hit.2": {
+  "pitch_spread_st": 4.12,
+  "seconds": 4.1,
+  "seed": 8,
+  "sig": "a08e6a395ae9",
+  "spoken": "A setback. Dust is used to those. Dust is mostly made of them.",
+  "take": "K"
+ },
+ "n.f.hit.3": {
+  "pitch_spread_st": 3.29,
+  "seconds": 3.17,
+  "seed": 3,
+  "sig": "d0d4dc3d8626",
+  "spoken": "That will leave a mark. On dust, everything does.",
+  "take": "K"
+ },
+ "n.f.hit.4": {
+  "pitch_spread_st": 4.08,
+  "seconds": 5.04,
+  "seed": 3,
+  "sig": "edaf71fb9b62",
+  "spoken": "He is knocked aside, as dust often is. He returns, as dust always does.",
+  "take": "K"
+ },
+ "n.f.hub.1": {
+  "pitch_spread_st": 3.79,
+  "seconds": 4.61,
+  "seed": 3,
+  "sig": "4fe3871efee3",
+  "spoken": "The iron ridge hums with a warmth that asks nothing. The young dust takes it anyway.",
+  "take": "K"
+ },
+ "n.f.hub.2": {
+  "pitch_spread_st": 3.76,
+  "seconds": 4.34,
+  "seed": 7,
+  "sig": "a7f81cd63f70",
+  "spoken": "Every home on the plains is temporary. This one has simply been temporary for longer.",
+  "take": "K"
+ },
+ "n.f.hub.3": {
+  "pitch_spread_st": 3.75,
+  "seconds": 4.75,
+  "seed": 8,
+  "sig": "d61c7fee100c",
+  "spoken": "Here, the family once slept in a heap. The heap is smaller now. It is him.",
+  "take": "K"
+ },
+ "n.f.hub.4": {
+  "pitch_spread_st": 3.45,
+  "seconds": 6.53,
+  "seed": 6,
+  "sig": "3e1f5d5e0b4e",
+  "spoken": "Above, the great pillar rises into the dark. Nothing on the plains has ever climbed it. Yet.",
+  "take": "K"
+ },
+ "n.f.hub.5": {
+  "pitch_spread_st": 3.48,
+  "seconds": 4.7,
+  "seed": 7,
+  "sig": "4dacef6d52c4",
+  "spoken": "The air is still. In this part of the world, stillness is the closest thing to safety.",
+  "take": "K"
+ },
+ "n.f.hub.6": {
+  "pitch_spread_st": 3.43,
+  "seconds": 5.78,
+  "seed": 8,
+  "sig": "72b65abcdce2",
+  "spoken": "He passes the old nest. Dust does not mourn, they say. Dust says a great many things.",
+  "take": "K"
+ },
+ "n.f.hub.7": {
+  "pitch_spread_st": 3.94,
+  "seconds": 4.82,
+  "seed": 3,
+  "sig": "a7417ea4caf4",
+  "spoken": "A draft stirs the fibres. Far off, the predator is cleaning something that was fine.",
+  "take": "K"
+ },
+ "n.f.hub.8": {
+  "pitch_spread_st": 3.67,
+  "seconds": 4.54,
+  "seed": 4,
+  "sig": "7a2ac0de03be",
+  "spoken": "The ridge ticks as it cools. The dust have always taken this as a kind of conversation.",
+  "take": "K"
+ },
+ "n.f.lens.1": {
+  "pitch_spread_st": 3.23,
+  "seconds": 4.22,
+  "seed": 3,
+  "sig": "9b0a17ca7811",
+  "spoken": "He carries a lens and a little borrowed sunlight. Ambitious, for dust.",
+  "take": "K"
+ },
+ "n.f.lens.2": {
+  "pitch_spread_st": 3.82,
+  "seconds": 4.75,
+  "seed": 2,
+  "sig": "bd2dab276915",
+  "spoken": "Light gathered, light released. The lens remembers the sun so he does not have to.",
+  "take": "K"
+ },
+ "n.f.low.1": {
+  "pitch_spread_st": 3.57,
+  "seconds": 4.01,
+  "seed": 5,
+  "sig": "1b94e0a411f8",
+  "spoken": "He is thinner now. Wisps drift from him like thoughts he cannot keep.",
+  "take": "K"
+ },
+ "n.f.low.2": {
+  "pitch_spread_st": 3.74,
+  "seconds": 3.46,
+  "seed": 1,
+  "sig": "768a3cb5c6f5",
+  "spoken": "Much of him is elsewhere now. What remains is the stubborn part.",
+  "take": "K"
+ },
+ "n.f.low.3": {
+  "pitch_spread_st": 4.11,
+  "seconds": 3.05,
+  "seed": 3,
+  "sig": "96f72979a96f",
+  "spoken": "A little less dust than before. A little more resolve.",
+  "take": "K"
+ },
+ "n.f.low.4": {
+  "pitch_spread_st": 3.33,
+  "seconds": 4.63,
+  "seed": 8,
+  "sig": "37a0564138df",
+  "spoken": "Fraying. On the plains, fraying is how the story usually ends. Usually.",
+  "take": "K"
+ },
+ "n.f.mites.1": {
+  "pitch_spread_st": 3.83,
+  "seconds": 4.03,
+  "seed": 8,
+  "sig": "8c268206fc42",
+  "spoken": "The mites swarm, as mites do, without a plan and without needing one.",
+  "take": "K"
+ },
+ "n.f.mites.2": {
+  "pitch_spread_st": 3.53,
+  "seconds": 3.46,
+  "seed": 5,
+  "sig": "cc4f62c99ab2",
+  "spoken": "A needle against a mite. The oldest story on the plains.",
+  "take": "K"
+ },
+ "n.f.mites.3": {
+  "pitch_spread_st": 3.66,
+  "seconds": 3.82,
+  "seed": 1,
+  "sig": "404a018649d1",
+  "spoken": "He fights. Not well, perhaps. But in the right direction.",
+  "take": "K"
+ },
+ "n.f.mites.4": {
+  "pitch_spread_st": 4.06,
+  "seconds": 4.68,
+  "seed": 3,
+  "sig": "b50cad4456ae",
+  "spoken": "Each strike scatters a little dust. Some of it, conveniently, his to keep.",
+  "take": "K"
+ },
+ "n.f.mites.5": {
+  "pitch_spread_st": 3.13,
+  "seconds": 4.13,
+  "seed": 7,
+  "sig": "473b99b88619",
+  "spoken": "The mites do not hate him. They simply cannot think of anything better to do.",
+  "take": "K"
+ },
+ "n.f.mites.6": {
+  "pitch_spread_st": 4.34,
+  "seconds": 2.9,
+  "seed": 5,
+  "sig": "d4e5f311cae4",
+  "spoken": "Another mite. The plains are generous like that.",
+  "take": "K"
+ },
+ "n.f.mu.1": {
+  "pitch_spread_st": 4.38,
+  "seconds": 4.8,
+  "seed": 8,
+  "sig": "34e7f72addd5",
+  "spoken": "The predator circles. It is learning. He, to his credit, is also learning.",
+  "take": "K"
+ },
+ "n.f.mu.2": {
+  "pitch_spread_st": 4.01,
+  "seconds": 3.48,
+  "seed": 4,
+  "sig": "2c46af28ff73",
+  "spoken": "It remembers where he stood. He makes a point of standing elsewhere.",
+  "take": "K"
+ },
+ "n.f.mu.3": {
+  "pitch_spread_st": 3.65,
+  "seconds": 4.03,
+  "seed": 1,
+  "sig": "e5338525b4f0",
+  "spoken": "Heat builds in the machine. Somewhere inside it, something is not happy.",
+  "take": "K"
+ },
+ "n.f.mu.4": {
+  "pitch_spread_st": 3.22,
+  "seconds": 3.72,
+  "seed": 1,
+  "sig": "89fcb808019e",
+  "spoken": "Cold order against a warm little mess. An old contest, this.",
+  "take": "K"
+ },
+ "n.f.mu.5": {
+  "pitch_spread_st": 4.04,
+  "seconds": 4.34,
+  "seed": 8,
+  "sig": "5a52410e8b24",
+  "spoken": "It has swept a thousand of his kind. It has not swept this one. Yet.",
+  "take": "K"
+ },
+ "n.f.mu.6": {
+  "pitch_spread_st": 3.61,
+  "seconds": 5.14,
+  "seed": 5,
+  "sig": "5c9f91038689",
+  "spoken": "He strikes the great white shell. The predator registers this. Quietly, it seethes.",
+  "take": "K"
+ },
+ "n.f.mu.7": {
+  "pitch_spread_st": 4.38,
+  "seconds": 4.08,
+  "seed": 4,
+  "sig": "2fee5ec38d41",
+  "spoken": "The machine adjusts. So does the dust. Only one of them is enjoying it.",
+  "take": "K"
+ },
+ "n.f.mu.8": {
+  "pitch_spread_st": 4.28,
+  "seconds": 3.55,
+  "seed": 8,
+  "sig": "84fc64d98977",
+  "spoken": "Somewhere inside, behind the little window, the family is watching.",
+  "take": "K"
+ },
+ "n.f.r1.1": {
+  "pitch_spread_st": 4.34,
+  "seconds": 4.94,
+  "seed": 2,
+  "sig": "a7e787a6450c",
+  "spoken": "The plains stretch on. To us, a few steps. To him, a migration.",
+  "take": "K"
+ },
+ "n.f.r1.10": {
+  "pitch_spread_st": 3.1,
+  "seconds": 3.5,
+  "seed": 1,
+  "sig": "d6ce10efc00c",
+  "spoken": "The light comes and goes on the plains. The dust come and go with it.",
+  "take": "K"
+ },
+ "n.f.r1.11": {
+  "pitch_spread_st": 3.62,
+  "seconds": 4.32,
+  "seed": 6,
+  "sig": "bc4a33dde16a",
+  "spoken": "A loop of frayed fibre. To a dust this size, it is architecture.",
+  "take": "K"
+ },
+ "n.f.r1.12": {
+  "pitch_spread_st": 3.11,
+  "seconds": 5.26,
+  "seed": 5,
+  "sig": "5e6543da4caa",
+  "spoken": "Silence on the plains. Then, more silence. It is a very well-kept place.",
+  "take": "K"
+ },
+ "n.f.r1.2": {
+  "pitch_spread_st": 3.99,
+  "seconds": 4.99,
+  "seed": 6,
+  "sig": "84ac3e5d9780",
+  "spoken": "Fibre upon fibre, the thicket grows denser, and the young dust grows more determined.",
+  "take": "K"
+ },
+ "n.f.r1.3": {
+  "pitch_spread_st": 3.33,
+  "seconds": 3.89,
+  "seed": 4,
+  "sig": "8fbec665f9cc",
+  "spoken": "Mites feed here at dusk, and at dawn, and frankly whenever they like.",
+  "take": "K"
+ },
+ "n.f.r1.4": {
+  "pitch_spread_st": 3.23,
+  "seconds": 4.42,
+  "seed": 2,
+  "sig": "9b760546abda",
+  "spoken": "The plains were combed flat once, in an age of giants. They have since recovered.",
+  "take": "K"
+ },
+ "n.f.r1.5": {
+  "pitch_spread_st": 3.38,
+  "seconds": 4.78,
+  "seed": 7,
+  "sig": "5e95c347402f",
+  "spoken": "Somewhere in this thicket, a crumb has lain undisturbed for a season. It is legendary.",
+  "take": "K"
+ },
+ "n.f.r1.6": {
+  "pitch_spread_st": 3.33,
+  "seconds": 3.91,
+  "seed": 6,
+  "sig": "42a7cb9a1f7d",
+  "spoken": "He moves through the fibres with the confidence of something that has not yet been stepped on.",
+  "take": "K"
+ },
+ "n.f.r1.7": {
+  "pitch_spread_st": 3.54,
+  "seconds": 2.5,
+  "seed": 3,
+  "sig": "231c39dea3d0",
+  "spoken": "The thicket hides much. Mostly more thicket.",
+  "take": "K"
+ },
+ "n.f.r1.8": {
+  "pitch_spread_st": 4.4,
+  "seconds": 3.79,
+  "seed": 7,
+  "sig": "e952268cc886",
+  "spoken": "Every fibre here is a tree to him, and he has stopped apologising to them.",
+  "take": "K"
+ },
+ "n.f.r1.9": {
+  "pitch_spread_st": 2.98,
+  "seconds": 5.47,
+  "seed": 6,
+  "sig": "245e0bf00ebd",
+  "spoken": "Far to the east, the tangles grow larger. Nature, as ever, saves the worst for last.",
+  "take": "K"
+ },
+ "n.f.r3.1": {
+  "pitch_spread_st": 2.63,
+  "seconds": 2.35,
+  "seed": 3,
+  "sig": "c55ee957ee9d",
+  "spoken": "The den smells of old hair and older grudges.",
+  "take": "K"
+ },
+ "n.f.r3.2": {
+  "pitch_spread_st": 3.67,
+  "seconds": 3.86,
+  "seed": 1,
+  "sig": "e718873c2079",
+  "spoken": "Here, every strand belongs to someone. Usually someone larger.",
+  "take": "K"
+ },
+ "n.f.r3.3": {
+  "pitch_spread_st": 3.09,
+  "seconds": 2.93,
+  "seed": 3,
+  "sig": "1cec52c8caee",
+  "spoken": "Tangles gather where the light is soft and the floor is forgotten.",
+  "take": "K"
+ },
+ "n.f.r3.4": {
+  "pitch_spread_st": 4.1,
+  "seconds": 4.66,
+  "seed": 6,
+  "sig": "1f4057f41243",
+  "spoken": "He goes deeper into the den. Few dust choose this. Fewer choose it twice.",
+  "take": "K"
+ },
+ "n.f.r3.5": {
+  "pitch_spread_st": 3.97,
+  "seconds": 4.46,
+  "seed": 6,
+  "sig": "8e1ae91ac912",
+  "spoken": "The walls of the den rise sheer. Only something with static in its soul could climb them.",
+  "take": "K"
+ },
+ "n.f.r3.6": {
+  "pitch_spread_st": 4.38,
+  "seconds": 3.62,
+  "seed": 4,
+  "sig": "194d9e062c68",
+  "spoken": "Hair, everywhere. Some of it, alarmingly, is moving.",
+  "take": "K"
+ },
+ "n.f.r3.7": {
+  "pitch_spread_st": 4.02,
+  "seconds": 4.22,
+  "seed": 5,
+  "sig": "4cc47dd03eaf",
+  "spoken": "In the den, patience is everything. The matriarch has a great deal of it.",
+  "take": "K"
+ },
+ "n.f.r3.8": {
+  "pitch_spread_st": 3.29,
+  "seconds": 4.9,
+  "seed": 3,
+  "sig": "93f1861908ac",
+  "spoken": "A shaft of light reaches the den floor. Even here, the sun keeps its appointments.",
+  "take": "K"
+ },
+ "n.f.r4.1": {
+  "pitch_spread_st": 3.6,
+  "seconds": 3.6,
+  "seed": 1,
+  "sig": "64f0c03e0c76",
+  "spoken": "Darkness, and the long patience of things that have stopped waiting for light.",
+  "take": "K"
+ },
+ "n.f.r4.2": {
+  "pitch_spread_st": 3.55,
+  "seconds": 4.92,
+  "seed": 7,
+  "sig": "0fdc535ac046",
+  "spoken": "The great canopy hangs overhead. Beneath it, the forgotten build their quiet kingdom.",
+  "take": "K"
+ },
+ "n.f.r4.3": {
+  "pitch_spread_st": 3.53,
+  "seconds": 3.96,
+  "seed": 7,
+  "sig": "c25e2ebce8bf",
+  "spoken": "Moths were here once. Their children remain, and they have opinions.",
+  "take": "K"
+ },
+ "n.f.r4.4": {
+  "pitch_spread_st": 3.0,
+  "seconds": 4.27,
+  "seed": 8,
+  "sig": "b29418326886",
+  "spoken": "Here the dust grows grey and slow. A cautionary tale, if he were listening.",
+  "take": "K"
+ },
+ "n.f.r4.5": {
+  "pitch_spread_st": 3.35,
+  "seconds": 3.89,
+  "seed": 2,
+  "sig": "539a155e2c8d",
+  "spoken": "A crack of light. The dust down here gather round it like a fire.",
+  "take": "K"
+ },
+ "n.f.r4.6": {
+  "pitch_spread_st": 3.38,
+  "seconds": 4.3,
+  "seed": 1,
+  "sig": "802ab85abe02",
+  "spoken": "The ancient one of the dark smells sharp and clean. It does not like visitors.",
+  "take": "K"
+ },
+ "n.f.r7.1": {
+  "pitch_spread_st": 3.35,
+  "seconds": 3.86,
+  "seed": 5,
+  "sig": "13d828720906",
+  "spoken": "Not a speck remains. The predator has made a desert and called it clean.",
+  "take": "K"
+ },
+ "n.f.r7.2": {
+  "pitch_spread_st": 3.33,
+  "seconds": 3.55,
+  "seed": 4,
+  "sig": "fddc3caf6e82",
+  "spoken": "The floor gleams. It has the shine of something that has never been loved.",
+  "take": "K"
+ },
+ "n.f.r7.3": {
+  "pitch_spread_st": 3.72,
+  "seconds": 4.27,
+  "seed": 7,
+  "sig": "42651f0bba58",
+  "spoken": "Here, everything is in order. It is the most frightening place on the plains.",
+  "take": "K"
+ },
+ "n.f.r7.4": {
+  "pitch_spread_st": 3.72,
+  "seconds": 5.04,
+  "seed": 7,
+  "sig": "8e682bdbd2a0",
+  "spoken": "The dock hums. The predator drinks here, and dreams, perhaps, of nothing at all.",
+  "take": "K"
+ },
+ "n.f.r7.5": {
+  "pitch_spread_st": 4.19,
+  "seconds": 3.46,
+  "seed": 5,
+  "sig": "e22ef8c51185",
+  "spoken": "He is the only dust for miles. The predator has seen to that.",
+  "take": "K"
+ },
+ "n.f.r7.6": {
+  "pitch_spread_st": 3.45,
+  "seconds": 3.12,
+  "seed": 6,
+  "sig": "53d36f159729",
+  "spoken": "Every surface here has been visited, measured and forgotten.",
+  "take": "K"
+ },
+ "n.f.rest.1": {
+  "pitch_spread_st": 3.06,
+  "seconds": 2.35,
+  "seed": 2,
+  "sig": "da8443fcb734",
+  "spoken": "The nest is warm and smells faintly of family.",
+  "take": "K"
+ },
+ "n.f.rest.2": {
+  "pitch_spread_st": 3.97,
+  "seconds": 3.02,
+  "seed": 5,
+  "sig": "d087121dbea9",
+  "spoken": "He rests. Somewhere, the predator does not.",
+  "take": "K"
+ },
+ "n.f.rest.3": {
+  "pitch_spread_st": 3.62,
+  "seconds": 4.87,
+  "seed": 1,
+  "sig": "9e7545bc12fa",
+  "spoken": "A pause in the nest. The plains will still be there. That is rather the problem.",
+  "take": "K"
+ },
+ "n.f.rich.1": {
+  "pitch_spread_st": 3.61,
+  "seconds": 3.84,
+  "seed": 4,
+  "sig": "7008dad697d1",
+  "spoken": "He gathers the motes. One dust's debris is another dust's dinner.",
+  "take": "K"
+ },
+ "n.f.rich.2": {
+  "pitch_spread_st": 2.74,
+  "seconds": 4.06,
+  "seed": 6,
+  "sig": "66d3ce6c84d5",
+  "spoken": "His gauge is full. He is, for the moment, a very wealthy dust.",
+  "take": "K"
+ },
+ "n.f.run.1": {
+  "pitch_spread_st": 3.55,
+  "seconds": 4.08,
+  "seed": 5,
+  "sig": "73f3436b3f14",
+  "spoken": "He runs. Dust is not built for running. Dust does it anyway.",
+  "take": "K"
+ },
+ "n.f.run.2": {
+  "pitch_spread_st": 3.44,
+  "seconds": 3.67,
+  "seed": 5,
+  "sig": "0173b2b7c7fc",
+  "spoken": "Speed, for a dust, is mostly a matter of not being somewhere else.",
+  "take": "K"
+ },
+ "n.f.run.3": {
+  "pitch_spread_st": 4.21,
+  "seconds": 2.74,
+  "seed": 7,
+  "sig": "743ff56776c0",
+  "spoken": "Onward. The plains do not cross themselves.",
+  "take": "K"
+ },
+ "n.f.run.4": {
+  "pitch_spread_st": 3.81,
+  "seconds": 3.02,
+  "seed": 6,
+  "sig": "1b37c7464913",
+  "spoken": "A brisk pace. The fibres part, reluctantly.",
+  "take": "K"
+ },
+ "n.f.run.5": {
+  "pitch_spread_st": 4.62,
+  "seconds": 3.48,
+  "seed": 3,
+  "sig": "c3cbd72dcb35",
+  "spoken": "He hurries. Somewhere, perhaps, the family can tell.",
+  "take": "K"
+ },
+ "n.f.shield.1": {
+  "pitch_spread_st": 3.81,
+  "seconds": 4.06,
+  "seed": 6,
+  "sig": "b48d273cd52e",
+  "spoken": "The thimble. Once a guardian's helm, now his wall against the world.",
+  "take": "K"
+ },
+ "n.f.shield.2": {
+  "pitch_spread_st": 3.97,
+  "seconds": 3.94,
+  "seed": 7,
+  "sig": "e3e6986d068a",
+  "spoken": "He hides behind the thimble. Courage, here, is mostly metal.",
+  "take": "K"
+ },
+ "n.f.still.1": {
+  "pitch_spread_st": 3.63,
+  "seconds": 3.7,
+  "seed": 4,
+  "sig": "94f684bdab4c",
+  "spoken": "He waits. The plains wait with him. Neither is in any hurry.",
+  "take": "K"
+ },
+ "n.f.still.2": {
+  "pitch_spread_st": 3.76,
+  "seconds": 4.34,
+  "seed": 4,
+  "sig": "d4ccf3c9f221",
+  "spoken": "A moment of stillness. The fluff settles. So, for once, does he.",
+  "take": "K"
+ },
+ "n.f.still.3": {
+  "pitch_spread_st": 4.05,
+  "seconds": 3.7,
+  "seed": 2,
+  "sig": "317546c5af0b",
+  "spoken": "Nothing happens. On the plains, this is considered a good day.",
+  "take": "K"
+ },
+ "n.f.warden.1": {
+  "pitch_spread_st": 3.86,
+  "seconds": 3.22,
+  "seed": 1,
+  "sig": "47d99ab3ce70",
+  "spoken": "The larvae move as one, though none of them knows the others are there.",
+  "take": "K"
+ },
+ "n.f.warden.2": {
+  "pitch_spread_st": 3.11,
+  "seconds": 3.6,
+  "seed": 5,
+  "sig": "9abd31890eca",
+  "spoken": "One hunts him. The others merely happen to be wherever he runs.",
+  "take": "K"
+ },
+ "n.f.warden.3": {
+  "pitch_spread_st": 4.04,
+  "seconds": 3.5,
+  "seed": 2,
+  "sig": "8a06f74b57c8",
+  "spoken": "The pale ones scatter to the corners. Even a hunt needs a rest.",
+  "take": "K"
+ },
+ "n.f.warden.4": {
+  "pitch_spread_st": 3.23,
+  "seconds": 4.44,
+  "seed": 2,
+  "sig": "3bb517ba3d28",
+  "spoken": "The ancient one lifts a slat with the slowness of something that has never missed. It has.",
+  "take": "K"
+ },
+ "n.glimpse": {
+  "pitch_spread_st": 3.54,
+  "seconds": 4.63,
+  "seed": 1,
+  "sig": "50a5fd08f9ec",
+  "spoken": "There. Behind the far wall. Do not move. It is taking notes.",
+  "take": "K"
+ },
+ "n.hit.snap": {
+  "pitch_spread_st": 3.72,
+  "seconds": 3.02,
+  "seed": 6,
+  "sig": "800677e5c8a5",
+  "spoken": "The tape leapt. Tape does not leap. And yet.",
+  "take": "K"
+ },
+ "n.hit.tape": {
+  "pitch_spread_st": 3.64,
+  "seconds": 4.68,
+  "seed": 5,
+  "sig": "541c30a13aab",
+  "spoken": "The sticky fields hold on. Exactly as tape does. Even so, a gasp.",
+  "take": "K"
+ },
+ "n.hit.vent": {
+  "pitch_spread_st": 3.9,
+  "seconds": 3.98,
+  "seed": 1,
+  "sig": "ab2d0a1ad6aa",
+  "spoken": "The vent breathes in, and so, briefly, does he. Astonishing.",
+  "take": "K"
+ },
+ "n.hub.door": {
+  "pitch_spread_st": 3.42,
+  "seconds": 4.92,
+  "seed": 1,
+  "sig": "0d7b9b94c878",
+  "spoken": "High on the cliff, the predator keeps its den. Two vines feed it. Interesting.",
+  "take": "K"
+ },
+ "n.hub.first": {
+  "pitch_spread_st": 3.65,
+  "seconds": 4.51,
+  "seed": 5,
+  "sig": "0bddabb10f0b",
+  "spoken": "The young dust is alone now. The ridge is still warm. That will have to do.",
+  "take": "K"
+ },
+ "n.hub.later": {
+  "pitch_spread_st": 3.08,
+  "seconds": 3.48,
+  "seed": 5,
+  "sig": "6f41ed6fc6ba",
+  "spoken": "Home again. The warmth remains. The family does not.",
+  "take": "K"
+ },
+ "n.mat.down": {
+  "pitch_spread_st": 3.82,
+  "seconds": 5.88,
+  "seed": 1,
+  "sig": "91941402a38b",
+  "spoken": "She lays down her thimble. A test, it seems, and passed. The walls are open to him now.",
+  "take": "K"
+ },
+ "n.mat.intro": {
+  "pitch_spread_st": 3.44,
+  "seconds": 4.66,
+  "seed": 8,
+  "sig": "2e952bb0b11c",
+  "spoken": "The matriarch of the den. She has seen a hundred young dust. She is unimpressed.",
+  "take": "K"
+ },
+ "n.mat.phase2": {
+  "pitch_spread_st": 3.83,
+  "seconds": 4.42,
+  "seed": 5,
+  "sig": "3d0e4684a303",
+  "spoken": "Unravelling now, she grows smaller. And, alarmingly, quicker.",
+  "take": "K"
+ },
+ "n.mu.baited": {
+  "pitch_spread_st": 3.65,
+  "seconds": 4.49,
+  "seed": 7,
+  "sig": "a19de1b40a64",
+  "spoken": "He taught it a lie, and it believed him. Even the apex predator can be wrong.",
+  "take": "K"
+ },
+ "n.mu.dock": {
+  "pitch_spread_st": 4.02,
+  "seconds": 2.9,
+  "seed": 5,
+  "sig": "5974b4cf1220",
+  "spoken": "It retreats to drink. Even gods must recharge.",
+  "take": "K"
+ },
+ "n.mu.intro": {
+  "pitch_spread_st": 2.41,
+  "seconds": 4.97,
+  "seed": 5,
+  "sig": "57a3c9bcab6b",
+  "spoken": "The den of the predator. It has learned his habits. He has learned nothing. A fair fight.",
+  "take": "K"
+ },
+ "n.mu.phase2": {
+  "pitch_spread_st": 3.3,
+  "seconds": 4.42,
+  "seed": 6,
+  "sig": "2dadd8cbf312",
+  "spoken": "It hugs the walls now, hunting where he likes to cling. It was always listening.",
+  "take": "K"
+ },
+ "n.nest.first": {
+  "pitch_spread_st": 3.78,
+  "seconds": 4.46,
+  "seed": 2,
+  "sig": "4a0907ddcdd0",
+  "spoken": "A resting place. The young dust gathers himself, one fibre at a time.",
+  "take": "K"
+ },
+ "n.nest.sweep": {
+  "pitch_spread_st": 3.84,
+  "seconds": 4.9,
+  "seed": 2,
+  "sig": "de5a99a2d3d2",
+  "spoken": "While he slept, the predator passed. What he left behind is now part of the machine.",
+  "take": "K"
+ },
  "n.open.home": {
   "pitch_spread_st": 3.95,
   "seconds": 6.26,
@@ -21,6 +1221,94 @@
   "seed": 1,
   "sig": "1517c85bd3d9",
   "spoken": "The apex predator of the plains. It does not hunt. It simply tidies.",
+  "take": "K"
+ },
+ "n.r1.first": {
+  "pitch_spread_st": 3.3,
+  "seconds": 5.11,
+  "seed": 8,
+  "sig": "a02617aa0755",
+  "spoken": "The plains. A dense thicket of fibre, where only the brave or the small may pass.",
+  "take": "K"
+ },
+ "n.r1.mites": {
+  "pitch_spread_st": 2.9,
+  "seconds": 5.57,
+  "seed": 6,
+  "sig": "76751c5320b6",
+  "spoken": "Mites. They graze, they wander, they are delicious to no one. Yet here they are.",
+  "take": "K"
+ },
+ "n.r1.sun": {
+  "pitch_spread_st": 3.98,
+  "seconds": 4.73,
+  "seed": 4,
+  "sig": "ff3b18c3ac03",
+  "spoken": "A shaft of light. Precious, golden, and slowly cooking anything that lingers.",
+  "take": "K"
+ },
+ "n.r3.first": {
+  "pitch_spread_st": 3.54,
+  "seconds": 3.82,
+  "seed": 8,
+  "sig": "31d62e643d2d",
+  "spoken": "The Tangled Den. Few enter. Fewer leave with all their fluff.",
+  "take": "K"
+ },
+ "n.r4.first": {
+  "pitch_spread_st": 3.88,
+  "seconds": 4.39,
+  "seed": 7,
+  "sig": "1c4cc492ed04",
+  "spoken": "Under the bed, where the light gives up. The dust here have stopped expecting it.",
+  "take": "K"
+ },
+ "n.r7.first": {
+  "pitch_spread_st": 3.33,
+  "seconds": 4.8,
+  "seed": 5,
+  "sig": "127cb427ef1a",
+  "spoken": "The predator at home. Everything here has been cleaned. Nothing here has been forgiven.",
+  "take": "K"
+ },
+ "n.remnant.broken": {
+  "pitch_spread_st": 4.23,
+  "seconds": 3.26,
+  "seed": 5,
+  "sig": "4900045227d9",
+  "spoken": "Reclaimed. A rare moment of thrift on the plains.",
+  "take": "K"
+ },
+ "n.remnant.lost": {
+  "pitch_spread_st": 3.63,
+  "seconds": 2.86,
+  "seed": 6,
+  "sig": "e442266e9327",
+  "spoken": "Gone. The plains keep what the plains are given.",
+  "take": "K"
+ },
+ "n.remnant.near": {
+  "pitch_spread_st": 4.14,
+  "seconds": 6.55,
+  "seed": 3,
+  "sig": "139e5faa99b9",
+  "spoken": "His own leavings, still warm. In the wild, nothing is wasted. Except, occasionally, this.",
+  "take": "K"
+ },
+ "n.skip": {
+  "pitch_spread_st": 4.06,
+  "seconds": 4.9,
+  "seed": 8,
+  "sig": "58d177833d38",
+  "spoken": "He has skipped the matriarch entirely. Biologists will be writing about this for minutes.",
+  "take": "K"
+ },
+ "n.walljump": {
+  "pitch_spread_st": 2.77,
+  "seconds": 5.35,
+  "seed": 1,
+  "sig": "5d6639709255",
+  "spoken": "He clings. He leaps. The cliffs, once a wall, are now merely a suggestion.",
   "take": "K"
  }
 }

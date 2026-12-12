@@ -1014,6 +1014,17 @@ export const CONFIG = {
     // Solids in felt rooms (proposal: the box platforms take the carpet's dark tones).
     solid: '#2e1b18',
     solidTop: '#9a5d54',
+    // Proposal (batch 22 sample, waiting for the owner): felt hairballs. Off until approved.
+    hairArtOn: false,
+    hair: {
+      ball: { core: '#3a2a22', deep: '#5b4334', mid: '#8a6a52', light: '#c4a586', rim: '#f0dcbf' },
+      elite: { core: '#2a1710', deep: '#4f2a1c', mid: '#7c4430', light: '#b77a5a', rim: '#f0c9a8' },
+      matriarch: { core: '#4a4644', deep: '#76716c', mid: '#a39d96', light: '#d9d3cb', rim: '#fff2df' },
+      thimble: '#c9ced3',
+      thimbleDark: '#6f777e',
+      strands: 150,
+      loose: 12,
+    },
     // The documentary finish (screen space).
     vignette: 0.55,
     grain: 0.05,
