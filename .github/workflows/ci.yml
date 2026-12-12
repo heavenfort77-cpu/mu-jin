@@ -50,6 +50,8 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run -s build
+      - name: control page without the music pack (perf ladder only)
+        run: MUJIN_NO_MUSIC=1 npx vite build --outDir dist-nomusic && cp dist-nomusic/index.html dist/nomusic.html
       - run: npx playwright install chromium
       - name: perf (real GPU, heaviest scene vs reference)
         shell: bash

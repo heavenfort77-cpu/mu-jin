@@ -6,7 +6,8 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 // the script engine never parses them, and a clip's text is read only when it is played.
 // Each pack is a folder with index.json (the keys) and KEY.mp3 per key.
 // A pack with no folder yet (music before the owner's files are cut) is skipped.
-const AUDIO_PACKS = ['narrator', 'music'];
+// MUJIN_NO_MUSIC=1 builds the page without the music pack (perf control only, never shipped).
+const AUDIO_PACKS = process.env.MUJIN_NO_MUSIC === '1' ? ['narrator'] : ['narrator', 'music'];
 
 function audioBlocks(): Plugin {
   return {
