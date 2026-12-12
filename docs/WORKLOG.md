@@ -738,3 +738,17 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
   by: the test waits for the card to clear (new state hook world.chapterOn) before pressing
   (the game changed on purpose; the check is not loosened) / proof: the next CI run. All
   other e2e tests passed in both runs (21 of 22), unit 201/201.
+
+## Perf drop after batch 21b (2026-12-12, session 9; open, cause not found)
+- CI run 43 (6488d79), perf job, two attempts: stress 15.59 fps vs blank page 33.74
+  (ratio 0.46); attempt 2: 14.51 vs 35.68 (0.41). Before: run 40 (9a39d78) 27.69 vs 30.72
+  (0.90), run 39 (b9be445) 18.88 vs 21.82 (0.87). Own work unchanged (stress p95 0.80 ms).
+- Bisect, run 44 (branch bisect-22, 4e68cc3 = batch 22 + the 22b test fix, no clips):
+  stress 30.31 vs blank 27.63 (1.10). So the drop arrives with batch 21b (3.87 MB of base64
+  clip strings inlined in the JS bundle). One run per side: not yet a noise band.
+- Not proven what in 21b costs frame rate (the stress scene runs none of the narrator code).
+  Next: a ladder of controls on CI (21b with the clips module emptied; clips moved out of
+  the JS bundle into a non-JS data block decoded on demand), each measured twice.
+- Until then: the S25 soak decides (decision 51); do not publish this build to itch before
+  that, per the rule on failing perf gates.
+- The branch bisect-22 is a measuring branch only; delete it on GitHub when done.
