@@ -7,7 +7,7 @@ import { drawPlate, HINT_FONT } from './hints';
 import { Camera } from '../core/camera';
 import { A, type Input } from '../core/input';
 import { Pool, type Pooled } from '../core/pool';
-import { S, silentSfx, type SfxSink } from '../core/sfx';
+import { cueSfx, S, setListener, type SfxSink } from '../core/sfx';
 import { drawHubBack, drawNest } from './hubArt';
 import { Arena } from './arena';
 import { BState, Hairballs, Kind, KINDS, type Strand } from './hairballs';
@@ -193,7 +193,7 @@ export class World {
   private readonly sfx: SfxSink;
   private seed = 12345;
 
-  constructor(sfx: SfxSink = silentSfx) {
+  constructor(sfx: SfxSink = cueSfx) {
     this.sfx = sfx;
     this.player = new Player(sfx);
   }
@@ -265,6 +265,7 @@ export class World {
 
   // @hot
   step(input: Input): void {
+    setListener(this.player.x);
     this.doc.step();
     // A room's felt backdrop bakes one screen per step: under the fade, or (dev jumps) at once.
     if (this.art !== null && !this.art.roomReady(this.room)) this.art.bakeStep(this.room);
@@ -391,7 +392,7 @@ export class World {
       }
     }
     if (this.room.muGateX >= 0 && this.mu.hitBox(b, id, n, this.room.floorY)) {
-      this.paid(bolt, n, this.mu.x, this.room.floorY - CONFIG.coldOpen.muH);
+      this.paid(bolt, n, this.mu.x, this.room.floorY - CONFIG.coldOpen.muH, S.muClank);
       if (bolt) return true;
     }
     if (this.wardenHits(b, id, n, bolt) && bolt) return true;
@@ -412,10 +413,10 @@ export class World {
 
   // A landed hit pays Dust (a needle hit 8, a bolt 4, GDD 4), holds the world still for a
   // moment, shakes the view on big swings and bursts at the target (x, y).
-  private paid(bolt: boolean, n: number, x: number, y: number): void {
+  private paid(bolt: boolean, n: number, x: number, y: number, snd: number = S.hitThud): void {
     if (bolt) this.player.onBoltHit();
     else this.player.onSlashHit();
-    this.sfx.play(S.feltPuff);
+    this.sfx.play(snd);
     const k = n < J.hitStopSteps.length ? n : J.hitStopSteps.length - 1;
     this.impact(bolt ? J.hitStopBolt : J.hitStopSteps[k]!, bolt ? 0 : J.shakePx[k]!);
     if (!J.burstOn) return;
@@ -598,11 +599,13 @@ export class World {
 
   private unravelled(x: number, y: number, r: number): void {
     this.hairballKills++;
+    this.sfx.play(S.popKill);
     this.dropMotes(x, y - r, B.motes);
   }
 
   private killed(x: number, y: number): void {
     this.kills++;
+    this.sfx.play(S.popKill);
     this.dropMotes(x, y, M.motes);
   }
 
@@ -1737,6 +1740,7 @@ export class World {
       if (wb[i] !== solid) continue;
       this.room.solids[solid * 4 + 1]! += WEB_GONE;
       this.webBreaks++;
+      this.sfx.play(S.webTear);
       this.impact(J.hitStopSteps[3]!, J.shakePx[3]!);
       return;
     }

@@ -3,9 +3,15 @@ import { CONFIG } from '../../src/config';
 import { bandShare, presetSeconds, render, type Preset } from '../../src/core/synth';
 import { CHIME_FOR, humFor, SFX_NAMES } from '../../src/core/sfx';
 import { SCRIPT } from '../../src/script/narrator';
+import { Input } from '../../src/core/input';
+import { MState } from '../../src/game/mites';
+import { R1 } from '../../src/game/rooms';
+import { World } from '../../src/game/world';
+import { cueGain, RepeatGate, S, setListener } from '../../src/core/sfx';
+import { recordSfx } from './sfxRec';
 
 const SR = 16000;
-const CRITICAL = ['feltSlash', 'feltHurt', 'muDash', 'muBump', 'chimeStart', 'chimeDetect', 'chimeLearn', 'chimeCollect', 'chimeDock'] as const;
+const CRITICAL = ['feltSlash', 'feltHurt', 'muDash', 'muBump', 'chimeStart', 'chimeDetect', 'chimeLearn', 'chimeCollect', 'chimeDock', 'hitThud', 'tellSmall', 'tellBig', 'spitThwip', 'burstFan', 'muDashTell', 'muBrush', 'muClank', 'slamImpact', 'tapeSnap', 'ventGust'] as const;
 
 describe('sound presets (GDD 12)', () => {
   it('names cover every CONFIG.sfx preset', () => {
@@ -44,5 +50,44 @@ describe('sound presets (GDD 12)', () => {
     expect(humFor(0, true)).toBeCloseTo(CONFIG.audio.humNear, 6);
     expect(humFor(300, true)).toBeGreaterThan(humFor(600, true));
     expect(humFor(5000, true)).toBe(CONFIG.audio.humFar);
+  });
+});
+
+describe('batch 25: enemy sounds are placed and gated', () => {
+  it('a mite near him tells with the small rustle; the same mite a room away is silent', () => {
+    for (const far of [false, true]) {
+      const heard = recordSfx();
+      const w = new World();
+      w.enter(R1, 600, R1.floorY);
+      w.hairballs.pool.releaseAll();
+      w.mites.pool.releaseAll();
+      w.mites.spawnAt(560, R1.floorY, 1);
+      const m = w.mites.pool.active[0]!;
+      const inp = new Input();
+      let told = false;
+      for (let i = 0; i < 60 * 30 && !told; i++) {
+        w.player.iframes = 1e9;
+        w.player.x = far ? m.x + CONFIG.audio.cueRangePx + 50 : m.x + 60;
+        w.step(inp);
+        told = m.state === MState.Tell;
+      }
+      expect(told).toBe(true);
+      expect(heard[S.tellSmall], far ? 'far' : 'near').toBe(far ? 0 : 1);
+    }
+  });
+  it('placement: full within cueFullPx, fading to silence at cueRangePx', () => {
+    setListener(1000);
+    expect(cueGain(1000 + CONFIG.audio.cueFullPx)).toBe(1);
+    expect(cueGain(1000 - (CONFIG.audio.cueFullPx + CONFIG.audio.cueRangePx) / 2)).toBeCloseTo(0.5, 6);
+    expect(cueGain(1000 + CONFIG.audio.cueRangePx)).toBe(0);
+  });
+  it('repeat gate: the small tell starts at most once per its gap; others use the default', () => {
+    const g = new RepeatGate();
+    let n = 0;
+    for (let t = 0; t < 2; t += 0.01) if (g.allow(S.tellSmall, t)) n++;
+    expect(n).toBe(Math.ceil(2 / CONFIG.audio.sfxGapS.tellSmall!));
+    expect(g.allow(S.feltStep, 0)).toBe(true);
+    expect(g.allow(S.feltStep, CONFIG.audio.sfxMinGapS / 2)).toBe(false);
+    expect(g.allow(S.feltStep, CONFIG.audio.sfxMinGapS)).toBe(true);
   });
 });

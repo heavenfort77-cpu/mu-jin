@@ -924,3 +924,34 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
   no headroom check, no web break, no pellet slowdown, drift during a slam: each fails a
   test. e2e: real keys S + K make a pellet, K unfolds.
 - Local: unit 225/225, all checks PASS, page 4710.0 kB.
+
+## Batch 25 (session 11, 2026-12-13): sound for enemies, bosses, traps and Compress
+- Owner: "do up outstanding and add audio". Read as: sound effects for everything that had
+  none, then the T1 batches; R4 for real moves to batch 26.
+- Before: only the dustball, the cold open and Mu's lines made sounds. Mites, hairballs,
+  the Elite, the Matriarch, the in-game Mu fight, the traps and the Warden set were silent
+  (no tell sound at all); a needle hit played the generic puff; the in-game hum stayed at
+  its offstage level even beside Mu.
+- 19 new tonal presets in CONFIG.sfx (studio proposals, no noise): hitThud, popKill,
+  tellSmall, tellBig, hairRoll, spitThwip, burstFan, muDashTell, muBrush, muClank,
+  slamImpact, slamDive, compressFold, compressUnfold, webTear, tapeSnap, ventGust,
+  larvaSqueak, bossDown. 11 are gameplay-critical and carry at least 10% of their energy in
+  1-4 kHz (tested). Render 99.6 ms in all at 48 kHz, worst one step 12.5 ms (bossDown;
+  Node, this machine), one per frame under the loading card.
+- Hooks: each enemy's state setter (mites.go, hairballs.go/spit/burst, muFight.go/flick,
+  traps.go, warden strike start, live, curl, return, crumble), den/arena unravel, World
+  hits (Mu gets the clank), kills, cobweb breaks; Compress fold/unfold/dive/impact (unfold
+  sounds only when it succeeds). src/core/sfx.ts: cue()/cueAt() through a sink main.ts sets
+  (tests set a counting one; World's default sink is the same), placed sounds fade from
+  cueFullPx 480 to silence at cueRangePx 960 from the dustball. RepeatGate: a sound starts
+  again only after its gap (default 0.05 s; tellSmall 0.25, popKill 0.1, hitThud 0.06): the
+  walked route counted 986 small tells in the den (Matriarch's shaken mites) before it.
+- In-game hum follows Mu's distance in the Mu fight (was fixed at humFar).
+- Unit: route test hears every enemy, boss and trap sound it meets and bossDown exactly 3
+  times; mite tell heard near and silent a screen away; placement curve; repeat gate; Mu's
+  edge drive gives one rev-up and one brush; Warden tell and slam, larva pop and squeak by
+  distance, crumble sigh; Compress one fold and one unfold (failed unfolds silent), dive,
+  web tear, impact. Mutation proof: removing any of 15 hooks fails a test; changing the
+  tellSmall gap value does not (the tests read it from CONFIG; it is a design number).
+- Local: unit 259/259, all checks PASS, page 4714.9 kB.
+- Claude cannot hear audio: levels and character are the owner's call.

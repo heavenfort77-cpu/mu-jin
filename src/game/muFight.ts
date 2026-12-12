@@ -10,6 +10,7 @@
 
 import { CONFIG, type StringKey } from '../config';
 import { Pool, type Pooled } from '../core/pool';
+import { cue, S } from '../core/sfx';
 import { HeatMap } from './heatMap';
 import { drawMuBody, MuLook } from './muArt';
 import { type Mite, type Mites } from './mites';
@@ -288,6 +289,7 @@ export class MuFight {
 
   // Grit arcs from the side brush toward the dustball (chip hits), aimed with a spread.
   private flick(p: Player): void {
+    cue(S.muBrush);
     this.flicks++;
     const x0 = this.x + this.dir * (C.muW / 2);
     const y0 = p.y - C.muH;
@@ -455,6 +457,11 @@ export class MuFight {
   private go(s: number): void {
     this.state = s;
     this.t = 0;
+    if (s === MuMove.DashTell || s === MuMove.FlickTell || s === MuMove.EdgeTell) cue(S.muDashTell);
+    else if (s === MuMove.Dash) cue(S.muDash);
+    else if (s === MuMove.Edge) cue(S.muBrush);
+    else if (s === MuMove.Bump) cue(S.muBump);
+    else if (s === MuMove.Overheat) cue(S.bossDown);
   }
 
   // Mu's top is a thin platform: the dustball can stand on it and reach the turret.

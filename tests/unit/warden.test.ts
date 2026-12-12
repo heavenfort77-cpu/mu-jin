@@ -5,6 +5,8 @@ import { R4 } from '../../src/game/rooms';
 import { Mode, Role, WState, type Member, type Target } from '../../src/game/warden';
 import { World } from '../../src/game/world';
 import { PState } from '../../src/game/player';
+import { cueGain, S } from '../../src/core/sfx';
+import { recordSfx } from './sfxRec';
 
 // Batch 20: R4's boss set after Pac-Man's ghosts (decision 143).
 const C = CONFIG.warden;
@@ -314,6 +316,7 @@ describe("R4's boss set: four rules, one team (decision 143)", () => {
   });
 
   it('a curled larva drops motes and crawls back from its corner', () => {
+    const heard = recordSfx();
     const { w, inp } = inR4();
     walkIn(w, inp);
     const wd = w.warden;
@@ -330,6 +333,9 @@ describe("R4's boss set: four rules, one team (decision 143)", () => {
     for (let i = 0; i < Math.round(C.larvaDownS * HZ) + 2 + w.hitStops; i++) step(w, inp);
     expect(amb.state).not.toBe(WState.Down);
     expect(Math.abs(amb.x - wd.left)).toBeLessThan(C.ambushSpeed * 3);
+    // Batch 25: the curl pops; the squeak on return is heard only within a screen of him.
+    expect(heard[S.popKill]).toBe(1);
+    expect(heard[S.larvaSqueak]).toBe(cueGain(wd.left) > 0 ? 1 : 0);
   });
 
   it('the Warden crumbles: gate opens, larvae curl for good; a death inside resets the fight', () => {
@@ -345,12 +351,28 @@ describe("R4's boss set: four rules, one team (decision 143)", () => {
     walkIn(w, inp);
     const boss = wd.members[0]!;
     boss.hp = 1;
+    const heard = recordSfx();
     wd.hitBox(Float32Array.of(boss.x - 5, R4.floorY - 30, 10, 30), 7777, 1, R4.floorY);
     step(w, inp);
     expect(wd.done).toBe(true);
     expect(w.wardenWins).toBe(1);
     expect(R4.solids[R4.gateSolid * 4]).toBeLessThan(0);
     expect(wd.members.filter((m) => m.state === WState.Down).length).toBe(4);
+    expect(heard[S.bossDown]).toBe(1);
+  });
+
+  it('batch 25: the Warden winds up with the big tell and its slam lands with an impact', () => {
+    const { w, inp } = inR4();
+    walkIn(w, inp);
+    const heard = recordSfx();
+    const boss = w.warden.members[0]!;
+    for (let i = 0; i < HZ * 30 && heard[S.slamImpact] === 0; i++) {
+      w.player.iframes = 1e9;
+      w.player.x = boss.x - 60;
+      step(w, inp);
+    }
+    expect(heard[S.tellBig]).toBeGreaterThan(0);
+    expect(heard[S.slamImpact]).toBeGreaterThan(0);
   });
 });
 

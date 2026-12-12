@@ -133,6 +133,14 @@ export const CONFIG = {
     sfxGain: 0.7,
     // Voices that can sound at once (fixed pool of gain nodes, round robin).
     sfxVoices: 8,
+    // Shortest gap in s before the same sound may start again (a swarm of tells, batch 25).
+    sfxMinGapS: 0.05,
+    // Longer gaps for sounds a swarm repeats (the den's mites tell several times a second).
+    sfxGapS: { tellSmall: 0.25, popKill: 0.1, hitThud: 0.06 } as Readonly<Record<string, number>>,
+    // Enemy and trap sounds play at full level within this many px of the dustball.
+    cueFullPx: 480,
+    // ...and fade to silence at this distance (one screen; batch 25).
+    cueRangePx: 960,
     // Mu's motor hum when Mu is right beside the dustball (0..1).
     humNear: 0.5,
     // Hum when Mu is offstage, through the walls (GDD 9).
@@ -267,6 +275,45 @@ export const CONFIG = {
     chimeCollect: { peak: 0.4, layers: [{ wave: 'sine', f0: 1568, f1: 1568, dur: 0.2, gain: 1, attack: 0.002 }, { wave: 'sine', f0: 1046.5, f1: 1046.5, dur: 0.6, gain: 1, delay: 0.14, attack: 0.002 }, { wave: 'sine', f0: 2888.3, f1: 2888.3, dur: 0.25, gain: 0.25, delay: 0.14, attack: 0.002 }] },
     // Returning to dock: A6, E6, A5 falling.
     chimeDock: { peak: 0.4, layers: [{ wave: 'sine', f0: 1760, f1: 1760, dur: 0.16, gain: 1, attack: 0.002 }, { wave: 'sine', f0: 1318.5, f1: 1318.5, dur: 0.16, gain: 1, delay: 0.1, attack: 0.002 }, { wave: 'sine', f0: 880, f1: 880, dur: 0.4, gain: 1, delay: 0.2, attack: 0.002 }, { wave: 'sine', f0: 1760, f1: 1760, dur: 0.2, gain: 0.3, delay: 0.2, attack: 0.002 }] },
+    // ---- Batch 25: enemies, bosses, traps and Compress (studio proposals; tonal only). ----
+    // Needle lands on felt or hair: a soft thump with a tick (gameplay-critical).
+    hitThud: { peak: 0.45, layers: [{ wave: 'sine', f0: 300, f1: 110, dur: 0.09, gain: 1, attack: 0.002 }, { wave: 'tri', f0: 2200, f1: 1600, dur: 0.035, gain: 0.6, attack: 0.001 }] },
+    // A mite or hairball comes apart: a small pop and a falling sigh.
+    popKill: { peak: 0.4, layers: [{ wave: 'sine', f0: 600, f1: 1400, dur: 0.06, gain: 1, attack: 0.002 }, { wave: 'sine', f0: 1800, f1: 900, dur: 0.12, gain: 0.8, delay: 0.04 }, { wave: 'tri', f0: 2600, f1: 2000, dur: 0.05, gain: 0.4, delay: 0.04 }] },
+    // Small enemy's tell (mite hop, hairball roll or spit, larva lunge, tape): a rising rustle (gameplay-critical).
+    tellSmall: { peak: 0.35, layers: [{ wave: 'tri', f0: 700, f1: 1500, dur: 0.16, gain: 1, attack: 0.04, vibHz: 14, vibCents: 60 }, { wave: 'sine', f0: 1600, f1: 2400, dur: 0.12, gain: 0.5, attack: 0.03 }] },
+    // Boss tell (Elite, Matriarch, Warden): a deep wind-up with a rising whistle (gameplay-critical).
+    tellBig: { peak: 0.45, layers: [{ wave: 'saw', f0: 110, f1: 220, dur: 0.4, gain: 1, attack: 0.15 }, { wave: 'tri', f0: 1200, f1: 2400, dur: 0.35, gain: 0.5, attack: 0.12, vibHz: 7, vibCents: 40 }] },
+    // Hairball roll starts: a bristly whirr.
+    hairRoll: { peak: 0.35, layers: [{ wave: 'tri', f0: 180, f1: 260, dur: 0.35, gain: 1, attack: 0.03, vibHz: 22, vibCents: 120 }, { wave: 'tri', f0: 1400, f1: 1100, dur: 0.3, gain: 0.3, attack: 0.03, vibHz: 22, vibCents: 80 }] },
+    // Snare strands spat (gameplay-critical).
+    spitThwip: { peak: 0.4, layers: [{ wave: 'tri', f0: 1800, f1: 600, dur: 0.12, gain: 1, attack: 0.003 }, { wave: 'sine', f0: 400, f1: 250, dur: 0.1, gain: 0.6 }] },
+    // Elite's dart burst: three quick whips (gameplay-critical).
+    burstFan: { peak: 0.45, layers: [{ wave: 'tri', f0: 2600, f1: 1200, dur: 0.08, gain: 1, attack: 0.002 }, { wave: 'tri', f0: 2400, f1: 1100, dur: 0.08, gain: 0.9, delay: 0.04, attack: 0.002 }, { wave: 'tri', f0: 2200, f1: 1000, dur: 0.08, gain: 0.8, delay: 0.08, attack: 0.002 }, { wave: 'sine', f0: 500, f1: 200, dur: 0.15, gain: 0.7 }] },
+    // Mu revs before a dash, flick or edge brush: motor spin-up (gameplay-critical).
+    muDashTell: { peak: 0.45, layers: [{ wave: 'saw', f0: 90, f1: 240, dur: 0.5, gain: 1, attack: 0.3 }, { wave: 'tri', f0: 900, f1: 2200, dur: 0.45, gain: 0.5, attack: 0.3 }] },
+    // Mu's side brush flicks grit or sweeps the wall (gameplay-critical).
+    muBrush: { peak: 0.45, layers: [{ wave: 'tri', f0: 2000, f1: 900, dur: 0.18, gain: 1, attack: 0.004, vibHz: 30, vibCents: 150 }, { wave: 'sine', f0: 300, f1: 150, dur: 0.15, gain: 0.7 }] },
+    // Needle on Mu's shell: a metal clank, bell partials 1 and 2.76 (gameplay-critical).
+    muClank: { peak: 0.45, layers: [{ wave: 'sine', f0: 1250, f1: 1250, dur: 0.25, gain: 1, attack: 0.001 }, { wave: 'sine', f0: 3450, f1: 3450, dur: 0.12, gain: 0.4, attack: 0.001 }, { wave: 'sine', f0: 160, f1: 90, dur: 0.1, gain: 0.8, attack: 0.001 }] },
+    // A heavy landing: the Warden's slat slam, the Compress air slam (gameplay-critical).
+    slamImpact: { peak: 0.5, layers: [{ wave: 'sine', f0: 160, f1: 45, dur: 0.3, gain: 1, attack: 0.002 }, { wave: 'tri', f0: 1400, f1: 700, dur: 0.08, gain: 0.7, attack: 0.001 }] },
+    // Compress air slam starts: a falling whistle.
+    slamDive: { peak: 0.35, layers: [{ wave: 'tri', f0: 1600, f1: 500, dur: 0.2, gain: 1, attack: 0.02 }, { wave: 'sine', f0: 500, f1: 250, dur: 0.2, gain: 0.6, attack: 0.02 }] },
+    // Folding into a pellet: a squish down.
+    compressFold: { peak: 0.3, layers: [{ wave: 'sine', f0: 700, f1: 300, dur: 0.1, gain: 1, attack: 0.004 }, { wave: 'tri', f0: 1900, f1: 1300, dur: 0.05, gain: 0.4 }] },
+    // Unfolding: the squish in reverse.
+    compressUnfold: { peak: 0.3, layers: [{ wave: 'sine', f0: 300, f1: 700, dur: 0.1, gain: 1, attack: 0.01 }, { wave: 'tri', f0: 1300, f1: 1900, dur: 0.05, gain: 0.4, delay: 0.04 }] },
+    // A cobweb tears: four quick plucks.
+    webTear: { peak: 0.35, layers: [{ wave: 'tri', f0: 2400, f1: 1500, dur: 0.05, gain: 1, attack: 0.001 }, { wave: 'tri', f0: 2300, f1: 1400, dur: 0.05, gain: 0.8, delay: 0.03, attack: 0.001 }, { wave: 'tri', f0: 2200, f1: 1300, dur: 0.05, gain: 0.6, delay: 0.06, attack: 0.001 }, { wave: 'tri', f0: 2100, f1: 1200, dur: 0.06, gain: 0.45, delay: 0.09, attack: 0.001 }] },
+    // Tape strip snaps shut (gameplay-critical).
+    tapeSnap: { peak: 0.45, layers: [{ wave: 'sq', f0: 2400, f1: 900, dur: 0.06, gain: 1, attack: 0.001 }, { wave: 'sine', f0: 220, f1: 80, dur: 0.12, gain: 0.8, attack: 0.001 }] },
+    // Vent draws breath before it pulls: a rising tonal draft (gameplay-critical).
+    ventGust: { peak: 0.35, layers: [{ wave: 'tri', f0: 300, f1: 900, dur: 0.6, gain: 1, attack: 0.2, vibHz: 9, vibCents: 90 }, { wave: 'sine', f0: 1200, f1: 2000, dur: 0.5, gain: 0.35, attack: 0.2 }] },
+    // A larva crawls back in: two tiny squeaks.
+    larvaSqueak: { peak: 0.25, layers: [{ wave: 'sine', f0: 1800, f1: 2600, dur: 0.07, gain: 1, attack: 0.01 }, { wave: 'sine', f0: 2000, f1: 2900, dur: 0.07, gain: 0.9, delay: 0.08, attack: 0.01 }] },
+    // A boss unravels or Mu overheats: a long falling sigh.
+    bossDown: { peak: 0.4, layers: [{ wave: 'tri', f0: 880, f1: 220, dur: 0.9, gain: 1, attack: 0.02, vibHz: 5, vibCents: 30 }, { wave: 'sine', f0: 1760, f1: 440, dur: 0.7, gain: 0.3, attack: 0.02 }] },
   },
 
   colours: {

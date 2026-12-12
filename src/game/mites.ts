@@ -4,6 +4,7 @@
 
 import { CONFIG } from '../config';
 import { Pool, type Pooled } from '../core/pool';
+import { cueAt, S } from '../core/sfx';
 import type { RoomDef } from './rooms';
 
 const M = CONFIG.mite;
@@ -143,6 +144,7 @@ export class Mites {
   private go(m: Mite, s: number): void {
     m.state = s;
     m.t = 0;
+    if (s === MState.Tell) cueAt(S.tellSmall, m.x);
   }
 
   // Slashed: knocked back and staggered (the tell is cancelled). True when it dies.

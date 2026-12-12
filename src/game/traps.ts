@@ -11,6 +11,7 @@
 // Being caught is a trap hit: true damage and a reset to safe ground, like the tape strips.
 
 import { CONFIG } from '../config';
+import { cueAt, S } from '../core/sfx';
 import { Cause, type Player } from './player';
 import type { RoomDef } from './rooms';
 
@@ -28,6 +29,9 @@ export class Traps {
   // Per trap in the room (room.traps holds x, kind pairs): state, steps in it.
   readonly state = new Uint8Array(TR.maxPerRoom);
   readonly t = new Int32Array(TR.maxPerRoom);
+  // Kind per trap, copied on spawn so a state change can pick its sound.
+  private readonly kinds = new Uint8Array(TR.maxPerRoom);
+  private readonly xs = new Float32Array(TR.maxPerRoom);
   count = 0;
   catches = 0;
   minTellSeen = 1e9;
@@ -44,6 +48,8 @@ export class Traps {
     for (let i = 0; i < this.count; i++) {
       this.state[i] = TrapState.Rest;
       this.t[i] = i * TR.staggerSteps;
+      this.kinds[i] = room.traps[i * 2 + 1]!;
+      this.xs[i] = room.traps[i * 2]!;
     }
   }
 
@@ -109,6 +115,10 @@ export class Traps {
   private go(i: number, s: number): void {
     this.state[i] = s;
     this.t[i] = 0;
+    if (s !== TrapState.Tell && s !== TrapState.Active) return;
+    const vent = this.kinds[i] === TrapKind.Vent;
+    if (s === TrapState.Tell) cueAt(vent ? S.ventGust : S.tellSmall, this.xs[i]!);
+    else if (!vent) cueAt(S.tapeSnap, this.xs[i]!);
   }
 
   // Safe ground excludes the traps' footprints (hazard resets never land on a trap).

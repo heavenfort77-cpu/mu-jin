@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { S } from '../../src/core/sfx';
+import { recordSfx } from './sfxRec';
 import { CONFIG } from '../../src/config';
 import { A, Input } from '../../src/core/input';
 import { Gain } from '../../src/game/gains';
@@ -182,6 +184,10 @@ describe('the Mu fight (batch 16, GDD 9)', () => {
     mu.step(R7, w.player, w.mites);
     expect(mu.state).toBe(MuMove.EdgeDrive);
     expect(Math.abs(mu.edgeY - 300)).toBeLessThanOrEqual(U.clingBinPx);
+    // Batch 25: the drive, the rev-up tell and the brush sweep are each heard once.
+    const heard = recordSfx();
+    for (let i = 0; i < 60 * 20 && mu.state !== MuMove.Idle; i++) mu.step(R7, w.player, w.mites);
+    expect([heard[S.muDashTell], heard[S.muBrush]]).toEqual([1, 1]);
     mu.reset(R7, 2);
     expect(mu.yMapR.samples + mu.xMap.samples).toBe(0);
   });

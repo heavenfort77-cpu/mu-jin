@@ -12,6 +12,9 @@ export const SFX_NAMES = [
   'chirpHappy', 'chirpSad', 'chirpNest', 'chirpHeal',
   'muBeep', 'muServo', 'muDash', 'muBump', 'muSwallow', 'muHum',
   'chimeStart', 'chimeDetect', 'chimeLearn', 'chimeCollect', 'chimeDock',
+  'hitThud', 'popKill', 'tellSmall', 'tellBig', 'hairRoll', 'spitThwip', 'burstFan',
+  'muDashTell', 'muBrush', 'muClank', 'slamImpact', 'slamDive', 'compressFold', 'compressUnfold',
+  'webTear', 'tapeSnap', 'ventGust', 'larvaSqueak', 'bossDown',
 ] as const satisfies readonly (keyof typeof CONFIG.sfx)[];
 export type SfxName = (typeof SFX_NAMES)[number];
 
@@ -39,11 +42,59 @@ export const CHIME_FOR: Partial<Record<StringKey, number>> = {
   'mu.glimpse': S.chimeLearn,
 };
 
+// Shortest repeat gap per preset (batch 25): a sound may start again only after its gap.
+export class RepeatGate {
+  private readonly gap = new Float64Array(SFX_NAMES.length);
+  private readonly last = new Float64Array(SFX_NAMES.length).fill(-1e9);
+  skipped = 0;
+  constructor() {
+    const A = CONFIG.audio;
+    for (let i = 0; i < SFX_NAMES.length; i++) this.gap[i] = A.sfxGapS[SFX_NAMES[i]!] ?? A.sfxMinGapS;
+  }
+  allow(id: number, now: number): boolean {
+    if (now - this.last[id]! < this.gap[id]!) {
+      this.skipped++;
+      return false;
+    }
+    this.last[id] = now;
+    return true;
+  }
+}
+
 export interface SfxSink {
-  play(id: number): void;
+  play(id: number, gain?: number): void;
 }
 
 export const silentSfx: SfxSink = { play: () => undefined };
+
+// Game code outside the World (enemies, bosses, traps) cues sounds here (batch 25). main.ts
+// sets the real player once; tests set a counting sink. Default: silent.
+let cueSink: SfxSink = silentSfx;
+export function setCueSink(s: SfxSink): void {
+  cueSink = s;
+}
+export function cue(id: number): void {
+  cueSink.play(id);
+}
+// A World built without a player (tests) sends its own sounds to the cue sink too.
+export const cueSfx: SfxSink = { play: (id, gain) => cueSink.play(id, gain) };
+
+// Where the dustball is (the World writes it each step). Sounds placed at x fade with the
+// distance and are silent beyond cueRangePx, so tells in another part of the room stay quiet.
+let listenerX = 0;
+export function setListener(x: number): void {
+  listenerX = x;
+}
+export function cueGain(x: number): number {
+  const A = CONFIG.audio;
+  const d = Math.abs(x - listenerX);
+  if (d >= A.cueRangePx) return 0;
+  return d <= A.cueFullPx ? 1 : 1 - (d - A.cueFullPx) / (A.cueRangePx - A.cueFullPx);
+}
+export function cueAt(id: number, x: number): void {
+  const g = cueGain(x);
+  if (g > 0) cueSink.play(id, g);
+}
 
 export class Sfx implements SfxSink {
   ready = false;
@@ -55,6 +106,8 @@ export class Sfx implements SfxSink {
   humWrites = 0;
   private readonly bufs: (AudioBuffer | null)[] = [];
   private readonly voices: GainNode[] = [];
+  // A swarm cannot stack one sound (batch 25); times on the audio clock.
+  readonly gate = new RepeatGate();
   private next = 0;
   private hum: GainNode | null = null;
 
@@ -107,6 +160,7 @@ export class Sfx implements SfxSink {
     const ctx = this.audio.ctx;
     const buf = this.bufs[id];
     if (!this.ready || ctx === null || buf === undefined || buf === null || ctx.state !== 'running') return;
+    if (!this.gate.allow(id, ctx.currentTime)) return;
     const v = this.voices[this.next]!;
     this.next = (this.next + 1) % this.voices.length;
     const s = ctx.createBufferSource();

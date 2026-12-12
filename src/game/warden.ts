@@ -12,6 +12,7 @@
 // Box prototype: shapes only; numbers in CONFIG.warden are proposals.
 
 import { CONFIG } from '../config';
+import { cue, cueAt, S } from '../core/sfx';
 import { GATE_OPEN_X, type RoomDef } from './rooms';
 import { newPose, P_DX, P_DY, P_FLASH, P_SX, P_SY, restPose, tellPose, TellKind } from './tells';
 
@@ -199,6 +200,7 @@ export class Warden {
       // Crawls back in from its corner (the ghosts' eyes go home).
       m.state = WState.Move;
       m.t = 0;
+      cueAt(S.larvaSqueak, m.x);
       m.hp = C.larvaHp;
       m.x = this.corner(m.role);
       return;
@@ -226,6 +228,7 @@ export class Warden {
     if (this.wantsStrike(m, p)) {
       m.state = WState.Windup;
       m.t = 0;
+      cueAt(warden ? S.tellBig : S.tellSmall, m.x);
       m.dir = p.x >= m.x ? 1 : -1;
       return;
     }
@@ -281,6 +284,7 @@ export class Warden {
     if (m.t < needSteps(m.role)) return;
     m.state = WState.Live;
     m.t = 0;
+    if (warden) cueAt(S.slamImpact, m.x);
     m.landed = false;
     this.strikes++;
   }
@@ -367,6 +371,7 @@ export class Warden {
       else {
         this.curls++;
         this.curlX = m.x;
+        cueAt(S.popKill, m.x);
       }
     }
     return touched;
@@ -374,6 +379,7 @@ export class Warden {
 
   // The Warden crumbles: larvae curl up for good, the gate opens.
   private crumble(): void {
+    cue(S.bossDown);
     this.done = true;
     this.fightOn = false;
     this.wonNow = true;

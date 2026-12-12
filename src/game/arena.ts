@@ -5,6 +5,7 @@
 // with the Elite. A death inside resets the fight; the Remnant waits outside the gate.
 
 import { CONFIG, str, type StringKey } from '../config';
+import { cue, S } from '../core/sfx';
 import { Kind, type Hairball, type Hairballs } from './hairballs';
 import { GATE_OPEN_X, type RoomDef } from './rooms';
 
@@ -92,6 +93,7 @@ export class Arena {
   // A hairball unravelled at x: if it was the Elite, the gate opens and the Lens drops.
   unravelled(room: RoomDef, b: Hairball, x: number): void {
     if (b !== this.elite) return;
+    cue(S.bossDown);
     this.elite = null;
     this.eliteDone = true;
     this.fightOn = false;

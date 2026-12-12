@@ -312,12 +312,12 @@ export class Player {
       this.bodyH = CONFIG.compress.pelletH;
       this.compresses++;
       this.used[6] = 1;
-      this.sfx.play(S.feltLand);
+      this.sfx.play(S.compressFold);
     } else {
       this.slamming = true;
       this.slams++;
       this.drifting = false;
-      this.sfx.play(S.feltJump);
+      this.sfx.play(S.slamDive);
     }
     return true;
   }
@@ -334,6 +334,7 @@ export class Player {
     }
     this.compressed = false;
     this.bodyH = P.bodyH;
+    this.sfx.play(S.compressUnfold);
   }
 
   private slamLand(): void {
@@ -346,7 +347,7 @@ export class Player {
     this.slashFacing = this.facing;
     this.slashDir = SlashDir.Slam;
     this.swing(C.slamHits, 0, 0, this.heavyActiveSteps);
-    this.sfx.play(S.feltLand);
+    this.sfx.play(S.slamImpact);
   }
 
   // Shield charge (Ability, Thimble Shield): a short rush forward that hits what it meets;

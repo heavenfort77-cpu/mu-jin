@@ -14,7 +14,7 @@ import { ClipVoice } from './core/clipVoice';
 import { cueFor, cuesForRoom, Music, type MusicState } from './core/music';
 import { MUSIC_LOOPS } from './script/musicLoops';
 import { FeltArt } from './game/felt';
-import { humFor, Sfx } from './core/sfx';
+import { humFor, setCueSink, Sfx } from './core/sfx';
 import { A, Input } from './core/input';
 import { FixedLoop } from './core/loop';
 import { PerfMeter, perfRequested } from './core/perf';
@@ -99,6 +99,7 @@ const ui = new Ui(root, {
 const voice = new ClipVoice(audio, new BrowserVoice(), new DomAudioPack(document, 'narrator'));
 const speech = new SpeechQueue(voice, ui);
 const sfx = new Sfx(audio);
+setCueSink(sfx);
 // Dev switch for perf ladders: ?music=0 never loads music.
 const musicParam = params.get('music');
 const musicFiles = new FetchAudioPack('music', Object.keys(MUSIC_LOOPS));
@@ -366,7 +367,7 @@ function step(dt: number): void {
     // The Ability button shows once a weapon gives a move (decision 50); DOM write on change only.
     const abilityOn = world.arena.lensOwned || world.player.compress;
     if (abilityOn !== input.abilityVisible) input.setAbilityVisible(abilityOn);
-    sfx.setHum(humFor(0, false));
+    sfx.setHum(humFor(Math.abs(world.mu.x - world.player.x), world.mu.on));
     speech.tellActive = world.mites.anyTell() || world.hairballs.anyTell() || world.traps.anyTell() || world.mu.anyTell() || world.warden.anyWindup();
     speech.fightPeak = speech.tellActive && (world.mu.on || world.den.fightOn || world.arena.fightOn || world.warden.fightOn);
   } else if (mode === 'game' && phase === 'play') {

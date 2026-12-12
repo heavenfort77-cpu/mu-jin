@@ -7,6 +7,7 @@ import { BState, type Hairball } from '../../src/game/hairballs';
 import { MuMove } from '../../src/game/muFight';
 import { HUB, HUB_UPPER_Y, R1, R3, R7, RoomId } from '../../src/game/rooms';
 import { World } from '../../src/game/world';
+import { RepeatGate, S, setCueSink, SFX_NAMES, silentSfx } from '../../src/core/sfx';
 import { trapMove } from './trapGuard';
 
 // Batch 18: the whole T0 route, walked (no teleports): hub → R1 (Elite, Lens, cable B) →
@@ -122,6 +123,11 @@ function hairBoss(boss: () => Hairball | null, on: () => boolean, left: number, 
 
 describe('T0 end to end (batch 18)', () => {
   it('a walked route through every T0 room reaches the ending and back to the hub', () => {
+    // Batch 25: every enemy, boss and trap the route meets is heard (through the same repeat
+    // gate the player uses, on game time).
+    const heard = new Uint32Array(SFX_NAMES.length);
+    const gate = new RepeatGate();
+    setCueSink({ play: (id) => { if (gate.allow(id, t / HZ)) heard[id]!++; } });
     w = new World();
     inp = new Input();
     w.gains.fill(0);
@@ -219,6 +225,12 @@ describe('T0 end to end (batch 18)', () => {
     idle(60);
     expect(w.gains[Gain.EndingSeen]).toBe(1);
     expect(w.room.id).toBe(RoomId.Hub);
+    setCueSink(silentSfx);
+    for (const k of ['hitThud', 'popKill', 'tellSmall', 'tellBig', 'hairRoll', 'spitThwip', 'burstFan', 'muDashTell', 'muDash', 'muBrush', 'muClank', 'tapeSnap', 'ventGust'] as const) expect(heard[S[k]], k).toBeGreaterThan(0);
+    // The Elite, the Matriarch and Mu each go down with the sigh.
+    expect(heard[S.bossDown]).toBe(3);
+    // The small tell never repeats faster than its gap allows.
+    expect(heard[S.tellSmall]! / (t / HZ)).toBeLessThanOrEqual(1 / CONFIG.audio.sfxGapS.tellSmall!);
     console.log('T0 walked route (bot cannot be hurt): s', (t / HZ).toFixed(1), 'deaths', w.deathsTotal, 'doors', w.doorsUsed);
   });
 });

@@ -6,6 +6,7 @@
 // Remnant waits outside the gate.
 
 import { CONFIG } from '../config';
+import { cue, S } from '../core/sfx';
 import { Kind, type Hairball, type Hairballs } from './hairballs';
 import { GATE_OPEN_X, type RoomDef } from './rooms';
 
@@ -58,6 +59,7 @@ export class Den {
   // A hairball unravelled at x: if it was the Matriarch, the gate opens and the shield drops.
   unravelled(room: RoomDef, b: Hairball, x: number): void {
     if (b !== this.boss) return;
+    cue(S.bossDown);
     this.boss = null;
     this.done = true;
     this.wonNow = true;

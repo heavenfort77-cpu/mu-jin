@@ -4,6 +4,8 @@ import { A, Input } from '../../src/core/input';
 import { Gain } from '../../src/game/gains';
 import { COMPRESS_TEST } from '../../src/game/rooms';
 import { World } from '../../src/game/world';
+import { S } from '../../src/core/sfx';
+import { recordSfx } from './sfxRec';
 
 // Batch 24: Clump Compress in the test room. Crack wall x 600-850 leaves an 18 px gap; the
 // ledge's cobweb is solid 3 (x 1200-1360, top FLOOR - 80) over a pocket.
@@ -36,6 +38,7 @@ function run(w: World, inp: Input, n: number, held: number[] = [], moveX = 0) {
 
 describe('Clump Compress (batch 24)', () => {
   it('full size stops at the crack; a pellet passes under it; it cannot unfold inside', () => {
+    const heard = recordSfx();
     const { w, inp } = make();
     const p = w.player;
     run(w, inp, 240, [], 1);
@@ -57,6 +60,8 @@ describe('Clump Compress (batch 24)', () => {
     run(w, inp, 2);
     run(w, inp, 2, [A.Ability]);
     expect([p.compressed, p.bodyH]).toEqual([false, CONFIG.player.bodyH]);
+    // Batch 25: one fold, one unfold; the failed unfolds inside the crack make no sound.
+    expect([heard[S.compressFold], heard[S.compressUnfold]]).toEqual([1, 1]);
   });
 
   it('a pellet runs at pelletSpeed', () => {
@@ -80,6 +85,7 @@ describe('Clump Compress (batch 24)', () => {
   });
 
   it('a slam onto the cobweb breaks it and drops him into the pocket; re-entry restores it', () => {
+    const heard = recordSfx();
     const { w, inp } = make(true, 1280);
     const p = w.player;
     w.player.place(1280, FLOOR - 80);
@@ -93,6 +99,7 @@ describe('Clump Compress (batch 24)', () => {
     expect(w.webBreaks).toBe(1);
     expect(p.y).toBe(FLOOR);
     expect(p.slams).toBe(1);
+    expect([heard[S.slamDive], heard[S.webTear], heard[S.slamImpact]]).toEqual([1, 1, 1]);
     w.enter(COMPRESS_TEST, 1280);
     w.player.place(1280, FLOOR - 80);
     run(w, inp, 3);

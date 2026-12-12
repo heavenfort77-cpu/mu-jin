@@ -8,6 +8,7 @@
 
 import { CONFIG } from '../config';
 import { Pool, type Pooled } from '../core/pool';
+import { cueAt, S } from '../core/sfx';
 import type { RoomDef } from './rooms';
 
 const B = CONFIG.hairball;
@@ -312,6 +313,7 @@ export class Hairballs {
   // Strands aimed to reach the dustball's core where he stands (tx, feet ty) when the tell
   // ends; the Elite's fan adds neighbours a little shorter and longer.
   private spit(b: Hairball, tx: number, ty: number): void {
+    cueAt(S.spitThwip, b.x);
     const k = KINDS[b.kind]!;
     b.spitCool = STEPS[b.kind]!.spitCool;
     const y0 = b.y - b.r * B.strandLaunchK;
@@ -338,6 +340,7 @@ export class Hairballs {
 
   // A ring of hair darts from the ball's centre, offset so one grazes low on each side.
   private burst(b: Hairball): void {
+    cueAt(S.burstFan, b.x);
     const k = KINDS[b.kind]!;
     const cy = b.y - b.r;
     const step = (Math.PI * 2) / k.burstDarts;
@@ -359,6 +362,10 @@ export class Hairballs {
   private go(b: Hairball, s: number): void {
     b.state = s;
     b.t = 0;
+    const boss = b.kind !== Kind.Hairball;
+    if (s === BState.BurstTell || s === BState.ShakeTell || (boss && (s === BState.RollTell || s === BState.SpitTell))) cueAt(S.tellBig, b.x);
+    else if (s === BState.RollTell || s === BState.SpitTell) cueAt(S.tellSmall, b.x);
+    else if (s === BState.Roll) cueAt(S.hairRoll, b.x);
   }
 
   // Moves along the floor; false when a wall, a brick bed or the room edge stops it.
