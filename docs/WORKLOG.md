@@ -729,3 +729,12 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
   the thimble worn as a helm), sample "Mu-jin hairball family sample.png", waiting for the
   owner.
 - Local: npm run check exit 0, unit 201/201, single file 3976.0 kB.
+
+## Batch 22b: e2e drift test waits for the chapter card (2026-12-12, session 9)
+- CI runs 41 (ee9282d) and 42 (66af7fe): checks FAIL on one e2e test, "drift: holding Jump
+  carries the dustball over a toy-brick bed" (hazardHits 5, expected 0). Cause: the R1
+  chapter card (batch 22) pauses play 2.6 s on a first visit; the test held D and Space
+  through it, so the jump press fell inside the pause and he walked into the tape / removed
+  by: the test waits for the card to clear (new state hook world.chapterOn) before pressing
+  (the game changed on purpose; the check is not loosened) / proof: the next CI run. All
+  other e2e tests passed in both runs (21 of 22), unit 201/201.

@@ -74,6 +74,8 @@ test('drift: holding Jump carries the dustball over a toy-brick bed', async ({ p
   test.setTimeout(120_000);
   const errors = await boot(page);
   await page.evaluate(() => (window as unknown as W).__game.enterRoom(1, 1320));
+  // A first visit shows the chapter card and play waits under it (batch 22): press after it.
+  await page.waitForFunction(() => !(window as unknown as W).__game.state().world.chapterOn, null, { timeout: 30_000 });
   await waitSteps(page, 5);
   await page.keyboard.down('KeyD');
   await page.keyboard.down('Space');

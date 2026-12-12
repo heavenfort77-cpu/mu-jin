@@ -472,6 +472,7 @@ const game = {
     world: {
       room: world.room.id,
       wardenFight: world.warden.fightOn,
+      chapterOn: world.doc.blocking(),
       wardenStrikes: world.warden.strikes,
       pstate: world.player.state,
       wisps: world.player.wisps,
