@@ -15,6 +15,8 @@ import { Cause, Player, PState, SlashDir, Weapon } from './player';
 import { Den } from './den';
 import { Warden } from './warden';
 import { Narration } from './narration';
+import { FeltArt } from './felt';
+import { Doc, Species } from './doc';
 import { Gain, GAIN_KEYS } from './gains';
 import { Gear, ITEM_CARDS } from './gear';
 import { EndState, Ending } from './ending';
@@ -70,6 +72,10 @@ export class World {
   // The narrator through play (batch 21); main sets narrateOk from the speech queue each step.
   readonly narration = new Narration();
   narrateOk = false;
+  // Macro Felt art (batch 22): set by main in the browser; null draws the box prototype.
+  art: FeltArt | null = null;
+  readonly doc = new Doc();
+  private readonly shape = new Float32Array(3);
   wardenWins = 0;
   readonly gear = new Gear();
   readonly traps = new Traps();
@@ -195,6 +201,8 @@ export class World {
     this.lensKnown = this.arena.lensOwned;
     this.player.place(x, y);
     this.cam.snap(x, y - 40);
+    if (this.art !== null) this.art.startRoom(room);
+    this.doc.enter(room.id);
     this.fadeT = -1;
     this.nearDoor = -1;
   }
@@ -241,10 +249,14 @@ export class World {
 
   // @hot
   step(input: Input): void {
+    this.doc.step();
+    // A room's felt backdrop bakes one screen per step: under the fade, or (dev jumps) at once.
+    if (this.art !== null && !this.art.roomReady(this.room)) this.art.bakeStep(this.room);
     if (this.fadeT >= 0) {
       this.stepFade();
       return;
     }
+    if (this.doc.blocking()) return;
     const p = this.player;
     this.playSteps++;
     this.stepShake();
@@ -279,6 +291,7 @@ export class World {
       this.strandHits();
       this.dartHits();
       this.wardenStrikes();
+      this.sightings();
       this.hazards();
       this.traps.step(this.room, p);
       this.nest(input);
@@ -855,6 +868,33 @@ export class World {
     if (k !== null && this.onNarrate !== null) this.onNarrate(k);
   }
 
+  // The field guide's first sightings (batch 22): the nearest creature of each kind in view.
+  private sightings(): void {
+    const p = this.player;
+    const d = CONFIG.doc.cardSeePx;
+    const fy = this.room.floorY;
+    const ms = this.mites.pool.active;
+    for (let i = 0; i < this.mites.pool.count; i++) {
+      if (Math.abs(ms[i]!.x - p.x) < d) {
+        this.doc.sight(Species.Mite, ms[i]!.x, ms[i]!.y);
+        break;
+      }
+    }
+    const hb = this.hairballs.pool.active;
+    for (let i = 0; i < this.hairballs.pool.count; i++) {
+      const o = hb[i]!;
+      if (Math.abs(o.x - p.x) >= d) continue;
+      this.doc.sight(o.kind === Kind.Elite ? Species.Elite : o.kind === Kind.Matriarch ? Species.Matriarch : Species.Hairball, o.x, o.y);
+      break;
+    }
+    if (this.mu.on) this.doc.sight(Species.Mu, this.mu.x, fy);
+    if (this.warden.fightOn) {
+      const m = this.warden.members;
+      this.doc.sight(Species.Warden, m[0]!.x, fy);
+      this.doc.sight(Species.Larva, m[1]!.x, fy);
+    }
+  }
+
   // R4's boss set (batch 20): a live strike reaching the core hurts (the Thimble Shield
   // blocks it like any hit from the front).
   private wardenStrikes(): void {
@@ -1102,7 +1142,9 @@ export class World {
     ctx.fillRect(cx, cy, V.width, V.height);
     calls++;
     if (room.hubArt) calls += drawHubBack(ctx, room.floorY, room.w, room.h, this.arena.cableCut);
-    calls += this.drawRoom(ctx);
+    const felt = this.art !== null && this.art.roomReady(room);
+    if (felt) calls += this.art!.drawRoom(ctx, room, cx);
+    calls += this.drawRoom(ctx, felt);
     calls += drawFeatures(ctx, room, this.bobT, this.gains[Gain.CableA] === 1, this.arena.cableCut, this.nearDoor);
     calls += this.traps.draw(ctx, room);
     calls += this.arena.draw(ctx, room);
@@ -1121,6 +1163,8 @@ export class World {
     calls += this.drawPlayer(ctx, alpha);
     calls += this.drawBursts(ctx);
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    if (this.art !== null) calls += this.art.drawFinish(ctx);
+    calls += this.doc.draw(ctx, cx, cy);
     calls += this.drawHud(ctx);
     calls += this.drawGear(ctx);
     calls += this.arena.drawCard(ctx);
@@ -1128,6 +1172,7 @@ export class World {
     calls += this.drawStatic(ctx);
     if (room.muGateX >= 0 && !this.ending.active()) calls += this.mu.drawHud(ctx);
     calls += this.ending.drawScreen(ctx, touch);
+    calls += this.doc.drawChapter(ctx);
     let fade = 0;
     if (this.fadeT >= 0) fade = this.fadeT < this.fadeSteps ? this.fadeT / this.fadeSteps : 2 - this.fadeT / this.fadeSteps;
     else if (p.state === PState.Hazard) fade = Math.min(1, p.stateT / p.hazardSteps) * 0.85;
@@ -1142,11 +1187,11 @@ export class World {
     return calls;
   }
 
-  private drawRoom(ctx: CanvasRenderingContext2D): number {
+  private drawRoom(ctx: CanvasRenderingContext2D, felt: boolean): number {
     const room = this.room;
     let calls = 0;
     const sb = room.sunbeams;
-    if (sb.length > 0) {
+    if (sb.length > 0 && !felt) {
       ctx.fillStyle = L.colSun;
       for (let i = 0; i < sb.length; i += 2) ctx.fillRect(sb[i]!, 0, sb[i + 1]!, room.floorY);
       calls++;
@@ -1155,10 +1200,12 @@ export class World {
     const s = room.solids;
     const from = room.artSolids * 4;
     const plug = room.plugSolid * 4;
-    ctx.fillStyle = W.colSolid;
-    for (let i = from; i < s.length; i += 4) if (i !== plug) ctx.fillRect(s[i]!, s[i + 1]!, s[i + 2]!, s[i + 3]!);
-    ctx.fillStyle = W.colSolidTop;
-    for (let i = from; i < s.length; i += 4) if (i !== plug) ctx.fillRect(s[i]!, s[i + 1]!, s[i + 2]!, 4);
+    // On a felt backdrop the floor is the baked carpet: skip solids that are the floor.
+    const fy = room.floorY;
+    ctx.fillStyle = felt ? CONFIG.felt.solid : W.colSolid;
+    for (let i = from; i < s.length; i += 4) if (i !== plug && !(felt && s[i + 1]! >= fy)) ctx.fillRect(s[i]!, s[i + 1]!, s[i + 2]!, s[i + 3]!);
+    ctx.fillStyle = felt ? CONFIG.felt.solidTop : W.colSolidTop;
+    for (let i = from; i < s.length; i += 4) if (i !== plug && !(felt && s[i + 1]! >= fy)) ctx.fillRect(s[i]!, s[i + 1]!, s[i + 2]!, 4);
     calls += (s.length - from) / 2;
     // Sticky-tape strips (decision 142: traps get rid of dust): a glossy strip on the floor
     // with dust specks stuck to it, over a pale backlight (readability gate, GDD 11).
@@ -1242,6 +1289,19 @@ export class World {
       const f = this.recoil(m.state === MState.Stagger ? m.t : 99);
       const h = M.h * p[P_SY]! * f[1]!;
       const w = M.halfW * 2 * p[P_SX]! * f[0]!;
+      if (this.art !== null && this.art.mites !== null) {
+        const crouch = (1 - p[P_SY]!) / (1 - CONFIG.tells.miteSy);
+        this.art.drawMite(ctx, x + p[P_DX]!, y, m.dir, crouch, f[0]!, f[1]!);
+        if (p[P_FLASH]! > 0) {
+          ctx.globalAlpha = CONFIG.felt.miteFlashAlpha;
+          ctx.fillStyle = CONFIG.felt.miteFlash;
+          ctx.beginPath();
+          ctx.ellipse(x + p[P_DX]!, y - h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+        continue;
+      }
       ctx.fillStyle = p[P_FLASH]! > 0 ? W.colMiteFlash : W.colMite;
       ctx.fillRect(x + p[P_DX]! - w / 2, y - h, w, h);
     }
@@ -1488,6 +1548,27 @@ export class World {
 
   // Fluff thins as health drops; the outline keeps its size (GDD 4). Poses (batch 11): it
   // stretches toward a swing and squashes low while charging the heavy.
+  // The dustball's drawn shape this step (width and height factors, y offset), as the box
+  // prototype's fluff: puffed in a drift, stretched by a swing, squashed while charging.
+  private fluffShape(): Float32Array {
+    const p = this.player;
+    const k = this.shape;
+    const r = p.drifting ? P.driftPuff : 1;
+    k[0] = r;
+    k[1] = r;
+    k[2] = 0;
+    if (J.poseOn && p.slashActive > 0) {
+      const side = p.slashDir === SlashDir.Side;
+      k[0] = r * (side ? J.swingStretch : J.swingThin);
+      k[1] = r * (side ? J.swingThin : J.swingStretch);
+    } else if (J.poseOn && p.chargeT > p.holdSteps) {
+      k[0] = r * J.chargeWide;
+      k[1] = r * J.chargeLow;
+      k[2] = P.drawR * (r - k[1]);
+    }
+    return k;
+  }
+
   private drawFluff(ctx: CanvasRenderingContext2D, x: number, y: number): number {
     const p = this.player;
     const r = p.drifting ? P.drawR * P.driftPuff : P.drawR;
@@ -1637,12 +1718,17 @@ export class World {
     let calls = 0;
     const x = p.px + (p.x - p.px) * alpha;
     const y = p.py + (p.y - p.py) * alpha - P.bodyH / 2;
-    calls += this.drawFluff(ctx, x, y);
-    ctx.fillStyle = W.colDustCore;
-    ctx.beginPath();
-    ctx.arc(x, y, P.coreR, 0, Math.PI * 2);
-    ctx.fill();
-    calls += 2;
+    if (this.art !== null && this.art.dust !== null) {
+      const k = this.fluffShape();
+      calls += this.art.drawDust(ctx, x, y + k[2]!, p.wisps, k[0]!, k[1]!);
+    } else {
+      calls += this.drawFluff(ctx, x, y);
+      ctx.fillStyle = W.colDustCore;
+      ctx.beginPath();
+      ctx.arc(x, y, P.coreR, 0, Math.PI * 2);
+      ctx.fill();
+      calls += 2;
+    }
     if (p.snareT > 0) calls += this.drawSnare(ctx, x, y);
     if (p.healT > 0) {
       ctx.strokeStyle = W.colHeal;

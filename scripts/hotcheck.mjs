@@ -22,6 +22,8 @@ const REQUIRED = [
   'src/game/world.ts',
   'src/game/warden.ts',
   'src/game/narration.ts',
+  'src/game/felt.ts',
+  'src/game/doc.ts',
 ];
 
 function walk(d, out) {

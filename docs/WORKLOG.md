@@ -678,3 +678,37 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
   pool at a nest; silence during tells and Mu. speech.test.ts gap test rewritten for the new
   rule (game changed on purpose). Local: npm run check exit 0, unit 198/198, single file
   297.0 kB.
+
+## Batch 22: Macro Felt and the documentary layer in the game (2026-12-12, session 9)
+- Owner: "2. Approve the documentary sample, then the Macro Felt art pass on T0" (read as
+  decision 145: the documentary sample and the proposed Dust Mite design are approved; not
+  asked). This batch ports only what the sample showed: the felt dustball, the Dust Mite,
+  the carpet backdrop (R1, R3) and the documentary layer. Hairballs, the Elite, the
+  Matriarch, Mu, the hub's art, R7 and R4 get samples first (studio rule 4).
+- src/game/felt.ts (CONFIG.felt, values ported unchanged from tools/art/doc-sample.mjs):
+  dustball atlas (20 health levels) and mite atlas (2 faces x 3 crouch levels) baked once
+  under the loading card at 1.5x; the carpet backdrop baked one screen per step under the
+  room fade (all at once before play shows on Continue and the dev link); a vignette and
+  grain plate. In play each is one drawImage. Studio change, the owner can overrule: the
+  dustball is drawn at 0.6x so its felt core matches the 9 px hit core (decision 25: the
+  core is the hitbox), the mite at 0.73x to match its hit box; the sample drew both larger.
+  The box platforms take the carpet's dark tones; sunbeams lean in from the upper left.
+- src/game/doc.ts (CONFIG.doc): letterbox bars ease in while the narrator speaks and hold
+  2.5 s (so near-continuous narration does not flicker them); a location stamp on each
+  room entry (top centre, clear of the health tufts); a chapter card on a room's first
+  visit (R1 I, R3 II, R7 III, R4 IV; play waits 2.6 s under it); a field-guide card with a
+  pointer and a 1 mm scale bar the first time each creature is seen (mite, hairball, Elite,
+  Matriarch, Mu, larva, Warden). Seen flags saved (save key doc). The narrator caption is
+  restyled as the sample's lower third. Off in headless runs (main turns it on).
+- Texts: the R1 stamp, chapter I and the mite card are the approved sample's; the other
+  stamps, chapters and cards are proposals (STRINGS doc.*).
+- Found in the frames and fixed: the card and stamp inherited a centred text alignment
+  (the card text sat centred, the stamp ran off the left edge over the HUD).
+- Checks: tests/unit/doc.test.ts (3): the chapter pauses play once per save; a card shows
+  once and saves; the letterbox eases and holds; every felt bake runs and each sprite and
+  room screen is one drawImage. Frames: "Mu-jin batch 22 felt frames.png" (R1 with the mite
+  card and letterbox, R1 plain, R3 with stamp and card), drawn by world.draw on a Node
+  canvas. Local: npm run check exit 0, unit 201/201, single file 314.7 kB.
+- Perf: not measured on a GPU for the new art (the CI perf scene is the arena stress scene).
+  Per frame it adds the finish plate and one or two backdrop screens (full-screen
+  drawImage each) and one drawImage per creature.

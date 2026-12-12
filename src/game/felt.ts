@@ -1,0 +1,464 @@
+// Macro Felt in the game (batch 22; style approved 2026-12-05, documentary sample approved
+// 2026-12-12). Ported from tools/art/doc-sample.mjs (itself ported from the approved style
+// test): the felt dustball, the Dust Mite, the carpet rooms' backdrop and the documentary
+// finish (vignette, grain). Everything is baked into canvases (sprites at boot under the
+// loading card, a room's backdrop one screen per step during the room fade) and only
+// drawn with drawImage in play. Values are in CONFIG.felt.
+
+import { CONFIG } from '../config';
+import type { BakeCache, Canvas2D, Ctx2D } from '../core/bake';
+import type { RoomDef } from './rooms';
+
+const F = CONFIG.felt;
+const V = CONFIG.view;
+
+function rng(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+interface Stroke {
+  a: number;
+  r0: number;
+  r1: number;
+  curl: number;
+  w: number;
+  front: boolean;
+  pick: number;
+  skew: number;
+  inner: boolean;
+}
+
+function strokes(): Stroke[] {
+  const r = rng(F.seed);
+  const out: Stroke[] = [];
+  for (let i = 0; i < F.strokesMax; i++) {
+    const a = r() * Math.PI * 2;
+    const inner = r() >= F.edgeShare;
+    const r0 = inner ? F.coreR * (0.9 + r() * 0.4) : F.fluffR * (0.55 + r() * 0.2);
+    const r1 = inner ? F.coreR + (F.fluffR - F.coreR) * (0.35 + r() * 0.25) : F.fluffR * (0.86 + r() * 0.14);
+    const curl = (r() - 0.5) * F.curl;
+    const w = 0.6 + r() * 0.7;
+    const front = r() < F.frontShare;
+    const skew = (r() - 0.5) * F.skew;
+    const pick = r();
+    out.push({ a, r0, r1, curl, w, front, pick, skew, inner });
+  }
+  return out;
+}
+
+// The approved dustball at health hp (1..20), centred at (cx, cy), in sprite units.
+function bakeDustball(g: Ctx2D, cx: number, cy: number, hp: number, list: Stroke[]): void {
+  const P = F.dust;
+  const n = Math.round(F.strokesMin + ((F.strokesMax - F.strokesMin) * (hp - 1)) / 19);
+  const alpha = F.strokeAlpha * (0.55 + (0.45 * hp) / 20);
+  const la = F.lightAngle;
+  g.lineCap = 'round';
+  const fh = g.createRadialGradient(cx, cy, F.coreR * 0.8, cx, cy, F.fluffR * 0.92);
+  fh.addColorStop(0, P.felt);
+  fh.addColorStop(1, 'rgba(0,0,0,0)');
+  g.globalAlpha = F.feltAlpha * (0.35 + (0.65 * hp) / 20);
+  g.fillStyle = fh;
+  g.beginPath();
+  g.arc(cx, cy, F.fluffR, 0, Math.PI * 2);
+  g.fill();
+  const lx = cx + Math.cos(la) * F.fluffR * 0.3;
+  const ly = cy + Math.sin(la) * F.fluffR * 0.3;
+  const fl = g.createRadialGradient(lx, ly, 1, lx, ly, F.fluffR * 0.7);
+  fl.addColorStop(0, P.light);
+  fl.addColorStop(1, 'rgba(0,0,0,0)');
+  g.globalAlpha = F.feltLitAlpha * (0.35 + (0.65 * hp) / 20);
+  g.fillStyle = fl;
+  g.beginPath();
+  g.arc(cx, cy, F.fluffR, 0, Math.PI * 2);
+  g.fill();
+  g.globalAlpha = 1;
+  for (let layer = 0; layer < 2; layer++) {
+    if (layer === 1) {
+      const gr = g.createRadialGradient(cx + Math.cos(la) * 4, cy + Math.sin(la) * 4, 1, cx, cy, F.coreR);
+      gr.addColorStop(0, P.deep);
+      gr.addColorStop(1, P.core);
+      g.fillStyle = gr;
+      g.beginPath();
+      g.arc(cx, cy, F.coreR, 0, Math.PI * 2);
+      g.fill();
+    }
+    for (let i = 0; i < n; i++) {
+      const s = list[i]!;
+      if ((layer === 1) !== s.front) continue;
+      const ca = Math.cos(s.a);
+      const sa = Math.sin(s.a);
+      const r0 = s.front ? F.coreR * 0.92 : s.r0;
+      const r1 = s.front ? F.coreR + (s.r1 - F.coreR) * 0.6 : s.r1;
+      const x0 = cx + ca * r0;
+      const y0 = cy + sa * r0;
+      const ea = s.a + s.skew;
+      const len = r1 - r0;
+      const x1 = cx + Math.cos(ea) * r1;
+      const y1 = cy + Math.sin(ea) * r1;
+      const mx = (x0 + x1) / 2 - sa * s.curl * len;
+      const my = (y0 + y1) / 2 + ca * s.curl * len;
+      const ld = Math.cos(s.a - la);
+      let col: string = P.deep;
+      if (ld > 0.6) col = P.rim;
+      else if (ld > 0.15) col = s.pick < 0.5 ? P.light : P.mid;
+      else if (ld > -0.4) col = s.pick < 0.5 ? P.mid : P.deep;
+      g.globalAlpha = s.front ? alpha * 0.6 : s.inner ? alpha * F.innerAlpha : alpha;
+      g.strokeStyle = col;
+      g.lineWidth = Math.max(F.minHairPx / F.dustK, s.front ? s.w * 0.6 : s.w);
+      g.beginPath();
+      g.moveTo(x0, y0);
+      g.quadraticCurveTo(mx, my, x1, y1);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+  }
+  for (let k = -1; k <= 1; k += 2) {
+    const ex = cx + k * 6 + 0.5;
+    const ey = cy - 1;
+    g.fillStyle = F.eye;
+    g.beginPath();
+    g.ellipse(ex, ey, 3.3, 4.2, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = F.glint;
+    g.beginPath();
+    g.arc(ex - 1.1, ey - 1.6, 1.1, 0, Math.PI * 2);
+    g.fill();
+  }
+}
+
+// The approved Dust Mite: felted bead, eight hair legs, bead eyes, mandible tufts. crouch:
+// 0 stands, 1 the tell pose. Sprite units, feet at feetY.
+function bakeMite(g: Ctx2D, cx: number, feetY: number, face: number, crouch: number, seed: number): void {
+  const M = F.mite;
+  const r = rng(seed);
+  const rx = M.rx * (1 + 0.3 * crouch);
+  const ry = M.ry * (1 - 0.4 * crouch);
+  const cy = feetY - ry - 6 * (1 - crouch) - 2;
+  g.lineCap = 'round';
+  g.strokeStyle = M.leg;
+  g.lineWidth = 1.4;
+  for (let k = 0; k < 4; k++) {
+    for (let s = -1; s <= 1; s += 2) {
+      const ax = cx + (k - 1.5) * rx * 0.45;
+      const ay = cy + ry * 0.5;
+      const kx = ax + s * (5 + k * 2);
+      const ky = ay - 3 + crouch * 3;
+      g.beginPath();
+      g.moveTo(ax, ay);
+      g.lineTo(kx, ky);
+      g.lineTo(kx + s * 3, feetY);
+      g.stroke();
+    }
+  }
+  const body = g.createRadialGradient(cx - 4, cy - 4, 1, cx, cy, rx);
+  body.addColorStop(0, M.mid);
+  body.addColorStop(1, M.core);
+  g.fillStyle = body;
+  g.beginPath();
+  g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+  g.fill();
+  for (let i = 0; i < 70; i++) {
+    const a = r() * Math.PI * 2;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const x0 = cx + ca * rx * 0.75;
+    const y0 = cy + sa * ry * 0.75;
+    const x1 = cx + ca * (rx + 2 + r() * 4);
+    const y1 = cy + sa * (ry + 2 + r() * 4);
+    const ld = Math.cos(a - F.lightAngle);
+    g.strokeStyle = ld > 0.6 ? M.rim : ld > 0 ? M.light : M.deep;
+    g.globalAlpha = 0.8;
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(x0, y0);
+    g.quadraticCurveTo((x0 + x1) / 2 + (r() - 0.5) * 4, (y0 + y1) / 2 + (r() - 0.5) * 4, x1, y1);
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+  const hx = cx + face * rx * 0.7;
+  g.strokeStyle = M.light;
+  g.lineWidth = 1.2;
+  for (let s = -1; s <= 1; s += 2) {
+    g.beginPath();
+    g.moveTo(hx, cy + 2);
+    g.quadraticCurveTo(hx + face * 6, cy + 2 + s * 2, hx + face * 8, cy + 5 + s * 2);
+    g.stroke();
+  }
+  for (let k = 0; k < 2; k++) {
+    const ex = hx - face * (2 + k * 5);
+    const ey = cy - 3;
+    g.fillStyle = F.eye;
+    g.beginPath();
+    g.arc(ex, ey, 2.1, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = F.glint;
+    g.beginPath();
+    g.arc(ex - 0.7, ey - 0.8, 0.7, 0, Math.PI * 2);
+    g.fill();
+  }
+}
+
+// A carpet fibre rope (back row), sprite units.
+function rope(g: Ctx2D, x: number, baseY: number, h: number, w: number, r: () => number, lit: number): void {
+  const C = F.carpet;
+  const steps = Math.ceil(h / 9);
+  for (let i = 0; i < steps; i++) {
+    const y = baseY - i * 9;
+    const sway = Math.sin(i * 0.35 + x) * 3;
+    g.fillStyle = i % 2 === 0 ? C.mid : C.base;
+    g.beginPath();
+    g.ellipse(x + sway, y, w / 2, 7, -0.6, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = C.dark;
+    g.globalAlpha = 0.55;
+    g.beginPath();
+    g.ellipse(x + sway + w * 0.22, y + 1, w * 0.22, 6, -0.6, 0, Math.PI * 2);
+    g.fill();
+    g.globalAlpha = 1;
+    if (lit > 0) {
+      g.fillStyle = C.light;
+      g.globalAlpha = 0.5 * lit;
+      g.beginPath();
+      g.ellipse(x + sway - w * 0.2, y - 2, w * 0.16, 4, -0.6, 0, Math.PI * 2);
+      g.fill();
+      g.globalAlpha = 1;
+    }
+  }
+  const tip = baseY - steps * 9;
+  g.strokeStyle = C.light;
+  g.globalAlpha = 0.35 + 0.4 * lit;
+  g.lineWidth = 1;
+  for (let k = 0; k < 9; k++) {
+    g.beginPath();
+    g.moveTo(x, tip + 4);
+    g.lineTo(x + (r() - 0.5) * w * 1.4, tip - 6 - r() * 10);
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+}
+
+// Light from a room's sunbeam columns (x, w pairs) at a room x: 0 outside, 1 at the centre.
+function litAt(sb: Float32Array, x: number): number {
+  for (let i = 0; i < sb.length; i += 2) {
+    const a = sb[i]!;
+    const w = sb[i + 1]!;
+    if (x >= a && x <= a + w) return Math.sin(((x - a) / w) * Math.PI);
+  }
+  return 0;
+}
+
+export class FeltArt {
+  // Sprite atlases (null until baked; the world draws box shapes until then).
+  dust: Canvas2D | null = null;
+  mites: Canvas2D | null = null;
+  finish: Canvas2D | null = null;
+  // The baked room and how many of its screens are done; the foreground strip per screen.
+  roomId = -1;
+  chunksDone = 0;
+  chunks = 0;
+  bakeSteps = 0;
+  // The baked screens' cache ids for the current room (made on room start, never per frame).
+  private ids: string[] = [];
+  private readonly cache: BakeCache;
+  private readonly list = strokes();
+  private readonly dustCell = Math.ceil(F.fluffR * 2 * F.dustK * F.artScale) + 4;
+  private readonly miteCellW = Math.ceil(F.mite.cellW * F.miteK * F.artScale);
+  private readonly miteCellH = Math.ceil(F.mite.cellH * F.miteK * F.artScale);
+
+  constructor(cache: BakeCache) {
+    this.cache = cache;
+  }
+
+  // Under the loading card at boot: the dustball (20 health levels), the mite (2 faces x 3
+  // crouch levels) and the documentary finish plate.
+  bakeSprites(): void {
+    const c = this.dustCell;
+    const k = F.dustK * F.artScale;
+    this.dust = this.cache.add('felt.dust', c * 20, c, (g) => {
+      for (let hp = 1; hp <= 20; hp++) {
+        g.save();
+        g.translate((hp - 1) * c + c / 2, c / 2);
+        g.scale(k, k);
+        bakeDustball(g, 0, 0, hp, this.list);
+        g.restore();
+      }
+    });
+    const mw = this.miteCellW;
+    const mh = this.miteCellH;
+    const mk = F.miteK * F.artScale;
+    this.mites = this.cache.add('felt.mites', mw * 6, mh, (g) => {
+      for (let i = 0; i < 6; i++) {
+        g.save();
+        g.translate(i * mw + mw / 2, mh - 2);
+        g.scale(mk, mk);
+        bakeMite(g, 0, 0, i < 3 ? 1 : -1, (i % 3) / 2, F.seed + 31 + i);
+        g.restore();
+      }
+    });
+    this.finish = this.cache.add('felt.finish', V.width, V.height, (g, w, h) => {
+      const v = g.createRadialGradient(w / 2, h / 2, h * 0.35, w / 2, h / 2, w * 0.62);
+      v.addColorStop(0, 'rgba(0,0,0,0)');
+      v.addColorStop(1, `rgba(0,0,0,${F.vignette})`);
+      g.fillStyle = v;
+      g.fillRect(0, 0, w, h);
+      const r = rng(F.seed + 9);
+      g.globalAlpha = F.grain;
+      for (let i = 0; i < 9000; i++) {
+        g.fillStyle = r() < 0.5 ? '#000' : '#fff';
+        g.fillRect(r() * w, r() * (h - 2), 1, 1);
+      }
+      g.globalAlpha = 1;
+    });
+  }
+
+  // A room starts baking on entry (only carpet rooms have a felt backdrop so far).
+  startRoom(room: RoomDef): void {
+    if (this.roomId === room.id) return;
+    for (let i = 0; i < this.ids.length; i++) this.cache.release(this.ids[i]!);
+    this.roomId = room.id;
+    this.chunksDone = 0;
+    this.chunks = room.carpet ? Math.ceil(room.w / V.width) : 0;
+    this.ids = [];
+    for (let i = 0; i < this.chunks; i++) this.ids.push(`felt.room.${room.id}.${i}`);
+  }
+
+  // One screen per call, under the room fade (decision 43). True once the room is done.
+  bakeStep(room: RoomDef): boolean {
+    if (this.roomId !== room.id) this.startRoom(room);
+    if (this.chunksDone >= this.chunks) return true;
+    const i = this.chunksDone;
+    this.cache.add(this.ids[i]!, V.width, V.height, (g, w, h) => this.bakeChunk(g, room, i, w, h));
+    this.chunksDone++;
+    this.bakeSteps++;
+    return this.chunksDone >= this.chunks;
+  }
+
+  roomReady(room: RoomDef): boolean {
+    return this.roomId === room.id && this.chunks > 0 && this.chunksDone >= this.chunks;
+  }
+
+  private bakeChunk(g: Ctx2D, room: RoomDef, i: number, W: number, H: number): void {
+    const C = F.carpet;
+    const L = room.floorY;
+    const x0 = i * W;
+    const r = rng(F.seed + room.id * 101 + i * 7 + 1);
+    const wg = g.createLinearGradient(0, 0, 0, H);
+    wg.addColorStop(0, F.wallTop);
+    wg.addColorStop(1, F.wallBottom);
+    g.fillStyle = wg;
+    g.fillRect(0, 0, W, H);
+    // Far fibres: soft dark trunks.
+    g.fillStyle = F.farFibre;
+    for (let k = 0; k < 26; k++) {
+      g.beginPath();
+      g.ellipse(r() * W, L - 60 - r() * 60, 18 + r() * 20, 120 + r() * 80, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+    // The back row of carpet ropes, lit where a sunbeam falls.
+    for (let k = 0; k < 22; k++) {
+      const x = 20 + k * 44 + (r() - 0.5) * 20;
+      const h = 150 + r() * 170;
+      rope(g, x, L + 4, h, 26 + r() * 16, r, litAt(room.sunbeams, x0 + x) * 0.9);
+    }
+    g.fillStyle = `rgba(20,10,9,${1 - F.ropeDim})`;
+    g.fillRect(0, 0, W, L);
+    // Sunbeams: soft slanted shafts over the gameplay columns (the light is the column).
+    const sb = room.sunbeams;
+    g.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < sb.length; k += 2) {
+      const a = sb[k]! - x0;
+      const b = a + sb[k + 1]!;
+      if (b < -F.beamLeanPx || a > W + F.beamLeanPx) continue;
+      const gr = g.createLinearGradient(0, 0, 0, L);
+      gr.addColorStop(0, `rgba(${F.beamRgb},${F.beamAlpha})`);
+      gr.addColorStop(1, `rgba(${F.beamRgb},${F.beamAlpha * 0.45})`);
+      g.fillStyle = gr;
+      g.beginPath();
+      g.moveTo(a - F.beamLeanPx, 0);
+      g.lineTo(b - F.beamLeanPx * 0.4, 0);
+      g.lineTo(b, L);
+      g.lineTo(a, L);
+      g.closePath();
+      g.fill();
+      const pool = g.createRadialGradient((a + b) / 2, L + 6, 10, (a + b) / 2, L + 6, 230);
+      pool.addColorStop(0, `rgba(${F.beamRgb},0.30)`);
+      pool.addColorStop(1, `rgba(${F.beamRgb},0)`);
+      g.fillStyle = pool;
+      g.fillRect(0, L, W, H - L);
+    }
+    g.globalCompositeOperation = 'source-over';
+    // The carpet floor: tufts, lit under the beams.
+    g.fillStyle = C.base;
+    g.fillRect(0, L, W, H - L);
+    g.lineWidth = 1;
+    for (let k = 0; k < 900; k++) {
+      const x = r() * W;
+      const y = L + r() * (H - L - 2);
+      const lit = litAt(sb, x0 + x);
+      g.strokeStyle = lit > 0.3 && r() < lit ? C.light : r() < 0.5 ? C.mid : C.dark;
+      g.beginPath();
+      g.arc(x, y, 2 + r() * 2.5, Math.PI, 0);
+      g.stroke();
+    }
+    // Foreground fibres along the bottom edge (macro depth: out of focus, darkest).
+    g.fillStyle = F.fg;
+    for (let k = 0; k < 16; k++) {
+      g.beginPath();
+      g.ellipse(r() * W, H + 30, 26 + r() * 30, 40 + r() * 30, (r() - 0.5) * 0.6, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.fillRect(0, H - 12, W, 10);
+  }
+
+  // @hot
+  // The room backdrop for the view (camera x, y in room px). Returns draw calls.
+  drawRoom(ctx: CanvasRenderingContext2D, room: RoomDef, cx: number): number {
+    if (!this.roomReady(room)) return 0;
+    const W = V.width;
+    const a = Math.max(0, Math.floor(cx / W));
+    const b = Math.min(this.chunks - 1, Math.floor((cx + W - 1) / W));
+    let calls = 0;
+    for (let i = a; i <= b; i++) {
+      const c = this.cache.get(this.ids[i]!);
+      if (c === null) continue;
+      ctx.drawImage(c, i * W, 0, W, V.height);
+      calls++;
+    }
+    return calls;
+  }
+
+  // The dustball at health wisps (1..20), centred at (x, y), stretched by sx, sy.
+  drawDust(ctx: CanvasRenderingContext2D, x: number, y: number, wisps: number, sx: number, sy: number): number {
+    if (this.dust === null) return 0;
+    const c = this.dustCell;
+    const hp = wisps < 1 ? 1 : wisps > 20 ? 20 : Math.round(wisps);
+    const s = c / F.artScale;
+    ctx.drawImage(this.dust, (hp - 1) * c, 0, c, c, x - (s * sx) / 2, y - (s * sy) / 2, s * sx, s * sy);
+    return 1;
+  }
+
+  // A mite with feet at (x, feetY), facing face (-1, 1), crouched 0..1, stretched by sx, sy.
+  drawMite(ctx: CanvasRenderingContext2D, x: number, feetY: number, face: number, crouch: number, sx: number, sy: number): number {
+    if (this.mites === null) return 0;
+    const lvl = crouch < 0.25 ? 0 : crouch < 0.75 ? 1 : 2;
+    const i = (face > 0 ? 0 : 3) + lvl;
+    const w = this.miteCellW / F.artScale;
+    const h = this.miteCellH / F.artScale;
+    ctx.drawImage(this.mites, i * this.miteCellW, 0, this.miteCellW, this.miteCellH, x - (w * sx) / 2, feetY - h * sy + 2 / F.artScale, w * sx, h * sy);
+    return 1;
+  }
+
+  drawFinish(ctx: CanvasRenderingContext2D): number {
+    if (this.finish === null) return 0;
+    ctx.drawImage(this.finish, 0, 0, V.width, V.height);
+    return 1;
+  }
+  // @hot-end
+}

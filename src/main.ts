@@ -10,6 +10,7 @@ import { World } from './game/world';
 import { Audio } from './core/audio';
 import { BrowserVoice } from './core/browserVoice';
 import { ClipVoice } from './core/clipVoice';
+import { FeltArt } from './game/felt';
 import { humFor, Sfx } from './core/sfx';
 import { NARRATOR_CLIPS } from './script/narratorClips';
 import { A, Input } from './core/input';
@@ -134,6 +135,10 @@ world.onGain = (key) => {
   save.data.flags[key] = 1;
   saveWorld();
 };
+world.doc.onSeen = () => {
+  save.data.flags['doc'] = world.doc.seen;
+  save.write();
+};
 world.onMuLine = (key) => {
   speech.say(Speaker.Mu, key, gameTime);
 };
@@ -220,6 +225,18 @@ function checkOrientation(): void {
 
 function rebake(): void {
   arena.bakeAll(view.backingScale);
+  // Macro Felt sprites and the documentary finish, once, under the loading card (batch 22).
+  if (world.art === null) {
+    world.doc.on = true;
+    world.art = new FeltArt(arena.bake);
+    world.art.bakeSprites();
+  }
+}
+
+// The current room's felt backdrop, all at once, before play shows (no bake mid-play).
+function bakeRoomNow(): void {
+  if (world.art === null) return;
+  for (let i = 0; i < 8 && !world.art.bakeStep(world.room); i++);
 }
 
 function startCalibration(): void {
@@ -249,6 +266,7 @@ function startPlay(): void {
     world.player.weapon = 0;
     world.applyLoadout();
     world.enterAtNest(RoomId.R4);
+    bakeRoomNow();
     inWorld = true;
   } else if (save.data.flags['coldOpenDone'] === 1) {
     coldOpen.skip();
@@ -257,7 +275,9 @@ function startPlay(): void {
     for (let i = 0; i < GAIN_KEYS.length; i++) world.gains[i] = f[GAIN_KEYS[i]!] === 1 ? 1 : 0;
     world.applyGains();
     world.narration.load(f['nar0'] ?? 0, f['nar1'] ?? 0);
+    world.doc.seen = f['doc'] ?? 0;
     world.enterAtNest(f['benchRoom'] ?? 0);
+    bakeRoomNow();
     world.gear.setMask(f['worn'] ?? 0);
     world.playSteps = (f['playS'] ?? 0) * CONFIG.loop.stepHz;
     world.deathsTotal = f['deaths'] ?? 0;
@@ -312,6 +332,7 @@ function step(dt: number): void {
   }
   if (mode === 'game' && phase === 'play' && inWorld) {
     world.narrateOk = speech.canNarrate(gameTime);
+    world.doc.speaking = speech.current === Speaker.Narrator;
     world.step(input);
     // The Ability button shows once a weapon gives a move (decision 50); DOM write on change only.
     if (world.arena.lensOwned !== input.abilityVisible) input.setAbilityVisible(world.arena.lensOwned);

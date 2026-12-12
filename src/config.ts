@@ -963,6 +963,104 @@ export const CONFIG = {
     colGate: '#2a1f19',
   },
 
+  // Batch 22: Macro Felt in the game (style approved 2026-12-05; documentary sample approved
+  // 2026-12-12). Values ported unchanged from tools/art/doc-sample.mjs unless marked.
+  felt: {
+    seed: 20261205,
+    // Sprites are baked at this many backing pixels per game pixel (the pixel ratio cap).
+    artScale: 1.5,
+    // The approved dustball's sizes, sprite units.
+    coreR: 15,
+    fluffR: 31,
+    // Drawn so the felt core matches the hit core (player.coreR 9 / coreR 15; decision 25:
+    // the core is the hitbox). The approved sample drew it at 1.0 (studio change, the owner
+    // can overrule).
+    dustK: 0.6,
+    strokesMin: 70,
+    strokesMax: 200,
+    strokeAlpha: 0.9,
+    frontShare: 0.2,
+    edgeShare: 0.78,
+    innerAlpha: 0.4,
+    curl: 0.9,
+    skew: 1.1,
+    feltAlpha: 1.0,
+    feltLitAlpha: 0.35,
+    // Every hair at least 1 px wide on screen (GDD 11).
+    minHairPx: 1,
+    // The one warm light: from the upper left, radians.
+    lightAngle: -2.36,
+    dust: { core: '#3e4244', deep: '#5f6466', mid: '#7a8082', light: '#b3bcc0', rim: '#f0dcbf', felt: '#6c7173' },
+    eye: '#050506',
+    glint: '#ffffff',
+    // The approved Dust Mite, sprite units; its cell; drawn so its body matches the hit box
+    // (mite.halfW 11 / rx 15; studio change like dustK).
+    mite: { core: '#3b2e28', deep: '#5a473d', mid: '#7a6252', light: '#b8997f', rim: '#f0dcbf', leg: '#2a201b', rx: 15, ry: 10, cellW: 64, cellH: 40 },
+    miteK: 0.73,
+    // The tell's closing flash over the mite sprite: colour and strength.
+    miteFlash: '#ffffff',
+    miteFlashAlpha: 0.55,
+    // Carpet rooms' backdrop.
+    carpet: { dark: '#4a2a27', base: '#7a4a43', mid: '#9a5d54', light: '#cba092' },
+    wallTop: '#120c0b',
+    wallBottom: '#2a1c19',
+    farFibre: 'rgba(62,41,37,0.8)',
+    fg: '#140b0a',
+    ropeDim: 0.4,
+    beamRgb: '255,214,160',
+    beamAlpha: 0.30,
+    // Sunbeams lean in from the upper left over their gameplay column, px (proposal).
+    beamLeanPx: 140,
+    // Solids in felt rooms (proposal: the box platforms take the carpet's dark tones).
+    solid: '#2e1b18',
+    solidTop: '#9a5d54',
+    // The documentary finish (screen space).
+    vignette: 0.55,
+    grain: 0.05,
+  },
+
+  // The documentary layer (decision 140, sample approved 2026-12-12). Fonts fall back to the
+  // phone's serif and sans.
+  doc: {
+    // Letterbox bars, px; they ease in while the narrator speaks and hold through short
+    // pauses, so near-continuous narration (decision 144) does not make them flicker.
+    bar: 40,
+    barEaseS: 0.6,
+    barHoldS: 2.5,
+    barCol: '#000000',
+    // Location stamp on every room entry, top centre (clear of the health tufts at top
+    // left): seconds shown, fade, y, font, colour.
+    stampS: 4,
+    stampFadeS: 0.8,
+    stampY: 26,
+    stampFont: '600 12px "Liberation Sans", Arial, sans-serif',
+    stampCol: 'rgba(244,236,223,0.85)',
+    // Chapter card on a room's first visit (play waits under it), s.
+    chapterS: 2.6,
+    chapterFadeS: 0.5,
+    chapBack: '#0b0908',
+    chapGlow: 'rgba(226,173,126,0.14)',
+    chapNum: '600 13px "Liberation Sans", Arial, sans-serif',
+    chapTitle: 'italic 40px "Liberation Serif", Georgia, serif',
+    chapSub: '15px "Liberation Serif", Georgia, serif',
+    chapDim: 'rgba(244,236,223,0.7)',
+    chapRule: 'rgba(240,220,191,0.75)',
+    chapText: '#f4ecdf',
+    // Field-guide species card on a creature's first sighting: s, box, fonts, colours, and
+    // the 1 mm scale bar under the creature (px long).
+    cardS: 5,
+    cardSeePx: 380,
+    card: { x: 660, y: 56, w: 268, h: 112 },
+    cardBack: 'rgba(14,10,8,0.62)',
+    cardFrame: 'rgba(240,220,191,0.55)',
+    cardTitle: '600 15px "Liberation Sans", Arial, sans-serif',
+    cardLatin: 'italic 14px "Liberation Serif", Georgia, serif',
+    cardNote: '13px "Liberation Serif", Georgia, serif',
+    cardText: '#f4ecdf',
+    cardDim: 'rgba(244,236,223,0.85)',
+    scalePx: 80,
+  },
+
   // Batch 21: the narrator through play (decisions 116-122, 140, 141; script locked by the owner
   // 2026-12-12). Triggers live in src/game/narration.ts. Values are proposals.
   narration: {
@@ -1483,6 +1581,54 @@ export const STRINGS = {
   'n.hit.vent': 'The vent breathes in, and so, briefly, does he. Astonishing.',
   'n.hit.snap': 'The tape leapt. Tape does not leap. And yet.',
   'n.death.sun': 'Drained in the light, where it is warmest. Nature has a sense of humour.',
+  // Documentary layer (batch 22). The R1 stamp, chapter I and the Dust Mite card are from the
+  // approved sample; the rest are proposals.
+  'doc.stamp.0': 'BENEATH THE IRON RIDGE  ·  HOME',
+  'doc.stamp.1': 'THE CARPET THICKET  ·  NINE CENTIMETRES FROM THE IRON RIDGE',
+  'doc.stamp.2': 'THE TANGLED DEN  ·  BENEATH THE THICKET',
+  'doc.stamp.3': 'THE BASEBOARD ALTAR  ·  THE PREDATOR\'S DEN',
+  'doc.stamp.4': 'UNDER THE GREAT CANOPY  ·  NO LIGHT TO SPEAK OF',
+  'doc.chap.num.1': 'CHAPTER  I',
+  'doc.chap.title.1': 'The Carpet Thicket',
+  'doc.chap.sub.1': 'In which the dust goes looking for its family.',
+  'doc.chap.num.2': 'CHAPTER  II',
+  'doc.chap.title.2': 'The Tangled Den',
+  'doc.chap.sub.2': 'In which the dust meets someone older.',
+  'doc.chap.num.3': 'CHAPTER  III',
+  'doc.chap.title.3': 'The Baseboard Altar',
+  'doc.chap.sub.3': 'In which the dust goes home, in a sense.',
+  'doc.chap.num.4': 'CHAPTER  IV',
+  'doc.chap.title.4': 'Under the Great Canopy',
+  'doc.chap.sub.4': 'In which it is very dark, and somebody is waiting.',
+  'doc.scale': '1 mm',
+  'doc.card.title.0': 'DUST MITE',
+  'doc.card.latin.0': 'Acarus pulvereus',
+  'doc.card.a.0': 'Habitat: everywhere you have not looked.',
+  'doc.card.b.0': 'Temperament: committed.',
+  'doc.card.title.1': 'TANGLED HAIRBALL',
+  'doc.card.latin.1': 'Trichobolus volvens',
+  'doc.card.a.1': 'Habitat: wherever it stopped rolling.',
+  'doc.card.b.1': 'Temperament: momentum.',
+  'doc.card.title.2': 'BULL HAIRBALL',
+  'doc.card.latin.2': 'Trichobolus maximus',
+  'doc.card.a.2': 'Habitat: the far east of the plains.',
+  'doc.card.b.2': 'Temperament: unbothered.',
+  'doc.card.title.3': 'THE MATRIARCH',
+  'doc.card.latin.3': 'Trichobolus matrona',
+  'doc.card.a.3': 'Habitat: the den, permanently.',
+  'doc.card.b.3': 'Temperament: unimpressed.',
+  'doc.card.title.4': 'THE PREDATOR',
+  'doc.card.latin.4': 'Machina munda',
+  'doc.card.a.4': 'Habitat: everywhere, eventually.',
+  'doc.card.b.4': 'Temperament: tidy.',
+  'doc.card.title.5': 'MOTH LARVA',
+  'doc.card.latin.5': 'Tineola juvenis',
+  'doc.card.a.5': 'Habitat: under the great canopy.',
+  'doc.card.b.5': 'Temperament: hungry.',
+  'doc.card.title.6': 'THE ANCIENT ONE',
+  'doc.card.latin.6': 'Naphthalenus custos',
+  'doc.card.a.6': 'Habitat: the dark, and nowhere else.',
+  'doc.card.b.6': 'Temperament: preserved.',
   // Narrator fill lines (batch 21, decision 144: documentaries almost never stop talking):
   // proposals by context, played when no event line waits. Keys n.f.<context>.<n>.
   'n.f.hub.1': 'The iron ridge hums with a warmth that asks nothing. The young dust takes it anyway.',
