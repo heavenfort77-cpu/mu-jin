@@ -104,13 +104,20 @@ coldOpen.onDone = () => {
   world.enterFromColdOpen(coldOpen.x, coldOpen.y, coldOpen.cam.x, coldOpen.cam.y);
   inWorld = true;
 };
+// Every world save also carries the run's stats for the ending screen (decision 100).
+function saveWorld(): void {
+  save.data.flags['playS'] = Math.round(world.playSteps / CONFIG.loop.stepHz);
+  save.data.flags['deaths'] = world.deathsTotal;
+  save.data.flags['other'] = world.usedOther ? 1 : 0;
+  save.write();
+}
 // The Remnant is saved at once (decision 75); -1 means none.
 world.onRemnant = () => {
   save.data.flags['remnantRoom'] = world.remnantRoom;
   save.data.flags['remnantX'] = world.remnantX;
   save.data.flags['remnantY'] = world.remnantY;
   save.data.flags['remnantDust'] = world.remnantDust;
-  save.write();
+  saveWorld();
 };
 world.onSweep = () => {
   speech.say(Speaker.Mu, 'mu.collected', gameTime);
@@ -118,11 +125,11 @@ world.onSweep = () => {
 // Permanent gains are saved at once (decision 73): eliteDone, cableB, lens.
 world.arena.onGain = (key) => {
   save.data.flags[key] = 1;
-  save.write();
+  saveWorld();
 };
 world.onGain = (key) => {
   save.data.flags[key] = 1;
-  save.write();
+  saveWorld();
 };
 world.onMuLine = (key) => {
   speech.say(Speaker.Mu, key, gameTime);
@@ -130,16 +137,22 @@ world.onMuLine = (key) => {
 world.onLoadout = () => {
   save.data.flags['weapon'] = world.player.weapon;
   save.data.flags['worn'] = world.gear.mask();
-  save.write();
+  saveWorld();
 };
 world.onWeapon = (w) => {
   save.data.flags['weapon'] = w;
-  save.write();
+  saveWorld();
 };
 world.onRest = (roomId) => {
   // Stored key kept from before the lint nest (decision 133) so older saves still load.
   save.data.flags['benchRoom'] = roomId;
-  save.write();
+  saveWorld();
+};
+
+world.onNarrate = (key) => {
+  // The ending's lines are one scripted sequence: exempt from the 15 s gap (decision 128).
+  speech.waiveNarratorGap();
+  speech.say(Speaker.Narrator, key, gameTime);
 };
 
 const touch = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -224,6 +237,9 @@ function startPlay(): void {
     world.applyGains();
     world.enterAtNest(f['benchRoom'] ?? 0);
     world.gear.setMask(f['worn'] ?? 0);
+    world.playSteps = (f['playS'] ?? 0) * CONFIG.loop.stepHz;
+    world.deathsTotal = f['deaths'] ?? 0;
+    world.usedOther = f['other'] === 1;
     const wpn = f['weapon'] ?? 0;
     world.player.weapon = world.owns(wpn) ? wpn : 0;
     world.applyLoadout();

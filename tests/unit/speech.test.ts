@@ -107,7 +107,10 @@ describe('narrator clips module', () => {
     const { SCRIPT } = await import('../../src/script/narrator');
     const nar = new Set(SCRIPT.filter((l) => l.speaker === 'narrator').map((l) => l.key));
     for (const k of Object.keys(NARRATOR_CLIPS)) expect(nar.has(k as StringKey)).toBe(true);
-    expect(Object.keys(NARRATOR_CLIPS).length).toBe(nar.size);
+    // The cold open's lines have clips (take K, decision 126). Later lines are proposals
+    // until the owner locks them; they play in the browser voice until rendered (batch 17).
+    const open = SCRIPT.filter((l) => l.speaker === 'narrator' && l.trigger.startsWith('coldopen.'));
+    for (const l of open) expect(Object.keys(NARRATOR_CLIPS)).toContain(l.key);
   });
 });
 

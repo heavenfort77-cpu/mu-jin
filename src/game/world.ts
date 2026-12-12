@@ -15,6 +15,7 @@ import { Player, PState, SlashDir, Weapon } from './player';
 import { Den } from './den';
 import { Gain, GAIN_KEYS } from './gains';
 import { Gear, ITEM_CARDS } from './gear';
+import { EndState, Ending } from './ending';
 import { MuFight } from './muFight';
 import { doorAt, doorOpen, drawFeatures, hitCableA, hitPlug } from './roomFeatures';
 import { GATE_OPEN_X, HUB, R7, ROOMS, type RoomDef } from './rooms';
@@ -64,6 +65,15 @@ export class World {
   readonly den = new Den();
   readonly gear = new Gear();
   readonly mu = new MuFight(R7.w, R7.h);
+  readonly ending = new Ending();
+  // A narrator line to speak (the ending's), handed to main.
+  onNarrate: ((key: StringKey) => void) | null = null;
+  // Run stats for the ending screen (saved by main): steps played, deaths, any weapon but
+  // the Needle used.
+  playSteps = 0;
+  deathsTotal = 0;
+  usedOther = false;
+  private endingBegun = false;
   // A Mu line to speak (main hands it to the speech queue).
   onMuLine: ((key: StringKey) => void) | null = null;
   // Called when the weapon or the worn gear changes, so main can save them.
@@ -215,8 +225,13 @@ export class World {
       return;
     }
     const p = this.player;
+    this.playSteps++;
     this.stepShake();
     this.stepBursts();
+    if (this.ending.active()) {
+      this.stepEnding(input);
+      if (this.ending.locksPlayer()) return;
+    }
     // Hit stop: the world holds still for a few steps after a hit lands (batch 11).
     if (this.hitStop > 0) {
       this.hitStop--;
@@ -254,6 +269,7 @@ export class World {
     }
     if (p.deaths !== this.seenDeaths) {
       this.seenDeaths = p.deaths;
+      this.deathsTotal++;
       this.leaveRemnant();
     }
     this.bobT++;
@@ -514,6 +530,7 @@ export class World {
 
   setWeapon(w: number): void {
     this.player.weapon = w;
+    if (w !== Weapon.Needle) this.usedOther = true;
     this.arena.showCard(w === Weapon.Lens ? 'card.lens' : w === Weapon.Shield ? 'card.shield' : 'card.needle');
     this.applyLoadout();
     if (this.onWeapon !== null) this.onWeapon(w);
@@ -730,6 +747,34 @@ export class World {
       if (!this.blocked(o.x - p.x)) p.hurt(CONFIG.mu.gritWisps, o.x);
     }
     if (mu.overheated && this.gains[Gain.MuDone] === 0) this.gain(Gain.MuDone);
+    if (mu.overheated && !mu.on && !this.endingBegun) {
+      this.endingBegun = true;
+      this.ending.begin(room, mu.x);
+      this.ending.setStats(this.playSteps / HZ, this.deathsTotal, !this.usedOther, this.gains[Gain.Skip] === 1);
+    }
+  }
+
+  // The ending runs over the room; once he stays in the light it holds him still. Its end
+  // screen hands back to the hub's nest with the world open (decision 77).
+  private stepEnding(input: Input): void {
+    const e = this.ending;
+    const was = e.state;
+    e.step(this.room, this.player, input, this.sfx);
+    if (e.line !== null) {
+      if (this.onNarrate !== null) this.onNarrate(e.line);
+      e.line = null;
+    }
+    const k = e.shake();
+    this.shakeX = k > 0 ? (this.playSteps & 1 ? k : -k) : this.shakeX;
+    if (e.locksPlayer()) {
+      this.player.vx = 0;
+      this.cam.follow(this.player.x, this.player.y - 40, 0);
+    }
+    if (was === EndState.Screen && e.state === EndState.Off) {
+      this.gain(Gain.EndingSeen);
+      this.endingBegun = false;
+      this.enterAtNest(HUB.id);
+    }
   }
 
   // The habit Mu names at the start of the fight (decision 114), from this run's play.
@@ -948,6 +993,7 @@ export class World {
     calls += this.den.draw(ctx, room);
     calls += this.drawItems(ctx);
     calls += this.mu.draw(ctx, room, alpha);
+    calls += this.ending.draw(ctx, room);
     calls += this.drawGlyphs(ctx, touch);
     calls += this.drawMites(ctx, alpha);
     calls += this.drawHairballs(ctx, alpha);
@@ -962,7 +1008,8 @@ export class World {
     calls += this.arena.drawCard(ctx);
     calls += this.gear.draw(ctx, p.weapon, touch);
     calls += this.drawStatic(ctx);
-    if (room.muGateX >= 0) calls += this.mu.drawHud(ctx);
+    if (room.muGateX >= 0 && !this.ending.active()) calls += this.mu.drawHud(ctx);
+    calls += this.ending.drawScreen(ctx, touch);
     let fade = 0;
     if (this.fadeT >= 0) fade = this.fadeT < this.fadeSteps ? this.fadeT / this.fadeSteps : 2 - this.fadeT / this.fadeSteps;
     else if (p.state === PState.Hazard) fade = Math.min(1, p.stateT / p.hazardSteps) * 0.85;

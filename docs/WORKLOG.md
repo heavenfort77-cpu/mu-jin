@@ -514,3 +514,23 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
   fails 2.
 - Plan change: the perf run's move to this fight goes to batch 18 (with the T0 bot run).
 - Local: unit 170/170, single file 250.9 kB.
+
+## Batch 17: the ending (2026-12-12, session 8)
+- src/game/ending.ts (CONFIG.ending, proposals): when the overheated Mu stops, its bin
+  spills the family in arcs into a sunbeam (2.0 s) and "↑ Stay in the light" shows; Up
+  while standing in the light is the one input (decision 6). He is then held still: 4 s
+  in the light, the Giant's three footsteps (thud, shake 7 px), a broom sweeps across the
+  room (2.4 s), fade, the ending screen: 無塵, clear time, deaths, badges "Needle only"
+  and "The long way skipped" (decision 100). Jump continues to the hub's nest with the
+  world open (decision 77); gain endingSeen saved. Afterwards R7 is quiet (Mu does not
+  fight again).
+- Narrator: the script's three ending proposals (ending.overheat, ending.light,
+  ending.broom) as STRINGS n.end.*, spoken as one scripted sequence (gap waived,
+  decision 128); browser voice until the owner locks and they are rendered.
+- Run stats saved with every world save: playS (s), deaths, other (any weapon but the
+  Needle chosen).
+- Checks: 3 unit tests (tests/unit/ending.test.ts). Mutation: the input accepted outside
+  the light fails 1; the player not held fails 1. The clip check changed on purpose:
+  every clip must belong to a script line and every cold-open line must have one (later
+  lines are proposals in the browser voice until locked).
+- Local: unit 173/173, single file 256.4 kB.

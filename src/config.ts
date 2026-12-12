@@ -775,6 +775,40 @@ export const CONFIG = {
     colBrushHit: 'rgba(255,255,255,0.0)',
   },
 
+  // Batch 17: the ending (GDD 2). Timings and sizes are proposals.
+  ending: {
+    // The family arcs out of Mu's bin into the sunbeam, s; arc height px; spacing px.
+    spillS: 2.0,
+    arcPx: 90,
+    familyGapPx: 26,
+    // The sunbeam: share of the arena from the gate, and half-width px.
+    sunAt: 0.55,
+    sunHalfW: 70,
+    // In the light before the footsteps, s.
+    lightS: 4.0,
+    // The Giant's footsteps: count, gap s, shake px and steps.
+    thuds: 3,
+    stepGapS: 0.8,
+    thudShakePx: 7,
+    thudShakeSteps: 12,
+    // The broom: sweep time s, head size px, handle width px.
+    broomS: 2.4,
+    broomW: 260,
+    broomH: 120,
+    handleW: 18,
+    fadeS: 1.5,
+    // The ending screen waits this long before Continue works, s.
+    screenMinS: 1.5,
+    promptY: 96,
+    promptFont: '600 18px system-ui, sans-serif',
+    titleFont: '600 34px system-ui, sans-serif',
+    colSun: 'rgba(255,214,150,0.22)',
+    colBroom: '#7a5a38',
+    colHandle: '#5c4329',
+    colPrompt: '#f4ecdf',
+    colScreen: '#0b0908',
+  },
+
   // The habit Mu names when its fight starts (decision 114): thresholds over the run.
   muHabit: {
     wallJumps: 20,
@@ -1184,6 +1218,18 @@ export const STRINGS = {
   'error.title': 'Something broke. The game keeps running; reload if it stays stuck.',
   'n.open.home': 'Beneath the great iron ridge, a family of dust settles in for the night. Nothing is happening. It is perfect.',
   'n.open.predator': 'The apex predator of the plains. It does not hunt. It simply tidies.',
+  'n.end.overheat': 'The great machine falters. Heat, at last, where there was only cold order.',
+  'n.end.light': 'The family, together in the light. For a moment, nothing is happening. It is perfect.',
+  'n.end.broom': 'Footsteps. A giant. A broom. And the dust, as always, says yes.',
+  'end.prompt': '↑ Stay in the light',
+  'end.promptTouch': 'Stick up: Stay in the light',
+  'end.title': '無塵',
+  'end.time': 'Clear time',
+  'end.deaths': 'Deaths',
+  'end.needleOnly': 'Needle only',
+  'end.skip': 'The long way skipped',
+  'end.continue': 'Jump to continue',
+  'end.continueTouch': 'Tap Jump to continue',
   'n.open.imu': 'The dust have a word for this. Imu. It means: I miss you.',
   'mu.start': 'Starting cleaning.',
   'mu.detected': 'Debris detected.',

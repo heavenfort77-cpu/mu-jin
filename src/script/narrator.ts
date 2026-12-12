@@ -30,4 +30,7 @@ export const SCRIPT: readonly ScriptLine[] = [
   { trigger: 'mufight.edge', key: 'mu.edge', speaker: 'mu' },
   { trigger: 'mufight.dock', key: 'mu.lowbat', speaker: 'mu' },
   { trigger: 'mufight.overheat', key: 'mu.overheat', speaker: 'mu' },
+  { trigger: 'ending.overheat', key: 'n.end.overheat', speaker: 'narrator' },
+  { trigger: 'ending.light', key: 'n.end.light', speaker: 'narrator' },
+  { trigger: 'ending.broom', key: 'n.end.broom', speaker: 'narrator' },
 ];
