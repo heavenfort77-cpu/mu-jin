@@ -93,7 +93,7 @@ describe('enemy tells are poses on the body (decision 137)', () => {
       expect(maxX).toBeLessThanOrEqual(c.muX + C.muW / 2 + T.muBackPx + 1);
       expect(Math.min(...rec.ys)).toBeGreaterThanOrEqual(top - C.turretH - 1);
       expect(Math.max(...rec.ys)).toBeLessThanOrEqual(c.floorY + 0.5);
-      // The scan stays on the turret face.
+      // The scan stays on the turret face (decision 138).
       expect(rec.styles.includes(C.colScan)).toBe(true);
     }
     // The lens glints only at the end of the tell.

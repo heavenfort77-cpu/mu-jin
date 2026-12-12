@@ -364,3 +364,5 @@
 - Rendered check (scratch @napi-rs/canvas, not in the repo): "Mu-jin batch 12 tell
   frames.png", colour and grey rows.
 - Local: banned words, typecheck, hotcheck PASS, unit 146/146, single file 220.9 kB.
+- Owner, 2026-12-12 (decision 138): Mu keeps the red scan slit on its turret ("as it is
+  robot with light is reasonable"). Comment beside CONFIG.coldOpen.colScan updated.

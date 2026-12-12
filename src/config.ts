@@ -302,8 +302,8 @@ export const CONFIG = {
     colFamily: '#bfae96',
     colMu: '#eef0f2',
     colMuTurret: '#c9ced4',
-    // Red scan slit on the turret face (decision 137: the scan stays on Mu's body; whether
-    // even this may stay is asked of the owner).
+    // Red scan slit on the turret face. Owner, 2026-12-12 (decision 138): it stays, a robot
+    // with a light is reasonable; it never reaches the floor (decision 137).
     colScan: '#ff3b30',
     // Wheels, the front lens and the lens glint (the tell's closing flash).
     colWheel: '#2b2f34',
