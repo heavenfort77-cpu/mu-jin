@@ -248,10 +248,12 @@ test('compress: S + K in the test room makes a pellet; K unfolds it', async ({ p
   await page.evaluate(() => (window as unknown as W).__game.compressTest());
   await waitSteps(page, 30);
   expect((await st(page)).compress.owned).toBe(true);
+  // Down is held (as a player holds it) across the step that reads the Ability press.
   await page.keyboard.down('KeyS');
+  await waitSteps(page, 2);
   await page.keyboard.press('KeyK');
-  await page.keyboard.up('KeyS');
   await page.waitForFunction(() => (window as unknown as W).__game.state().compress.pellet === true);
+  await page.keyboard.up('KeyS');
   expect((await st(page)).compress.bodyH).toBe(CONFIG.compress.pelletH);
   await page.keyboard.press('KeyK');
   await page.waitForFunction(() => (window as unknown as W).__game.state().compress.pellet === false);
