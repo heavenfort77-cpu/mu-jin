@@ -43,7 +43,7 @@ jobs:
   perf:
     needs: checks
     runs-on: macos-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -63,4 +63,4 @@ jobs:
         if: always()
         shell: bash
         run: |
-          { echo '### perf (macOS)'; echo '```'; grep -hE '^(PERFRUN|GATE)' perf.log || echo 'no perf lines'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo '### perf (macOS)'; echo '```'; grep -hE '^(PERFRUN|GATE|LADDER)' perf.log || echo 'no perf lines'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

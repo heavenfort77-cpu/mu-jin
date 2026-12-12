@@ -73,3 +73,25 @@ test('perf gate: stress vs reference', async ({ page }) => {
   for (const [n, ok] of gates) console.log(`GATE ${ok ? 'PASS' : 'FAIL'} ${n}`);
   expect(gates.filter((g) => !g[1]).map((g) => g[0])).toEqual([]);
 });
+
+// Ladder (session 10, music drop): the stress scene with music decoded (default), with music
+// never decoded (?music=0) and with the music blocks removed from the page (?music=strip),
+// each twice in A B C C B A order on one runner, a blank-page control at both ends.
+// Prints numbers only; the gate above decides.
+test('perf ladder: music variants', async ({ page }) => {
+  test.setTimeout(1_800_000);
+  const c0 = await controlFps(page);
+  console.log(`LADDER control-start fps=${c0.toFixed(2)}`);
+  const order = ['', '&music=0', '&music=strip', '&music=strip', '&music=0', ''];
+  for (let i = 0; i < order.length; i++) {
+    const v = order[i]!;
+    await boot(page, '?tier=desktop&pr=1.5&perf=1' + v);
+    const r = await measure(page, 'stress');
+    const m = (await page.evaluate(() => (window as unknown as W).__game.state())).music;
+    const blocks = await page.evaluate(() => document.querySelectorAll('script[data-audio^="music/"]').length);
+    console.log(`LADDER ${i + 1} variant=${v === '' ? 'default' : v.slice(1)} fps=${r.fps.toFixed(2)} p95=${r.p95.toFixed(2)}ms worst=${r.worst.toFixed(2)}ms heap+=${r.heapGrowthMb.toFixed(2)}MB musicDecoded=${m.decoded} musicBlocks=${blocks}`);
+    await page.goto('about:blank');
+  }
+  const c1 = await controlFps(page);
+  console.log(`LADDER control-end fps=${c1.toFixed(2)}`);
+});
