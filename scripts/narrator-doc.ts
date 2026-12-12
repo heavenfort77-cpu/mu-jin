@@ -13,7 +13,7 @@ Generated from the game's STRINGS, src/script/narrator.ts and src/game/narration
 - **Decision 144**: the narrator talks almost continuously. Lines start at most every 6 s; at most one astonished line in four, never two in a row. Fill lines (proposals) play when no event line waits.
 - **Decision 148** (owner: "voice line take priority over action"): a started line always plays to its end; Mu waits; pause holds a line. No new line starts during an attack tell in a boss fight (decision 146).
 - **Decision 150** (owner: "narrator should make comment to be tutorial on how to attack and float"): the tutorial lines below (proposals), each repeating every 25 s until the move is done, played after first-visit lines and ahead of every other remark.
-- **Decision 146** (documentary sequences, field notes with jokes as the sting) is not written yet. Voice: Phonon Edwin, take K (decisions 125-126); new lines are rendered the same way.
+- **Decision 146** (documentary sequences, field notes with jokes as the sting): the mite, hairball and sunbeam sequences below (proposals); no setup, tension or fill line starts while an attack tell is on screen. Voice: Phonon Edwin, take K (decisions 125-126); new lines are rendered the same way.
 
 Triggers are wired in src/game/narration.ts. Not wired yet: the T2/T3 room lines, R8, the void tiles, the missed-jump aside.
 `;
@@ -37,12 +37,15 @@ const out: string[] = [HEADER];
 const row = (t: string, k: string, line: string) => `| ${t} | ${k} | ${line} |`;
 const narr = SCRIPT.filter((l) => l.speaker === 'narrator' && !fills.has(l.key));
 const tut = narr.filter((l) => l.key.startsWith('n.tut.'));
-const events = narr.filter((l) => !l.key.startsWith('n.tut.'));
+const seqs = narr.filter((l) => l.key.startsWith('n.seq.'));
+const events = narr.filter((l) => !l.key.startsWith('n.tut.') && !l.key.startsWith('n.seq.'));
 
 out.push('## Event lines (locked; A = astonished)\n', '| Trigger | Key | Line |', '|---|---|---|');
 for (const l of events) out.push(row(l.trigger, l.key + (ast.has(l.key) ? ' (A)' : ''), STRINGS[l.key]));
 out.push('', '## Tutorial lines (proposals, decision 150)\n', '| Trigger | Key | Line |', '|---|---|---|');
 for (const l of tut) out.push(row(l.trigger, l.key, STRINGS[l.key]));
+out.push('', '## Documentary sequences (proposals, decision 146: setup, tension, payoff; three variants each)\n', '| Trigger | Key | Line |', '|---|---|---|');
+for (const l of seqs) out.push(row(l.trigger, l.key, STRINGS[l.key]));
 out.push('', "## Fill lines (proposals; one pool per context, the room's pool last)\n", '| Pool | Key | Line |', '|---|---|---|');
 for (const pool of POOLS) for (const k of pool) out.push(row(k.split('.')[2]!, k, STRINGS[k]));
 out.push('', '## Waiting for their rooms (locked, not in the game yet)\n', ...WAITING.map((w) => '- ' + w));
