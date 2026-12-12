@@ -13,6 +13,7 @@ import { BState, Hairballs, Kind, KINDS, type Strand } from './hairballs';
 import { Mites, MState, type Mite } from './mites';
 import { Player, PState, SlashDir, Weapon } from './player';
 import { Den } from './den';
+import { Warden } from './warden';
 import { Gain, GAIN_KEYS } from './gains';
 import { Gear, ITEM_CARDS } from './gear';
 import { EndState, Ending } from './ending';
@@ -64,6 +65,8 @@ export class World {
   readonly hairballs = new Hairballs();
   readonly arena = new Arena();
   readonly den = new Den();
+  readonly warden = new Warden();
+  wardenWins = 0;
   readonly gear = new Gear();
   readonly traps = new Traps();
   readonly mu = new MuFight(R7.w, R7.h);
@@ -177,6 +180,7 @@ export class World {
     this.hairballs.spawnRoom(room);
     this.arena.spawn(room, this.hairballs);
     this.den.spawn(room, this.hairballs);
+    this.warden.spawn(room);
     this.mu.reset(room, this.muPhases());
     this.traps.spawn(room);
     this.motes.releaseAll();
@@ -260,6 +264,7 @@ export class World {
       this.arena.step(this.room, this.hairballs, p.x, p.y);
       if (this.arena.lensOwned && !this.lensKnown) this.pickLens();
       this.den.step(this.room, this.hairballs, p.x, p.y);
+      this.warden.step(this.room, p);
       this.stepMu();
       this.fireShot();
       this.stepSun();
@@ -267,6 +272,7 @@ export class World {
       this.contacts();
       this.strandHits();
       this.dartHits();
+      this.wardenStrikes();
       this.hazards();
       this.traps.step(this.room, p);
       this.nest(input);
@@ -276,6 +282,7 @@ export class World {
       this.progress();
       this.exits();
       this.denGains();
+      this.wardenGains();
     }
     if (p.hurts !== this.seenHurts) {
       this.seenHurts = p.hurts;
@@ -350,6 +357,7 @@ export class World {
       this.paid(bolt, n, this.mu.x, this.room.floorY - CONFIG.coldOpen.muH);
       if (bolt) return true;
     }
+    if (this.wardenHits(b, id, n, bolt) && bolt) return true;
     if (this.miteHits(b, id, n, bolt) && bolt) return true;
     if (this.hairballHits(b, id, n, bolt) && bolt) return true;
     // The needle and bolts cut strands in the air.
@@ -670,6 +678,7 @@ export class World {
     this.hairballs.spawnRoom(this.room);
     this.arena.spawn(this.room, this.hairballs);
     this.den.spawn(this.room, this.hairballs);
+    this.warden.spawn(this.room);
     this.mu.reset(this.room, this.muPhases());
     if (this.onRest !== null) this.onRest(this.room.id);
   }
@@ -679,7 +688,8 @@ export class World {
   private leaveRemnant(): void {
     const p = this.player;
     const outE = this.arena.remnantOutside(this.room);
-    const outD = outE >= 0 ? outE : this.den.remnantOutside(this.room);
+    const outD0 = outE >= 0 ? outE : this.den.remnantOutside(this.room);
+    const outD = outD0 >= 0 ? outD0 : this.warden.remnantOutside(this.room);
     const out = outD >= 0 ? outD : this.mu.on ? this.room.muGateX - CONFIG.den.remnantOutPx : -1;
     this.remnantRoom = this.room.id;
     this.remnantX = out >= 0 ? out : p.safeX;
@@ -825,6 +835,40 @@ export class World {
     }
   }
 
+  // R4's boss set (batch 20): a live strike reaching the core hurts (the Thimble Shield
+  // blocks it like any hit from the front).
+  private wardenStrikes(): void {
+    const p = this.player;
+    if (!this.warden.fightOn || p.iframes > 0) return;
+    const w = this.warden.strikeHit(p.x, p.coreY(), P.coreR, this.room.floorY);
+    if (w === 0) return;
+    const fx = this.warden.liveX();
+    if (this.blocked(fx - p.x)) return;
+    p.hurt(w, fx);
+  }
+
+  private wardenHits(b: Float32Array, id: number, n: number, bolt: boolean): boolean {
+    const wd = this.warden;
+    const curls = wd.curls;
+    if (wd.hitBox(b, id, n, this.room.floorY) === 0) return false;
+    const y = this.room.floorY - CONFIG.warden.larvaH;
+    const x = b[0]! + b[2]! / 2;
+    this.fleckBurst(x, y);
+    this.paid(bolt, n, x, y);
+    // A curled larva drops motes (the fight's Dust; the Warden, a boss, sheds none).
+    if (wd.curls !== curls) this.dropMotes(wd.curlX, this.room.floorY, CONFIG.warden.larvaMotes);
+    return true;
+  }
+
+  // The Warden crumbled: the gate opens. Its gains (Compress, the Safety Pin) are T1 and not
+  // built in the box prototype.
+  private wardenGains(): void {
+    if (!this.warden.wonNow) return;
+    this.warden.wonNow = false;
+    this.wardenWins++;
+    this.warden.openGate(this.room);
+  }
+
   // Doors (batch 13): standing in one and pressing Up goes through, if it is open.
   private doors(input: Input): void {
     const p = this.player;
@@ -910,7 +954,7 @@ export class World {
     const a = this.gains[Gain.CableA] === 1;
     const b = this.arena.cableCut;
     this.stuckT++;
-    const fighting = this.arena.fightOn || this.den.fightOn || this.mu.on;
+    const fighting = this.arena.fightOn || this.den.fightOn || this.warden.fightOn || this.mu.on;
     if (this.stuckT >= this.stuckSteps && !fighting && !(a && b)) {
       this.stuckT = 0;
       this.hints++;
@@ -1042,6 +1086,7 @@ export class World {
     calls += this.traps.draw(ctx, room);
     calls += this.arena.draw(ctx, room);
     calls += this.den.draw(ctx, room);
+    calls += this.warden.draw(ctx, room);
     calls += this.drawItems(ctx);
     calls += this.drawCaches(ctx);
     calls += this.mu.draw(ctx, room, alpha);

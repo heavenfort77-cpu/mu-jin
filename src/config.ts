@@ -634,6 +634,10 @@ export const CONFIG = {
     shakeSx: 0.85,
     shakeSy: 1.2,
     shakeShiverPx: 4,
+    // Mothball Warden before a Slat Slam: rears up tall and narrow, leans back, px.
+    slamSx: 0.84,
+    slamSy: 1.22,
+    slamBackPx: 6,
     // Mu before a dash: rocks back from its target, px (drawn only; the body stays solid).
     muBackPx: 6,
     // Mu before a dash: nose lift, radians (the front rises on its rear wheel).
@@ -954,6 +958,102 @@ export const CONFIG = {
     shieldR: 11,
     colShield: '#c9ced3',
     colShieldRim: '#6f777e',
+    colGate: '#2a1f19',
+  },
+
+  // Batch 20: R4's boss set (decision 143), box prototype. The Mothball Warden and three moth
+  // larvae, each with one targeting rule after Pac-Man's ghosts, no map and no memory; together
+  // they act as a team. One tile = the dustball's width. Every value is a studio proposal.
+  warden: {
+    // One tile, px (the dustball's width): the rules below count in tiles.
+    tilePx: 24,
+    // The fight starts this far past the gate, px.
+    startInPx: 60,
+    // Where the Remnant waits outside the gate, px before it.
+    remnantOutPx: 90,
+    // Targets stay this far inside the arena's ends, px (also the corners).
+    marginPx: 40,
+    // Mode clock, s: a short scatter as the fight opens, then chase and scatter in turn.
+    // Scatter is the team's rest window (heal or punish); no new strike starts in it.
+    openScatterS: 2.0,
+    chaseS: 7.0,
+    scatterS: 3.0,
+    // A member reverses at most this often while moving, s (mode switches reverse at once,
+    // as the ghosts do: the whole team turning round is the scatter's tell).
+    turnMinS: 0.35,
+    // Closer than this to its target a member stops, px.
+    deadPx: 6,
+    // Only one strike is ever live, with at least this gap before and after it, s. A member
+    // starts its wind-up only when its strike will fit; wind-ups never pause (fixed tells).
+    gapS: 0.6,
+    // Warden (the boss, rule: targets his x directly, the only true chaser).
+    // Needle hits to crumble it (bots: about 2 min, batch 20).
+    wardenHp: 220,
+    wardenSpeed: 1.5,
+    // At or under this share of its health the Warden speeds up and never scatters (the
+    // video's few-dots-left rule); speed factor capped at 1.4x (GDD 6).
+    elroyAtK: 0.35,
+    elroyK: 1.4,
+    // Drawn body at full health, px; it shrinks to minScaleK as it crumbles (no health bar).
+    wardenW: 56,
+    wardenH: 74,
+    minScaleK: 0.6,
+    // Slat Slam: starts when he is within reachPx of the dustball and faces him.
+    slamReachPx: 110,
+    // Wind-up, s (pose: rears up tall and back; at least 0.4 s).
+    slamWindupS: 0.6,
+    // The bed slat crashes down in front of him: a column from the ceiling to the floor,
+    // from nearPx to farPx in front, live for liveS. Dodge sideways or walk through him.
+    slamNearPx: 8,
+    slamFarPx: 100,
+    slamLiveS: 0.2,
+    // Stands still after a slam, s (a window to punish); then cooldown before the next, s.
+    slamRecoverS: 0.7,
+    slamCooldownS: 1.6,
+    // Heavy hit, wisps (GDD 4).
+    slamWisps: 8,
+    // Larvae (minions): hits to curl up, time curled before crawling back from its corner, s.
+    larvaHp: 3,
+    larvaDownS: 6.0,
+    larvaMotes: 2,
+    // Larva speeds, px per step: ambusher, flanker, shy one.
+    ambushSpeed: 2.0,
+    flankSpeed: 2.0,
+    shySpeed: 1.8,
+    // Ambusher (rule: targets 4 tiles ahead of where he faces).
+    ambushTiles: 4,
+    // Flanker (rule: the point 2 tiles ahead of him, then the Warden-to-that-point vector
+    // doubled; so it lands on the far side of him from the Warden).
+    flankTiles: 2,
+    // Shy one (rule: chases only while 8 or more tiles away, otherwise heads to its corner).
+    shyTiles: 8,
+    // Drawn body and hit box, px.
+    larvaW: 30,
+    larvaH: 14,
+    // Lunge: starts when he is on the floor within reachPx in front of it.
+    lungeReachPx: 120,
+    // ...and only when nothing overhangs him lower than this, px: under a bed-slat stub a
+    // jump bumps its head and drops back into the lunge (found by the expert bot, batch 20).
+    lungeHeadroomPx: 125,
+    // Wind-up, s (pose: crouches low and wide, backs off; at least 0.4 s).
+    lungeWindupS: 0.45,
+    // Lunge along the floor: distance px over liveS. Jump it.
+    lungePx: 130,
+    lungeLiveS: 0.3,
+    lungeRecoverS: 0.5,
+    lungeCooldownS: 1.4,
+    // Standard hit, wisps.
+    lungeWisps: 4,
+    // Box prototype colours: Warden camphor, larvae pale (each its own tint so the four read
+    // as distinct members), curled larva, the closing flash, the gate.
+    colWarden: '#d9dcd2',
+    colWardenEdge: '#8d9186',
+    colAmbush: '#e8d6d0',
+    colFlank: '#d3e2e4',
+    colShy: '#eadcc2',
+    colLarvaEdge: '#8a8174',
+    colCurled: '#9b9183',
+    colFlash: '#ffffff',
     colGate: '#2a1f19',
   },
 

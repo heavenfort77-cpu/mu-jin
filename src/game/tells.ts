@@ -8,7 +8,7 @@ import { CONFIG } from '../config';
 
 const T = CONFIG.tells;
 
-export const TellKind = { MiteHop: 0, Roll: 1, Spit: 2, Burst: 3, MuDash: 4, Shake: 5 } as const;
+export const TellKind = { MiteHop: 0, Roll: 1, Spit: 2, Burst: 3, MuDash: 4, Shake: 5, Slam: 6 } as const;
 export type TellKindId = (typeof TellKind)[keyof typeof TellKind];
 
 // Pose slots in the output array.
@@ -67,6 +67,11 @@ export function tellPose(kind: TellKindId, t: number, needS: number, dir: number
     out[P_SX] = 1 + (T.shakeSx - 1) * e;
     out[P_SY] = 1 + (T.shakeSy - 1) * e;
     out[P_DX] = shiver * T.shakeShiverPx;
+  } else if (kind === TellKind.Slam) {
+    // The Mothball Warden rears up tall and narrow and leans back before the slat comes down.
+    out[P_SX] = 1 + (T.slamSx - 1) * e;
+    out[P_SY] = 1 + (T.slamSy - 1) * e;
+    out[P_DX] = -dir * T.slamBackPx * e;
   } else {
     out[P_DX] = -dir * T.muBackPx * e;
     out[P_LIFT] = T.muLiftRad * e;

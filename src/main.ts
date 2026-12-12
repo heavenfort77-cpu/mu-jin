@@ -4,8 +4,8 @@
 import { CONFIG, str, type StringKey } from './config';
 import { TestArena, type SceneName } from './arena/testArena';
 import { ColdOpen } from './game/coldOpen';
-import { ROOMS } from './game/rooms';
-import { GAIN_KEYS } from './game/gains';
+import { RoomId, ROOMS } from './game/rooms';
+import { Gain, GAIN_KEYS } from './game/gains';
 import { World } from './game/world';
 import { Audio } from './core/audio';
 import { BrowserVoice } from './core/browserVoice';
@@ -50,7 +50,10 @@ for (const [k, v] of cssVars) document.documentElement.style.setProperty(k, v);
 const view = new View(canvas);
 const input = new Input();
 const audio = new Audio();
-const save = new SaveStore(defaultStorage());
+// Dev link to R4's boss set (batch 20, box prototype): #warden, ?room=r4 or a build made with
+// VITE_WARDEN=1 starts in R4 with the T0 gains and never touches the real save (no storage).
+const sandboxWarden = location.hash.includes('warden') || params.get('room') === 'r4' || import.meta.env.VITE_WARDEN === '1';
+const save = new SaveStore(sandboxWarden ? null : defaultStorage());
 const perf = new PerfMeter();
 const perfOn = perfRequested(location.search, location.hash);
 const loop = new FixedLoop(CONFIG.loop.stepHz, CONFIG.loop.maxDeltaS, CONFIG.loop.drawCapFps, CONFIG.loop.drawSlotToleranceMs);
@@ -162,7 +165,7 @@ const tierParam = params.get('tier');
 if (tierParam === 'desktop' || tierParam === 'phone') view.lock(tierParam as Rung, Number(params.get('pr') ?? '1.5'));
 view.fit();
 
-if (!save.boot()) ui.showNotice(str('save.failed'), 0, 8);
+if (!save.boot() && !sandboxWarden) ui.showNotice(str('save.failed'), 0, 8);
 speech.voiceOn = save.data.settings.voice;
 // Batch 11: the reduce-flash setting also turns off screen shake.
 world.reduceMotion = save.data.settings.reduceFlash;
@@ -229,6 +232,15 @@ function startPlay(): void {
   if (mode === 'arena') {
     arena.setScene(sceneParam === 'reference' || sceneParam === 'stress' ? (sceneParam as SceneName) : 'play');
     if (params.get('bot') === '1') arena.bot = true;
+  } else if (sandboxWarden) {
+    coldOpen.skip();
+    world.arena.setProgress(true, true, true);
+    for (const g of [Gain.CableA, Gain.Cling, Gain.Shield, Gain.MatriarchDone]) world.gains[g] = 1;
+    world.applyGains();
+    world.player.weapon = 0;
+    world.applyLoadout();
+    world.enterAtNest(RoomId.R4);
+    inWorld = true;
   } else if (save.data.flags['coldOpenDone'] === 1) {
     coldOpen.skip();
     const f = save.data.flags;
@@ -427,6 +439,8 @@ const game = {
     scene: mode === 'arena' ? arena.scene : inWorld ? 'world' : 'game',
     world: {
       room: world.room.id,
+      wardenFight: world.warden.fightOn,
+      wardenStrikes: world.warden.strikes,
       pstate: world.player.state,
       wisps: world.player.wisps,
       dust: world.player.dust,

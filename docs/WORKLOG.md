@@ -606,3 +606,40 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
 - Checks: 5 unit tests (tests/unit/traps.test.ts, includes "a drop from the top of the room
   costs nothing"). Mutation: vent with no warning fails 1; snap catching across its notice
   range fails 1. Local: npm run check exit 0, unit 179/179, single file 262.5 kB.
+
+## Batch 20: R4's boss set after Pac-Man's ghosts (2026-12-12, session 9; decision 143)
+- Owner: "1 boss 3 minion with the attach file logic". Not asked which boss: the stated
+  default was taken, the Mothball Warden + 3 moth larvae in R4 (T1), as a box prototype
+  reached only by a dev link (#warden, ?room=r4, or a VITE_WARDEN=1 build), with no
+  storage (the real save is never touched). T0 is unchanged (no door from the hub).
+- src/game/warden.ts, CONFIG.warden (all proposals). One rule each, no map, no memory:
+  Warden targets his x (speeds up 1.4x and never scatters at 35% health); ambusher 4 tiles
+  ahead of his facing; flanker doubles the Warden-to-(2 tiles ahead) vector; shy one chases
+  from 8+ tiles, else its corner. Scatter: 2 s at the open, then 7 s chase / 3 s scatter;
+  the team reverses together at each switch; no wind-up starts in scatter.
+- Strikes: Warden Slat Slam (0.6 s pose: rears up tall and back; a column ceiling to floor
+  in front, 8w: dodge sideways or walk through him); larva lunge (0.45 s crouch; 130 px
+  along the floor, 4w: jump it). Bodies never hurt or shove. Larvae curl after 3 hits (2
+  motes) and crawl back from their corner after 6 s. The Warden shrinks as it crumbles
+  (no bar); crumbled: larvae curl, the gate opens (Compress and the Safety Pin are T1, not
+  built).
+- Found by the bots, fixed in the game: (1) cause: a jump under a bed-slat stub bumps its
+  head and lands in the lunge (trace step 255-258, apex 37 px) / removed by: a larva starts
+  a lunge only with 125 px headroom over him / proof: expert 0 hits. (2) cause: a wind-up
+  held its pose while waiting for the gap, so a held pose looked like one about to strike
+  and baited the jump (trace steps 1724-1754, pose held 25 steps) / removed by: strikes are
+  scheduled at wind-up start (live window gapS clear of every other) and wind-ups never
+  pause / proof: expert 0 hits from 4 starting spots. The wind-up cap became redundant and
+  was removed.
+- Checks (tests/unit/warden.test.ts, 12): the four rules and scatter targets, the mode clock
+  (switches at 2, 9, 12, 19 s) and team reversal, bodies harmless, headroom, curl and
+  return with motes, crumble and death reset (Remnant outside the gate), and an always-true
+  monitor every step (tell >= its CONFIG time and >= 0.4 s, one strike live, gap >= 0.6 s,
+  no wind-up in scatter, Warden <= 1.4x speed). Bots react to the pose after 0.15 / 0.28 /
+  0.36 s: expert won 107.9 s, 0 hits; average won 106.1 s, 1 hit; novice died 47.4 s, 3 hits.
+  Mutations: scheduling bypassed and a 0.2 s slam tell both fail the monitor.
+  tests/e2e/world.spec.ts: ?room=r4 boots in R4 with no storage and the team strikes.
+- Perf: hotcheck covers warden.ts (PASS); the fight's logic step in Node, 70 s scripted
+  play: p95 0.010 ms, worst 6.2 ms (one outlier; CPU only, not a GPU or phone figure). The
+  CI perf job still measures the arena stress scene, not this fight.
+- Local: npm run check exit 0, unit 191/191, single file 271.9 kB.

@@ -221,3 +221,20 @@ test('attack button: taps chain a finisher, a hold swings the heavy', async ({ p
   await page.waitForFunction(() => (window as unknown as W).__game.state().world.heavies === 1, null, { timeout: 10_000 });
   noErrors(errors);
 });
+
+// Batch 20: R4's boss set (decision 143) from the dev link: starts in R4 at the nest, never
+// touches storage, the fight starts at the gate and the team strikes with no errors.
+test('warden set: ?room=r4 starts in R4, no save, the team fights', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = await boot(page, '?room=r4&tier=desktop&pr=1.25');
+  const s0 = await st(page);
+  expect(s0.world.room).toBe(4);
+  expect(s0.saveAvailable).toBe(false);
+  await page.evaluate(() => (window as unknown as W).__game.setWisps(20));
+  await page.keyboard.down('KeyD');
+  await page.waitForFunction(() => (window as unknown as W).__game.state().world.wardenFight, null, { timeout: 30_000 });
+  await page.keyboard.up('KeyD');
+  await page.evaluate(() => (window as unknown as W).__game.setWisps(20));
+  await page.waitForFunction(() => (window as unknown as W).__game.state().world.wardenStrikes >= 2, null, { timeout: 60_000 });
+  noErrors(errors);
+});

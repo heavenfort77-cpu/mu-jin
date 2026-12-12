@@ -20,6 +20,7 @@ const REQUIRED = [
   'src/game/player.ts',
   'src/game/mites.ts',
   'src/game/world.ts',
+  'src/game/warden.ts',
 ];
 
 function walk(d, out) {

@@ -8,7 +8,7 @@ import { CONFIG } from '../config';
 import type { StringKey } from '../config';
 import { Gain } from './gains';
 
-export const RoomId = { Hub: 0, R1: 1, R3: 2, R7: 3 } as const;
+export const RoomId = { Hub: 0, R1: 1, R3: 2, R7: 3, R4: 4 } as const;
 export type RoomIdT = (typeof RoomId)[keyof typeof RoomId];
 
 export interface Glyph {
@@ -79,6 +79,8 @@ export interface RoomDef {
   muGateX: number;
   muTopSolid: number;
   dockX: number;
+  // R4's boss set (batch 20): gate x (-1 none); its index in solids is gateSolid.
+  wardenX: number;
 }
 
 export const DOOR_OPEN = 0;
@@ -148,6 +150,7 @@ export const HUB: RoomDef = {
   muGateX: -1,
   muTopSolid: -1,
   dockX: -1,
+  wardenX: -1,
   carpet: false,
   // On the radiator's top: two Knight trinkets (the hub's revisit spot, decision 86).
   items: Float32Array.of(180, FLOOR - 320, Gain.Penny, 280, FLOOR - 320, Gain.Paperclip),
@@ -222,6 +225,7 @@ export const R1: RoomDef = {
   muGateX: -1,
   muTopSolid: -1,
   dockX: -1,
+  wardenX: -1,
   carpet: true,
   // On the canopy: the Bottle-cap Shell and a trinket (R1's revisit spot, decision 86).
   items: Float32Array.of(600, 170, Gain.Shell, 720, 170, Gain.Button),
@@ -285,6 +289,7 @@ export const R3: RoomDef = {
   muGateX: -1,
   muTopSolid: -1,
   dockX: -1,
+  wardenX: -1,
 };
 
 // R7 Baseboard Altar, 2 screens: an antechamber with a lint nest (a nest outside every boss
@@ -335,6 +340,56 @@ export const R7: RoomDef = {
   muGateX: 640,
   muTopSolid: 2,
   dockX: R7W - 140,
+  wardenX: -1,
 };
 
-export const ROOMS: readonly RoomDef[] = [HUB, R1, R3, R7];
+// R4 Under-Bed Abyss (T1), box prototype of the Warden's arena only (batch 20, decision
+// 143): screen 1 holds the lint nest, screen 2 the arena behind a gate, with two low
+// bed-slat stubs to stand on. Reached only by the dev link (#warden); no door from the hub
+// yet, so T0 is unchanged. Layout values are proposals.
+const R4W = W * 2;
+export const R4: RoomDef = {
+  id: RoomId.R4,
+  w: R4W,
+  h: H,
+  floorY: FLOOR,
+  solids: Float32Array.of(
+    0, FLOOR, R4W, H - FLOOR,
+    GATE_OPEN_X, 0, CONFIG.eliteArena.gateW, FLOOR,
+    1190, FLOOR - 75, 120, 12,
+    1570, FLOOR - 75, 120, 12,
+  ),
+  hazards: Float32Array.of(),
+  mites: Float32Array.of(),
+  hairballs: Float32Array.of(),
+  sunbeams: Float32Array.of(),
+  nestX: 300,
+  exitL: -1,
+  exitR: -1,
+  glyphs: [],
+  hubArt: false,
+  arenaX: -1,
+  gateSolid: 1,
+  eliteX: -1,
+  cableX: -1,
+  doors: Float32Array.of(),
+  updrafts: Float32Array.of(),
+  artSolids: 0,
+  plugSolid: -1,
+  plugGain: -1,
+  plugX: 0,
+  cableAX: -1,
+  cableAY: FLOOR,
+  denX: -1,
+  bossX: -1,
+  carpet: false,
+  items: Float32Array.of(),
+  caches: Float32Array.of(),
+  traps: Float32Array.of(),
+  muGateX: -1,
+  muTopSolid: -1,
+  dockX: -1,
+  wardenX: W,
+};
+
+export const ROOMS: readonly RoomDef[] = [HUB, R1, R3, R7, R4];

@@ -60,6 +60,8 @@ describe('enemy tells are poses on the body (decision 137)', () => {
     ['matriarch spit', TellKind.Spit, CONFIG.matriarch.spitTellS],
     ['matriarch shake', TellKind.Shake, CONFIG.matriarch.shakeTellS],
     ['Mu dash', TellKind.MuDash, C.dashTellS],
+    ['warden slam', TellKind.Slam, CONFIG.warden.slamWindupS],
+    ['larva lunge', TellKind.MiteHop, CONFIG.warden.lungeWindupS],
   ];
 
   it('every tell is at least 0.4 s, snaps into a clear pose and flashes only at its end', () => {
