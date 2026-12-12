@@ -373,3 +373,64 @@
   On Mu's body only; nothing on the floor.
 - Check: tells test asserts the red lens in the tell and the plain lens outside it;
   mutation (no red lens) fails it.
+
+## T0 completion plan (2026-12-12, session 8; owner: "complete all T0 room")
+Read as: the whole T0 of GDD 10 (hub, R1, R3 Matriarch, R7 Mu, the ending, Knight and
+Archer gear, the Remnant), not room shells only (stated, not asked).
+Readiness: rooms and Matriarch 75 (rooms are data, Elite arena is the pattern); Mu fight
+70 (design in GDD 9, learning prototype in coldOpen/heatMap).
+Layout assumptions (stated, not asked): every T0 room stays one screen tall (the cold-open
+hand-off and the bake chunks assume it); Mu's door, the hub's upper floor and the Den's
+climb fit in that height; doors are walked into with Up (glyph), the shortcut is a lint
+plug slashed from above.
+Batches (each ends with checks green and a playable build):
+- 13 rooms and wall-jump: doors (Up), place at x,y, Static Cling (wall-slide, wall-jump)
+  behind a flag; hub ledges, Mu's door with both plugs, radiator updraft (drift skip),
+  shortcut plug; R1 door to R3, canopy locked spot, detour cache; R3 layout with cable A,
+  nest, arena gate, climb shaft to the hub's upper floor.
+- 14 the Matriarch: Roll, Snare spit, Shake (3-4 mites), self-tangle; 2 phases capped
+  1.4x; unravels; Thimble Shield and Static Cling; tells via tells.ts.
+- 15 Knight kit: Thimble Shield swing and shield charge (K); Bottle-cap Shell and 3
+  trinkets in revisit spots; pockets 4; nest loadout; armor DR table; Knight 2-piece;
+  Static meter and the wall-jump pounce.
+- 16 R7 and Mu: antechamber nest, gate; Heat bar, phase floor; phase 1 Sweep dash on the
+  heat map and Side-brush flick; phase 2 Edge Clean at the learned cling height; dock
+  pauses; mites in, swallowed ones vent Heat; turret 2x; voice lines; 1 phase after the
+  skip; perf run moves to this fight.
+- 17 ending: overheat, family into the sunbeam, the one input, footsteps and broom;
+  ending screen (time, deaths, Needle-only, skip); Continue to the open hub.
+- 18 the rest of T0: pause map, stuck hints, mid-game glimpse, detours in every room,
+  narrator event triggers (proposal lines), fresh-player bot through all T0 (15-20 min
+  target), fairness sweeps (Knight, Lens + Knight, Needle-only).
+Premortem: world.ts already 1200 lines (new systems go in their own files: doors in
+rooms, den.ts, muFight.ts, gear.ts, ending.ts); one-screen rooms make climbs short
+(wall-jump test asserts the climb needs it and a plain jump cannot); saves from batch 12
+must load (new flags default off); cold-open hand-off must not move (e2e covers it);
+perf scene must change to the Mu fight in batch 16 (rule 24).
+
+## Batch 13: T0 rooms and wall-jump (2026-12-12, session 8)
+- src/game/gains.ts: permanent gains by index (cableA, shortcut, cling, shield,
+  matriarchDone, muDone, Knight items, caches, skip), saved at once under their keys and
+  restored on Continue (main.ts); the Elite's keys stay in arena.ts.
+- Player: Static Cling behind player.cling (from the Matriarch, batch 14): touching a wall
+  in the air while falling slides at 1.6 px/step; Jump springs off it (9 up, 5 away, push
+  held 0.13 s); pressing away lets go. Warm air: a drift inside an updraft rises 1.8 px/step.
+- Rooms (src/game/rooms.ts; one screen tall, stated): doors walked into with Up
+  (src/game/roomFeatures.ts; arrow over an open door). Hub: the radiator's body is solid
+  (the art already draws it; screen 1, the cold open's stage, looks the same); screen 2 has
+  a table leg to wall-jump, the upper floor at y 230 with the shortcut plug (slashed from
+  above only), the gap in the skirting to the Den's climb, Mu's door (not walkable until R7,
+  batch 16), and a 16 px column of warm air in front of the radiator (expert skip). R1: a
+  burrow at x 2150 to R3; the canopy (shelf on a hanging fibre wall, wall-jump only). R3
+  Tangled Den (2 screens): the mouth shelf joined to R1 with cable A, a drop that only
+  wall-jump climbs back, 3 mites, a nest at 800, the arena space (batch 14), and the right
+  wall climb to the hub's upper floor.
+- The cold-open hand-off puts the dustball back on the floor if he would be inside the
+  radiator's body.
+- Found by the tests: the plug's starting x was read from rooms another World had already
+  opened (rooms are shared objects); the laid-out x is now room data (plugX).
+- Checks: 8 unit tests (tests/unit/rooms.test.ts): leg climb with wall-jump, not with
+  jumps and drifts; plug only from above, drops to the floor, closes again for a new run;
+  burrow both ways; cable A; one-way Den drop and the mouth climb; Den climb to the hub;
+  Mu's door stays shut; the warm-air skip lands on the upper floor without wall-jump.
+  Mutation: no updraft fails 1; no wall slide fails 3; door locks ignored fails 1.

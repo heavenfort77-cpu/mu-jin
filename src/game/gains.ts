@@ -1,0 +1,39 @@
+// Permanent gains beyond the Elite arena's own (batch 13 on). Each is saved at once under its
+// key in the save's flags (decision 73) and restored on Continue. Index constants keep the
+// per-frame code free of name lookups.
+
+export const Gain = {
+  CableA: 0,
+  Shortcut: 1,
+  Cling: 2,
+  Shield: 3,
+  MatriarchDone: 4,
+  MuDone: 5,
+  Shell: 6,
+  Button: 7,
+  Penny: 8,
+  Paperclip: 9,
+  CacheR1: 10,
+  CacheHub: 11,
+  CacheR3: 12,
+  Skip: 13,
+} as const;
+export type GainId = (typeof Gain)[keyof typeof Gain];
+
+// Save keys, by index (cableA matches the GDD's name; the Elite's keys stay in arena.ts).
+export const GAIN_KEYS: readonly string[] = [
+  'cableA',
+  'shortcut',
+  'cling',
+  'shield',
+  'matriarchDone',
+  'muDone',
+  'shell',
+  'button',
+  'penny',
+  'paperclip',
+  'cacheR1',
+  'cacheHub',
+  'cacheR3',
+  'skip',
+];

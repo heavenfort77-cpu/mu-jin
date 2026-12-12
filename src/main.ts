@@ -5,6 +5,7 @@ import { CONFIG, str, type StringKey } from './config';
 import { TestArena, type SceneName } from './arena/testArena';
 import { ColdOpen } from './game/coldOpen';
 import { ROOMS } from './game/rooms';
+import { GAIN_KEYS } from './game/gains';
 import { World } from './game/world';
 import { Audio } from './core/audio';
 import { BrowserVoice } from './core/browserVoice';
@@ -119,6 +120,10 @@ world.arena.onGain = (key) => {
   save.data.flags[key] = 1;
   save.write();
 };
+world.onGain = (key) => {
+  save.data.flags[key] = 1;
+  save.write();
+};
 world.onWeapon = (w) => {
   save.data.flags['weapon'] = w;
   save.write();
@@ -207,6 +212,8 @@ function startPlay(): void {
     coldOpen.skip();
     const f = save.data.flags;
     world.arena.setProgress(f['eliteDone'] === 1, f['cableB'] === 1, f['lens'] === 1);
+    for (let i = 0; i < GAIN_KEYS.length; i++) world.gains[i] = f[GAIN_KEYS[i]!] === 1 ? 1 : 0;
+    world.applyGains();
     world.enterAtNest(f['benchRoom'] ?? 0);
     if (f['lens'] === 1) world.player.weapon = f['weapon'] ?? 0;
     const rr = save.data.flags['remnantRoom'];
@@ -507,12 +514,15 @@ const game = {
     coldOpen.reset();
     inWorld = false;
   },
-  // dev: put the dustball in a room (0 hub, 1 R1) at x.
-  enterRoom: (id: number, x: number) => {
+  // dev: put the dustball in a room (0 hub, 1 R1, 2 R3) at x (and feet y, default floor).
+  enterRoom: (id: number, x: number, y?: number) => {
     mode = 'game';
-    world.enter(ROOMS[id]!, x);
+    world.enter(ROOMS[id]!, x, y);
     inWorld = true;
   },
+  // dev: set a permanent gain by index (gains.ts), as if earned.
+  setGain: (id: number) => world.gain(id),
+  gains: () => Array.from(world.gains),
   // dev: set health and Dust for the loop tests.
   setWisps: (n: number) => {
     world.player.wisps = n;

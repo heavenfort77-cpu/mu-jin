@@ -1,0 +1,105 @@
+// The T0 loop's room features (batch 13, GDD 7): doors walked into with Up, the one-way
+// shortcut plug, cable A at the Den's mouth, and the radiator's warm air. The world owns
+// the state (gains); these are the checks and the drawing, free of allocations.
+
+import { CONFIG } from '../config';
+import { DOOR_CABLES, DOOR_OPEN, GATE_OPEN_X, type RoomDef } from './rooms';
+
+const F = CONFIG.features;
+
+// @hot
+// The door whose rect holds the feet at x, y, or -1.
+export function doorAt(room: RoomDef, x: number, y: number): number {
+  const d = room.doors;
+  for (let i = 0; i < d.length; i += 8) {
+    if (x > d[i]! && x < d[i]! + d[i + 2]! && y > d[i + 1]! && y <= d[i + 1]! + d[i + 3]! + 1) return i;
+  }
+  return -1;
+}
+
+// Whether door i can be walked through now.
+export function doorOpen(room: RoomDef, i: number, cableA: boolean, cableB: boolean): boolean {
+  const lock = room.doors[i + 7]!;
+  if (lock === DOOR_OPEN) return true;
+  if (lock === DOOR_CABLES) return cableA && cableB && room.doors[i + 4]! >= 0;
+  return false;
+}
+
+// Box b (x, y, w, h) overlaps rect x, y, w, h.
+export function overlaps(b: Float32Array, x: number, y: number, w: number, h: number): boolean {
+  return b[0]! < x + w && b[0]! + b[2]! > x && b[1]! < y + h && b[1]! + b[3]! > y;
+}
+
+// A slash box on the plug from above opens it (moved out of the room). True if it opened.
+export function hitPlug(room: RoomDef, b: Float32Array, feetY: number): boolean {
+  const i = room.plugSolid * 4;
+  if (i < 0) return false;
+  const s = room.solids;
+  if (s[i]! === GATE_OPEN_X) return false;
+  if (feetY > s[i + 1]! + 1) return false;
+  if (!overlaps(b, s[i]!, s[i + 1]!, s[i + 2]!, s[i + 3]!)) return false;
+  s[i] = GATE_OPEN_X;
+  return true;
+}
+
+// Cable A hangs from the ceiling to the mouth's floor; a slash anywhere on it cuts it.
+export function hitCableA(room: RoomDef, b: Float32Array): boolean {
+  if (room.cableAX < 0) return false;
+  return overlaps(b, room.cableAX - F.cableHalfW, 0, F.cableHalfW * 2, room.cableAY);
+}
+
+export function drawFeatures(ctx: CanvasRenderingContext2D, room: RoomDef, t: number, cableACut: boolean, cableBCut: boolean, nearDoor: number): number {
+  let calls = 0;
+  const u = room.updrafts;
+  if (u.length > 0) {
+    // Warm shimmer: faint bands drifting up (hint only, never a marker of danger).
+    ctx.fillStyle = F.colWarmAir;
+    for (let i = 0; i < u.length; i += 4) {
+      for (let k = 0; k < F.airBands; k++) {
+        const y = u[i + 1]! + u[i + 3]! - ((t * F.airRisePx + k * (u[i + 3]! / F.airBands)) % u[i + 3]!);
+        ctx.fillRect(u[i]! + 4, y, u[i + 2]! - 8, 2);
+      }
+      calls++;
+    }
+  }
+  const d = room.doors;
+  for (let i = 0; i < d.length; i += 8) {
+    if (room.hubArt && d[i + 7]! !== DOOR_OPEN) continue;
+    ctx.fillStyle = F.colDoorway;
+    ctx.fillRect(d[i]!, d[i + 1]!, d[i + 2]!, d[i + 3]!);
+    calls++;
+  }
+  if (nearDoor >= 0 && doorOpen(room, nearDoor, cableACut, cableBCut)) {
+    const x = d[nearDoor]! + d[nearDoor + 2]! / 2;
+    const y = d[nearDoor + 1]! - F.arrowGapPx;
+    ctx.fillStyle = F.colArrow;
+    ctx.beginPath();
+    ctx.moveTo(x, y - F.arrowPx);
+    ctx.lineTo(x + F.arrowPx, y);
+    ctx.lineTo(x - F.arrowPx, y);
+    ctx.closePath();
+    ctx.fill();
+    calls++;
+  }
+  if (room.cableAX >= 0) {
+    ctx.fillStyle = F.colCable;
+    const x = room.cableAX - F.cableHalfW / 2;
+    if (!cableACut) ctx.fillRect(x, 0, F.cableHalfW, room.cableAY);
+    else {
+      ctx.fillRect(x, 0, F.cableHalfW, room.cableAY * F.cutTopK);
+      ctx.fillRect(x, room.cableAY - F.cutStubPx, F.cableHalfW, F.cutStubPx);
+    }
+    calls++;
+  }
+  if (room.plugSolid >= 0) {
+    const s = room.solids;
+    const i = room.plugSolid * 4;
+    if (s[i]! !== GATE_OPEN_X) {
+      ctx.fillStyle = F.colPlug;
+      ctx.fillRect(s[i]!, s[i + 1]!, s[i + 2]!, s[i + 3]!);
+      calls++;
+    }
+  }
+  return calls;
+}
+// @hot-end

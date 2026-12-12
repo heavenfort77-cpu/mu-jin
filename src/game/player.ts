@@ -89,6 +89,16 @@ export class Player {
   // Drift: true while floating; drifts counts floats started.
   drifting = false;
   drifts = 0;
+  // Static Cling (batch 13): owned; the wall side touched this step (-1, 0, 1); clinging
+  // (sliding down it); push-away steps left after a wall-jump and its direction.
+  cling = false;
+  wallSide = 0;
+  clinging = false;
+  wallJumpT = 0;
+  wallJumpDir = 0;
+  wallJumps = 0;
+  // Steps spent rising in warm air (tests).
+  updraftSteps = 0;
   hurts = 0;
   hazardHits = 0;
   deaths = 0;
@@ -111,6 +121,7 @@ export class Player {
   readonly heavyActiveSteps = steps(CONFIG.combo.heavyActiveS);
   readonly lensCoolSteps = steps(CONFIG.lens.coolS);
   readonly flipSteps = steps(CONFIG.lens.flipIframesS);
+  readonly wallJumpLockSteps = steps(P.wallJumpLockS);
   readonly healSteps = steps(P.healS);
   readonly iframeSteps = steps(P.iframesS);
   readonly hazardSteps = steps(P.hazardResetS);
@@ -134,6 +145,8 @@ export class Player {
     this.onGround = true;
     this.safeX = x;
     this.safeY = y;
+    this.wallJumpT = 0;
+    this.clinging = false;
     this.slashActive = 0;
     this.slashDir = SlashDir.None;
     this.healT = 0;
@@ -188,6 +201,11 @@ export class Player {
       this.flipT--;
       this.vx = this.flipDir * CONFIG.lens.flipVx;
     }
+    if (this.wallJumpT > 0) {
+      this.wallJumpT--;
+      this.vx = this.wallJumpDir * P.wallJumpVx;
+    }
+    this.stepCling(input, free, room);
     this.stepJump(input, free);
     if (input.pressed[A.Slash] && (this.slashCool > 0 || !free)) this.slashBuf = this.slashBufSteps;
     const tap = input.pressed[A.Slash] === 1 || this.slashBuf > 0;
@@ -200,15 +218,67 @@ export class Player {
     if (free && input.pressed[A.Ability] && this.weapon === Weapon.Lens && this.pips > 0 && this.slashCool === 0) this.backflip();
     this.vy += P.gravity;
     if (this.vy > P.maxFall) this.vy = P.maxFall;
-    this.stepDrift(input, free);
+    this.stepDrift(input, free, room);
+    if (this.clinging && this.vy > P.wallSlide) this.vy = P.wallSlide;
     this.moveX(this.vx, room);
     this.moveY(this.vy, room);
     if (this.onGround) this.markSafe(room);
   }
 
-  // Drift (decision 130): hold Jump while falling to float down slowly, like dust.
-  private stepDrift(input: Input, free: boolean): void {
-    const on = free && !this.onGround && this.vy > 0 && input.held[A.Jump] === 1;
+  // Static Cling (batch 13): touching a wall in the air while falling slides down it; Jump
+  // then springs off it, up and away. Pressing away from the wall lets go.
+  private stepCling(input: Input, free: boolean, room: RoomDef): void {
+    this.clinging = false;
+    if (!this.cling || this.onGround || !free) return;
+    const side = this.touchWall(room);
+    if (side === 0 || input.moveX === -side) return;
+    if (input.pressed[A.Jump]) {
+      this.vy = P.wallJumpVy;
+      this.wallJumpDir = -side;
+      this.wallJumpT = this.wallJumpLockSteps;
+      this.vx = -side * P.wallJumpVx;
+      this.facing = -side;
+      this.rising = true;
+      this.wallJumps++;
+      input.pressed[A.Jump] = 0;
+      this.buffer = 0;
+      this.sfx.play(S.feltJump);
+      return;
+    }
+    if (this.vy >= 0) this.clinging = true;
+  }
+
+  // Which side a wall touches the body on (-1 left, 1 right, 0 none): a solid's side or a
+  // closed room edge, within 1 px.
+  private touchWall(room: RoomDef): number {
+    const hw = P.bodyHalfW;
+    const top = this.y - P.bodyH;
+    const s = room.solids;
+    for (let i = 0; i < s.length; i += 4) {
+      const ry = s[i + 1]!;
+      if (this.y <= ry || top >= ry + s[i + 3]!) continue;
+      const rx = s[i]!;
+      if (Math.abs(this.x + hw - rx) <= 1) return 1;
+      if (Math.abs(this.x - hw - (rx + s[i + 2]!)) <= 1) return -1;
+    }
+    if (room.exitL < 0 && this.x - hw <= 1) return -1;
+    if (room.exitR < 0 && this.x + hw >= room.w - 1) return 1;
+    return 0;
+  }
+
+  // Drift (decision 130): hold Jump while falling to float down slowly, like dust. In warm
+  // air (an updraft) a drift rises instead (decision 95).
+  private stepDrift(input: Input, free: boolean, room: RoomDef): void {
+    const inAir = free && !this.onGround && input.held[A.Jump] === 1 && !this.clinging;
+    if (inAir && this.inUpdraft(room)) {
+      if (!this.drifting) this.drifts++;
+      this.drifting = true;
+      this.used[1] = 1;
+      this.vy = -P.updraftRise;
+      this.updraftSteps++;
+      return;
+    }
+    const on = inAir && this.vy > 0;
     if (on && !this.drifting) {
       this.drifts++;
       this.used[1] = 1;
@@ -216,6 +286,14 @@ export class Player {
     }
     this.drifting = on;
     if (on && this.vy > P.driftFall) this.vy = P.driftFall;
+  }
+
+  private inUpdraft(room: RoomDef): boolean {
+    const u = room.updrafts;
+    for (let i = 0; i < u.length; i += 4) {
+      if (this.x > u[i]! && this.x < u[i]! + u[i + 2]! && this.y > u[i + 1]! && this.y < u[i + 1]! + u[i + 3]!) return true;
+    }
+    return false;
   }
 
   private stepJump(input: Input, free: boolean): void {

@@ -12,7 +12,9 @@ import { Arena } from './arena';
 import { BState, Hairballs, Kind, KINDS, type Strand } from './hairballs';
 import { Mites, MState, type Mite } from './mites';
 import { Player, PState, SlashDir, Weapon } from './player';
-import { HUB, ROOMS, type RoomDef } from './rooms';
+import { Gain, GAIN_KEYS } from './gains';
+import { doorAt, doorOpen, drawFeatures, hitCableA, hitPlug } from './roomFeatures';
+import { GATE_OPEN_X, HUB, ROOMS, type RoomDef } from './rooms';
 import { newPose, P_DX, P_DY, P_FLASH, P_SX, P_SY, restPose, TellKind, tellPose } from './tells';
 
 const W = CONFIG.world;
@@ -111,11 +113,18 @@ export class World {
   onSweep: (() => void) | null = null;
   hairballKills = 0;
   strandsCut = 0;
+  // Permanent gains beyond the Elite's (gains.ts); main saves each through onGain.
+  readonly gains = new Uint8Array(GAIN_KEYS.length);
+  onGain: ((key: string) => void) | null = null;
+  // The door the dustball stands in (index into room.doors, or -1) and doors used.
+  nearDoor = -1;
+  doorsUsed = 0;
   private readonly snareSteps = Math.round(B.snareS * HZ);
   private seenDeaths = 0;
   private bobT = 0;
   private pendingRoom: RoomDef = HUB;
   private pendingX = 0;
+  private pendingY = 0;
   private pendingRespawn = false;
   private readonly fadeSteps = Math.round(W.roomFadeS * HZ);
   private readonly moteLife = Math.round(W.moteLifeS * HZ);
@@ -129,7 +138,7 @@ export class World {
   }
 
   // Enter a room at x on its floor (no fade): boot, Continue, tests.
-  enter(room: RoomDef, x: number): void {
+  enter(room: RoomDef, x: number, y: number = room.floorY): void {
     this.room = room;
     this.cam.setRoom(room.w, room.h);
     this.mites.spawnRoom(room);
@@ -139,9 +148,28 @@ export class World {
     this.flecks.releaseAll();
     this.bolts.releaseAll();
     this.lensKnown = this.arena.lensOwned;
-    this.player.place(x, room.floorY);
-    this.cam.snap(x, room.floorY - 40);
+    this.player.place(x, y);
+    this.cam.snap(x, y - 40);
     this.fadeT = -1;
+    this.nearDoor = -1;
+  }
+
+  // Set a permanent gain once, apply it, and save it (decision 73).
+  gain(id: number): void {
+    if (this.gains[id] === 1) return;
+    this.gains[id] = 1;
+    this.applyGains();
+    if (this.onGain !== null) this.onGain(GAIN_KEYS[id]!);
+  }
+
+  // Apply the gains to the player and the rooms (also after Continue restores them).
+  applyGains(): void {
+    this.player.cling = this.gains[Gain.Cling] === 1;
+    for (let r = 0; r < ROOMS.length; r++) {
+      const room = ROOMS[r]!;
+      if (room.plugSolid < 0) continue;
+      room.solids[room.plugSolid * 4] = this.gains[room.plugGain] === 1 ? GATE_OPEN_X : room.plugX;
+    }
   }
 
   // Continue: at the nest last rested at (room id from the save; the hub if unknown).
@@ -155,8 +183,9 @@ export class World {
   // The view starts where the cold open's camera was, then eases to the player: no jump.
   enterFromColdOpen(x: number, y: number, camX: number, camY: number): void {
     this.enter(HUB, x);
-    this.player.y = y;
-    this.player.py = y;
+    // Out of any solid the cold open does not have (the radiator's body): back on the floor.
+    this.player.y = this.inSolid(x, y - 1) ? HUB.floorY : y;
+    this.player.py = this.player.y;
     this.cam.x = camX;
     this.cam.prevX = camX;
     this.cam.y = camY;
@@ -198,6 +227,7 @@ export class World {
       this.dartHits();
       this.hazards();
       this.nest(input);
+      this.doors(input);
       this.exits();
     }
     if (p.hurts !== this.seenHurts) {
@@ -218,7 +248,7 @@ export class World {
   private stepFade(): void {
     this.fadeT++;
     if (this.fadeT === this.fadeSteps) {
-      this.enter(this.pendingRoom, this.pendingX);
+      this.enter(this.pendingRoom, this.pendingX, this.pendingY);
       this.roomChanges++;
       if (this.pendingRespawn) this.player.respawn(this.pendingX, this.pendingRoom.floorY);
       this.fadeT = this.fadeSteps;
@@ -226,10 +256,11 @@ export class World {
     if (this.fadeT >= this.fadeSteps * 2) this.fadeT = -1;
   }
 
-  private startFade(room: RoomDef, x: number, respawn: boolean): void {
+  private startFade(room: RoomDef, x: number, respawn: boolean, y: number = room.floorY): void {
     if (this.fadeT >= 0) return;
     this.pendingRoom = room;
     this.pendingX = x;
+    this.pendingY = y;
     this.pendingRespawn = respawn;
     this.fadeT = 0;
   }
@@ -240,6 +271,16 @@ export class World {
     if (!p.slashBox(b)) return;
     if (this.arena.slash(this.room, b)) {
       this.fleckBurst(this.room.cableX, this.room.floorY - CONFIG.eliteArena.plugY);
+      this.sfx.play(S.feltPuff);
+    }
+    if (this.gains[Gain.CableA] === 0 && hitCableA(this.room, b)) {
+      this.gain(Gain.CableA);
+      this.fleckBurst(this.room.cableAX, this.room.cableAY - CONFIG.eliteArena.plugY);
+      this.sfx.play(S.feltPuff);
+    }
+    if (hitPlug(this.room, b, p.y)) {
+      this.gain(this.room.plugGain);
+      this.fleckBurst(b[0]! + b[2]! / 2, b[1]! + b[3]!);
       this.sfx.play(S.feltPuff);
     }
     this.boxHits(b, p.slashId, p.swingHits, false);
@@ -613,6 +654,22 @@ export class World {
     if (this.player.dust > this.player.dustCap) this.player.dust = this.player.dustCap;
   }
 
+  // Doors (batch 13): standing in one and pressing Up goes through, if it is open.
+  private doors(input: Input): void {
+    const p = this.player;
+    this.nearDoor = p.onGround ? doorAt(this.room, p.x, p.y) : -1;
+    if (this.nearDoor < 0 || input.pressed[A.Up] === 0) return;
+    const d = this.room.doors;
+    const i = this.nearDoor;
+    if (!doorOpen(this.room, i, this.gains[Gain.CableA] === 1, this.arena.cableCut)) {
+      this.sfx.play(S.muBeep);
+      return;
+    }
+    this.doorsUsed++;
+    const to = ROOMS[d[i + 4]!]!;
+    this.startFade(to, d[i + 5]!, false, d[i + 6]!);
+  }
+
   private exits(): void {
     const p = this.player;
     const r = this.room;
@@ -708,6 +765,7 @@ export class World {
     calls++;
     if (room.hubArt) calls += drawHubBack(ctx, room.floorY, room.w, room.h, this.arena.cableCut);
     calls += this.drawRoom(ctx);
+    calls += drawFeatures(ctx, room, this.bobT, this.gains[Gain.CableA] === 1, this.arena.cableCut, this.nearDoor);
     calls += this.arena.draw(ctx, room);
     calls += this.drawGlyphs(ctx, touch);
     calls += this.drawMites(ctx, alpha);
@@ -744,14 +802,15 @@ export class World {
       for (let i = 0; i < sb.length; i += 2) ctx.fillRect(sb[i]!, 0, sb[i + 1]!, room.floorY);
       calls++;
     }
+    // Solids the room's own art does not draw (the hub's art draws its floor and radiator).
     const s = room.solids;
-    if (!room.hubArt) {
-      ctx.fillStyle = W.colSolid;
-      for (let i = 0; i < s.length; i += 4) ctx.fillRect(s[i]!, s[i + 1]!, s[i + 2]!, s[i + 3]!);
-      ctx.fillStyle = W.colSolidTop;
-      for (let i = 0; i < s.length; i += 4) ctx.fillRect(s[i]!, s[i + 1]!, s[i + 2]!, 4);
-      calls += s.length / 2;
-    }
+    const from = room.artSolids * 4;
+    const plug = room.plugSolid * 4;
+    ctx.fillStyle = W.colSolid;
+    for (let i = from; i < s.length; i += 4) if (i !== plug) ctx.fillRect(s[i]!, s[i + 1]!, s[i + 2]!, s[i + 3]!);
+    ctx.fillStyle = W.colSolidTop;
+    for (let i = from; i < s.length; i += 4) if (i !== plug) ctx.fillRect(s[i]!, s[i + 1]!, s[i + 2]!, 4);
+    calls += (s.length - from) / 2;
     // Toy bricks: dark teeth over a pale backlight (readability gate, GDD 11).
     const h = room.hazards;
     for (let i = 0; i < h.length; i += 4) {

@@ -1,11 +1,13 @@
-// Room layouts for the batch-6 box prototype (studio rule 1). Shapes only; the real T0
-// rooms (4 screens each, loops and detours, decision 88) are laid out after the owner
-// says the loop works. Rects are x, y, w, h in room px. y grows downward.
+// T0 room layouts, box prototype (shapes only). Batch 6 laid out the hub and R1; batch 13
+// adds the T0 loop (GDD 7): doors walked into with Up, the hub's upper floor and Mu's
+// door, the radiator's warm air (the expert drift skip), the one-way shortcut plug, R1's
+// canopy and its burrow to R3, and the Tangled Den. Every T0 room is one screen tall
+// (stated, not asked). Rects are x, y, w, h in room px. y grows downward.
 
 import { CONFIG } from '../config';
 import type { StringKey } from '../config';
 
-export const RoomId = { Hub: 0, R1: 1 } as const;
+export const RoomId = { Hub: 0, R1: 1, R3: 2 } as const;
 export type RoomIdT = (typeof RoomId)[keyof typeof RoomId];
 
 export interface Glyph {
@@ -45,18 +47,53 @@ export interface RoomDef {
   gateSolid: number;
   eliteX: number;
   cableX: number;
+  // Doors, 8 floats each: x, y, w, h, target room, target x, target feet y, lock
+  // (DOOR_OPEN; DOOR_CABLES needs both cables cut; DOOR_UNBUILT not walkable yet).
+  doors: Float32Array;
+  // Warm air, x, y, w, h groups: a drift inside rises (decision 95).
+  updrafts: Float32Array;
+  // Leading solids the room's own art draws (the world skips them).
+  artSolids: number;
+  // The one-way shortcut plug: its index in solids (-1 none) and the gain that opens it.
+  plugSolid: number;
+  plugGain: number;
+  // The plug's x as laid out (rooms are shared objects: a new run closes it again).
+  plugX: number;
+  // Cable A at the Den's mouth (x on the floor it hangs to, and that floor's y), or -1.
+  cableAX: number;
+  cableAY: number;
 }
+
+export const DOOR_OPEN = 0;
+export const DOOR_CABLES = 1;
+export const DOOR_UNBUILT = 2;
 
 const W = CONFIG.view.width;
 const H = CONFIG.view.height;
 const FLOOR = H - CONFIG.coldOpen.floorPx;
+const HUB_W = W * CONFIG.coldOpen.roomScreensX;
+// The hub's upper floor (GDD 7: the Den's climb comes out here; Mu's door stands on it).
+export const HUB_UPPER_Y = 230;
+const R3_MOUTH_Y = 230;
 
+// Hub (R2). The first screen is the cold open's stage and keeps its look: its only new
+// solid is the radiator's body, which the art already draws. Screen 2 holds the T0 loop:
+// a table leg to wall-jump up, the upper floor with the shortcut plug, the gap in the
+// skirting to the Den's climb, and Mu's dock door (decisions 87, 89, 95, 98).
 export const HUB: RoomDef = {
   id: RoomId.Hub,
-  w: W * CONFIG.coldOpen.roomScreensX,
+  w: HUB_W,
   h: H,
   floorY: FLOOR,
-  solids: Float32Array.of(0, FLOOR, W * CONFIG.coldOpen.roomScreensX, H - FLOOR),
+  solids: Float32Array.of(
+    0, FLOOR, HUB_W, H - FLOOR,
+    70, FLOOR - 320, 290, 230,
+    960, HUB_UPPER_Y, 80, 20,
+    1040, HUB_UPPER_Y, 60, 20,
+    1100, HUB_UPPER_Y, HUB_W - 1100, 20,
+    960, HUB_UPPER_Y + 20, 20, 150,
+    1900, 100, 20, HUB_UPPER_Y - 100,
+  ),
   hazards: Float32Array.of(),
   mites: Float32Array.of(),
   hairballs: Float32Array.of(),
@@ -71,6 +108,21 @@ export const HUB: RoomDef = {
   gateSolid: -1,
   eliteX: -1,
   cableX: -1,
+  doors: Float32Array.of(
+    // Mu's dock door (the art's door at roomW - 220): R7 comes with the Mu fight (batch 16).
+    HUB_W - 205, HUB_UPPER_Y - 100, 120, 100, -1, 0, 0, DOOR_UNBUILT,
+    // The gap in the skirting: the top of the Den's climb.
+    1850, HUB_UPPER_Y - 80, 44, 80, RoomId.R3, 1880, 100, DOOR_OPEN,
+  ),
+  // In front of the radiator: a narrow column of warm air to the ceiling; drifting in it
+  // rises (the expert skip, decision 95; width and place are proposals).
+  updrafts: Float32Array.of(372, 20, 16, FLOOR - 20),
+  artSolids: 2,
+  plugSolid: 3,
+  plugGain: 1,
+  plugX: 1040,
+  cableAX: -1,
+  cableAY: 0,
 };
 
 // R1 Carpet Thicket stand-in, 4 screens wide: two mite packs, a Hairball, two toy-brick beds
@@ -92,6 +144,10 @@ export const R1: RoomDef = {
     1780, FLOOR - 80, 120, 80,
     1960, FLOOR - 150, 220, 22,
     GATE_OPEN_X, 0, CONFIG.eliteArena.gateW, FLOOR,
+    // The canopy (batch 13): a high shelf of frayed loops on a hanging fibre wall; only
+    // wall-jump reaches it (the revisit spot for Knight gear, decision 86).
+    560, 170, 200, 16,
+    760, 170, 22, 230,
   ),
   hazards: Float32Array.of(
     1350, FLOOR - 18, 220, 18,
@@ -117,6 +173,63 @@ export const R1: RoomDef = {
   gateSolid: 4,
   eliteX: 3500,
   cableX: 3790,
+  doors: Float32Array.of(
+    // A burrow under the frayed loops into the Den (R1 → R3, GDD 7).
+    2150, FLOOR - 70, 60, 70, RoomId.R3, 90, R3_MOUTH_Y, DOOR_OPEN,
+  ),
+  updrafts: Float32Array.of(),
+  artSolids: 0,
+  plugSolid: -1,
+  plugGain: -1,
+  plugX: 0,
+  cableAX: -1,
+  cableAY: 0,
 };
 
-export const ROOMS: readonly RoomDef[] = [HUB, R1];
+// R3 Tangled Den, 2 screens: the mouth (a raised shelf joined to R1, cable A on it), a
+// drop into the den that only wall-jump climbs back, a mite pack, a lint nest, the
+// Matriarch's arena (batch 14), and its right wall: the climb to the hub's upper floor
+// (decisions 72, 87, 91). The mouth stays reachable without wall-jump, so the expert line
+// cuts cable A and walks back out (decision 104).
+const R3W = W * 2;
+export const R3: RoomDef = {
+  id: RoomId.R3,
+  w: R3W,
+  h: H,
+  floorY: FLOOR,
+  solids: Float32Array.of(
+    0, FLOOR, R3W, H - FLOOR,
+    0, R3_MOUTH_Y, 500, FLOOR - R3_MOUTH_Y,
+    R3W - 80, 100, 80, FLOOR - 100,
+    GATE_OPEN_X, 0, CONFIG.eliteArena.gateW, FLOOR,
+  ),
+  hazards: Float32Array.of(),
+  mites: Float32Array.of(560, 610, 660),
+  hairballs: Float32Array.of(),
+  // GDD 7: R3 has a sunbeam (in the arena, proposal).
+  sunbeams: Float32Array.of(1360, 80),
+  nestX: 800,
+  exitL: -1,
+  exitR: -1,
+  glyphs: [],
+  hubArt: false,
+  arenaX: -1,
+  gateSolid: 3,
+  eliteX: -1,
+  cableX: -1,
+  doors: Float32Array.of(
+    // Back up the burrow to R1.
+    30, R3_MOUTH_Y - 70, 60, 70, RoomId.R1, 2180, FLOOR, DOOR_OPEN,
+    // Top of the climb: the gap into the hub's upper floor.
+    R3W - 70, 30, 60, 70, RoomId.Hub, 1870, HUB_UPPER_Y, DOOR_OPEN,
+  ),
+  updrafts: Float32Array.of(),
+  artSolids: 0,
+  plugSolid: -1,
+  plugGain: -1,
+  plugX: 0,
+  cableAX: 420,
+  cableAY: R3_MOUTH_Y,
+};
+
+export const ROOMS: readonly RoomDef[] = [HUB, R1, R3];

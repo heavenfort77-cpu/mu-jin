@@ -371,6 +371,18 @@ export const CONFIG = {
     driftFall: 0.8,
     // Drawn fluff grows by this factor while drifting.
     driftPuff: 1.25,
+    // Static Cling (batch 13, GDD 7; from the Matriarch): sliding speed down a wall while
+    // touching it in the air, px per step (proposal).
+    wallSlide: 1.6,
+    // Wall-jump: speed up, px per step (proposal; a single wall gains about 60 px a jump).
+    wallJumpVy: -9,
+    // Wall-jump: speed away from the wall, px per step.
+    wallJumpVx: 5,
+    // Wall-jump: steps the push away holds before steering returns.
+    wallJumpLockS: 0.13,
+    // Warm air (the radiator's updraft, decision 95): rising speed while drifting in it,
+    // px per step (proposal).
+    updraftRise: 1.8,
     // Invulnerable time after a hit, s (proposal).
     iframesS: 1.0,
     // Knockback when hit, px per step: sideways, then up.
@@ -606,6 +618,27 @@ export const CONFIG = {
     muScanHz: 1,
     // Mu's turret scan slit: width, px.
     muSlitW: 8,
+  },
+
+  // Batch 13: the T0 loop's room features (GDD 7). Values are proposals.
+  features: {
+    // Cable A: drawn width and hit half-width, px.
+    cableHalfW: 6,
+    // Cut cable A: share of its length left hanging from the ceiling, and the stub on the
+    // floor, px.
+    cutTopK: 0.55,
+    cutStubPx: 18,
+    // Warm air shimmer: bands per column and how fast they rise, px per step.
+    airBands: 6,
+    airRisePx: 1.2,
+    // The Up arrow over a door the dustball stands in: size and gap above the door, px.
+    arrowPx: 8,
+    arrowGapPx: 10,
+    colCable: '#8a7f72',
+    colWarmAir: 'rgba(255,200,140,0.10)',
+    colDoorway: '#120d0a',
+    colArrow: 'rgba(255,248,236,0.85)',
+    colPlug: '#a99c8c',
   },
 
   // Batch 9: the arena, cable B and the Lens at R1's deep end. Values are proposals.
