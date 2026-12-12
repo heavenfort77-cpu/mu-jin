@@ -101,14 +101,27 @@ export const LINES: readonly NLine[] = [
   line('n.tut.drift', false, N.tutRepeatS),
 ];
 
+// Documentary sequences (decision 146): setup, tension, payoff, tied to play. Three variants
+// per step, used in turn. Index: SEQ_MITE, SEQ_HAIR, SEQ_SUN; step 0 setup, 1 tension, 2 payoff.
+export const SEQ_NAMES = ['mite', 'hairball', 'sun'] as const;
+const SEQ_MITE = 0;
+const SEQ_HAIR = 1;
+const SEQ_SUN = 2;
+const STEP_NAMES = ['setup', 'tense', 'pay'] as const;
+export const SEQ_LINES: readonly (readonly (readonly StringKey[])[])[] = SEQ_NAMES.map((s) =>
+  STEP_NAMES.map((st) => [1, 2, 3].map((i) => `n.seq.${s}.${st}.${i}` as StringKey)),
+);
+
 // Pick order (decision 150): deaths, bosses, cables and a room's first-visit line set the
 // scene first; then the tutorial lines, ahead of every other remark; then the rest by index.
 const TUT = [NL.TutSlash, NL.TutCombo, NL.TutHeavy, NL.TutDrift] as const;
+// Sequence lines (decision 146) come between: after the tutorial, before other remarks.
 const ORDER: readonly number[] = [
   ...LINES.map((_, i) => i).filter((i) => i <= NL.R4First),
   ...TUT,
   ...LINES.map((_, i) => i).filter((i) => i > NL.R4First && !(TUT as readonly number[]).includes(i)),
 ];
+const ORDER_SPLIT = NL.R4First + 1 + TUT.length;
 
 // Fill pools (decision 144: a documentary narrator almost never stops). Built once from the
 // STRINGS keys n.f.<context>.<n>; each context is one pool.
@@ -142,6 +155,19 @@ export class Narration {
   private readonly used: Uint8Array[] = POOLS.map((p) => new Uint8Array(p.length));
   private quietT = 0;
   private hitT = 1e9;
+  // Sequences (decision 146): steps said so far (0 idle, 1 after setup, 2 after tension), the
+  // step waiting to be said (-1 none) and since when, the rest after a payoff, when the
+  // subject was last in sight, the kill count at setup, the next variant.
+  readonly seqStep = new Int8Array(SEQ_NAMES.length);
+  readonly seqWant = new Int8Array(SEQ_NAMES.length).fill(-1);
+  private readonly seqWantAt = new Float64Array(SEQ_NAMES.length);
+  private readonly seqCoolUntil = new Float64Array(SEQ_NAMES.length);
+  private readonly seqSeenAt = new Float64Array(SEQ_NAMES.length);
+  private readonly seqKillBase = new Int32Array(SEQ_NAMES.length);
+  private readonly seqVar = new Uint8Array(SEQ_NAMES.length);
+  seqOut = 0;
+  private nearMite = 1e9;
+  private nearHair = 1e9;
   private runT = 0;
   private t = 0;
   private started = false;
@@ -212,8 +238,14 @@ export class Narration {
       return null;
     }
     this.quietT++;
-    const k = this.pick();
-    if (k !== null || this.quietT < N.fillQuietS * HZ) return k;
+    const k = this.pick(0, ORDER_SPLIT);
+    if (k !== null) return k;
+    const s = this.seqPick();
+    if (s !== null) return s;
+    const r = this.pick(ORDER_SPLIT, ORDER.length);
+    if (r !== null) return r;
+    // Quiet at the peak (decision 146): no fill line while an attack tell is on screen.
+    if (this.quietT < N.fillQuietS * HZ || w.narrateQuiet) return null;
     return this.fill(w);
   }
 
@@ -288,6 +320,84 @@ export class Narration {
     return null;
   }
 
+  // Sequence triggers, every step; enemy distances every seqScanSteps.
+  private seqWatch(w: World): void {
+    const p = w.player;
+    const quiet = w.narrateQuiet || p.state !== PState.Play;
+    // A setup or tension line waits only while its condition holds (asked again below);
+    // a payoff waits seqPayStaleS.
+    for (let i = 0; i < SEQ_NAMES.length; i++) if (this.seqWant[i]! === 0 || this.seqWant[i]! === 1) this.seqWant[i] = -1;
+    if (this.t % N.seqScanSteps === 0) {
+      this.nearMite = 1e9;
+      this.nearHair = 1e9;
+      const ms = w.mites.pool.active;
+      for (let i = 0; i < w.mites.pool.count; i++) this.nearMite = Math.min(this.nearMite, Math.abs(ms[i]!.x - p.x));
+      const hb = w.hairballs.pool.active;
+      for (let i = 0; i < w.hairballs.pool.count; i++) {
+        if (hb[i]!.kind === Kind.Hairball) this.nearHair = Math.min(this.nearHair, Math.abs(hb[i]!.x - p.x));
+      }
+    }
+    this.seqNear(SEQ_MITE, this.nearMite, N.seqMiteSeePx, N.seqMiteClosePx, w.kills, quiet);
+    this.seqNear(SEQ_HAIR, this.nearHair, N.seqHairSeePx, N.seqHairClosePx, w.hairballKills, quiet);
+    const st = this.seqStep[SEQ_SUN]!;
+    if (st === 0) {
+      if (this.sunT > 0 && !quiet && this.t >= this.seqCoolUntil[SEQ_SUN]!) this.seqAsk(SEQ_SUN, 0);
+    } else if (this.sunT === 0) this.seqAsk(SEQ_SUN, 2);
+    else if (st === 1 && this.sunT >= N.seqSunTenseS * HZ && !quiet) this.seqAsk(SEQ_SUN, 1);
+  }
+
+  // A mite or hairball sequence: in sight starts it, close raises it, a kill pays it off.
+  private seqNear(i: number, d: number, see: number, close: number, kills: number, quiet: boolean): void {
+    if (d <= see) this.seqSeenAt[i] = this.t;
+    const st = this.seqStep[i]!;
+    if (st === 0) {
+      if (!quiet && d <= see && d > close && this.t >= this.seqCoolUntil[i]!) {
+        this.seqKillBase[i] = kills;
+        this.seqAsk(i, 0);
+      }
+      return;
+    }
+    if (kills > this.seqKillBase[i]!) this.seqAsk(i, 2);
+    else if (st === 1 && !quiet && d <= close) this.seqAsk(i, 1);
+    else if (this.t - this.seqSeenAt[i]! > N.seqLoseS * HZ) this.seqEnd(i, N.seqCoolS / 3);
+  }
+
+  private seqAsk(i: number, step: number): void {
+    if (this.seqWant[i] === step) return;
+    this.seqWant[i] = step;
+    this.seqWantAt[i] = this.t;
+  }
+
+  // Ends a sequence; it may start again after restS seconds.
+  private seqEnd(i: number, restS: number): void {
+    this.seqStep[i] = 0;
+    this.seqWant[i] = -1;
+    this.seqCoolUntil[i] = this.t + restS * HZ;
+  }
+
+  // The waiting sequence line, if any is still fresh.
+  private seqPick(): StringKey | null {
+    for (let i = 0; i < SEQ_NAMES.length; i++) {
+      const step = this.seqWant[i]!;
+      if (step < 0) continue;
+      if (step === 2 && this.t - this.seqWantAt[i]! > N.seqPayStaleS * HZ) {
+        // A missed payoff ends the sequence (another line, such as a first-kill line, had it).
+        this.seqEnd(i, N.seqCoolS);
+        continue;
+      }
+      const v = this.seqVar[i]!;
+      this.seqVar[i] = (v + 1) % 3;
+      this.seqWant[i] = -1;
+      if (step === 2) this.seqEnd(i, N.seqCoolS);
+      else this.seqStep[i] = step + 1;
+      this.seqOut++;
+      this.linesOut++;
+      this.sinceAst++;
+      return SEQ_LINES[i]![step]![v]!;
+    }
+    return null;
+  }
+
   private tut(i: number, want: boolean, done: boolean): void {
     if (want) this.mark(i);
     else if (done) this.pendingAt[i] = -1;
@@ -300,10 +410,11 @@ export class Narration {
     if (this.pendingAt[i]! < 0) this.pendingAt[i] = this.t;
   }
 
-  private pick(): StringKey | null {
+  // The first waiting line among ORDER[from..to).
+  private pick(from: number, to: number): StringKey | null {
     const stale = N.pendingS * HZ;
     let best = -1;
-    for (let o = 0; o < ORDER.length; o++) {
+    for (let o = from; o < to; o++) {
       const i = ORDER[o]!;
       const at = this.pendingAt[i]!;
       if (at < 0) continue;
@@ -342,7 +453,9 @@ export class Narration {
       if (this.room >= 0 && this.room !== id) this.cableSeenArmed = true;
       this.room = id;
       this.roomChanges = w.roomChanges;
+      for (let i = 0; i < SEQ_NAMES.length; i++) this.seqEnd(i, 0);
     }
+    this.seqWatch(w);
     this.rooms(w);
     this.deathsAndHits(w);
     this.bosses(w);

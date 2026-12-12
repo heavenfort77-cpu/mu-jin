@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CONFIG, STRINGS, type StringKey } from '../../src/config';
 import { A, Input } from '../../src/core/input';
 import { Speaker, SpeechQueue, type SpeakerId, type VoiceBackend } from '../../src/core/speech';
-import { LINES, NL, Narration, POOLS } from '../../src/game/narration';
+import { SEQ_LINES, LINES, NL, Narration, POOLS } from '../../src/game/narration';
 import { Cause } from '../../src/game/player';
 import { HUB, R1 } from '../../src/game/rooms';
 import { SCRIPT } from '../../src/script/narrator';
@@ -44,6 +44,7 @@ function rig(room = R1, x = 300) {
     inp.moveX = moveX;
     const now = w.playSteps / HZ;
     w.narrateOk = q.canNarrate(now);
+    w.narrateQuiet = q.tellActive;
     w.step(inp);
     q.tellActive = w.mites.anyTell() || w.hairballs.anyTell() || w.traps.anyTell();
     q.update(w.playSteps / HZ);
@@ -54,7 +55,7 @@ function rig(room = R1, x = 300) {
 describe('narrator through play (batch 21)', () => {
   it('every event and fill line has a STRINGS key and a script entry; no line is over 18 words', () => {
     const inScript = new Set(SCRIPT.filter((l) => l.speaker === 'narrator').map((l) => l.key));
-    const keys = [...LINES.map((l) => l.key), ...POOLS.flat()];
+    const keys = [...LINES.map((l) => l.key), ...POOLS.flat(), ...SEQ_LINES.flat(2)];
     expect(LINES.length).toBe(Object.keys(NL).length);
     for (const k of keys) {
       expect(k in STRINGS, k).toBe(true);
@@ -101,7 +102,7 @@ describe('narrator through play (batch 21)', () => {
   });
 
   it('astonished lines: never two in a row, at most one in astEvery, even when many wait', () => {
-    const n = new Narration() as unknown as { mark: (i: number) => void; pick: () => StringKey | null; t: number };
+    const n = new Narration() as unknown as { mark: (i: number) => void; pick: (from: number, to: number) => StringKey | null; t: number };
     const out: boolean[] = [];
     const ast = LINES.map((l, i) => (l.ast ? i : -1)).filter((i) => i >= 0);
     const flat = LINES.map((l, i) => (!l.ast && l.every === 0 ? i : -1)).filter((i) => i >= 0);
@@ -109,7 +110,7 @@ describe('narrator through play (batch 21)', () => {
       n.t += 1;
       for (const i of ast) n.mark(i);
       if (s % 3 === 0) n.mark(flat[s % flat.length]!);
-      const k = n.pick();
+      const k = n.pick(0, LINES.length);
       if (k !== null) out.push(LINES.find((l) => l.key === k)!.ast);
     }
     for (let i = 1; i < out.length; i++) expect(out[i] && out[i - 1]).toBe(false);
@@ -185,5 +186,66 @@ describe('narrator through play (batch 21)', () => {
     const n = said.length;
     for (let k = 0; k < 15; k++) for (let i = 0; i < HZ * 3; i++) step(0, i === 0 ? [A.Jump] : []);
     expect(said.slice(n).map((s) => s.key)).not.toContain('n.tut.drift');
+  });
+
+  // Decision 146: a documentary sequence, setup -> tension -> payoff, tied to the mite.
+  it('sequence: a mite in sight, then close, then killed; setup, tension, payoff in order, then a rest', () => {
+    const { w, said, step } = rig(R1, 300);
+    // Not the save's first kill: that one gets the locked astonished line (n.ast.mite).
+    w.kills = 5;
+    w.mites.pool.releaseAll();
+    w.hairballs.pool.releaseAll();
+    const seq = () => said.map((s) => s.key).filter((k) => k.startsWith('n.seq.mite.'));
+    w.mites.spawnAt(300 + 460, w.room.floorY, -1);
+    const pin = (dx: number) => { const m = w.mites.pool.active[0]; if (m) m.x = w.player.x + dx; };
+    for (let i = 0; i < HZ * 20 && seq().length < 1; i++) { pin(460); step(); }
+    expect(seq()[0]).toMatch(/^n\.seq\.mite\.setup\./);
+    for (let i = 0; i < HZ * 20 && seq().length < 2; i++) { pin(330); step(); }
+    expect(seq()[1]).toMatch(/^n\.seq\.mite\.tense\./);
+    w.mites.pool.releaseAll();
+    w.kills++;
+    for (let i = 0; i < HZ * 20 && seq().length < 3; i++) step();
+    expect(seq()[2]).toMatch(/^n\.seq\.mite\.pay\./);
+    // Rests seqCoolS: a new mite in sight right away starts nothing.
+    w.mites.spawnAt(300 + 460, w.room.floorY, -1);
+    for (let i = 0; i < HZ * (CONFIG.narration.seqCoolS - 10); i++) { pin(460); step(); }
+    expect(seq().length).toBe(3);
+  });
+
+  it('sequence: no payoff without its setup, and no build-up while an attack tell is on screen', () => {
+    const { w, q, said, step } = rig(R1, 300);
+    w.mites.pool.releaseAll();
+    w.hairballs.pool.releaseAll();
+    w.kills++;
+    for (let i = 0; i < HZ * 20; i++) step();
+    expect(said.some((s) => s.key.startsWith('n.seq.mite.pay.'))).toBe(false);
+    const before = said.length;
+    w.mites.spawnAt(300 + 460, w.room.floorY, -1);
+    for (let i = 0; i < HZ * 20; i++) {
+      const m = w.mites.pool.active[0];
+      if (m) m.x = w.player.x + 460;
+      w.narrateQuiet = true;
+      q.tellActive = true;
+      step();
+    }
+    expect(said.slice(before).some((s) => s.key.startsWith('n.seq.') || s.key.startsWith('n.f.'))).toBe(false);
+  });
+
+  it('sequence: into the sunbeam, lingering, back to the shade', () => {
+    const { w, said, step } = rig(R1, 300);
+    w.mites.pool.releaseAll();
+    w.hairballs.pool.releaseAll();
+    const beamX = R1.sunbeams[0]! + R1.sunbeams[1]! / 2;
+    const seq = () => said.map((s) => s.key).filter((k) => k.startsWith('n.seq.sun.'));
+    // Let the first-visit and tutorial lines go first, out of the light.
+    for (let i = 0; i < HZ * 14; i++) step();
+    for (let i = 0; i < HZ * 30 && seq().length < 2; i++) {
+      w.player.x = beamX;
+      w.player.wisps = 20;
+      step();
+    }
+    expect(seq().map((k) => k.split('.')[3])).toEqual(['setup', 'tense']);
+    for (let i = 0; i < HZ * 20 && seq().length < 3; i++) { w.player.x = 450; step(); }
+    expect(seq()[2]).toMatch(/^n\.seq\.sun\.pay\./);
   });
 });

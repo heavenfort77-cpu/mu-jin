@@ -41,10 +41,11 @@ def read_lines():
     cfg = open(os.path.join(ROOT, "src/config.ts"), encoding="utf-8").read()
     out = {}
     for k in dict.fromkeys(keys):
-        m = re.search(r"^\s*'" + re.escape(k) + r"': '((?:[^'\\]|\\.)*)',\s*$", cfg, re.M)
+        # Single-quoted, or double-quoted when the line holds an apostrophe.
+        m = re.search(r"^\s*'" + re.escape(k) + r"': (?:'((?:[^'\\]|\\.)*)'|\"((?:[^\"\\]|\\.)*)\"),\s*$", cfg, re.M)
         if m is None:
             sys.exit(f"missing STRINGS key {k}")
-        out[k] = m.group(1).replace("\\'", "'")
+        out[k] = (m.group(1) if m.group(1) is not None else m.group(2)).replace("\\'", "'").replace('\\"', '"')
     return out
 
 

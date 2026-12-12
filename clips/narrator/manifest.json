@@ -1295,6 +1295,222 @@
   "spoken": "His own leavings, still warm. In the wild, nothing is wasted. Except, occasionally, this.",
   "take": "K"
  },
+ "n.seq.hairball.pay.1": {
+  "pitch_spread_st": 3.43,
+  "seconds": 4.37,
+  "seed": 4,
+  "sig": "66ada526d141",
+  "spoken": "It comes apart, strand by strand. Even a tangle has its limits.",
+  "take": "K"
+ },
+ "n.seq.hairball.pay.2": {
+  "pitch_spread_st": 3.51,
+  "seconds": 3.58,
+  "seed": 3,
+  "sig": "f2ab738398be",
+  "spoken": "Unravelled. Where there was a hairball, now there is merely hair.",
+  "take": "K"
+ },
+ "n.seq.hairball.pay.3": {
+  "pitch_spread_st": 2.12,
+  "seconds": 3.43,
+  "seed": 7,
+  "sig": "db9711521500",
+  "spoken": "The tangle is undone. The path is his. For now.",
+  "take": "K"
+ },
+ "n.seq.hairball.setup.1": {
+  "pitch_spread_st": 3.37,
+  "seconds": 5.02,
+  "seed": 7,
+  "sig": "8677b6f5b163",
+  "spoken": "A hairball, resting where it stopped rolling. It may roll again. It usually does.",
+  "take": "K"
+ },
+ "n.seq.hairball.setup.2": {
+  "pitch_spread_st": 3.88,
+  "seconds": 5.52,
+  "seed": 7,
+  "sig": "44909bfa4b08",
+  "spoken": "Ahead, a tangle of old hair, idle for now. Hairballs are mostly idle. Mostly.",
+  "take": "K"
+ },
+ "n.seq.hairball.setup.3": {
+  "pitch_spread_st": 3.61,
+  "seconds": 4.82,
+  "seed": 5,
+  "sig": "70f5b868c3e0",
+  "spoken": "A hairball blocks the path. It did not choose this. It did not choose anything.",
+  "take": "K"
+ },
+ "n.seq.hairball.tense.1": {
+  "pitch_spread_st": 4.38,
+  "seconds": 5.09,
+  "seed": 8,
+  "sig": "b396f92bdb03",
+  "spoken": "He approaches. The tangle stirs. Hair, it turns out, can hold a grudge.",
+  "take": "K"
+ },
+ "n.seq.hairball.tense.2": {
+  "pitch_spread_st": 3.51,
+  "seconds": 3.53,
+  "seed": 8,
+  "sig": "79a642dd6a4a",
+  "spoken": "Too close to ignore now. The tangle gathers itself to roll.",
+  "take": "K"
+ },
+ "n.seq.hairball.tense.3": {
+  "pitch_spread_st": 3.51,
+  "seconds": 2.9,
+  "seed": 2,
+  "sig": "d4328b334659",
+  "spoken": "Closer. Every strand of it is paying attention.",
+  "take": "K"
+ },
+ "n.seq.mite.pay.1": {
+  "pitch_spread_st": 4.11,
+  "seconds": 4.58,
+  "seed": 7,
+  "sig": "af8f4a39eefd",
+  "spoken": "The strike lands. The mite is gone. On the plains, this is called dinner.",
+  "take": "K"
+ },
+ "n.seq.mite.pay.2": {
+  "pitch_spread_st": 3.66,
+  "seconds": 3.79,
+  "seed": 5,
+  "sig": "7c18ae5f399e",
+  "spoken": "And that is that. The thicket provides, if you ask it sharply.",
+  "take": "K"
+ },
+ "n.seq.mite.pay.3": {
+  "pitch_spread_st": 3.62,
+  "seconds": 4.7,
+  "seed": 4,
+  "sig": "be086ad312fb",
+  "spoken": "Gone, in a puff of motes. Somewhere, a smaller mite is quietly relieved.",
+  "take": "K"
+ },
+ "n.seq.mite.setup.1": {
+  "pitch_spread_st": 3.86,
+  "seconds": 4.61,
+  "seed": 6,
+  "sig": "5bcbc46b5379",
+  "spoken": "A mite, grazing alone at the edge of the thicket. It has no idea it is being watched.",
+  "take": "K"
+ },
+ "n.seq.mite.setup.2": {
+  "pitch_spread_st": 3.14,
+  "seconds": 5.14,
+  "seed": 5,
+  "sig": "15fde9d23e42",
+  "spoken": "Ahead, a mite feeds on nothing in particular. It does this all day, very well.",
+  "take": "K"
+ },
+ "n.seq.mite.setup.3": {
+  "pitch_spread_st": 3.62,
+  "seconds": 5.09,
+  "seed": 1,
+  "sig": "5241f88a9d08",
+  "spoken": "A lone mite. Small, slow, and blissfully unaware of the young dust's intentions.",
+  "take": "K"
+ },
+ "n.seq.mite.tense.1": {
+  "pitch_spread_st": 3.39,
+  "seconds": 5.02,
+  "seed": 4,
+  "sig": "0d86103ce58a",
+  "spoken": "He edges closer. The mite keeps grazing. Patience, here, is everything.",
+  "take": "K"
+ },
+ "n.seq.mite.tense.2": {
+  "pitch_spread_st": 3.96,
+  "seconds": 4.56,
+  "seed": 6,
+  "sig": "719d6ddf95e3",
+  "spoken": "Closer now. One strike will do it. One strike is also all he gets.",
+  "take": "K"
+ },
+ "n.seq.mite.tense.3": {
+  "pitch_spread_st": 2.89,
+  "seconds": 3.19,
+  "seed": 8,
+  "sig": "21cdbd82e185",
+  "spoken": "He has seen it. It has not seen him. Not yet.",
+  "take": "K"
+ },
+ "n.seq.sun.pay.1": {
+  "pitch_spread_st": 3.37,
+  "seconds": 3.72,
+  "seed": 1,
+  "sig": "3365b1624fd3",
+  "spoken": "Back into the shade, a little lighter. The sun always takes its fee.",
+  "take": "K"
+ },
+ "n.seq.sun.pay.2": {
+  "pitch_spread_st": 3.39,
+  "seconds": 4.01,
+  "seed": 8,
+  "sig": "d242d06e6112",
+  "spoken": "Out of the light at last. He paid for that warmth. They always do.",
+  "take": "K"
+ },
+ "n.seq.sun.pay.3": {
+  "pitch_spread_st": 3.63,
+  "seconds": 3.74,
+  "seed": 7,
+  "sig": "a55fd9e111be",
+  "spoken": "Shade again. Whatever he came for, he hopes it was worth it.",
+  "take": "K"
+ },
+ "n.seq.sun.setup.1": {
+  "pitch_spread_st": 4.02,
+  "seconds": 4.1,
+  "seed": 7,
+  "sig": "65bada0ae97f",
+  "spoken": "A shaft of sunlight. Warm, golden, and quietly dangerous.",
+  "take": "K"
+ },
+ "n.seq.sun.setup.2": {
+  "pitch_spread_st": 3.87,
+  "seconds": 4.82,
+  "seed": 2,
+  "sig": "0802cb4085aa",
+  "spoken": "He steps into the light. Every dust on the plains is drawn to it. Few stay long.",
+  "take": "K"
+ },
+ "n.seq.sun.setup.3": {
+  "pitch_spread_st": 4.1,
+  "seconds": 3.72,
+  "seed": 1,
+  "sig": "7bac380bc0db",
+  "spoken": "Sunlight. It feeds the lens, and it starves the dust.",
+  "take": "K"
+ },
+ "n.seq.sun.tense.1": {
+  "pitch_spread_st": 3.0,
+  "seconds": 3.6,
+  "seed": 1,
+  "sig": "2a894d6d1bac",
+  "spoken": "The light is draining him, mote by mote. He lingers anyway.",
+  "take": "K"
+ },
+ "n.seq.sun.tense.2": {
+  "pitch_spread_st": 3.67,
+  "seconds": 3.84,
+  "seed": 8,
+  "sig": "2715ade83c59",
+  "spoken": "Warmth, and the slow cost of warmth. He is thinner than he was.",
+  "take": "K"
+ },
+ "n.seq.sun.tense.3": {
+  "pitch_spread_st": 3.42,
+  "seconds": 3.94,
+  "seed": 2,
+  "sig": "044f2b2f54e9",
+  "spoken": "Still in the beam. Dust does not burn. It simply leaves.",
+  "take": "K"
+ },
  "n.skip": {
   "pitch_spread_st": 4.06,
   "seconds": 4.9,

@@ -1129,6 +1129,24 @@ export const CONFIG = {
     pendingS: 8,
     // Tutorial lines (decision 150) repeat at most this often until the move is done, s.
     tutRepeatS: 25,
+    // Documentary sequences (decision 146): a mite or hairball within its see distance starts
+    // one (setup), within its close distance raises it (tension), its kill pays it off;
+    // sunbeams: in the light, seqSunTenseS inside, leaving. Close sits just outside where the
+    // enemy notices him and starts its tell (mite 300, hairball 380), so tension comes before
+    // the peak. A sequence with nothing in sight for seqLoseS ends; after a payoff that
+    // sequence rests seqCoolS. Proposals.
+    seqMiteSeePx: 560,
+    seqMiteClosePx: 360,
+    seqHairSeePx: 640,
+    seqHairClosePx: 440,
+    seqSunTenseS: 2.5,
+    // A setup or tension line waits while its condition holds; a payoff waits this long, s:
+    // two line slots (lines start at most every 6 s), so one tutorial line can go first.
+    seqPayStaleS: 13,
+    seqLoseS: 8,
+    seqCoolS: 45,
+    // Steps between proximity scans (0.1 s at 60 Hz).
+    seqScanSteps: 6,
     // The drift tutorial line once he has been falling this long without drifting, s. A
     // tapped jump falls for about 0.12 s (7 steps at 60 Hz), so 0.1 catches it.
     tutFallS: 0.1,
@@ -1633,6 +1651,35 @@ export const STRINGS = {
   'n.tut.combo': 'Slash, slash, slash. Three in a row, and the third lands hardest.',
   'n.tut.heavy': 'Now hold Slash. He gathers himself, and the blow comes down heavy.',
   'n.tut.drift': 'Jump, and keep holding Jump. Dust does not fall like a stone. It drifts.',
+  // Documentary sequences (decision 146): setup, tension, payoff tied to play; field notes
+  // with a joke as the sting. Three variants per step. Proposals.
+  'n.seq.mite.setup.1': 'A mite, grazing alone at the edge of the thicket. It has no idea it is being watched.',
+  'n.seq.mite.setup.2': 'Ahead, a mite feeds on nothing in particular. It does this all day, very well.',
+  'n.seq.mite.setup.3': "A lone mite. Small, slow, and blissfully unaware of the young dust's intentions.",
+  'n.seq.mite.tense.1': 'He edges closer. The mite keeps grazing. Patience, here, is everything.',
+  'n.seq.mite.tense.2': 'Closer now. One strike will do it. One strike is also all he gets.',
+  'n.seq.mite.tense.3': 'He has seen it. It has not seen him. Not yet.',
+  'n.seq.mite.pay.1': 'The strike lands. The mite is gone. On the plains, this is called dinner.',
+  'n.seq.mite.pay.2': 'And that is that. The thicket provides, if you ask it sharply.',
+  'n.seq.mite.pay.3': 'Gone, in a puff of motes. Somewhere, a smaller mite is quietly relieved.',
+  'n.seq.hairball.setup.1': 'A hairball, resting where it stopped rolling. It may roll again. It usually does.',
+  'n.seq.hairball.setup.2': 'Ahead, a tangle of old hair, idle for now. Hairballs are mostly idle. Mostly.',
+  'n.seq.hairball.setup.3': 'A hairball blocks the path. It did not choose this. It did not choose anything.',
+  'n.seq.hairball.tense.1': 'He approaches. The tangle stirs. Hair, it turns out, can hold a grudge.',
+  'n.seq.hairball.tense.2': 'Too close to ignore now. The tangle gathers itself to roll.',
+  'n.seq.hairball.tense.3': 'Closer. Every strand of it is paying attention.',
+  'n.seq.hairball.pay.1': 'It comes apart, strand by strand. Even a tangle has its limits.',
+  'n.seq.hairball.pay.2': 'Unravelled. Where there was a hairball, now there is merely hair.',
+  'n.seq.hairball.pay.3': 'The tangle is undone. The path is his. For now.',
+  'n.seq.sun.setup.1': 'A shaft of sunlight. Warm, golden, and quietly dangerous.',
+  'n.seq.sun.setup.2': 'He steps into the light. Every dust on the plains is drawn to it. Few stay long.',
+  'n.seq.sun.setup.3': 'Sunlight. It feeds the lens, and it starves the dust.',
+  'n.seq.sun.tense.1': 'The light is draining him, mote by mote. He lingers anyway.',
+  'n.seq.sun.tense.2': 'Warmth, and the slow cost of warmth. He is thinner than he was.',
+  'n.seq.sun.tense.3': 'Still in the beam. Dust does not burn. It simply leaves.',
+  'n.seq.sun.pay.1': 'Back into the shade, a little lighter. The sun always takes its fee.',
+  'n.seq.sun.pay.2': 'Out of the light at last. He paid for that warmth. They always do.',
+  'n.seq.sun.pay.3': 'Shade again. Whatever he came for, he hopes it was worth it.',
   'n.aside.heal': 'He gathers himself slowly. In the wild, patience is a weapon. So is not getting hit.',
   'n.aside.healcut': 'Interrupted mid-gathering. The plains are not known for their manners.',
   'n.aside.idle': 'The young dust pauses to reflect. The predator, notably, does not.',

@@ -885,3 +885,22 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
   line. refer to handover or repo for voice"); the session-10 Gemini TTS plan is withdrawn.
 - Unit: two tutorial tests (order R1 first-visit -> slash -> combo -> heavy, nothing after;
   drift on falling, none once drifting). Local: unit 216/216, all checks PASS, page 4094.4 kB.
+
+## Batch 23f (session 10, 2026-12-12): documentary sequences (decision 146)
+- Three sequences, setup -> tension -> payoff, tied to play (src/game/narration.ts, CONFIG
+  narration.seq*): mite hunt (in sight 360-560 px, close inside 360 px, just outside the
+  mite's 300 px notice range, payoff on a kill); hairball (440-640 px / inside 440, notice
+  380; payoff when one unravels); sunbeam (in the light, 2.5 s in, back to shade). Three
+  variants per step, field notes with a joke as the sting (27 lines, proposals). A payoff
+  needs its setup; a sequence rests 45 s after a payoff, ends after 8 s with nothing in
+  sight, and on a room change. Setup and tension wait while their condition holds; a payoff
+  waits 13 s (two line slots).
+- Order: deaths, bosses, cables, first visits, tutorial, then sequences, then other remarks
+  and fills. Quiet at the peak: no setup, tension or fill line starts while an attack tell
+  is on screen (world.narrateQuiet from main); payoffs come after. The save's first mite
+  kill keeps its locked astonished line, which serves as that payoff.
+- Voiced in Edwin take K (27 clips, 32 kbps; 195 narrator clips in all). The renderer now
+  reads double-quoted STRINGS too (a line with an apostrophe).
+- Unit: three sequence tests (mite order and rest; no payoff without setup and nothing during
+  a tell; sunbeam order). Mutation proof: removing the quiet rule, the kill payoff, or the
+  rest after a payoff each fails a test. Local: unit 219/219, all checks PASS.

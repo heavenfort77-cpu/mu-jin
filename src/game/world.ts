@@ -73,6 +73,9 @@ export class World {
   // The narrator through play (batch 21); main sets narrateOk from the speech queue each step.
   readonly narration = new Narration();
   narrateOk = false;
+  // Main sets this while an attack tell is on screen: no fill or sequence build-up then
+  // (decision 146, quiet at the peak).
+  narrateQuiet = false;
   // Macro Felt art (batch 22): set by main in the browser; null draws the box prototype.
   art: FeltArt | null = null;
   readonly doc = new Doc();

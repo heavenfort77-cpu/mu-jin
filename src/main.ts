@@ -345,6 +345,7 @@ function step(dt: number): void {
   }
   if (mode === 'game' && phase === 'play' && inWorld) {
     world.narrateOk = speech.canNarrate(gameTime);
+    world.narrateQuiet = speech.tellActive;
     world.doc.speaking = speech.current === Speaker.Narrator;
     world.step(input);
     // The Ability button shows once a weapon gives a move (decision 50); DOM write on change only.
