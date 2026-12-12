@@ -38,6 +38,18 @@ export class Player {
   dust: number = 0;
   // Gauge cap: P.dustMax, or the crack cap while a Remnant is unbroken (GDD 4).
   dustCap: number = P.dustMax;
+  // Attack button (batch 10): combo step of the last swing (0 none), steps left to chain the
+  // next, hold-charge steps and whether the heavy is ready; the current swing's needle-hits
+  // and its extra reach and thickness.
+  comboStep = 0;
+  comboT = 0;
+  chargeT = 0;
+  charged = false;
+  swingHits = 1;
+  swingReach = 0;
+  swingThick = 0;
+  finishers = 0;
+  heavies = 0;
   // Weapon: 0 Needle, 1 Lens (batch 9b). Light pips for the backflip shot.
   weapon = 0;
   pips = 0;
@@ -76,14 +88,21 @@ export class Player {
   hazardHits = 0;
   deaths = 0;
   // First uses, for the one-time glyphs (decision 108): slash, drift, heal, rest.
-  // First uses: 0 slash, 1 drift, 2 heal, 3 rest, 4 backflip shot.
-  readonly used = new Uint8Array(5);
+  // First uses: 0 slash, 1 drift, 2 heal, 3 rest, 4 backflip shot, 5 heavy attack.
+  readonly used = new Uint8Array(6);
   private coyote = 0;
   private buffer = 0;
   private rising = false;
   private readonly sfx: SfxSink;
   readonly slashActiveSteps = steps(P.slashActiveS);
   readonly slashCoolSteps = steps(P.slashCooldownS);
+  readonly comboWindowSteps = steps(CONFIG.combo.windowS);
+  readonly finisherCoolSteps = steps(CONFIG.combo.finisherCoolS);
+  readonly chargeSteps = steps(CONFIG.combo.chargeS);
+  // Held longer than a tap: only then does charging slow him and show the ring.
+  readonly holdSteps = steps(CONFIG.combo.chargeShowS);
+  readonly heavyCoolSteps = steps(CONFIG.combo.heavyCoolS);
+  readonly heavyActiveSteps = steps(CONFIG.combo.heavyActiveS);
   readonly lensCoolSteps = steps(CONFIG.lens.coolS);
   readonly flipSteps = steps(CONFIG.lens.flipIframesS);
   readonly healSteps = steps(P.healS);
@@ -137,6 +156,7 @@ export class Player {
     if (this.iframes > 0) this.iframes--;
     if (this.slashCool > 0) this.slashCool--;
     if (this.slashActive > 0) this.slashActive--;
+    if (this.comboT > 0) this.comboT--;
     if (this.state !== PState.Play) {
       this.vx = 0;
       this.vy = 0;
@@ -147,7 +167,7 @@ export class Player {
     this.stepHeal(input);
     const free = this.stun === 0 && this.healT === 0;
     if (free) {
-      this.vx = input.moveX * P.runSpeed * (this.snareT > 0 ? CONFIG.hairball.snareSlow : 1);
+      this.vx = input.moveX * P.runSpeed * (this.snareT > 0 ? CONFIG.hairball.snareSlow : 1) * (this.chargeT > this.holdSteps ? CONFIG.combo.chargeSlow : 1);
       if (input.moveX !== 0) this.facing = input.moveX > 0 ? 1 : -1;
     } else if (this.healT > 0) {
       this.vx = 0;
@@ -163,6 +183,7 @@ export class Player {
     }
     this.stepJump(input, free);
     if (free && input.pressed[A.Slash] && this.slashCool === 0) this.startSlash(input);
+    this.stepCharge(input, free);
     if (free && input.pressed[A.Ability] && this.weapon === Weapon.Lens && this.pips > 0 && this.slashCool === 0) this.backflip();
     this.vy += P.gravity;
     if (this.vy > P.maxFall) this.vy = P.maxFall;
@@ -202,11 +223,15 @@ export class Player {
     if (this.vy >= 0) this.rising = false;
   }
 
-  // The Needle swings (a hit window); the Lens fires a bolt the same ways (batch 9b).
+  // The Needle swings (a hit window); the Lens fires a bolt the same ways (batch 9b). Taps in
+  // a row chain the Needle's combo; its last swing is the finisher (batch 10). Holding the
+  // button after the press charges the heavy (stepCharge).
   private startSlash(input: Input): void {
     this.snareT = 0;
     this.slashId++;
     this.slashFacing = this.facing;
+    this.chargeT = 1;
+    this.charged = false;
     if (input.held[A.Up] === 1) this.slashDir = SlashDir.Up;
     else if (input.held[A.Down] === 1 && !this.onGround) this.slashDir = SlashDir.Down;
     else this.slashDir = SlashDir.Side;
@@ -214,13 +239,59 @@ export class Player {
     this.sfx.play(S.feltSlash);
     if (this.weapon === Weapon.Lens) {
       this.slashCool = this.lensCoolSteps;
-      this.shotPending = 1;
-      this.shotDir = this.slashDir;
-      this.shots++;
+      this.fireBolt(1, this.slashDir);
       return;
     }
-    this.slashCool = this.slashCoolSteps;
-    this.slashActive = this.slashActiveSteps;
+    const chain = this.comboT > 0 && this.slashDir !== SlashDir.Down && this.comboStep < CONFIG.combo.steps;
+    this.comboStep = chain ? this.comboStep + 1 : 1;
+    const fin = this.comboStep === CONFIG.combo.steps;
+    if (fin) this.finishers++;
+    this.swing(fin ? CONFIG.combo.finisherHits : 1, fin ? CONFIG.combo.finisherReachPx : 0, fin ? CONFIG.combo.finisherThickPx : 0, this.slashActiveSteps);
+    this.slashCool = fin ? this.finisherCoolSteps : this.slashCoolSteps;
+    this.comboT = fin || this.slashDir === SlashDir.Down ? 0 : this.slashCool + this.comboWindowSteps;
+  }
+
+  private swing(hits: number, reach: number, thick: number, active: number): void {
+    this.swingHits = hits;
+    this.swingReach = reach;
+    this.swingThick = thick;
+    this.slashActive = active;
+  }
+
+  private fireBolt(kind: number, dir: SlashDirT): void {
+    this.shotPending = kind;
+    this.shotDir = dir;
+    this.shots++;
+  }
+
+  // Hold after the press: charge; once charged, letting go swings the heavy (or, with the
+  // Lens, fires the big bolt without a pip). A hit, a heal or letting go early cancels it.
+  private stepCharge(input: Input, free: boolean): void {
+    if (this.chargeT === 0) return;
+    if (!free || this.slashDir === SlashDir.Down) {
+      this.chargeT = 0;
+      this.charged = false;
+      return;
+    }
+    if (input.held[A.Slash] === 1) {
+      this.chargeT++;
+      if (this.chargeT >= this.chargeSteps) this.charged = true;
+      return;
+    }
+    const ready = this.charged;
+    this.chargeT = 0;
+    this.charged = false;
+    if (!ready) return;
+    this.heavies++;
+    this.used[5] = 1;
+    this.slashId++;
+    this.slashFacing = this.facing;
+    this.comboStep = 0;
+    this.comboT = 0;
+    this.slashCool = this.heavyCoolSteps;
+    this.sfx.play(S.feltSlash);
+    if (this.weapon === Weapon.Lens) this.fireBolt(2, this.slashDir);
+    else this.swing(CONFIG.combo.heavyHits, CONFIG.combo.heavyReachPx, CONFIG.combo.heavyThickPx, this.heavyActiveSteps);
   }
 
   // Backflip shot (Ability, Lens): spends a pip, hops back with a short dodge window and
@@ -238,9 +309,9 @@ export class Player {
     this.onGround = false;
     this.rising = false;
     this.iframes = Math.max(this.iframes, this.flipSteps);
-    this.shotPending = 2;
-    this.shotDir = SlashDir.Side;
-    this.shots++;
+    this.chargeT = 0;
+    this.charged = false;
+    this.fireBolt(2, SlashDir.Side);
     this.sfx.play(S.feltJump);
   }
 
@@ -268,16 +339,18 @@ export class Player {
   slashBox(out: Float32Array): boolean {
     if (this.slashActive === 0 || this.state !== PState.Play) return false;
     const cy = this.coreY();
+    const reach = P.slashReach + this.swingReach;
+    const thick = P.slashThick + this.swingThick;
     if (this.slashDir === SlashDir.Side) {
-      out[0] = this.slashFacing > 0 ? this.x : this.x - P.slashReach - P.coreR;
-      out[1] = cy - P.slashThick / 2;
-      out[2] = P.slashReach + P.coreR;
-      out[3] = P.slashThick;
+      out[0] = this.slashFacing > 0 ? this.x : this.x - reach - P.coreR;
+      out[1] = cy - thick / 2;
+      out[2] = reach + P.coreR;
+      out[3] = thick;
     } else if (this.slashDir === SlashDir.Up) {
-      out[0] = this.x - P.slashVWide / 2;
-      out[1] = cy - P.coreR - P.slashVReach;
-      out[2] = P.slashVWide;
-      out[3] = P.slashVReach + P.coreR;
+      out[0] = this.x - (P.slashVWide + this.swingThick) / 2;
+      out[1] = cy - P.coreR - P.slashVReach - this.swingReach;
+      out[2] = P.slashVWide + this.swingThick;
+      out[3] = P.slashVReach + this.swingReach + P.coreR;
     } else {
       out[0] = this.x - P.slashVWide / 2;
       out[1] = this.y - P.coreR;
@@ -317,6 +390,9 @@ export class Player {
   hurt(wisps: number, fromX: number): boolean {
     if (this.iframes > 0 || this.state !== PState.Play) return false;
     this.healT = 0;
+    this.chargeT = 0;
+    this.charged = false;
+    this.comboT = 0;
     this.hurts++;
     this.sfx.play(S.feltHurt);
     this.wisps -= wisps;
@@ -374,6 +450,10 @@ export class Player {
     this.snareT = 0;
     this.flipT = 0;
     this.shotPending = 0;
+    this.chargeT = 0;
+    this.charged = false;
+    this.comboT = 0;
+    this.comboStep = 0;
     this.state = PState.Play;
   }
 

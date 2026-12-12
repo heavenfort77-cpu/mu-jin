@@ -579,6 +579,42 @@ export const CONFIG = {
     colCard: '#f4ecdf',
   },
 
+  // Batch 10: the attack button (owner, 2026-12-12: "hold to have a heavy attack, tap in a
+  // row to have combo"). Numbers are proposals.
+  combo: {
+    // A tap within this long after a swing's cooldown ends chains the next swing, s.
+    windowS: 0.45,
+    // Swings in a combo; the last is the finisher.
+    steps: 3,
+    // Finisher: needle-hits it deals, extra reach and thickness, px, and its cooldown, s.
+    finisherHits: 2,
+    finisherReachPx: 16,
+    finisherThickPx: 10,
+    finisherCoolS: 0.5,
+    // Heavy attack: hold this long after the press to charge it, s; release to swing.
+    chargeS: 0.5,
+    // Heavy: needle-hits it deals, extra reach and thickness, px, and its cooldown, s.
+    heavyHits: 3,
+    heavyReachPx: 30,
+    heavyThickPx: 16,
+    heavyCoolS: 0.6,
+    // Heavy swing hit window, s (a normal swing's is CONFIG.player.slashActiveS).
+    heavyActiveS: 0.14,
+    // Run speed factor while charging.
+    chargeSlow: 0.5,
+    // Slash arc line width per needle-hit of the swing, px.
+    arcWPerHit: 2,
+    // A hold longer than this, s, counts as charging: it slows him and shows the ring (a tap
+    // does neither).
+    chargeShowS: 0.15,
+    // Charge ring: gap outside the fluff, px; line width charging and charged, px.
+    ringGapPx: 10,
+    ringW: 1.5,
+    ringWReady: 3,
+    colCharge: 'rgba(255,248,236,0.45)',
+    colChargeReady: 'rgba(255,236,170,0.95)',
+  },
+
   // Batch 9b: the Lens, the Lens Archer's weapon (GDD 6, decisions 8, 11, 20). The attack
   // and the shot numbers are proposals; pips and sunbeams follow GDD 6 and 8.
   lens: {
@@ -695,6 +731,8 @@ export const CONFIG = {
     colDust: '#d9cbb6',
     colDustCore: '#f4ecdf',
     colSlash: 'rgba(255,248,236,0.9)',
+    // Slash arc line width, px.
+    slashArcW: 3,
     colMite: '#6d4d44',
     colMiteTell: '#ff9a5a',
     colMote: '#f2dfb8',
@@ -756,6 +794,9 @@ export const STRINGS = {
   // Gear card on picking up the Lens, and on swapping at a nest (decision 8: item + class).
   'card.lens': 'Lens · Archer',
   'card.needle': 'Needle',
+  // First-use glyph for the heavy attack (batch 10).
+  'glyph.heavy': 'Hold J',
+  'glyph.heavyTouch': 'Hold Slash',
   // First-use glyph for the Lens's backflip shot.
   'glyph.shot': 'K',
   'glyph.shotTouch': 'Ability',

@@ -211,7 +211,7 @@ export class World {
       this.fleckBurst(this.room.cableX, this.room.floorY - CONFIG.eliteArena.plugY);
       this.sfx.play(S.feltPuff);
     }
-    this.boxHits(b, p.slashId, 1, false);
+    this.boxHits(b, p.slashId, p.swingHits, false);
   }
 
   // Everything a hit box (x, y, w, h) touches: the Remnant, mites, hairballs, strands. A
@@ -720,6 +720,11 @@ export class World {
       ctx.fillText(str(touch ? gl.touchKey : gl.key), gl.x, gl.y);
       calls++;
     }
+    // Heavy-attack glyph: after the first full combo, until the first heavy (decision 108).
+    if (p.used[5] === 0 && p.finishers > 0 && p.state === PState.Play) {
+      ctx.fillText(str(touch ? 'glyph.heavyTouch' : 'glyph.heavy'), p.x, p.y - 76);
+      calls++;
+    }
     // Backflip-shot glyph: with the Lens in hand and a pip, until the first shot.
     if (p.used[4] === 0 && p.weapon === Weapon.Lens && p.pips > 0 && p.state === PState.Play) {
       ctx.fillText(str(touch ? 'glyph.shotTouch' : 'glyph.shot'), p.x, p.y - 58);
@@ -876,6 +881,43 @@ export class World {
     return 1 + L.pipsMax;
   }
 
+  // The swing's arc follows its hit box; finishers and heavies draw a thicker line.
+  private drawSlash(ctx: CanvasRenderingContext2D, x: number, y: number): number {
+    const p = this.player;
+    const b = this.box;
+    if (p.slashActive === 0 || !p.slashBox(b)) return 0;
+    ctx.strokeStyle = W.colSlash;
+    ctx.lineWidth = W.slashArcW + (p.swingHits - 1) * CONFIG.combo.arcWPerHit;
+    ctx.beginPath();
+    if (p.slashDir === SlashDir.Side) {
+      const ex = p.slashFacing > 0 ? b[0]! + b[2]! : b[0]!;
+      ctx.moveTo(x, b[1]!);
+      ctx.quadraticCurveTo(ex, y, x, b[1]! + b[3]!);
+    } else if (p.slashDir === SlashDir.Up) {
+      ctx.moveTo(b[0]!, y);
+      ctx.quadraticCurveTo(x, b[1]!, b[0]! + b[2]!, y);
+    } else {
+      ctx.moveTo(b[0]!, y);
+      ctx.quadraticCurveTo(x, b[1]! + b[3]!, b[0]! + b[2]!, y);
+    }
+    ctx.stroke();
+    return 1;
+  }
+
+  // Holding the attack: a ring fills while charging and brightens when the heavy is ready.
+  private drawCharge(ctx: CanvasRenderingContext2D, x: number, y: number): number {
+    const p = this.player;
+    if (p.chargeT <= p.holdSteps) return 0;
+    const K = CONFIG.combo;
+    const k = Math.min(1, p.chargeT / p.chargeSteps);
+    ctx.strokeStyle = p.charged ? K.colChargeReady : K.colCharge;
+    ctx.lineWidth = p.charged ? K.ringWReady : K.ringW;
+    ctx.beginPath();
+    ctx.arc(x, y, P.drawR + K.ringGapPx, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k);
+    ctx.stroke();
+    return 1;
+  }
+
   // Snared: crossed strands over the dustball until a slash cuts them.
   private drawSnare(ctx: CanvasRenderingContext2D, x: number, y: number): number {
     const h = B.snareCrossPx;
@@ -918,27 +960,8 @@ export class World {
       ctx.stroke();
       calls++;
     }
-    if (p.slashActive > 0) {
-      const b = this.box;
-      if (p.slashBox(b)) {
-        ctx.strokeStyle = W.colSlash;
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        if (p.slashDir === SlashDir.Side) {
-          const ex = p.slashFacing > 0 ? b[0]! + b[2]! : b[0]!;
-          ctx.moveTo(x, b[1]!);
-          ctx.quadraticCurveTo(ex, y, x, b[1]! + b[3]!);
-        } else if (p.slashDir === SlashDir.Up) {
-          ctx.moveTo(b[0]!, y);
-          ctx.quadraticCurveTo(x, b[1]!, b[0]! + b[2]!, y);
-        } else {
-          ctx.moveTo(b[0]!, y);
-          ctx.quadraticCurveTo(x, b[1]! + b[3]!, b[0]! + b[2]!, y);
-        }
-        ctx.stroke();
-        calls++;
-      }
-    }
+    calls += this.drawSlash(ctx, x, y);
+    calls += this.drawCharge(ctx, x, y);
     return calls;
   }
 

@@ -288,3 +288,23 @@
   stops at solids), 1 e2e. Mutation: bolts that ignore solids fail 1 test.
 - Local: banned words, typecheck, hotcheck PASS, unit 132/132, single file 212.0 kB; shape
   ratchet no new FAIL.
+
+## Batch 10: attack button, combo and heavy (2026-12-12, session 7)
+- Owner: "attack button hold to have a heavy attack. tap in a row to have combo".
+- Needle (proposals in CONFIG.combo): taps within 0.45 s after a swing's cooldown chain a
+  3-swing combo; the third is a finisher (2 needle-hits, +16 px reach, +10 px thick, 0.5 s
+  cooldown). A down slash or a hit taken breaks the chain. Holding after the press charges
+  (a hold over 0.15 s slows him to half speed and shows a ring); at 0.5 s the heavy is ready
+  (bright ring); letting go swings it (3 needle-hits, +30 px reach, +16 px thick, 0.6 s
+  cooldown). A hit or a heal cancels the charge. Each landed swing still pays 8 Dust once
+  per target. One-time glyph "Hold J" / "Hold Slash" after the first full combo.
+- Lens: taps fire bolts as before; a charged release fires the big bolt without a pip.
+- Design knock-on: the GDD's "hold Slash = signature" (5-piece sets, T1+) now needs another
+  input when signatures arrive.
+- Found by the tests and fixed: a quick tap ran its release step at the charging speed.
+- Elite fight with combos: cautious bot 55.5 s, bold bot 36.4 s (was 60.4 / 39.6).
+- Checks: 5 unit tests (finisher 1+1+2 hits; a pause restarts the combo; heavy 3 hits at
+  the longest reach; charging slows, a tap does not, a hit cancels; Lens charged release
+  is a free big bolt), 1 e2e. Mutation: no chaining fails 1 test; never charged fails 2.
+- Local: banned words, typecheck, hotcheck PASS, unit 137/137, single file 214.7 kB; shape
+  ratchet no new FAIL.

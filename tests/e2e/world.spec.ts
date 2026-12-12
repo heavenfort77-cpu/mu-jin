@@ -203,3 +203,21 @@ test('lens: Continue finds it, pick-up equips and saves it, bolt and backflip fi
   expect((await st(page)).world.pips).toBe(2);
   noErrors(errors);
 });
+
+// Batch 10: three quick taps make a combo finisher; holding J charges a heavy, released.
+test('attack button: taps chain a finisher, a hold swings the heavy', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = await boot(page);
+  await page.evaluate(() => (window as unknown as W).__game.enterRoom(0, 400));
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press('KeyJ');
+    await waitSteps(page, 26);
+  }
+  expect((await st(page)).world.finishers).toBe(1);
+  await waitSteps(page, 60);
+  await page.keyboard.down('KeyJ');
+  await page.waitForFunction(() => (window as unknown as W).__game.state().world.charged, null, { timeout: 10_000 });
+  await page.keyboard.up('KeyJ');
+  await page.waitForFunction(() => (window as unknown as W).__game.state().world.heavies === 1, null, { timeout: 10_000 });
+  noErrors(errors);
+});

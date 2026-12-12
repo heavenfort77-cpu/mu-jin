@@ -441,7 +441,9 @@ describe('the Tangled Hairball (batch 8b, GDD 8)', () => {
       }
     }
     expect(w.hairballKills).toBe(1);
-    expect(hits).toBe(B.hp - 1);
+    // Taps chain combos (batch 10): every third swing is a finisher worth 2 hits.
+    expect(hits).toBeGreaterThanOrEqual(Math.ceil((B.hp - 1) / 2));
+    expect(hits).toBeLessThanOrEqual(B.hp - 1);
     expect(w.motes.count).toBe(B.motes);
   });
 
@@ -776,6 +778,92 @@ describe('the Lens (batch 9b, GDD 6)', () => {
     // The block's right edge is 40 px away (5 steps at 9 px); a bolt lives 27 steps.
     run(w, inp, 8);
     expect(w.bolts.count).toBe(0);
+  });
+});
+
+describe('the attack button: combo and heavy (batch 10)', () => {
+  const K = CONFIG.combo;
+  // A pack mite with lots of health as a dummy: it stands still in front of him.
+  function dummy(w: World, x: number, hp = 99) {
+    w.mites.pool.releaseAll();
+    const m = w.mites.pool.acquire()!;
+    m.x = x;
+    m.y = R1.floorY;
+    m.hp = hp;
+    m.state = 3;
+    m.onGround = true;
+    return m;
+  }
+
+  it('taps in a row chain three swings; the third is a finisher worth 2 hits', () => {
+    const { w, inp } = make(R1, 300);
+    w.player.facing = 1;
+    // I-frames: a hit would cancel the combo, and the dummy can hop.
+    w.player.iframes = 9999;
+    const m = dummy(w, 340);
+    const hp0 = m.hp;
+    for (let s = 0; s < 3; s++) {
+      step(w, inp, [A.Slash], 0);
+      run(w, inp, w.player.slashCool + 2);
+      m.x = 340;
+      m.state = 3;
+      // A landed side slash pushes him back (recoil): keep the distance fixed.
+      w.player.x = 300;
+      w.player.px = 300;
+    }
+    expect(w.player.finishers).toBe(1);
+    expect(hp0 - m.hp).toBe(1 + 1 + K.finisherHits);
+  });
+
+  it('a pause longer than the window starts the combo again', () => {
+    const { w, inp } = make(R1, 300);
+    for (let s = 0; s < 3; s++) {
+      step(w, inp, [A.Slash], 0);
+      run(w, inp, w.player.slashCool + w.player.comboWindowSteps + 5);
+    }
+    expect(w.player.finishers).toBe(0);
+    expect(w.player.comboStep).toBe(1);
+  });
+
+  it('holding charges the heavy; letting go swings it for 3 hits with the longest reach', () => {
+    const { w, inp } = make(R1, 300);
+    w.player.facing = 1;
+    const m = dummy(w, 300 + CONFIG.player.slashReach + K.heavyReachPx - 4);
+    const hp0 = m.hp;
+    for (let i = 0; i < w.player.chargeSteps + 2; i++) step(w, inp, [A.Slash], 0);
+    expect(w.player.charged).toBe(true);
+    m.x = 300 + CONFIG.player.slashReach + K.heavyReachPx - 4;
+    step(w, inp, [], 0);
+    run(w, inp, 4);
+    expect(w.player.heavies).toBe(1);
+    expect(hp0 - m.hp).toBe(K.heavyHits);
+  });
+
+  it('charging slows him; a quick tap does not; a hit cancels the charge', () => {
+    const { w, inp } = make(R1, 300);
+    w.mites.pool.releaseAll();
+    step(w, inp, [A.Slash], 1);
+    step(w, inp, [], 1);
+    expect(w.player.vx).toBeCloseTo(CONFIG.player.runSpeed, 5);
+    run(w, inp, 30);
+    for (let i = 0; i < 20; i++) step(w, inp, [A.Slash], 1);
+    expect(w.player.vx).toBeCloseTo(CONFIG.player.runSpeed * K.chargeSlow, 5);
+    w.player.hurt(2, 0);
+    expect(w.player.chargeT).toBe(0);
+    expect(w.player.charged).toBe(false);
+  });
+
+  it('with the Lens, a charged release fires the big bolt without spending a pip', () => {
+    const { w, inp } = make(R1, 300);
+    w.player.weapon = 1;
+    w.player.pips = 2;
+    for (let i = 0; i < w.player.chargeSteps + 2; i++) step(w, inp, [A.Slash], 0);
+    run(w, inp, 1);
+    expect(w.player.heavies).toBe(1);
+    expect(w.player.pips).toBe(2);
+    let big = 0;
+    for (let i = 0; i < w.bolts.count; i++) big += w.bolts.active[i]!.big;
+    expect(big).toBe(1);
   });
 });
 
