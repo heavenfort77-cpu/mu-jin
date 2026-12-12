@@ -147,6 +147,31 @@ export const CONFIG = {
     warmCapS: 3,
   },
 
+  // Clump Compress (batch 24; GDD 7: the Mothball Warden's gain). Down + Ability: a pellet on
+  // the ground, a slam in the air. Numbers are studio proposals.
+  compress: {
+    // Compress works at all once owned (switch for unapproved changes).
+    on: true,
+    // Pellet terrain box height, px (normal 26): fits a crack 16-25 px tall.
+    pelletH: 14,
+    // Pellet run speed, share of normal.
+    pelletSpeed: 0.6,
+    // Slam fall speed, px per step (normal fastest fall 12).
+    slamVy: 16,
+    // Needle-hits the slam's landing deals, counted as a heavy blow (breaks guards).
+    slamHits: 2,
+    // Slam hit box at the feet: width, height above the feet, depth below, px.
+    slamWide: 130,
+    slamTall: 34,
+    slamBelow: 6,
+    // Pellet drawing: width and height scale of the dustball.
+    drawSx: 0.8,
+    drawSy: 0.5,
+    // Cobweb drawing: colour and the spacing of its threads, px.
+    colWeb: 'rgba(225,225,215,0.75)',
+    webStepPx: 12,
+  },
+
   // Music (decision 146, batch 23b): the owner's Gemini score as loops (scripts/music).
   // Cue keys: theme, home, thicket, tangle (thicket in danger), den, boss, mu, ending,
   // underbed, sting. Room order: Hub, R1, R3, R7, R4 (RoomId). Mapping: studio proposals.
@@ -1930,6 +1955,11 @@ export const STRINGS = {
   'hint.moveTouch': 'Drag left side  Move',
   'hint.jump': 'Space  Jump',
   'hint.jumpTouch': 'Tap Jump',
+  // Compress (batch 24): shown in the Compress test room until first used.
+  'glyph.compress': 'S + K  Compress',
+  'glyph.compressTouch': 'Stick down + Ability  Compress',
+  'glyph.slam': 'In the air: S + K  Slam',
+  'glyph.slamTouch': 'In the air: stick down + Ability  Slam',
   'glyph.drift': 'Hold Space in the air',
   'glyph.driftTouch': 'Hold Jump in the air',
   'glyph.heal': 'Hold L',

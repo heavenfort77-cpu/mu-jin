@@ -28,6 +28,14 @@ import { GATE_OPEN_X, HUB, R7, ROOMS, type RoomDef } from './rooms';
 import { newPose, P_DX, P_DY, P_FLASH, P_SX, P_SY, restPose, TellKind, tellPose } from './tells';
 
 const W = CONFIG.world;
+// A broken cobweb's solid is moved this far down (restored on the next room entry).
+const WEB_GONE = 100000;
+
+function restoreWebs(room: RoomDef): void {
+  const s = room.solids;
+  const wb = room.webs;
+  for (let i = 0; i < wb.length; i++) if (s[wb[i]! * 4 + 1]! >= WEB_GONE / 2) s[wb[i]! * 4 + 1]! -= WEB_GONE;
+}
 const P = CONFIG.player;
 const M = CONFIG.mite;
 const RM = CONFIG.remnant;
@@ -143,6 +151,8 @@ export class World {
   readonly cam = new Camera(CONFIG.view.width, CONFIG.view.height, CONFIG.camera);
   room: RoomDef = HUB;
   kills = 0;
+  // Cobwebs broken by a Compress slam (batch 24), all visits.
+  webBreaks = 0;
   motesTaken = 0;
   rests = 0;
   roomChanges = 0;
@@ -191,6 +201,7 @@ export class World {
   // Enter a room at x on its floor (no fade): boot, Continue, tests.
   enter(room: RoomDef, x: number, y: number = room.floorY): void {
     this.room = room;
+    restoreWebs(room);
     this.cam.setRoom(room.w, room.h);
     this.mites.spawnRoom(room);
     this.hairballs.spawnRoom(room);
@@ -223,6 +234,7 @@ export class World {
   // Apply the gains to the player and the rooms (also after Continue restores them).
   applyGains(): void {
     this.player.cling = this.gains[Gain.Cling] === 1;
+    this.player.compress = this.gains[Gain.Compress] === 1;
     this.den.setProgress(this.gains[Gain.MatriarchDone] === 1, this.gains[Gain.Shield] === 1);
     for (let r = 0; r < ROOMS.length; r++) {
       const room = ROOMS[r]!;
@@ -277,6 +289,7 @@ export class World {
     }
     if (p.state === PState.Rest) this.restInput(input);
     p.step(input, this.room);
+    if (p.slamLanded && p.landSolid >= 0) this.slamWeb(p.landSolid);
     if (p.state === PState.Hazard && p.stateT >= p.hazardSteps) p.finishHazard();
     if (p.state === PState.Dead && p.stateT >= p.deathSteps) this.startFade(this.nestRoom, this.nestRoom.nestX, true);
     this.mites.step(this.room, p.x, p.y);
@@ -1211,6 +1224,7 @@ export class World {
     ctx.fillStyle = felt ? CONFIG.felt.solidTop : W.colSolidTop;
     for (let i = from; i < s.length; i += 4) if (i !== plug && !(felt && s[i + 1]! >= fy)) ctx.fillRect(s[i]!, s[i + 1]!, s[i + 2]!, 4);
     calls += (s.length - from) / 2;
+    calls += this.drawWebs(ctx, room);
     // Sticky-tape strips (decision 142: traps get rid of dust): a glossy strip on the floor
     // with dust specks stuck to it, over a pale backlight (readability gate, GDD 11).
     const h = room.hazards;
@@ -1554,6 +1568,14 @@ export class World {
     k[0] = r;
     k[1] = r;
     k[2] = 0;
+    // A pellet or a slam: squashed small, feet on the floor (batch 24).
+    if (p.compressed || p.slamming) {
+      const C = CONFIG.compress;
+      k[0] = C.drawSx;
+      k[1] = C.drawSy;
+      k[2] = P.drawR * (1 - C.drawSy) - (P.bodyH - p.bodyH) / 2;
+      return k;
+    }
     if (J.poseOn && p.slashActive > 0) {
       const side = p.slashDir === SlashDir.Side;
       k[0] = r * (side ? J.swingStretch : J.swingThin);
@@ -1708,13 +1730,50 @@ export class World {
     return 1;
   }
 
+  // A slam landing on a cobweb breaks it (batch 24); he falls on through next step.
+  private slamWeb(solid: number): void {
+    const wb = this.room.webs;
+    for (let i = 0; i < wb.length; i++) {
+      if (wb[i] !== solid) continue;
+      this.room.solids[solid * 4 + 1]! += WEB_GONE;
+      this.webBreaks++;
+      this.impact(J.hitStopSteps[3]!, J.shakePx[3]!);
+      return;
+    }
+  }
+
+  // Unbroken cobwebs: threads across the web's rect (box prototype, batch 24).
+  private drawWebs(ctx: CanvasRenderingContext2D, room: RoomDef): number {
+    const wb = room.webs;
+    if (wb.length === 0) return 0;
+    const C = CONFIG.compress;
+    const s = room.solids;
+    ctx.strokeStyle = C.colWeb;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i < wb.length; i++) {
+      const k = wb[i]! * 4;
+      const x = s[k]!;
+      const y = s[k + 1]!;
+      const w = s[k + 2]!;
+      const h = s[k + 3]!;
+      if (y >= WEB_GONE / 2) continue;
+      for (let d = 0; d <= w; d += C.webStepPx) {
+        ctx.moveTo(x + d, y);
+        ctx.lineTo(x + w - d, y + h);
+      }
+    }
+    ctx.stroke();
+    return 1;
+  }
+
   private drawPlayer(ctx: CanvasRenderingContext2D, alpha: number): number {
     const p = this.player;
     if (p.state === PState.Dead && p.stateT > 6) return 0;
     if (p.iframes > 0 && ((p.iframes / 4) | 0) % 2 === 0) return 0;
     let calls = 0;
     const x = p.px + (p.x - p.px) * alpha;
-    const y = p.py + (p.y - p.py) * alpha - P.bodyH / 2;
+    const y = p.py + (p.y - p.py) * alpha - p.bodyH / 2;
     if (this.art !== null && this.art.dust !== null) {
       const k = this.fluffShape();
       calls += this.art.drawDust(ctx, x, y + k[2]!, p.wisps, k[0]!, k[1]!);

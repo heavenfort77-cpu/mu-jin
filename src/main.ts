@@ -4,7 +4,7 @@
 import { CONFIG, str, type StringKey } from './config';
 import { TestArena, type SceneName } from './arena/testArena';
 import { ColdOpen } from './game/coldOpen';
-import { RoomId, ROOMS } from './game/rooms';
+import { COMPRESS_TEST, RoomId, ROOMS } from './game/rooms';
 import { Gain, GAIN_KEYS } from './game/gains';
 import { World } from './game/world';
 import { Audio } from './core/audio';
@@ -56,7 +56,9 @@ const audio = new Audio();
 // Dev link to R4's boss set (batch 20, box prototype): #warden, ?room=r4 or a build made with
 // VITE_WARDEN=1 starts in R4 with the T0 gains and never touches the real save (no storage).
 const sandboxWarden = location.hash.includes('warden') || params.get('room') === 'r4' || import.meta.env.VITE_WARDEN === '1';
-const save = new SaveStore(sandboxWarden ? null : defaultStorage());
+// Compress test room (batch 24, dev): starts there with Compress owned; no save.
+const sandboxCompress = location.hash.includes('compress') || params.get('room') === 'compress';
+const save = new SaveStore(sandboxWarden || sandboxCompress ? null : defaultStorage());
 const perf = new PerfMeter();
 const perfOn = perfRequested(location.search, location.hash);
 const loop = new FixedLoop(CONFIG.loop.stepHz, CONFIG.loop.maxDeltaS, CONFIG.loop.drawCapFps, CONFIG.loop.drawSlotToleranceMs);
@@ -190,7 +192,7 @@ const tierParam = params.get('tier');
 if (tierParam === 'desktop' || tierParam === 'phone') view.lock(tierParam as Rung, Number(params.get('pr') ?? '1.5'));
 view.fit();
 
-if (!save.boot() && !sandboxWarden) ui.showNotice(str('save.failed'), 0, 8);
+if (!save.boot() && !sandboxWarden && !sandboxCompress) ui.showNotice(str('save.failed'), 0, 8);
 speech.voiceOn = save.data.settings.voice;
 // Batch 11: the reduce-flash setting also turns off screen shake.
 world.reduceMotion = save.data.settings.reduceFlash;
@@ -270,6 +272,8 @@ function startPlay(): void {
   if (mode === 'arena') {
     arena.setScene(sceneParam === 'reference' || sceneParam === 'stress' ? (sceneParam as SceneName) : 'play');
     if (params.get('bot') === '1') arena.bot = true;
+  } else if (sandboxCompress) {
+    enterCompressTest();
   } else if (sandboxWarden) {
     coldOpen.skip();
     world.arena.setProgress(true, true, true);
@@ -308,6 +312,17 @@ function startPlay(): void {
   }
   perf.resetSoak();
   checkOrientation();
+}
+
+// The Compress test room with Compress owned (dev; also a test hook).
+function enterCompressTest(): void {
+  coldOpen.skip();
+  world.gains[Gain.Compress] = 1;
+  world.applyGains();
+  mode = 'game';
+  world.enter(COMPRESS_TEST, 150);
+  bakeRoomNow();
+  inWorld = true;
 }
 
 function begin(): void {
@@ -349,7 +364,8 @@ function step(dt: number): void {
     world.doc.speaking = speech.current === Speaker.Narrator;
     world.step(input);
     // The Ability button shows once a weapon gives a move (decision 50); DOM write on change only.
-    if (world.arena.lensOwned !== input.abilityVisible) input.setAbilityVisible(world.arena.lensOwned);
+    const abilityOn = world.arena.lensOwned || world.player.compress;
+    if (abilityOn !== input.abilityVisible) input.setAbilityVisible(abilityOn);
     sfx.setHum(humFor(0, false));
     speech.tellActive = world.mites.anyTell() || world.hairballs.anyTell() || world.traps.anyTell() || world.mu.anyTell() || world.warden.anyWindup();
     speech.fightPeak = speech.tellActive && (world.mu.on || world.den.fightOn || world.arena.fightOn || world.warden.fightOn);
@@ -584,6 +600,7 @@ const game = {
     warmWaitMs,
     humLevel: sfx.humLevel,
     humWrites: sfx.humWrites,
+    compress: { owned: world.player.compress, pellet: world.player.compressed, slamming: world.player.slamming, bodyH: world.player.bodyH, compresses: world.player.compresses, slams: world.player.slams, webBreaks: world.webBreaks },
     music: { fetches: musicFiles.fetches, fetchFailures: musicFiles.failures, on: music.available, playing: music.playing, decoded: music.decoded, held: music.decodedCount, errors: music.decodeErrors, starts: music.starts, stings: music.stings, duckWrites: music.duckWrites, evictions: music.evictions },
     caption: speech.currentKey,
     particles: arena.particles.count,
@@ -629,6 +646,8 @@ const game = {
     inWorld = false;
   },
   // dev: put the dustball in a room (0 hub, 1 R1, 2 R3) at x (and feet y, default floor).
+  // dev: the Compress test room (batch 24).
+  compressTest: () => enterCompressTest(),
   enterRoom: (id: number, x: number, y?: number) => {
     mode = 'game';
     world.enter(ROOMS[id]!, x, y);

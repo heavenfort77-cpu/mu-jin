@@ -904,3 +904,23 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
 - Unit: three sequence tests (mite order and rest; no payoff without setup and nothing during
   a tell; sunbeam order). Mutation proof: removing the quiet rule, the kill payoff, or the
   rest after a payoff each fails a test. Local: unit 219/219, all checks PASS.
+
+## Batch 24 (session 10, 2026-12-13): Clump Compress (T1), test room
+- GDD 7: the Mothball Warden's gain. Down + Ability once owned (Gain.Compress, save key
+  'compress'; batch 25 gives it in play). On the ground: a pellet (terrain box 14 px, normal
+  26; run at 0.6x) that fits a crack 16-25 px tall; Ability or Jump unfolds him where there
+  is headroom (a buffered Jump then jumps). In the air: a slam (16 px per step straight
+  down, no drift, no cling); the landing is a heavy blow at his feet (2 needle-hits, box
+  130 x 40), and landing on a cobweb breaks it (RoomDef.webs; restored on the next entry).
+  The Lens backflip and Shield charge keep Ability when Down is not held. CONFIG.compress
+  (switch, numbers are proposals). Box prototype: the pellet is the dustball squashed, a web
+  is threads over its rect.
+- Test room (dev, not saved): ?room=compress or #compress, or __game.compressTest(); a
+  hairball, a crack (18 px under a wall), a ledge with a cobweb over a pocket; hint plates
+  "S + K Compress" / "In the air: S + K Slam" (touch: stick down + Ability).
+- Unit: tests/unit/compress.test.ts, 6 tests (crack: blocked full size, passes as a pellet,
+  no unfold inside; pellet speed; no gain no effect; slam breaks the web, drops into the
+  pocket, web back on re-entry; slam hurts a hairball; slam ignores drift). Mutation proof:
+  no headroom check, no web break, no pellet slowdown, drift during a slam: each fails a
+  test. e2e: real keys S + K make a pellet, K unfolds.
+- Local: unit 225/225, all checks PASS, page 4710.0 kB.

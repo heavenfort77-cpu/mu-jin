@@ -55,6 +55,9 @@ export interface RoomDef {
   updrafts: Float32Array;
   // Leading solids the room's own art draws (the world skips them).
   artSolids: number;
+  // Cobwebs (batch 24): indices into solids that a Compress slam landing on them breaks.
+  // Broken webs stay broken until the room is entered again.
+  webs: Int16Array;
   // The one-way shortcut plug: its index in solids (-1 none) and the gain that opens it.
   plugSolid: number;
   plugGain: number;
@@ -137,6 +140,7 @@ export const HUB: RoomDef = {
   // rises (the expert skip, decision 95; width and place are proposals).
   updrafts: Float32Array.of(372, 20, 16, FLOOR - 20),
   artSolids: 2,
+  webs: Int16Array.of(),
   plugSolid: 3,
   plugGain: 1,
   plugX: 1040,
@@ -210,6 +214,7 @@ export const R1: RoomDef = {
   ),
   updrafts: Float32Array.of(),
   artSolids: 0,
+  webs: Int16Array.of(),
   plugSolid: -1,
   plugGain: -1,
   plugX: 0,
@@ -273,6 +278,7 @@ export const R3: RoomDef = {
   ),
   updrafts: Float32Array.of(),
   artSolids: 0,
+  webs: Int16Array.of(),
   plugSolid: -1,
   plugGain: -1,
   plugX: 0,
@@ -326,6 +332,7 @@ export const R7: RoomDef = {
   ),
   updrafts: Float32Array.of(),
   artSolids: 0,
+  webs: Int16Array.of(),
   plugSolid: -1,
   plugGain: -1,
   plugX: 0,
@@ -375,6 +382,7 @@ export const R4: RoomDef = {
   doors: Float32Array.of(),
   updrafts: Float32Array.of(),
   artSolids: 0,
+  webs: Int16Array.of(),
   plugSolid: -1,
   plugGain: -1,
   plugX: 0,
@@ -393,3 +401,57 @@ export const R4: RoomDef = {
 };
 
 export const ROOMS: readonly RoomDef[] = [HUB, R1, R3, R7, R4];
+
+// Compress test room (batch 24, dev only: ?room=compress or #compress, never saved). Id 7 is
+// outside the real rooms and has no stamp or chapter card. Left to right: a hairball to
+// slam; a crack 18 px tall under a wall (only a pellet fits); a ledge with a cobweb over a
+// pocket (slam through it). Box prototype.
+const CT_W = W * 2;
+export const COMPRESS_TEST: RoomDef = {
+  id: 7 as RoomIdT,
+  w: CT_W,
+  h: H,
+  floorY: FLOOR,
+  solids: Float32Array.of(
+    0, FLOOR, CT_W, H - FLOOR,
+    600, 0, 250, FLOOR - 18,
+    1000, FLOOR - 80, 200, 80,
+    1200, FLOOR - 80, 160, 10,
+    1360, FLOOR - 80, 400, 80,
+  ),
+  hazards: Float32Array.of(),
+  mites: Float32Array.of(),
+  hairballs: Float32Array.of(430),
+  sunbeams: Float32Array.of(),
+  nestX: -1,
+  exitL: -1,
+  exitR: -1,
+  glyphs: [
+    { x: 520, y: FLOOR - 60, key: 'glyph.compress', touchKey: 'glyph.compressTouch', use: 6 },
+    { x: 1120, y: FLOOR - 140, key: 'glyph.slam', touchKey: 'glyph.slamTouch', use: 7 },
+  ],
+  hubArt: false,
+  arenaX: -1,
+  gateSolid: -1,
+  eliteX: -1,
+  cableX: -1,
+  doors: Float32Array.of(),
+  updrafts: Float32Array.of(),
+  artSolids: 0,
+  webs: Int16Array.of(3),
+  plugSolid: -1,
+  plugGain: -1,
+  plugX: 0,
+  cableAX: -1,
+  cableAY: FLOOR,
+  denX: -1,
+  bossX: -1,
+  carpet: false,
+  items: Float32Array.of(),
+  caches: Float32Array.of(),
+  traps: Float32Array.of(),
+  muGateX: -1,
+  muTopSolid: -1,
+  dockX: -1,
+  wardenX: -1,
+};

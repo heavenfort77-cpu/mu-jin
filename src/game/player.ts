@@ -13,7 +13,8 @@ import type { RoomDef } from './rooms';
 const P = CONFIG.player;
 const HZ = CONFIG.loop.stepHz;
 
-export const SlashDir = { None: 0, Side: 1, Up: 2, Down: 3 } as const;
+// Slam (batch 24): the Compress ground slam's hit at the feet on landing.
+export const SlashDir = { None: 0, Side: 1, Up: 2, Down: 3, Slam: 4 } as const;
 export const Weapon = { Needle: 0, Lens: 1, Shield: 2 } as const;
 export type SlashDirT = (typeof SlashDir)[keyof typeof SlashDir];
 
@@ -97,6 +98,17 @@ export class Player {
   // Static Cling (batch 13): owned; the wall side touched this step (-1, 0, 1); clinging
   // (sliding down it); push-away steps left after a wall-jump and its direction.
   cling = false;
+  // Clump Compress (batch 24, GDD 7: the Warden's gain): owned; a pellet now; slamming down.
+  // The terrain box height follows: P.bodyH, or CONFIG.compress.pelletH as a pellet.
+  compress = false;
+  compressed = false;
+  slamming = false;
+  bodyH: number = P.bodyH;
+  // The solid index landed on this step (-1 none), and a slam that landed this step.
+  landSolid = -1;
+  slamLanded = false;
+  compresses = 0;
+  slams = 0;
   wallSide = 0;
   clinging = false;
   wallJumpT = 0;
@@ -123,7 +135,8 @@ export class Player {
   deaths = 0;
   // First uses, for the one-time glyphs (decision 108): slash, drift, heal, rest.
   // First uses: 0 slash, 1 drift, 2 heal, 3 rest, 4 backflip shot, 5 heavy attack.
-  readonly used = new Uint8Array(6);
+  // 6 compress, 7 slam (batch 24).
+  readonly used = new Uint8Array(8);
   private coyote = 0;
   private buffer = 0;
   private rising = false;
@@ -181,11 +194,16 @@ export class Player {
     this.buffer = 0;
     this.rising = false;
     this.drifting = false;
+    this.compressed = false;
+    this.slamming = false;
+    this.bodyH = P.bodyH;
+    this.landSolid = -1;
+    this.slamLanded = false;
   }
 
   // Core centre y (the hitbox).
   coreY(): number {
-    return this.y - P.bodyH / 2;
+    return this.y - this.bodyH / 2;
   }
 
   healing(): boolean {
@@ -213,8 +231,9 @@ export class Player {
     if (this.snareT > 0) this.snareT--;
     this.stepHeal(input);
     const free = this.stun === 0 && this.healT === 0;
+    this.slamLanded = false;
     if (free) {
-      this.vx = input.moveX * P.runSpeed * (this.snareT > 0 ? CONFIG.hairball.snareSlow : 1) * (this.chargeT > this.holdSteps ? CONFIG.combo.chargeSlow : 1);
+      this.vx = input.moveX * P.runSpeed * (this.snareT > 0 ? CONFIG.hairball.snareSlow : 1) * (this.chargeT > this.holdSteps ? CONFIG.combo.chargeSlow : 1) * (this.compressed ? CONFIG.compress.pelletSpeed : 1);
       if (input.moveX !== 0) this.facing = input.moveX > 0 ? 1 : -1;
     } else if (this.healT > 0) {
       this.vx = 0;
@@ -246,14 +265,21 @@ export class Player {
       this.startSlash(input);
     }
     this.stepCharge(input, free);
-    if (free && input.pressed[A.Ability] && this.weapon === Weapon.Lens && this.pips > 0 && this.slashCool === 0) this.backflip();
-    if (free && input.pressed[A.Ability] && this.weapon === Weapon.Shield && this.dashCool === 0 && this.slashCool === 0) this.shieldCharge();
+    // Down + Ability is Compress once owned; a pellet's Ability (or Jump) unfolds it.
+    const compressIn = this.stepCompress(input, free, room);
+    if (!compressIn && free && input.pressed[A.Ability] && this.weapon === Weapon.Lens && this.pips > 0 && this.slashCool === 0) this.backflip();
+    if (!compressIn && free && input.pressed[A.Ability] && this.weapon === Weapon.Shield && this.dashCool === 0 && this.slashCool === 0) this.shieldCharge();
     this.vy += P.gravity;
     if (this.vy > P.maxFall) this.vy = P.maxFall;
+    if (this.slamming) {
+      this.vx = 0;
+      this.vy = CONFIG.compress.slamVy;
+    }
     this.stepDrift(input, free, room);
     if (this.clinging && this.vy > P.wallSlide) this.vy = P.wallSlide;
     this.moveX(this.vx, room);
     this.moveY(this.vy, room);
+    if (this.slamming && this.onGround) this.slamLand();
     if (this.onGround) this.markSafe(room);
     this.stepStatic(room);
   }
@@ -266,6 +292,61 @@ export class Player {
     if (this.onGround && this.vx !== 0 && room.carpet) add = ST.carpetPerStep;
     else if (this.clinging) add = ST.slidePerStep;
     this.static = Math.min(ST.max, this.static + add);
+  }
+
+  // Clump Compress (batch 24). On the ground Down + Ability folds him into a pellet (low
+  // terrain box, slow) that fits cracks; Ability or Jump unfolds him where there is room. In
+  // the air Down + Ability slams straight down; the landing hits at his feet as a heavy blow
+  // (breaks cobwebs, the world checks). Returns true when the Ability press was used here.
+  private stepCompress(input: Input, free: boolean, room: RoomDef): boolean {
+    if (!this.compress || !CONFIG.compress.on) return false;
+    const down = input.held[A.Down] === 1;
+    const ability = input.pressed[A.Ability] === 1;
+    if (this.compressed) {
+      if (free && (ability || input.pressed[A.Jump] === 1)) this.unfold(room);
+      return ability;
+    }
+    if (!free || !ability || !down || this.slamming) return false;
+    if (this.onGround) {
+      this.compressed = true;
+      this.bodyH = CONFIG.compress.pelletH;
+      this.compresses++;
+      this.used[6] = 1;
+      this.sfx.play(S.feltLand);
+    } else {
+      this.slamming = true;
+      this.slams++;
+      this.drifting = false;
+      this.sfx.play(S.feltJump);
+    }
+    return true;
+  }
+
+  // Back to full size, if nothing solid is in the way above.
+  private unfold(room: RoomDef): void {
+    const hw = P.bodyHalfW;
+    const top = this.y - P.bodyH;
+    const s = room.solids;
+    for (let i = 0; i < s.length; i += 4) {
+      if (this.x + hw <= s[i]! || this.x - hw >= s[i]! + s[i + 2]!) continue;
+      if (this.y <= s[i + 1]! || top >= s[i + 1]! + s[i + 3]!) continue;
+      return;
+    }
+    this.compressed = false;
+    this.bodyH = P.bodyH;
+  }
+
+  private slamLand(): void {
+    const C = CONFIG.compress;
+    this.slamming = false;
+    this.slamLanded = true;
+    this.used[7] = 1;
+    this.snareT = 0;
+    this.slashId++;
+    this.slashFacing = this.facing;
+    this.slashDir = SlashDir.Slam;
+    this.swing(C.slamHits, 0, 0, this.heavyActiveSteps);
+    this.sfx.play(S.feltLand);
   }
 
   // Shield charge (Ability, Thimble Shield): a short rush forward that hits what it meets;
@@ -295,7 +376,7 @@ export class Player {
   private stepCling(input: Input, free: boolean, room: RoomDef): void {
     this.clinging = false;
     this.wallSide = 0;
-    if (!this.cling || this.onGround || !free) return;
+    if (!this.cling || this.onGround || !free || this.slamming) return;
     const side = this.touchWall(room);
     this.wallSide = side;
     if (side === 0 || input.moveX === -side) return;
@@ -320,7 +401,7 @@ export class Player {
   // closed room edge, within 1 px.
   private touchWall(room: RoomDef): number {
     const hw = P.bodyHalfW;
-    const top = this.y - P.bodyH;
+    const top = this.y - this.bodyH;
     const s = room.solids;
     for (let i = 0; i < s.length; i += 4) {
       const ry = s[i + 1]!;
@@ -337,6 +418,10 @@ export class Player {
   // Drift (decision 130): hold Jump while falling to float down slowly, like dust. In warm
   // air (an updraft) a drift rises instead (decision 95).
   private stepDrift(input: Input, free: boolean, room: RoomDef): void {
+    if (this.slamming) {
+      this.drifting = false;
+      return;
+    }
     const inAir = free && !this.onGround && input.held[A.Jump] === 1 && !this.clinging;
     if (inAir && this.inUpdraft(room)) {
       if (!this.drifting) this.drifts++;
@@ -369,7 +454,8 @@ export class Player {
     else if (this.coyote > 0) this.coyote--;
     if (input.pressed[A.Jump]) this.buffer = this.bufferSteps;
     else if (this.buffer > 0) this.buffer--;
-    if (free && this.buffer > 0 && this.coyote > 0) {
+    // A pellet does not jump: the press unfolds it (stepCompress), and the buffer jumps after.
+    if (free && !this.compressed && this.buffer > 0 && this.coyote > 0) {
       this.vy = P.jumpVel;
       this.onGround = false;
       this.coyote = 0;
@@ -536,6 +622,12 @@ export class Player {
       out[1] = cy - P.coreR - P.slashVReach - this.swingReach;
       out[2] = P.slashVWide + this.swingThick;
       out[3] = P.slashVReach + this.swingReach + P.coreR;
+    } else if (this.slashDir === SlashDir.Slam) {
+      const C = CONFIG.compress;
+      out[0] = this.x - C.slamWide / 2;
+      out[1] = this.y - C.slamTall;
+      out[2] = C.slamWide;
+      out[3] = C.slamTall + C.slamBelow;
     } else {
       out[0] = this.x - P.slashVWide / 2;
       out[1] = this.y - P.coreR;
@@ -665,7 +757,7 @@ export class Player {
       const ry = s[i + 1]!;
       const rw = s[i + 2]!;
       const rh = s[i + 3]!;
-      if (this.y <= ry || this.y - P.bodyH >= ry + rh) continue;
+      if (this.y <= ry || this.y - this.bodyH >= ry + rh) continue;
       if (this.x + hw <= rx || this.x - hw >= rx + rw) continue;
       if (this.x < rx + rw / 2) this.x = rx - hw;
       else this.x = rx + rw + hw;
@@ -681,6 +773,7 @@ export class Player {
     const oldY = this.y;
     this.y += dy;
     this.onGround = false;
+    this.landSolid = -1;
     const hw = P.bodyHalfW;
     const s = room.solids;
     for (let i = 0; i < s.length; i += 4) {
@@ -689,13 +782,14 @@ export class Player {
       const rw = s[i + 2]!;
       const rh = s[i + 3]!;
       if (this.x + hw <= rx || this.x - hw >= rx + rw) continue;
-      if (this.y <= ry || this.y - P.bodyH >= ry + rh) continue;
+      if (this.y <= ry || this.y - this.bodyH >= ry + rh) continue;
       if (dy >= 0 && oldY <= ry + 0.01) {
         this.y = ry;
         this.vy = 0;
         this.onGround = true;
+        this.landSolid = i / 4;
       } else if (dy < 0) {
-        this.y = ry + rh + P.bodyH;
+        this.y = ry + rh + this.bodyH;
         this.vy = 0;
         this.rising = false;
       }

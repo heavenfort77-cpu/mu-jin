@@ -19,6 +19,8 @@ export const Gain = {
   Skip: 13,
   EndingSeen: 14,
   Glimpse: 15,
+  // T1 (batch 24): Clump Compress, from the Mothball Warden (batch 25 gives it in play).
+  Compress: 16,
 } as const;
 export type GainId = (typeof Gain)[keyof typeof Gain];
 
@@ -40,4 +42,5 @@ export const GAIN_KEYS: readonly string[] = [
   'skip',
   'endingSeen',
   'glimpse',
+  'compress',
 ];

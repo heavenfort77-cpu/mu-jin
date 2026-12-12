@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { CONFIG } from '../../src/config';
 import { boot, noErrors, st, waitSteps, type W } from './helpers';
 
 // Batch 6, the core loop in a real browser: slash mites for Dust, heal with it, walk
@@ -238,5 +239,21 @@ test('warden set: ?room=r4 starts in R4, no save, the team fights', async ({ pag
   await page.keyboard.up('KeyD');
   await page.evaluate(() => (window as unknown as W).__game.setWisps(20));
   await page.waitForFunction(() => (window as unknown as W).__game.state().world.wardenStrikes >= 2, null, { timeout: 60_000 });
+  noErrors(errors);
+});
+
+// Batch 24: Clump Compress in the test room with real keys: S + K folds him into a pellet.
+test('compress: S + K in the test room makes a pellet; K unfolds it', async ({ page }) => {
+  const errors = await boot(page);
+  await page.evaluate(() => (window as unknown as W).__game.compressTest());
+  await waitSteps(page, 30);
+  expect((await st(page)).compress.owned).toBe(true);
+  await page.keyboard.down('KeyS');
+  await page.keyboard.press('KeyK');
+  await page.keyboard.up('KeyS');
+  await page.waitForFunction(() => (window as unknown as W).__game.state().compress.pellet === true);
+  expect((await st(page)).compress.bodyH).toBe(CONFIG.compress.pelletH);
+  await page.keyboard.press('KeyK');
+  await page.waitForFunction(() => (window as unknown as W).__game.state().compress.pellet === false);
   noErrors(errors);
 });
