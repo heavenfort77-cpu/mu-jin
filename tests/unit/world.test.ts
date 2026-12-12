@@ -117,8 +117,8 @@ describe('core loop: needle', () => {
     expect(w.motesTaken + w.motes.count).toBeGreaterThan(0);
   });
 
-  // Decision 129 cut the pogo; decision 130 replaced it with the Drift.
-  it('a down slash on toy bricks does not bounce (no pogo)', () => {
+  // Decision 129 cut the down-slash bounce; decision 130 replaced it with the Drift.
+  it('a down slash on toy bricks does not bounce', () => {
     const { w, inp } = make(R1, 1300);
     w.mites.pool.releaseAll();
     w.player.x = 1480;

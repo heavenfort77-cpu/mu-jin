@@ -1,5 +1,5 @@
 // The dustball's kit for the core-loop prototype (batch 6, GDD 3-4): run, jump with short
-// hops, coyote time and buffer; the Needle's side, up and down slashes; the Drift (decision 130; the pogo was cut, 129); health in
+// hops, coyote time and buffer; the Needle's side, up and down slashes; the Drift (decision 130); health in
 // wisps with i-frames; Dust and the held heal; hazard resets to safe ground; death.
 // Position: x is the centre, y the feet. Speeds are px per 60 Hz step.
 
@@ -231,7 +231,7 @@ export class Player {
   }
 
   // A needle hit landed: Dust, and recoil on a side slash. A down slash does not bounce
-  // (the pogo was cut, decision 129).
+  // (decision 129).
   onSlashHit(): void {
     this.dust = Math.min(P.dustMax, this.dust + P.dustPerHit);
     if (this.slashDir === SlashDir.Side) {

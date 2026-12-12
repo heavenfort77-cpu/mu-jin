@@ -334,7 +334,7 @@ export const CONFIG = {
     recoilVel: 4,
     // Push-back time, s.
     recoilS: 0.1,
-    // Drift (decision 130, owner 2026-12-12; replaces the pogo, cut by decision 129): fall
+    // Drift (decision 130, owner 2026-12-12; replaces the down-slash bounce, cut by decision 129): fall
     // speed while Jump is held in the air, px per step. A full jump then carries about 400 px.
     driftFall: 0.8,
     // Drawn fluff grows by this factor while drifting.

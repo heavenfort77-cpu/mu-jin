@@ -20,6 +20,8 @@ jobs:
       - run: npm ci
       - name: secret scan
         run: node scripts/secret-scan.mjs
+      - name: Banned words (decision 131)
+        run: node scripts/banned-words.mjs
       - name: typecheck
         run: npm run -s typecheck && echo "TYPECHECK PASS"
       - name: hot-code check

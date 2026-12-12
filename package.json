@@ -10,7 +10,7 @@
     "hotcheck": "node scripts/hotcheck.mjs src",
     "test": "vitest run",
     "e2e": "playwright test",
-    "check": "npm run typecheck && npm run hotcheck && npm run test && npm run build && node scripts/singlefile-check.mjs"
+    "check": "node scripts/banned-words.mjs && npm run typecheck && npm run hotcheck && npm run test && npm run build && node scripts/singlefile-check.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",

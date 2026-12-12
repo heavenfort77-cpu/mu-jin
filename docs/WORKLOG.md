@@ -87,7 +87,7 @@
 - Owner, 2026-12-12: "the beat work continues", read as the cold-open beats work; carry on
   (decision 127). Next per studio rule 1: prove the core loop before art.
 - Built: src/game/player.ts (run, jump with short hop, coyote and buffer; Needle side, up
-  and down slash; pogo off mites and toy bricks; 20 wisps with i-frames; Dust and the held
+  and down slash (it bounced off mites and toy bricks until batch 7); 20 wisps with i-frames; Dust and the held
   heal, 32 Dust per tuft, 1.0 s, cancelled free by a hit; hazard 4w true damage and reset
   to safe ground; death), src/game/mites.ts (wander, notice, 0.45 s crouch tell, hop,
   chip 2w contact, 2 hits, 2 motes; pool 24), src/game/rooms.ts (hub and a 4-screen R1
@@ -100,7 +100,7 @@
   mites respawn on room entry and bench rest; mites ignore toy bricks; the hub keeps the
   2-screen cold-open size.
 - Local: typecheck PASS, hotcheck PASS (16 regions), unit 101/101 (11 new; bot R1 run:
-  23.0 s, 14 kills, 7 pogos, 1 hit, 0 deaths, shortest tell 0.45 s), single file 191.4 kB.
+  23.0 s, 14 kills, 7 bounces, 1 hit, 0 deaths, shortest tell 0.45 s), single file 191.4 kB.
   e2e not run locally (no browser in the session).
 - CI run 12 (83b44bd): checks PASS (unit 101/101, e2e 14/14, single file 191.4 kB); perf
   5 of 6 gates PASS, FAIL only "runner not capped".
@@ -134,10 +134,10 @@
 - Batch 6c's camera change answered a misread report; it stays (the drift was real) but was
   not the owner's bug.
 
-## Batch 7: the pogo is cut, the Drift replaces it (2026-12-12, session 6)
-- Owner: "also i hate pogo", "the move itself too hollow knight" (decision 129); picked
-  Drift from three options (decision 130).
-- Removed: the pogo bounce (off mites and toy bricks), its glyph and CONFIG.player.pogoVel.
+## Batch 7: the down-slash bounce is cut, the Drift replaces it (2026-12-12, session 6)
+- Owner: "the move itself too hollow knight" (decision 129); picked Drift from three options
+  (decision 130).
+- Removed: the bounce off mites and toy bricks, its glyph and its CONFIG speed value.
   The down slash stays as an attack with no bounce.
 - Added: hold Jump while falling to float at CONFIG.player.driftFall (0.8 px per step); the
   fluff puffs up 1.25x while drifting; glyph "Hold Space in the air" / "Hold Jump in the
@@ -147,3 +147,11 @@
 - Not built yet: Mu's suction pulling a drifting dustball (arrives with the Mu fight).
 - Local: typecheck, hotcheck PASS, unit 105/105 (bot R1: 22.4 s, 15 kills, 4 drifts, 0 hits,
   0 hazard hits, 0 deaths), single file 191.5 kB.
+
+## Batch 7b: banned word (2026-12-12, session 6)
+- Owner: the cut move is not to be named anywhere (decision 131). Removed the word from
+  code comments, tests and this log; the project docs (GDD v3.7, HANDOFF, GLOSSARY,
+  Narrator-Script) were rewritten around the Drift.
+- Safeguard: scripts/banned-words.mjs fails `npm run check` and CI on any hit in tracked
+  files (mutation-tested: a temp file with the word fails it).
+- Not changed: older commit messages (changing them means rewriting pushed history).
