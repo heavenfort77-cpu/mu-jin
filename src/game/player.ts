@@ -289,8 +289,10 @@ export class Player {
   // then springs off it, up and away. Pressing away from the wall lets go.
   private stepCling(input: Input, free: boolean, room: RoomDef): void {
     this.clinging = false;
+    this.wallSide = 0;
     if (!this.cling || this.onGround || !free) return;
     const side = this.touchWall(room);
+    this.wallSide = side;
     if (side === 0 || input.moveX === -side) return;
     if (input.pressed[A.Jump]) {
       this.vy = P.wallJumpVy;

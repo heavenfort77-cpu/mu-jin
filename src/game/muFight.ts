@@ -1,0 +1,533 @@
+// The Mu fight in R7 (batch 16; GDD 9, decisions 52-60, 114, 130, 137-139). Box prototype.
+// Mu learns within the attempt: a heat map of where the dustball stands and dodges aims its
+// Sweep dash, and the heights where he clings aim its Edge Clean. Nothing draws the map; its
+// aim and voice show the learning (decision 52), and its memory resets every attempt (53).
+// Heat, not health (54): hits add Heat, the turret double (58); Heat vents slowly, never
+// below the phase reached (55). Phases: Sweep Mode (dash, side-brush flick) and, with
+// wall-jump owned, Edge Clean (59); after the expert skip only the first (95). Dock pauses
+// about every 27 s (59). Mites wander in; one Mu swallows vents Heat (60). Every move has a
+// pose tell of at least 0.4 s on Mu's body plus its chime (decisions 35, 137-139).
+
+import { CONFIG, type StringKey } from '../config';
+import { Pool, type Pooled } from '../core/pool';
+import { HeatMap } from './heatMap';
+import { drawMuBody, MuLook } from './muArt';
+import { type Mite, type Mites } from './mites';
+import type { Player } from './player';
+import { GATE_OPEN_X, type RoomDef } from './rooms';
+import { newPose, P_DX, P_FLASH, P_LIFT, restPose, TellKind, tellPose } from './tells';
+
+const U = CONFIG.mu;
+const C = CONFIG.coldOpen;
+const P = CONFIG.player;
+const HZ = CONFIG.loop.stepHz;
+
+export const MuMove = {
+  Off: 0,
+  Intro: 1,
+  Idle: 2,
+  DashTell: 3,
+  Dash: 4,
+  Bump: 5,
+  FlickTell: 6,
+  EdgeDrive: 7,
+  EdgeTell: 8,
+  Edge: 9,
+  Dock: 10,
+  Overheat: 11,
+} as const;
+
+function steps(s: number): number {
+  return Math.round(s * HZ);
+}
+
+// A bit of grit flicked by the side brush: flies in an arc (chip damage).
+export class Grit implements Pooled {
+  alive = false;
+  activeIndex = -1;
+  x = 0;
+  y = 0;
+  px = 0;
+  py = 0;
+  vx = 0;
+  vy = 0;
+}
+function resetGrit(g: Grit): void {
+  g.x = 0;
+  g.y = 0;
+  g.px = 0;
+  g.py = 0;
+  g.vx = 0;
+  g.vy = 0;
+}
+
+export class MuFight {
+  on = false;
+  state: number = MuMove.Off;
+  t = 0;
+  x = 0;
+  px = 0;
+  dir = -1;
+  target = 0;
+  heat = 0;
+  phases = 2;
+  phase = 1;
+  overheated = false;
+  // Steps since the last dock pause; moves started (for the Edge Clean turn).
+  sinceDock = 0;
+  moves = 0;
+  // Edge Clean: which wall (-1 left, 1 right) and the brush's height (feet y it aims at).
+  edgeSide = 1;
+  edgeY = 0;
+  wheelA = 0;
+  // Learning (reset each attempt): floor positions and cling heights per wall side.
+  readonly xMap: HeatMap;
+  readonly yMapL: HeatMap;
+  readonly yMapR: HeatMap;
+  readonly grit = new Pool<Grit>(U.gritPool, () => new Grit(), resetGrit);
+  // Counters (tests, the narrator later).
+  dashes = 0;
+  flicks = 0;
+  edges = 0;
+  docks = 0;
+  swallowed = 0;
+  fooled = 0;
+  learnedAims = 0;
+  bodyHits = 0;
+  turretHits = 0;
+  minTellSeen = 1e9;
+  attempts = 0;
+  // A Mu line to say (the world hands it to the speech queue and clears it), or null.
+  line: StringKey | null = null;
+  private hitBy = 0;
+  private overDash = false;
+  private miteT = 0;
+  private readonly pose = newPose();
+  private readonly look = new MuLook();
+  private readonly introSteps = steps(U.introS);
+  private readonly restSteps = steps(U.restS);
+  private readonly bumpSteps = steps(U.bumpS);
+  private readonly flickSteps = steps(U.flickTellS);
+  private readonly edgeTellSteps = steps(U.edgeTellS);
+  private readonly edgeSteps = steps(U.edgeS);
+  private readonly dockEvery = steps(U.dockEveryS);
+  private readonly dockStay = steps(U.dockStayS);
+  private readonly miteEvery = steps(U.miteEveryS);
+  private readonly overheatSteps = steps(U.overheatS);
+
+  constructor(roomW: number, roomH: number) {
+    this.xMap = new HeatMap(roomW, U.binPx);
+    this.yMapL = new HeatMap(roomH, U.clingBinPx);
+    this.yMapR = new HeatMap(roomH, U.clingBinPx);
+  }
+
+  heatMax(): number {
+    return U.heatPerPhase * this.phases;
+  }
+
+  // The phase floor: Heat never vents below the line of the phase reached (decision 55).
+  floor(): number {
+    return (this.phase - 1) * U.heatPerPhase;
+  }
+
+  dashTellSteps(): number {
+    return steps(this.phase === 2 ? U.dashTellS2 : U.dashTellS);
+  }
+
+  // Room entry, a nest rest, a death: Mu back at its dock, gate open, memory wiped (53).
+  reset(room: RoomDef, phases: number): void {
+    this.on = false;
+    this.state = MuMove.Off;
+    this.t = 0;
+    this.heat = 0;
+    this.phase = 1;
+    this.phases = phases;
+    this.overheated = false;
+    this.sinceDock = 0;
+    this.moves = 0;
+    this.miteT = 0;
+    this.line = null;
+    this.xMap.reset();
+    this.yMapL.reset();
+    this.yMapR.reset();
+    this.grit.releaseAll();
+    if (room.muGateX < 0) return;
+    this.x = room.dockX;
+    this.px = this.x;
+    this.dir = -1;
+    room.solids[room.gateSolid * 4] = GATE_OPEN_X;
+    this.placeTop(room);
+  }
+
+  // Walking past the gate starts the fight: the gate shuts and Mu names a habit (114).
+  start(room: RoomDef, habit: StringKey): void {
+    this.on = true;
+    this.attempts++;
+    room.solids[room.gateSolid * 4] = room.muGateX;
+    this.go(MuMove.Intro);
+    this.line = habit;
+  }
+
+  // @hot
+  step(room: RoomDef, p: Player, mites: Mites): void {
+    this.px = this.x;
+    if (room.muGateX < 0 || !this.on) return;
+    this.t++;
+    this.sinceDock++;
+    this.learn(p, room.floorY);
+    this.vent();
+    this.stepMove(room, p);
+    this.stepGrit(room);
+    this.swallow(mites);
+    this.spawnMites(room, mites);
+    if (this.state === MuMove.Dash) this.suck(p);
+    this.wheelA += (this.x - this.px) / CONFIG.tells.muWheelR;
+    if (this.state === MuMove.DashTell) this.wheelA += CONFIG.tells.muRevRad * Math.min(1, this.t / this.dashTellSteps());
+    this.placeTop(room);
+  }
+
+  private stepMove(room: RoomDef, p: Player): void {
+    const s = this.state;
+    if (s === MuMove.Intro || s === MuMove.Idle) {
+      if (this.t >= (s === MuMove.Intro ? this.introSteps : this.restSteps)) this.choose(room, p);
+    } else if (s === MuMove.DashTell) {
+      if (this.t >= this.dashTellSteps()) this.endTell(MuMove.Dash);
+    } else if (s === MuMove.Dash) {
+      if (this.drive(this.target, U.dashSpeed)) {
+        if (Math.abs(p.x - this.x) > U.fooledPx) {
+          this.fooled++;
+          this.line = 'mu.recalc';
+        }
+        this.go(MuMove.Bump);
+      }
+    } else if (s === MuMove.Bump) {
+      if (this.t >= this.bumpSteps) this.go(MuMove.Idle);
+    } else if (s === MuMove.FlickTell) {
+      if (this.t >= this.flickSteps) {
+        this.endTell(MuMove.Idle);
+        this.flick(p);
+      }
+    } else if (s === MuMove.EdgeDrive) {
+      const wallX = this.edgeSide > 0 ? room.w - C.muW / 2 : room.muGateX + CONFIG.eliteArena.gateW + C.muW / 2;
+      if (this.drive(wallX, U.driveSpeed)) this.go(MuMove.EdgeTell);
+    } else if (s === MuMove.EdgeTell) {
+      if (this.t >= this.edgeTellSteps) this.endTell(MuMove.Edge);
+    } else if (s === MuMove.Edge) {
+      if (this.t >= this.edgeSteps) this.go(MuMove.Idle);
+    } else if (s === MuMove.Dock) {
+      if (this.drive(room.dockX, U.driveSpeed)) {
+        if (this.t >= this.dockStay) {
+          this.sinceDock = 0;
+          this.go(MuMove.Idle);
+        }
+      } else this.t = 0;
+    } else if (s === MuMove.Overheat) {
+      if (this.t >= this.overheatSteps) {
+        this.on = false;
+        room.solids[room.gateSolid * 4] = GATE_OPEN_X;
+      }
+    }
+  }
+
+  // The next move: a dock pause when due; in phase 2 every third move an Edge Clean (once a
+  // cling height is known); otherwise a Sweep dash, or a flick when he is far or above.
+  private choose(room: RoomDef, p: Player): void {
+    if (this.sinceDock >= this.dockEvery) {
+      this.docks++;
+      this.line = 'mu.lowbat';
+      this.go(MuMove.Dock);
+      return;
+    }
+    this.moves++;
+    const cling = this.yMapL.samples + this.yMapR.samples > 0;
+    if (this.phase === 2 && cling && this.moves % U.edgeEvery === 0) {
+      this.edgeSide = this.yMapR.samples >= this.yMapL.samples ? 1 : -1;
+      const m = this.edgeSide > 0 ? this.yMapR : this.yMapL;
+      this.edgeY = m.hottest(room.floorY);
+      this.edges++;
+      this.line = 'mu.edge';
+      this.go(MuMove.EdgeDrive);
+      return;
+    }
+    const far = Math.abs(p.x - this.x) > U.suckRangePx * 2 || p.y < room.floorY - C.muH * 2;
+    if (far && this.moves % 2 === 0) {
+      this.dir = p.x > this.x ? 1 : -1;
+      this.go(MuMove.FlickTell);
+      return;
+    }
+    this.aim(room, p);
+    this.go(MuMove.DashTell);
+  }
+
+  // Sweep dash target: the learned hottest spot once it knows him, else where he stands.
+  private aim(room: RoomDef, p: Player): void {
+    const learned = this.xMap.hottest(p.x);
+    const t = this.xMap.samples > HZ * 4 ? learned : p.x;
+    if (this.xMap.samples > HZ * 4 && Math.abs(learned - p.x) > U.binPx * 2) {
+      this.learnedAims++;
+      this.line = 'mu.pattern';
+    }
+    const min = room.muGateX + CONFIG.eliteArena.gateW + C.muW / 2;
+    const max = room.w - C.muW / 2;
+    this.target = t < min ? min : t > max ? max : t;
+    this.dir = this.target >= this.x ? 1 : -1;
+    this.dashes++;
+  }
+
+  private endTell(next: number): void {
+    if (this.t < this.minTellSeen) this.minTellSeen = this.t;
+    this.go(next);
+  }
+
+  // Grit arcs from the side brush toward the dustball (chip hits), aimed with a spread.
+  private flick(p: Player): void {
+    this.flicks++;
+    const x0 = this.x + this.dir * (C.muW / 2);
+    const y0 = p.y - C.muH;
+    const dx = p.x - x0;
+    const g = P.gravity;
+    const tFlight = (-U.gritVy + Math.sqrt(U.gritVy * U.gritVy + 2 * g * C.muH)) / g;
+    const vx = dx / tFlight;
+    for (let i = 0; i < U.gritCount; i++) {
+      const o = this.grit.acquire();
+      if (o === null) return;
+      o.x = x0;
+      o.y = y0;
+      o.px = x0;
+      o.py = y0;
+      o.vx = vx + (i - (U.gritCount - 1) / 2) * U.gritSpread;
+      o.vy = U.gritVy;
+    }
+  }
+
+  private stepGrit(room: RoomDef): void {
+    const a = this.grit.active;
+    for (let i = this.grit.count - 1; i >= 0; i--) {
+      const o = a[i]!;
+      o.px = o.x;
+      o.py = o.y;
+      o.vy += P.gravity;
+      o.x += o.vx;
+      o.y += o.vy;
+      if (o.y >= room.floorY || o.x < 0 || o.x > room.w) this.grit.release(o);
+    }
+  }
+
+  // Learning: where he stands, how he dodges a dash (going over Mu), where he clings.
+  private learn(p: Player, floorY: number): void {
+    if (p.onGround) this.xMap.add(p.x, 1);
+    if (p.clinging) (p.wallSide > 0 ? this.yMapR : this.yMapL).add(p.y, 1);
+    const over = this.state === MuMove.Dash && Math.abs(p.x - this.x) < C.muW / 2 && p.y <= floorY - C.muH + 1;
+    if (over && !this.overDash) this.xMap.add(p.x, U.dodgeWeight);
+    this.overDash = over;
+  }
+
+  private vent(): void {
+    if (this.state === MuMove.Overheat) return;
+    const f = this.floor();
+    this.heat -= U.ventPerS / HZ;
+    if (this.heat < f) this.heat = f;
+  }
+
+  // Needle-hits n on a box (x, y, w, h) from swing id: Heat on the body, double on the
+  // turret. True if it landed.
+  hitBox(b: Float32Array, id: number, n: number, floorY: number): boolean {
+    if (!this.on || this.state === MuMove.Overheat || this.state === MuMove.Intro) return false;
+    if (id === this.hitBy) return false;
+    const top = floorY - C.muH;
+    const tx = this.x - C.turretHalfW;
+    const ty = top - C.turretH;
+    const onTurret = b[0]! < tx + C.turretHalfW * 2 && b[0]! + b[2]! > tx && b[1]! < ty + C.turretH && b[1]! + b[3]! > ty;
+    const onBody = b[0]! < this.x + C.muW / 2 && b[0]! + b[2]! > this.x - C.muW / 2 && b[1]! < floorY && b[1]! + b[3]! > top;
+    if (!onTurret && !onBody) return false;
+    this.hitBy = id;
+    if (onTurret) this.turretHits++;
+    else this.bodyHits++;
+    this.addHeat(n * U.heatPerHit * (onTurret ? U.turretK : 1));
+    return true;
+  }
+
+  private addHeat(h: number): void {
+    this.heat += h;
+    if (this.phases > 1 && this.phase === 1 && this.heat >= U.heatPerPhase) {
+      this.phase = 2;
+      this.line = 'mu.edge';
+    }
+    if (this.heat >= this.heatMax()) {
+      this.heat = this.heatMax();
+      this.overheated = true;
+      this.line = 'mu.overheat';
+      this.grit.releaseAll();
+      this.go(MuMove.Overheat);
+    }
+  }
+
+  // Contact with the dustball's core: wisps to take (0 none). Only moves with a tell hurt:
+  // the Sweep dash and the edge brush are standard hits; otherwise Mu's body only shoves
+  // (the world pushes him out); standing on its top is safe.
+  contact(p: Player, floorY: number): number {
+    if (!this.on || this.state === MuMove.Overheat || this.state === MuMove.Intro) return 0;
+    const cy = p.coreY();
+    if (this.state === MuMove.Edge) {
+      const wallX = this.edgeSide > 0 ? this.x + C.muW / 2 : this.x - C.muW / 2;
+      const inX = this.edgeSide > 0 ? p.x > wallX - U.edgeReachPx : p.x < wallX + U.edgeReachPx;
+      if (inX && p.y > this.edgeY - U.edgeBandUp && p.y < this.edgeY + U.edgeBandDown && p.y < floorY - C.muH) return U.dashWisps;
+    }
+    const top = floorY - C.muH;
+    if (p.y <= top + 1) return 0;
+    if (Math.abs(p.x - this.x) > C.muW / 2 + P.coreR) return 0;
+    if (cy + P.coreR < top) return 0;
+    return this.state === MuMove.Dash ? U.dashWisps : 0;
+  }
+
+  // Overlapping the body from the side (not on top): the x to push him out to, or NaN.
+  shoveX(p: Player, floorY: number): number {
+    if (!this.on && this.state !== MuMove.Off) return NaN;
+    const top = floorY - C.muH;
+    if (p.y <= top + 1) return NaN;
+    const half = C.muW / 2 + P.bodyHalfW;
+    if (Math.abs(p.x - this.x) >= half) return NaN;
+    return p.x < this.x ? this.x - half : this.x + half;
+  }
+
+  // Grit that reaches the core (returns the index of one, or -1); the world hurts or blocks.
+  gritAt(p: Player): number {
+    const cy = p.coreY();
+    const r = P.coreR + U.gritR;
+    const a = this.grit.active;
+    for (let i = 0; i < this.grit.count; i++) {
+      const dx = a[i]!.x - p.x;
+      const dy = a[i]!.y - cy;
+      if (dx * dx + dy * dy <= r * r) return i;
+    }
+    return -1;
+  }
+
+  // Suction (decision 130): a drifting dustball in front of a dashing Mu is pulled in.
+  private suck(p: Player): void {
+    if (!p.drifting) return;
+    const front = this.x + this.dir * (C.muW / 2);
+    const d = (p.x - front) * this.dir;
+    if (d < 0 || d > U.suckRangePx) return;
+    p.x -= this.dir * U.suckPx * p.knockK;
+  }
+
+  // A dashing Mu swallows the mites it drives over; each vents Heat (floor holds).
+  private swallow(mites: Mites): void {
+    if (this.state !== MuMove.Dash) return;
+    const a = mites.pool.active;
+    for (let i = mites.pool.count - 1; i >= 0; i--) {
+      const m: Mite = a[i]!;
+      if (Math.abs(m.x - this.x) > C.muW / 2) continue;
+      mites.pool.release(m);
+      this.swallowed++;
+      const f = this.floor();
+      this.heat -= U.miteVent;
+      if (this.heat < f) this.heat = f;
+    }
+  }
+
+  private spawnMites(room: RoomDef, mites: Mites): void {
+    this.miteT++;
+    if (this.miteT < this.miteEvery || mites.pool.count >= U.mitesMax) return;
+    this.miteT = 0;
+    const left = (this.t & 1) === 0;
+    mites.spawnAt(left ? room.muGateX + 60 : room.w - 40, room.floorY, left ? 1 : -1);
+  }
+
+  // Moves Mu toward x; true once there.
+  private drive(x: number, speed: number): boolean {
+    const d = x - this.x;
+    if (d === 0) return true;
+    this.dir = d > 0 ? 1 : -1;
+    if (Math.abs(d) <= speed) this.x = x;
+    else this.x += this.dir * speed;
+    return this.x === x;
+  }
+
+  private go(s: number): void {
+    this.state = s;
+    this.t = 0;
+  }
+
+  // Mu's top is a thin platform: the dustball can stand on it and reach the turret.
+  private placeTop(room: RoomDef): void {
+    if (room.muTopSolid < 0) return;
+    const i = room.muTopSolid * 4;
+    room.solids[i] = this.on || this.state === MuMove.Off ? this.x - C.muW / 2 : GATE_OPEN_X;
+    room.solids[i + 1] = room.floorY - C.muH;
+  }
+
+  // World space: Mu, its grit. The tell pose and the raised brush are on its body only.
+  draw(ctx: CanvasRenderingContext2D, room: RoomDef, alpha: number): number {
+    if (room.muGateX < 0) return 0;
+    let calls = 0;
+    if (this.on && this.state !== MuMove.Overheat) {
+      ctx.fillStyle = CONFIG.den.colGate;
+      ctx.fillRect(room.muGateX, 0, CONFIG.eliteArena.gateW, room.floorY);
+      calls++;
+    }
+    const k = this.look;
+    const p = this.pose;
+    const s = this.state;
+    const tellS = s === MuMove.DashTell ? this.dashTellSteps() : s === MuMove.FlickTell ? this.flickSteps : s === MuMove.EdgeTell ? this.edgeTellSteps : 0;
+    if (tellS > 0) tellPose(TellKind.MuDash, this.t / HZ, tellS / HZ, s === MuMove.EdgeTell ? this.edgeSide : this.dir, p);
+    else restPose(p);
+    k.face = s === MuMove.EdgeTell || s === MuMove.Edge ? this.edgeSide : this.dir;
+    k.dx = p[P_DX]!;
+    k.lift = s === MuMove.DashTell ? p[P_LIFT]! : 0;
+    k.wheelA = this.wheelA;
+    k.slit = this.on && s !== MuMove.Overheat;
+    const reach = C.turretHalfW - CONFIG.tells.muSlitW / 2;
+    k.slitOff = tellS > 0 ? k.face * reach : Math.sin((this.t / HZ) * Math.PI * 2 * CONFIG.tells.muScanHz) * reach;
+    k.lensRed = tellS > 0 || s === MuMove.Dash || s === MuMove.Edge;
+    k.glint = tellS > 0 && p[P_FLASH]! > 0;
+    k.brush = s === MuMove.FlickTell || s === MuMove.EdgeTell ? Math.min(1, this.t / (tellS * 0.5)) : s === MuMove.Edge ? 1 : 0;
+    k.hot = s === MuMove.Overheat ? 1 : 0;
+    const x = this.px + (this.x - this.px) * alpha;
+    calls += drawMuBody(ctx, x, room.floorY, k);
+    if (s === MuMove.Edge) calls += this.drawEdgeBrush(ctx, x, room);
+    if (this.grit.count > 0) {
+      ctx.fillStyle = U.colGrit;
+      ctx.beginPath();
+      const a = this.grit.active;
+      for (let i = 0; i < this.grit.count; i++) {
+        const gx = a[i]!.px + (a[i]!.x - a[i]!.px) * alpha;
+        const gy = a[i]!.py + (a[i]!.y - a[i]!.py) * alpha;
+        ctx.moveTo(gx + U.gritR, gy);
+        ctx.arc(gx, gy, U.gritR, 0, Math.PI * 2);
+      }
+      ctx.fill();
+      calls++;
+    }
+    return calls;
+  }
+
+  // The side brush running up the wall at the learned height: the attack itself (drawn
+  // only while it hits, after the tell), not a marker.
+  private drawEdgeBrush(ctx: CanvasRenderingContext2D, x: number, room: RoomDef): number {
+    const wallX = this.edgeSide > 0 ? x + C.muW / 2 : x - C.muW / 2;
+    const k = Math.min(1, this.t / (this.edgeSteps * 0.4));
+    const yTop = room.floorY - (room.floorY - (this.edgeY - U.edgeBandUp)) * k;
+    ctx.fillStyle = C.colWheel;
+    const bx = this.edgeSide > 0 ? wallX - 10 : wallX + 4;
+    ctx.fillRect(bx, yTop, 6, room.floorY - C.muH - yTop);
+    ctx.fillRect(this.edgeSide > 0 ? wallX - U.edgeReachPx : wallX, yTop, U.edgeReachPx, 8);
+    return 2;
+  }
+
+  // Screen space: the Heat bar (only in this fight, GDD 4) with the phase floor marked.
+  drawHud(ctx: CanvasRenderingContext2D): number {
+    if (!this.on && !this.overheated) return 0;
+    const w = U.barW;
+    const x = (CONFIG.view.width - w) / 2;
+    ctx.fillStyle = U.colHeatBack;
+    ctx.fillRect(x, U.barY, w, U.barH);
+    ctx.fillStyle = U.colHeat;
+    ctx.fillRect(x, U.barY, (w * this.heat) / this.heatMax(), U.barH);
+    ctx.fillStyle = U.colHeatFloor;
+    for (let i = 1; i < this.phases; i++) ctx.fillRect(x + (w * i) / this.phases - 1, U.barY - 3, 2, U.barH + 6);
+    return 3;
+  }
+  // @hot-end
+}

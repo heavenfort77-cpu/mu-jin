@@ -25,6 +25,15 @@ export const CHIME_FOR: Partial<Record<StringKey, number>> = {
   'mu.pattern': S.chimeLearn,
   'mu.collected': S.chimeCollect,
   'mu.dock': S.chimeDock,
+  'mu.lowbat': S.chimeDock,
+  'mu.edge': S.chimeStart,
+  'mu.recalc': S.chimeLearn,
+  'mu.overheat': S.chimeCollect,
+  'mu.habitWall': S.chimeDetect,
+  'mu.habitDrift': S.chimeDetect,
+  'mu.habitLens': S.chimeDetect,
+  'mu.habitShield': S.chimeDetect,
+  'mu.habitNeedle': S.chimeDetect,
 };
 
 export interface SfxSink {

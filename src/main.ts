@@ -124,6 +124,9 @@ world.onGain = (key) => {
   save.data.flags[key] = 1;
   save.write();
 };
+world.onMuLine = (key) => {
+  speech.say(Speaker.Mu, key, gameTime);
+};
 world.onLoadout = () => {
   save.data.flags['weapon'] = world.player.weapon;
   save.data.flags['worn'] = world.gear.mask();

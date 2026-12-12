@@ -13,6 +13,7 @@ import { Speaker, type SpeechQueue } from '../core/speech';
 import { HeatMap } from './heatMap';
 import { drawHubBack, drawNest } from './hubArt';
 import { HUB } from './rooms';
+import { drawMuBody, MuLook } from './muArt';
 import { newPose, P_DX, P_FLASH, P_LIFT, restPose, TellKind, tellPose } from './tells';
 
 const T = CONFIG.tells;
@@ -80,6 +81,7 @@ export class ColdOpen {
   private saidHome = false;
   private overMu = false;
   private readonly muPose = newPose();
+  private readonly look = new MuLook();
 
   constructor(speech: SpeechQueue, sfx: SfxSink = silentSfx) {
     this.speech = speech;
@@ -395,68 +397,26 @@ export class ColdOpen {
   // Mu's tells are on its body only (decision 137): scanning, a red slit sweeps the turret
   // face; in a tell the slit and the front lens turn to the target, the lens glows red
   // (decision 139), Mu rocks back with its nose lifted on the rear wheel, revs its wheels,
-  // and the lens glints just before the dash. Nothing is drawn on the floor or at the target.
+  // and the lens glints just before the dash. Nothing is drawn on the floor or at the
+  // target. The body itself is drawn by muArt.ts (shared with the fight).
   drawMu(ctx: CanvasRenderingContext2D, mx: number): number {
     const p = this.muPose;
+    const k = this.look;
     const tell = this.phase === Phase.Tell;
     const face = tell ? (this.target >= this.muX ? 1 : -1) : this.muDir;
     if (tell) tellPose(TellKind.MuDash, this.t, C.dashTellS, face, p);
     else restPose(p);
-    const top = this.floorY - C.muH;
-    const bx = mx + p[P_DX]!;
-    const pivot = bx - (face * C.muW) / 2;
-    ctx.save();
-    ctx.translate(pivot, this.floorY);
-    ctx.rotate(-face * p[P_LIFT]!);
-    ctx.translate(-pivot, -this.floorY);
-    ctx.fillStyle = C.colMu;
-    ctx.fillRect(bx - C.muW / 2, top, C.muW, C.muH);
-    ctx.fillStyle = C.colMuTurret;
-    ctx.fillRect(bx - C.turretHalfW, top - C.turretH, C.turretHalfW * 2, C.turretH);
-    let calls = 2 + this.drawWheels(ctx, bx);
-    const lensX = bx + face * (C.muW / 2 - C.lensInsetPx);
-    const lensY = top + C.muH * 0.45;
-    ctx.fillStyle = tell ? C.colLensTell : C.colLens;
-    ctx.beginPath();
-    ctx.arc(lensX, lensY, C.lensR, 0, Math.PI * 2);
-    ctx.fill();
-    calls++;
-    if (this.phase === Phase.Scan || tell) {
-      const reach = C.turretHalfW - T.muSlitW / 2;
-      const off = tell ? face * reach : Math.sin(this.total * Math.PI * 2 * T.muScanHz) * reach;
-      ctx.fillStyle = C.colScan;
-      ctx.fillRect(bx + off - T.muSlitW / 2, top - C.turretH * 0.7, T.muSlitW, C.turretH * 0.3);
-      calls++;
-    }
-    if (p[P_FLASH]! > 0) {
-      ctx.fillStyle = C.colGlint;
-      const g = C.glintPx;
-      ctx.fillRect(lensX - C.lensR * 1.6, lensY - g / 2, C.lensR * 3.2, g);
-      ctx.fillRect(lensX - g / 2, lensY - C.lensR * 1.6, g, C.lensR * 3.2);
-      calls += 2;
-    }
-    ctx.restore();
-    return calls;
-  }
-
-  // Two wheels at the body's lower corners, each with a spoke that turns with wheelA.
-  private drawWheels(ctx: CanvasRenderingContext2D, bx: number): number {
-    const r = T.muWheelR;
-    const cy = this.floorY - r;
-    const ca = Math.cos(this.wheelA) * r;
-    const sa = Math.sin(this.wheelA) * r;
-    for (let i = -1; i <= 1; i += 2) {
-      const cx = bx + i * (C.muW / 2 - C.wheelInsetPx);
-      ctx.fillStyle = C.colWheel;
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = C.colMuTurret;
-      const k = C.spokePx;
-      ctx.fillRect(cx - ca * 0.6 - k / 2, cy - sa * 0.6 - k / 2, k, k);
-      ctx.fillRect(cx + ca * 0.6 - k / 2, cy + sa * 0.6 - k / 2, k, k);
-    }
-    return 6;
+    k.face = face;
+    k.dx = p[P_DX]!;
+    k.lift = p[P_LIFT]!;
+    k.wheelA = this.wheelA;
+    k.slit = this.phase === Phase.Scan || tell;
+    const reach = C.turretHalfW - T.muSlitW / 2;
+    k.slitOff = tell ? face * reach : Math.sin(this.total * Math.PI * 2 * T.muScanHz) * reach;
+    k.lensRed = tell;
+    k.glint = p[P_FLASH]! > 0;
+    k.brush = 0;
+    return drawMuBody(ctx, mx, this.floorY, k);
   }
   // @hot-end
 }

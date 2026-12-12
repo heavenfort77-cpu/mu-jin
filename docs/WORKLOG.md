@@ -479,3 +479,38 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
 - Checks: 6 unit tests (tests/unit/gear.test.ts). Mutation: no projectile block fails 1;
   armor ignored in hurt fails 1 (that check was missing at first and is added).
 - Local: unit 164/164, single file 238.2 kB.
+
+## Batch 16: R7 and the Mu fight (2026-12-12, session 8)
+- R7 Baseboard Altar (2 screens): antechamber with a lint nest at 300, gate at 640, arena
+  to the dock at 1780. Mu's door in the hub now opens once both cables are cut (it was
+  unbuilt); a door back from R7 to the hub's upper floor.
+- src/game/muArt.ts: Mu's body drawing, shared by the cold open and the fight (the cold
+  open's drawMu now fills a MuLook and calls it; its tests pass unchanged). Adds the side
+  brush raised before a flick or an edge clean, and an overheated colour.
+- src/game/muFight.ts (CONFIG.mu, proposals): past the gate it shuts and Mu names one
+  habit from the run (decision 114: wall-jumps, drifts, or the weapon in hand). Heat, not
+  health: 1.2 per needle-hit, turret x2, venting 0.25/s never below the phase floor; 50
+  per phase; phase 2 (Edge Clean) only with wall-jump, so the skip leaves 1 phase. Moves:
+  Sweep dash (tell 0.9 s, 0.7 s in phase 2) to the learned hottest floor spot once it has
+  4 s of samples ("Pattern updated."), then a 1.0 s stop (punish window); "Recalculating."
+  when it lands over 220 px from him (baiting, decision 57); side-brush flick of 3 grit
+  arcs (tell 0.6 s, chip) when he is far or above; Edge Clean every third move in phase 2
+  (drive to the wall he clings to most, tell 0.8 s, brush up the wall at the learned
+  height for 1.0 s); dock pause every 27 s, staying 2.0 s ("Low battery. Returning to
+  dock."). Mites wander in every 9 s (at most 3); a dashing Mu swallows them, venting 6
+  (floor holds). Suction pulls a drifting dustball in front of a dash (decision 130).
+  Mu's top is a moving platform (turret reachable). Overheat: Mu stops, then the gate
+  opens; gain muDone saved. A death or re-entry resets Mu and its memory (decision 53);
+  the Remnant waits outside the gate. Heat bar top-centre, only in this fight.
+- Found by the bot: a stationary or slowly driving Mu chipped him on touch with no tell
+  (every bot hit came from it); only the dash and the edge brush hurt now, otherwise Mu's
+  body shoves him aside (as in the cold open). Mu lines were also cleared before the world
+  read them (the habit line was lost); the world clears them after reading.
+- Measured: the Needle bot overheats Mu in 155.4 s, 8 hits taken, 3 heals, 0 deaths, 4
+  docks, 5 mites swallowed, 24 learned aims, 21 fooled. At 1.5 Heat per hit the same bot
+  died once: sensitive to bot quality (proposal values).
+- Checks: 6 unit tests (tests/unit/mu.test.ts), the rooms test for Mu's door changed on
+  purpose (it now opens with both cables). Mutation: no phase floor fails 2; no learning
+  fails 2.
+- Plan change: the perf run's move to this fight goes to batch 18 (with the T0 bot run).
+- Local: unit 170/170, single file 250.9 kB.

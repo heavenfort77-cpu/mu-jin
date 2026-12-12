@@ -257,6 +257,14 @@ export const CONFIG = {
     lensInsetPx: 16,
     // Wheels: inset of each wheel's centre from the body's end, px.
     wheelInsetPx: 26,
+    // Side brush arm (raised before a flick or an edge clean): inset from the front, root
+    // height, full length and tuft width, px.
+    brushInsetPx: 10,
+    brushRootPx: 12,
+    brushPx: 40,
+    brushTuftPx: 14,
+    // Overheated body colour (the fight's end).
+    colMuHot: '#d9c2b8',
     // Wheel spoke marks (two per wheel, show the rev), px square.
     spokePx: 4,
     // Lens glint cross line thickness, px.
@@ -692,6 +700,87 @@ export const CONFIG = {
     colDizzy: '#8f7d70',
   },
 
+  // Batch 16: the Mu fight in R7 (GDD 9, decisions 52-60, 114). Heat, not health: hits add
+  // Heat; it vents slowly but never below the phase reached; full Heat overheats Mu. One
+  // phase per ability owned plus one (T0: 2; 1 after the skip). Values are proposals.
+  mu: {
+    // Heat per needle-hit on the body; the turret counts double (decision 58). With venting
+    // 0.25/s the Needle bot overheats Mu in 155 s (batch 16; at 1.5 the bot died once).
+    heatPerHit: 1.2,
+    turretK: 2,
+    // Heat per phase (the full bar is this times the phases), and venting, per s.
+    heatPerPhase: 50,
+    ventPerS: 0.25,
+    // A swallowed mite vents this much (decision 60; the phase floor holds).
+    miteVent: 6,
+    // Opening: the run-memory line, then this long before the first move, s.
+    introS: 2.5,
+    // Pause between moves, s.
+    restS: 0.7,
+    // Sweep dash: tell s (phase 2 shorter, both at least 0.4 s), speed px per step, then
+    // a stop where it lands (the punish window) s.
+    dashTellS: 0.9,
+    dashTellS2: 0.7,
+    dashSpeed: 11,
+    bumpS: 1.0,
+    // Side-brush flick: tell s, grit bits, their speed up px per step, spread, chip damage.
+    flickTellS: 0.6,
+    gritCount: 3,
+    gritVy: -7,
+    gritSpread: 1.2,
+    gritWisps: 2,
+    gritR: 5,
+    gritPool: 12,
+    // Edge Clean (phase 2): drive to the wall, tell s, then the brush runs up the wall at the
+    // learned cling height for edgeS; its band around that height, px; brush reach from the
+    // wall, px.
+    edgeTellS: 0.8,
+    edgeS: 1.0,
+    edgeBandUp: 60,
+    edgeBandDown: 30,
+    edgeReachPx: 60,
+    // Every third move in phase 2 is an Edge Clean (once a cling height is learned).
+    edgeEvery: 3,
+    // Drive speed (dock, edge, intro), px per step.
+    driveSpeed: 3.5,
+    // Dock pause (decision 59): about every 27 s; it stays at least 1.5 s (2.0 s).
+    dockEveryS: 27,
+    dockStayS: 2.0,
+    // Contact: only the dash hurts (4w, it has a tell); otherwise Mu's body shoves him aside
+    // without damage (no tell, so no hit: fairness rule). Standing on its top is safe.
+    dashWisps: 4,
+    // Suction (decision 130): while dashing it pulls a drifting dustball in front of it,
+    // px per step, within this range, px; letting go of Jump escapes.
+    suckPx: 1.4,
+    suckRangePx: 180,
+    // Learning: heat-map bin px; cling-height bin px; weight of a dodge over the dash.
+    binPx: 48,
+    clingBinPx: 24,
+    dodgeWeight: 30,
+    // "Recalculating." when a dash ends this far from the dustball, px (it was fooled).
+    fooledPx: 220,
+    // Mites wander in (decision 60): one every this long, s, while fewer than mitesMax.
+    miteEveryS: 9,
+    mitesMax: 3,
+    // Overheat: it stops, then the ending starts after this long, s.
+    overheatS: 3.0,
+    // Heat bar (screen space).
+    barW: 320,
+    barH: 10,
+    barY: 22,
+    colHeat: '#ff6a3a',
+    colHeatBack: 'rgba(255,255,255,0.15)',
+    colHeatFloor: '#fff2d8',
+    colGrit: '#cdbfae',
+    colBrushHit: 'rgba(255,255,255,0.0)',
+  },
+
+  // The habit Mu names when its fight starts (decision 114): thresholds over the run.
+  muHabit: {
+    wallJumps: 20,
+    drifts: 40,
+  },
+
   // Batch 15: the Knight kit and the Static meter (GDD 4-6). Owner numbers: armor 25 per
   // piece, DR = A/(A+100) capped 60%, rounded to the nearest wisp, minimum 1; heal channel
   // +0.125 s per 25 armor; 4 pockets, a trinket takes 2. The rest are proposals.
@@ -1101,6 +1190,15 @@ export const STRINGS = {
   'mu.pattern': 'Pattern updated.',
   'mu.collected': 'Debris collected.',
   'mu.dock': 'Returning to dock.',
+  'mu.lowbat': 'Low battery. Returning to dock.',
+  'mu.edge': 'Edge clean.',
+  'mu.recalc': 'Recalculating.',
+  'mu.overheat': 'Warning. Motor temperature critical.',
+  'mu.habitWall': 'Subject logged. Wall cling frequency: high.',
+  'mu.habitDrift': 'Subject logged. Airborne drift: frequent.',
+  'mu.habitLens': 'Subject logged. Carries a lens.',
+  'mu.habitShield': 'Subject logged. Carries a thimble.',
+  'mu.habitNeedle': 'Subject logged. Armed: one needle.',
   'glyph.slash': 'J',
   'glyph.slashTouch': 'Slash',
   // Gear card on picking up the Lens, and on swapping at a nest (decision 8: item + class).

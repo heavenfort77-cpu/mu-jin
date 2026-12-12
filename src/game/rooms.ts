@@ -8,7 +8,7 @@ import { CONFIG } from '../config';
 import type { StringKey } from '../config';
 import { Gain } from './gains';
 
-export const RoomId = { Hub: 0, R1: 1, R3: 2 } as const;
+export const RoomId = { Hub: 0, R1: 1, R3: 2, R7: 3 } as const;
 export type RoomIdT = (typeof RoomId)[keyof typeof RoomId];
 
 export interface Glyph {
@@ -70,6 +70,10 @@ export interface RoomDef {
   carpet: boolean;
   // Items lying here, 3 floats each: x, feet y, gain id (Knight pieces, batch 15).
   items: Float32Array;
+  // The Mu fight (batch 16): gate x (-1 none), Mu's top platform index in solids, dock x.
+  muGateX: number;
+  muTopSolid: number;
+  dockX: number;
 }
 
 export const DOOR_OPEN = 0;
@@ -117,8 +121,8 @@ export const HUB: RoomDef = {
   eliteX: -1,
   cableX: -1,
   doors: Float32Array.of(
-    // Mu's dock door (the art's door at roomW - 220): R7 comes with the Mu fight (batch 16).
-    HUB_W - 205, HUB_UPPER_Y - 100, 120, 100, -1, 0, 0, DOOR_UNBUILT,
+    // Mu's dock door (the art's door at roomW - 220): open once both cables are cut.
+    HUB_W - 205, HUB_UPPER_Y - 100, 120, 100, RoomId.R7, 75, FLOOR, DOOR_CABLES,
     // The gap in the skirting: the top of the Den's climb.
     1850, HUB_UPPER_Y - 80, 44, 80, RoomId.R3, 1880, 100, DOOR_OPEN,
   ),
@@ -133,6 +137,9 @@ export const HUB: RoomDef = {
   cableAY: 0,
   denX: -1,
   bossX: -1,
+  muGateX: -1,
+  muTopSolid: -1,
+  dockX: -1,
   carpet: false,
   // On the radiator's top: two Knight trinkets (the hub's revisit spot, decision 86).
   items: Float32Array.of(180, FLOOR - 320, Gain.Penny, 280, FLOOR - 320, Gain.Paperclip),
@@ -199,6 +206,9 @@ export const R1: RoomDef = {
   cableAY: 0,
   denX: -1,
   bossX: -1,
+  muGateX: -1,
+  muTopSolid: -1,
+  dockX: -1,
   carpet: true,
   // On the canopy: the Bottle-cap Shell and a trinket (R1's revisit spot, decision 86).
   items: Float32Array.of(600, 170, Gain.Shell, 720, 170, Gain.Button),
@@ -252,6 +262,57 @@ export const R3: RoomDef = {
   bossX: 1500,
   carpet: true,
   items: Float32Array.of(),
+  muGateX: -1,
+  muTopSolid: -1,
+  dockX: -1,
 };
 
-export const ROOMS: readonly RoomDef[] = [HUB, R1, R3];
+// R7 Baseboard Altar, 2 screens: an antechamber with a lint nest (a nest outside every boss
+// door), then Mu's arena behind a gate; the dock at its far end. Mu's swept floor is no
+// carpet (no Static from running; GDD 8 void tiles come later).
+const R7W = W * 2;
+export const R7: RoomDef = {
+  id: RoomId.R7,
+  w: R7W,
+  h: H,
+  floorY: FLOOR,
+  solids: Float32Array.of(
+    0, FLOOR, R7W, H - FLOOR,
+    GATE_OPEN_X, 0, CONFIG.eliteArena.gateW, FLOOR,
+    // Mu's top: a thin platform that moves with Mu (the turret is reached from it).
+    GATE_OPEN_X, 0, CONFIG.coldOpen.muW, 8,
+  ),
+  hazards: Float32Array.of(),
+  mites: Float32Array.of(),
+  hairballs: Float32Array.of(),
+  sunbeams: Float32Array.of(),
+  nestX: 300,
+  exitL: -1,
+  exitR: -1,
+  glyphs: [],
+  hubArt: false,
+  arenaX: -1,
+  gateSolid: 1,
+  eliteX: -1,
+  cableX: -1,
+  doors: Float32Array.of(
+    // Back out through Mu's door to the hub's upper floor.
+    40, FLOOR - 100, 70, 100, RoomId.Hub, HUB_W - 145, HUB_UPPER_Y, DOOR_OPEN,
+  ),
+  updrafts: Float32Array.of(),
+  artSolids: 0,
+  plugSolid: -1,
+  plugGain: -1,
+  plugX: 0,
+  cableAX: -1,
+  cableAY: 0,
+  denX: -1,
+  bossX: -1,
+  carpet: false,
+  items: Float32Array.of(),
+  muGateX: 640,
+  muTopSolid: 2,
+  dockX: R7W - 140,
+};
+
+export const ROOMS: readonly RoomDef[] = [HUB, R1, R3, R7];

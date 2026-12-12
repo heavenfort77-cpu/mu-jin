@@ -1,0 +1,188 @@
+import { describe, expect, it } from 'vitest';
+import { CONFIG } from '../../src/config';
+import { A, Input } from '../../src/core/input';
+import { Gain } from '../../src/game/gains';
+import { MuMove } from '../../src/game/muFight';
+import { R7 } from '../../src/game/rooms';
+import { World } from '../../src/game/world';
+
+// Batch 16: the Mu fight (GDD 9, decisions 52-60, 114, 130).
+const U = CONFIG.mu;
+const C = CONFIG.coldOpen;
+const P = CONFIG.player;
+const HZ = CONFIG.loop.stepHz;
+const GATE = R7.muGateX;
+
+function step(w: World, inp: Input, held: number[] = [], moveX = 0) {
+  for (let a = 0; a < inp.held.length; a++) {
+    const h = held.includes(a) ? 1 : 0;
+    inp.pressed[a] = h === 1 && inp.held[a] === 0 ? 1 : 0;
+    inp.held[a] = h;
+  }
+  inp.moveX = moveX;
+  w.step(inp);
+}
+function inFight(cling = true) {
+  const w = new World();
+  w.gains.fill(0);
+  w.gear.setMask(0);
+  if (cling) w.gains[Gain.Cling] = 1;
+  w.applyGains();
+  w.applyLoadout();
+  w.enterAtNest(R7.id);
+  const lines: string[] = [];
+  w.onMuLine = (k) => lines.push(k);
+  const inp = new Input();
+  for (let i = 0; i < 400 && !w.mu.on; i++) step(w, inp, [], 1);
+  return { w, inp, lines };
+}
+
+// Mu-fight bot: keeps away; jumps a dash coming at it (lets go of Jump at the top, so it is
+// not sucked in); runs in and slashes Mu's body while it is stopped (bump, dock) or slow;
+// heals when low while Mu docks or is far; slashes mites in reach; stays on the floor.
+function fight(w: World, inp: Input, maxS = 600, cling = false) {
+  let t = 0;
+  let last = -99;
+  for (t = 0; t < HZ * maxS && w.mu.on && w.player.deaths === 0; t++) {
+    const p = w.player;
+    const mu = w.mu;
+    const dx = mu.x - p.x;
+    const ad = Math.abs(dx);
+    const toward = dx > 0 ? 1 : -1;
+    const held: number[] = [];
+    let mx = 0;
+    const open = mu.state === MuMove.Bump || mu.state === MuMove.Dock || mu.state === MuMove.Idle || mu.state === MuMove.Intro;
+    let mite = -1;
+    const ms = w.mites.pool.active;
+    for (let i = 0; i < w.mites.pool.count; i++) if (Math.abs(ms[i]!.x - p.x) < 60) mite = i;
+    if (mu.state === MuMove.Dash && Math.sign(-dx) === mu.dir && ad < 230) {
+      if (p.onGround) held.push(A.Jump);
+    } else if (mite >= 0 && t - last > 20) {
+      p.facing = ms[mite]!.x > p.x ? 1 : -1;
+      held.push(A.Slash);
+      last = t;
+    } else if (open && !(mu.state === MuMove.Idle && ad < C.muW / 2 + 60)) {
+      if (ad > C.muW / 2 + 30) mx = toward;
+      else if (t - last > 20) {
+        p.facing = toward;
+        held.push(A.Slash);
+        last = t;
+      }
+    } else if (ad < C.muW / 2 + 140) {
+      mx = -toward;
+      if (p.x < GATE + 70 || p.x > R7.w - 40) mx = toward;
+    }
+    if (!p.onGround && p.vy < 0) held.push(A.Jump);
+    if (p.wisps <= 10 && p.dust >= P.healCost && p.onGround && (mu.state === MuMove.Dock || ad > 320)) {
+      held.length = 0;
+      held.push(A.Heal);
+      mx = 0;
+    }
+    if (cling && mu.state === MuMove.Idle && t % 600 < 2 && p.onGround) {
+      held.length = 0;
+    }
+    step(w, inp, held, mx);
+  }
+  return t;
+}
+
+describe('the Mu fight (batch 16, GDD 9)', () => {
+  it('walking past the gate shuts it and Mu names a habit from the run', () => {
+    const { w, lines } = inFight();
+    expect(w.mu.on).toBe(true);
+    expect(R7.solids[R7.gateSolid * 4]).toBe(GATE);
+    expect(lines[0]).toBe('mu.habitNeedle');
+    expect(w.mu.phases).toBe(2);
+  });
+
+  it('Heat: the turret counts double, it vents but never below the phase floor; phase 2 at half', () => {
+    const { w } = inFight();
+    const b = new Float32Array(4);
+    const top = R7.floorY - C.muH;
+    b.set([w.mu.x - 10, top - 10, 20, 8]);
+    expect(w.mu.hitBox(b, 1001, 1, R7.floorY)).toBe(false);
+    w.mu.state = MuMove.Idle;
+    expect(w.mu.hitBox(b, 1001, 1, R7.floorY)).toBe(true);
+    expect(w.mu.heat).toBeCloseTo(U.heatPerHit * U.turretK);
+    b.set([w.mu.x - 10, top + 20, 20, 8]);
+    expect(w.mu.hitBox(b, 1002, 3, R7.floorY)).toBe(true);
+    expect(w.mu.heat).toBeCloseTo(U.heatPerHit * (U.turretK + 3));
+    w.mu.heat = U.heatPerPhase - 0.5;
+    expect(w.mu.hitBox(b, 1003, 1, R7.floorY)).toBe(true);
+    expect(w.mu.phase).toBe(2);
+    for (let i = 0; i < HZ * 60; i++) w.mu.step(R7, w.player, w.mites);
+    expect(w.mu.heat).toBeGreaterThanOrEqual(U.heatPerPhase);
+  });
+
+  it('after the skip Mu has one phase: half the Heat overheats it', () => {
+    const { w } = inFight(false);
+    expect(w.gains[Gain.Skip]).toBe(1);
+    expect(w.mu.phases).toBe(1);
+    expect(w.mu.heatMax()).toBe(U.heatPerPhase);
+  });
+
+  it('a Needle bot overheats Mu: tells at least 0.4 s, dock pauses at least 1.5 s, mites swallowed vent Heat', () => {
+    const { w, inp, lines } = inFight();
+    const docks: number[] = [];
+    let dockT = 0;
+    const orig = w.step.bind(w);
+    w.step = (i: Input) => {
+      orig(i);
+      if (w.mu.state === MuMove.Dock && w.mu.x === R7.dockX) dockT++;
+      else if (dockT > 0) {
+        docks.push(dockT / HZ);
+        dockT = 0;
+      }
+    };
+    const t = fight(w, inp);
+    const mu = w.mu;
+    const p = w.player;
+    console.log('mu fight: s', (t / HZ).toFixed(1), 'heat', mu.heat.toFixed(1), 'phase', mu.phase, 'dashes', mu.dashes, 'flicks', mu.flicks, 'edges', mu.edges,
+      'docks', mu.docks, 'swallowed', mu.swallowed, 'learned', mu.learnedAims, 'fooled', mu.fooled, 'body', mu.bodyHits, 'hurts', p.hurts, 'heals', p.heals, 'deaths', p.deaths);
+    expect(p.deaths, 'deaths').toBe(0);
+    expect(mu.overheated).toBe(true);
+    expect(w.gains[Gain.MuDone]).toBe(1);
+    expect(mu.minTellSeen / HZ).toBeGreaterThanOrEqual(0.4);
+    expect(mu.docks).toBeGreaterThan(0);
+    for (const d of docks) expect(d).toBeGreaterThanOrEqual(1.5);
+    expect(lines).toContain('mu.overheat');
+    expect(mu.grit.misses + w.mites.pool.misses).toBe(0);
+  });
+
+  it('Mu learns: a dustball that keeps to one spot draws the dash there even when it stands elsewhere', () => {
+    const { w, inp, lines } = inFight();
+    const mu = w.mu;
+    // Stand still at x 900 for 8 s (Mu's dashes are jumped).
+    for (let i = 0; i < HZ * 8; i++) {
+      const p = w.player;
+      const d = mu.x - p.x;
+      const jump = mu.state === MuMove.Dash && Math.sign(-d) === mu.dir && Math.abs(d) < 230 && p.onGround;
+      step(w, inp, jump ? [A.Jump] : [], p.x < 900 - 4 ? 1 : p.x > 900 + 4 ? -1 : 0);
+      p.iframes = 999;
+    }
+    // Then wait far away at x 1500; the next dash aims near 900 and Mu is fooled.
+    for (let i = 0; i < HZ * 12 && mu.learnedAims === 0; i++) {
+      const p = w.player;
+      step(w, inp, [], p.x < 1500 ? 1 : 0);
+      p.iframes = 999;
+    }
+    expect(mu.learnedAims).toBeGreaterThan(0);
+    expect(Math.abs(mu.target - 900)).toBeLessThan(U.binPx * 2);
+    expect(lines).toContain('mu.pattern');
+  });
+
+  it('Edge Clean aims the brush at the height where he clings; memory resets on a new attempt', () => {
+    const { w } = inFight();
+    const mu = w.mu;
+    for (let i = 0; i < 200; i++) mu.yMapR.add(300, 1);
+    mu.phase = 2;
+    mu.moves = U.edgeEvery - 1;
+    mu.state = MuMove.Idle;
+    mu.t = 999;
+    mu.step(R7, w.player, w.mites);
+    expect(mu.state).toBe(MuMove.EdgeDrive);
+    expect(Math.abs(mu.edgeY - 300)).toBeLessThanOrEqual(U.clingBinPx);
+    mu.reset(R7, 2);
+    expect(mu.yMapR.samples + mu.xMap.samples).toBe(0);
+  });
+});

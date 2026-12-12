@@ -2,7 +2,7 @@
 // dustball's kit, Dust Mites, motes, toy-brick beds, the nest and death. It proves the
 // core loop: slash for Dust, heal with it, drift over the bricks, die and come back.
 
-import { CONFIG, str } from '../config';
+import { CONFIG, str, type StringKey } from '../config';
 import { Camera } from '../core/camera';
 import { A, type Input } from '../core/input';
 import { Pool, type Pooled } from '../core/pool';
@@ -15,8 +15,9 @@ import { Player, PState, SlashDir, Weapon } from './player';
 import { Den } from './den';
 import { Gain, GAIN_KEYS } from './gains';
 import { Gear, ITEM_CARDS } from './gear';
+import { MuFight } from './muFight';
 import { doorAt, doorOpen, drawFeatures, hitCableA, hitPlug } from './roomFeatures';
-import { GATE_OPEN_X, HUB, ROOMS, type RoomDef } from './rooms';
+import { GATE_OPEN_X, HUB, R7, ROOMS, type RoomDef } from './rooms';
 import { newPose, P_DX, P_DY, P_FLASH, P_SX, P_SY, restPose, TellKind, tellPose } from './tells';
 
 const W = CONFIG.world;
@@ -62,6 +63,9 @@ export class World {
   readonly arena = new Arena();
   readonly den = new Den();
   readonly gear = new Gear();
+  readonly mu = new MuFight(R7.w, R7.h);
+  // A Mu line to speak (main hands it to the speech queue).
+  onMuLine: ((key: StringKey) => void) | null = null;
   // Called when the weapon or the worn gear changes, so main can save them.
   onLoadout: (() => void) | null = null;
   itemsTaken = 0;
@@ -154,6 +158,7 @@ export class World {
     this.hairballs.spawnRoom(room);
     this.arena.spawn(room, this.hairballs);
     this.den.spawn(room, this.hairballs);
+    this.mu.reset(room, this.muPhases());
     this.motes.releaseAll();
     this.flecks.releaseAll();
     this.bolts.releaseAll();
@@ -229,6 +234,7 @@ export class World {
       this.arena.step(this.room, this.hairballs, p.x, p.y);
       if (this.arena.lensOwned && !this.lensKnown) this.pickLens();
       this.den.step(this.room, this.hairballs, p.x, p.y);
+      this.stepMu();
       this.fireShot();
       this.stepSun();
       this.slashHits();
@@ -309,6 +315,10 @@ export class World {
         this.breakRemnant();
         if (bolt) return true;
       }
+    }
+    if (this.room.muGateX >= 0 && this.mu.hitBox(b, id, n, this.room.floorY)) {
+      this.paid(bolt, n, this.mu.x, this.room.floorY - CONFIG.coldOpen.muH);
+      if (bolt) return true;
     }
     if (this.miteHits(b, id, n, bolt) && bolt) return true;
     if (this.hairballHits(b, id, n, bolt) && bolt) return true;
@@ -629,6 +639,7 @@ export class World {
     this.hairballs.spawnRoom(this.room);
     this.arena.spawn(this.room, this.hairballs);
     this.den.spawn(this.room, this.hairballs);
+    this.mu.reset(this.room, this.muPhases());
     if (this.onRest !== null) this.onRest(this.room.id);
   }
 
@@ -637,7 +648,8 @@ export class World {
   private leaveRemnant(): void {
     const p = this.player;
     const outE = this.arena.remnantOutside(this.room);
-    const out = outE >= 0 ? outE : this.den.remnantOutside(this.room);
+    const outD = outE >= 0 ? outE : this.den.remnantOutside(this.room);
+    const out = outD >= 0 ? outD : this.mu.on ? this.room.muGateX - CONFIG.den.remnantOutPx : -1;
     this.remnantRoom = this.room.id;
     this.remnantX = out >= 0 ? out : p.safeX;
     this.remnantY = out >= 0 ? this.room.floorY : p.safeY;
@@ -679,6 +691,55 @@ export class World {
     this.remnantDust = dust;
     this.player.dustCap = roomId >= 0 ? RM.crackCap : P.dustMax;
     if (this.player.dust > this.player.dustCap) this.player.dust = this.player.dustCap;
+  }
+
+  // Phases: one per ability owned plus one (T0: 2 with wall-jump; 1 after the skip).
+  private muPhases(): number {
+    return this.gains[Gain.Cling] === 1 ? 2 : 1;
+  }
+
+  // The Mu fight: starts past the gate (the skip is logged when he came without wall-jump);
+  // Mu's top carries him; contact, the edge brush and grit hurt; overheating saves the win.
+  private stepMu(): void {
+    const room = this.room;
+    if (room.muGateX < 0) return;
+    const p = this.player;
+    const mu = this.mu;
+    if (!mu.on && !mu.overheated && this.gains[Gain.MuDone] === 0 && p.x > room.muGateX + CONFIG.den.startInPx) {
+      if (this.gains[Gain.Cling] === 0) this.gain(Gain.Skip);
+      mu.start(room, this.habitKey());
+    }
+    const top = room.floorY - CONFIG.coldOpen.muH;
+    const riding = p.onGround && Math.abs(p.y - top) < 1 && Math.abs(p.x - mu.x) < CONFIG.coldOpen.muW / 2 + P.bodyHalfW;
+    mu.step(room, p, this.mites);
+    if (riding) p.x += mu.x - mu.px;
+    if (mu.line !== null) {
+      if (this.onMuLine !== null) this.onMuLine(mu.line);
+      mu.line = null;
+    }
+    const w = mu.contact(p, room.floorY);
+    if (w > 0) p.hurt(w, mu.x);
+    else {
+      const sx = mu.shoveX(p, room.floorY);
+      if (sx === sx && !this.inSolid(sx, p.y - 1)) p.x = sx;
+    }
+    const g = mu.gritAt(p);
+    if (g >= 0) {
+      const o = mu.grit.active[g]!;
+      mu.grit.release(o);
+      if (!this.blocked(o.x - p.x)) p.hurt(CONFIG.mu.gritWisps, o.x);
+    }
+    if (mu.overheated && this.gains[Gain.MuDone] === 0) this.gain(Gain.MuDone);
+  }
+
+  // The habit Mu names at the start of the fight (decision 114), from this run's play.
+  private habitKey(): StringKey {
+    const p = this.player;
+    if (p.wallJumps >= CONFIG.muHabit.wallJumps) return 'mu.habitWall';
+    if (p.drifts >= CONFIG.muHabit.drifts) return 'mu.habitDrift';
+    if (p.weapon === Weapon.Lens) return 'mu.habitLens';
+    if (p.weapon === Weapon.Shield) return 'mu.habitShield';
+    return 'mu.habitNeedle';
   }
 
   // The Matriarch's Shake drops mites around her (the fight's mote source, decision 71).
@@ -886,6 +947,7 @@ export class World {
     calls += this.arena.draw(ctx, room);
     calls += this.den.draw(ctx, room);
     calls += this.drawItems(ctx);
+    calls += this.mu.draw(ctx, room, alpha);
     calls += this.drawGlyphs(ctx, touch);
     calls += this.drawMites(ctx, alpha);
     calls += this.drawHairballs(ctx, alpha);
@@ -900,6 +962,7 @@ export class World {
     calls += this.arena.drawCard(ctx);
     calls += this.gear.draw(ctx, p.weapon, touch);
     calls += this.drawStatic(ctx);
+    if (room.muGateX >= 0) calls += this.mu.drawHud(ctx);
     let fade = 0;
     if (this.fadeT >= 0) fade = this.fadeT < this.fadeSteps ? this.fadeT / this.fadeSteps : 2 - this.fadeT / this.fadeSteps;
     else if (p.state === PState.Hazard) fade = Math.min(1, p.stateT / p.hazardSteps) * 0.85;

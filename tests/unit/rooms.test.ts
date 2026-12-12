@@ -132,14 +132,16 @@ describe('T0 rooms (batch 13, GDD 7)', () => {
     expect(w.player.y).toBe(HUB_UPPER_Y);
   });
 
-  it("Mu's door does not open (R7 comes with the Mu fight)", () => {
+  it("Mu's door stays shut until both cables are cut, then leads to R7", () => {
     const { w, inp } = make(HUB, HUB.w - 145, HUB_UPPER_Y);
     w.gain(Gain.CableA);
-    w.arena.cableCut = true;
     settle(w, inp, 3);
     expect(w.nearDoor).toBeGreaterThanOrEqual(0);
     useDoor(w, inp);
     expect(w.room.id).toBe(RoomId.Hub);
+    w.arena.cableCut = true;
+    useDoor(w, inp);
+    expect(w.room.id).toBe(RoomId.R7);
   });
 
   it('expert skip: drifting in the warm air, then right, lands on the upper floor without wall-jump', () => {
