@@ -135,6 +135,11 @@ export const SCRIPT: readonly ScriptLine[] = [
   { trigger: 'tut.compress.owned', key: 'n.tut.compress', speaker: 'narrator' },
   { trigger: 'tut.step.pin', key: 'n.tut.step', speaker: 'narrator' },
   { trigger: 'tut.flurry.set', key: 'n.tut.flurry', speaker: 'narrator' },
+  // Batch 30: Mu's phase 3.
+  { trigger: 'mu.fight.phase3', key: 'n.mu.phase3', speaker: 'narrator' },
+  { trigger: 'mu.fight.clog', key: 'n.mu.clog', speaker: 'narrator' },
+  { trigger: 'mufight.suck', key: 'mu.maxSuction', speaker: 'mu' },
+  { trigger: 'mufight.clog', key: 'mu.clog', speaker: 'mu' },
   { trigger: 'fill.hub.1', key: 'n.f.hub.1', speaker: 'narrator' },
   { trigger: 'fill.hub.2', key: 'n.f.hub.2', speaker: 'narrator' },
   { trigger: 'fill.hub.3', key: 'n.f.hub.3', speaker: 'narrator' },

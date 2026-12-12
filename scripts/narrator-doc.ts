@@ -30,7 +30,7 @@ const WAITING = [
 ];
 
 // Batch 29 event lines still open for the owner (P).
-const PROPOSED = new Set<string>(['n.warden.intro', 'n.warden.down', 'n.pin.got', 'n.crack.seen', 'n.crack.first', 'n.step.first', 'n.cloak.first', 'n.flurry.first']);
+const PROPOSED = new Set<string>(['n.warden.intro', 'n.warden.down', 'n.pin.got', 'n.crack.seen', 'n.crack.first', 'n.step.first', 'n.cloak.first', 'n.flurry.first', 'n.mu.phase3', 'n.mu.clog']);
 const ast = new Set(LINES.filter((l) => l.ast).map((l) => l.key));
 const fills = new Set<StringKey>(POOLS.flat());
 const out: string[] = [HEADER];

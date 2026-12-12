@@ -7,6 +7,7 @@ import { CONFIG } from '../config';
 
 const C = CONFIG.coldOpen;
 const T = CONFIG.tells;
+const M = CONFIG.mu;
 
 // What the body shows this frame.
 export class MuLook {
@@ -25,6 +26,10 @@ export class MuLook {
   brush = 0;
   // Overheated: the body dims and the lens goes dark.
   hot = 0;
+  // Max Suction (batch 30): the intake mouth open 0..1, glowing while it pulls, plugged.
+  intake = 0;
+  intakeGlow = false;
+  plug = false;
 }
 
 // @hot
@@ -54,6 +59,14 @@ export function drawMuBody(ctx: CanvasRenderingContext2D, x: number, floorY: num
   if (k.slit) {
     ctx.fillStyle = C.colScan;
     ctx.fillRect(bx + k.slitOff - T.muSlitW / 2, top - C.turretH * 0.7, T.muSlitW, C.turretH * 0.3);
+    calls++;
+  }
+  if (k.intake > 0) {
+    // The intake at the front, low: a mouth that opens through the tell.
+    const w = M.intakeW * k.intake;
+    const fx = bx + (face * C.muW) / 2;
+    ctx.fillStyle = k.plug ? M.colPlug : k.intakeGlow ? M.colIntakeGlow : M.colIntake;
+    ctx.fillRect(face > 0 ? fx - w : fx, floorY - T.muWheelR * 2 - M.intakeH, w, M.intakeH);
     calls++;
   }
   if (k.brush > 0) {

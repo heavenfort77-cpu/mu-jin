@@ -1059,3 +1059,26 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
   the missed jump vs a jump in place).
 - Local: unit 283/283, banned words, typecheck, hotcheck, build, single file, secret scan
   all PASS; page 5270.3 kB (+546.4 kB, the new clips).
+
+## Batch 30 (session 11, 2026-12-13): Mu phase 3, Max Suction (GDD 9, T1)
+- Phases = 1 + wall-jump + Compress (world.muPhases); Max Suction joins at the last phase
+  (muSuckPhase, 99 without Compress). Phase lines past 1 step up one at a time; the dash
+  tell stays the shorter one from phase 2 on; the Edge Clean keeps running in phase 3.
+- Max Suction (CONFIG.mu, all proposals; switch suckOn): every third move in phase 3 (the
+  one after the Edge Clean's turn). Tell 0.8 s on its body: it plants facing him, the
+  intake opens at the front, the lens goes red, the turret slit turns to him, mode chime
+  and "Max suction." Then 2.2 s of pull in front of the intake only: 4.3 px/step within
+  150 px (above the 3.6 run speed), falling to 1.2 at 520 px; none behind Mu or on its
+  top. Reaching the intake: a standard hit (4w), then it stops (Bump, the punish window).
+- The Compress counters: a pellet is not pulled; a Compress slam landing on Mu's top
+  during the tell or the pull clogs it: +9 Heat, "Obstruction detected. Clearing intake.",
+  a 1.6 s stall with the felt plug in its mouth.
+- Sounds (proposals): muSuck (rising whine with a 1.5-3.6 kHz layer), muClog (choke).
+- Narrator (proposals, two Edwin clips, 32 kbps): n.mu.phase3, n.mu.clog.
+- Tests: tests/unit/muPhase3.test.ts (8): phases with and without Compress; tell >= 0.4 s
+  then pull, one hit, stop; running during the tell escapes, behind Mu nothing; a pellet
+  stays put; slam clog (Heat, line, stall on Mu's clock); narrator marks; draw states.
+  Bot (Needle, folds near, runs far): overheats the three-phase Mu in 236.6 s, 0 deaths,
+  6 suctions, 0 gulps, pellet held 11 s, shortest tell 0.70 s (T0 two-phase: about 155 s).
+  Mutation proof: 6 of 6 killed.
+- Local: unit 292/292, all checks PASS, page 5324.3 kB.

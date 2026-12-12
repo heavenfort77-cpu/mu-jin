@@ -44,6 +44,8 @@ export const NL = {
   R8First: 56, WardenIntro: 57, WardenDown: 58, PinGot: 59, CrackSeen: 60, CrackFirst: 61,
   StepFirst: 62, CloakFirst: 63, FlurryFirst: 64, AsideMissJump: 65, TutCompress: 66,
   TutStep: 67, TutFlurry: 68,
+  // Batch 30: Mu's phase 3 and the first clog.
+  MuPhase3: 69, MuClog: 70,
 } as const;
 
 export const LINES: readonly NLine[] = [
@@ -116,6 +118,8 @@ export const LINES: readonly NLine[] = [
   line('n.tut.compress', false, N.tutRepeatS),
   line('n.tut.step', false, N.tutRepeatS),
   line('n.tut.flurry', false, N.tutRepeatS),
+  line('n.mu.phase3'),
+  line('n.mu.clog'),
 ];
 
 // Documentary sequences (decision 146): setup, tension, payoff, tied to play. Three variants
@@ -135,7 +139,7 @@ const TUT: readonly number[] = [NL.TutSlash, NL.TutCombo, NL.TutHeavy, NL.TutDri
 // Scene-setting lines added after the first block (batch 29) go with it.
 const SCENE: readonly number[] = [
   ...LINES.map((_, i) => i).filter((i) => i <= NL.R4First),
-  NL.R8First, NL.WardenIntro, NL.WardenDown, NL.PinGot,
+  NL.R8First, NL.WardenIntro, NL.WardenDown, NL.PinGot, NL.MuPhase3,
 ];
 // Sequence lines (decision 146) come between: after the tutorial, before other remarks.
 const ORDER: readonly number[] = [
@@ -240,6 +244,7 @@ export class Narration {
   private evades = 0;
   private flurries = 0;
   private jumpY = -1e9;
+  private muClogs = 0;
   private jumpX = 0;
 
   // Saved flags: three 31-bit masks (save keys nar0, nar1, nar2).
@@ -617,7 +622,10 @@ export class Narration {
       if (!w.usedOther && w.player.weapon === 0) this.mark(NL.AsideNeedle);
     }
     this.muOn = m.on;
-    if (m.on && m.phase === 2 && this.muPhase !== 2) this.mark(NL.MuPhase2);
+    if (m.on && m.phase === 2 && this.muPhase !== 2 && m.suckPhase !== 2) this.mark(NL.MuPhase2);
+    if (m.on && m.phase === m.suckPhase && this.muPhase !== m.phase) this.mark(NL.MuPhase3);
+    if (m.clogs > this.muClogs && this.muClogs === 0) this.mark(NL.MuClog);
+    this.muClogs = m.clogs;
     this.muPhase = m.phase;
     if (m.fooled !== this.fooled) {
       if (m.on) this.mark(NL.MuBaited);
@@ -756,5 +764,6 @@ export class Narration {
     this.evades = p.evades;
     this.flurries = p.flurries;
     this.jumpY = -1e9;
+    this.muClogs = w.mu.clogs;
   }
 }

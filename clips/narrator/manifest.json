@@ -1263,6 +1263,14 @@
   "spoken": "He taught it a lie, and it believed him. Even the apex predator can be wrong.",
   "take": "K"
  },
+ "n.mu.clog": {
+  "pitch_spread_st": 2.92,
+  "seconds": 5.47,
+  "seed": 8,
+  "sig": "6b94d8df54eb",
+  "spoken": "He packs himself small and plugs its throat. The predator, for once, has to stop and think.",
+  "take": "K"
+ },
  "n.mu.dock": {
   "pitch_spread_st": 4.02,
   "seconds": 2.9,
@@ -1285,6 +1293,14 @@
   "seed": 6,
   "sig": "2dadd8cbf312",
   "spoken": "It hugs the walls now, hunting where he likes to cling. It was always listening.",
+  "take": "K"
+ },
+ "n.mu.phase3": {
+  "pitch_spread_st": 3.42,
+  "seconds": 4.08,
+  "seed": 8,
+  "sig": "5a8855d6ed4f",
+  "spoken": "It stops chasing and simply breathes in. The whole plain leans toward it.",
   "take": "K"
  },
  "n.nest.first": {

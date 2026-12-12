@@ -14,7 +14,7 @@ export const SFX_NAMES = [
   'chimeStart', 'chimeDetect', 'chimeLearn', 'chimeCollect', 'chimeDock',
   'hitThud', 'popKill', 'tellSmall', 'tellBig', 'hairRoll', 'spitThwip', 'burstFan',
   'muDashTell', 'muBrush', 'muClank', 'slamImpact', 'slamDive', 'compressFold', 'compressUnfold',
-  'webTear', 'tapeSnap', 'ventGust', 'larvaSqueak', 'bossDown',
+  'webTear', 'tapeSnap', 'ventGust', 'larvaSqueak', 'bossDown', 'muSuck', 'muClog',
 ] as const satisfies readonly (keyof typeof CONFIG.sfx)[];
 export type SfxName = (typeof SFX_NAMES)[number];
 
@@ -30,6 +30,8 @@ export const CHIME_FOR: Partial<Record<StringKey, number>> = {
   'mu.dock': S.chimeDock,
   'mu.lowbat': S.chimeDock,
   'mu.edge': S.chimeStart,
+  'mu.maxSuction': S.chimeStart,
+  'mu.clog': S.chimeLearn,
   'mu.recalc': S.chimeLearn,
   'mu.overheat': S.chimeCollect,
   'mu.habitWall': S.chimeDetect,

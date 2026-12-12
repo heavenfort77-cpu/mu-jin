@@ -7,6 +7,9 @@
 // wall-jump owned, Edge Clean (59); after the expert skip only the first (95). Dock pauses
 // about every 27 s (59). Mites wander in; one Mu swallows vents Heat (60). Every move has a
 // pose tell of at least 0.4 s on Mu's body plus its chime (decisions 35, 137-139).
+// Batch 30: with Compress owned, a third phase, Max Suction (GDD 9): Mu plants and pulls
+// everything in front of its intake; a pellet is too dense to pull, and a Compress slam on
+// its top clogs it (Heat and a stall).
 
 import { CONFIG, type StringKey } from '../config';
 import { Pool, type Pooled } from '../core/pool';
@@ -36,6 +39,9 @@ export const MuMove = {
   Edge: 9,
   Dock: 10,
   Overheat: 11,
+  SuckTell: 12,
+  Suck: 13,
+  Clog: 14,
 } as const;
 
 function steps(s: number): number {
@@ -75,6 +81,8 @@ export class MuFight {
   heat = 0;
   phases = 2;
   phase = 1;
+  // The phase Max Suction starts in (99: not in this fight).
+  suckPhase = 99;
   overheated = false;
   // Steps since the last dock pause; moves started (for the Edge Clean turn).
   sinceDock = 0;
@@ -95,6 +103,12 @@ export class MuFight {
   docks = 0;
   swallowed = 0;
   fooled = 0;
+  // Batch 30: Max Suctions started, gulps (he reached the intake), clogs, steps a pellet sat
+  // in the pull unmoved.
+  sucks = 0;
+  gulps = 0;
+  clogs = 0;
+  pelletHeld = 0;
   learnedAims = 0;
   bodyHits = 0;
   turretHits = 0;
@@ -103,7 +117,8 @@ export class MuFight {
   // @hot
   // True while a move's tell is on its body (the narrator stays quiet, decision 119).
   anyTell(): boolean {
-    return this.on && (this.state === MuMove.DashTell || this.state === MuMove.FlickTell || this.state === MuMove.EdgeTell);
+    const s = this.state;
+    return this.on && (s === MuMove.DashTell || s === MuMove.FlickTell || s === MuMove.EdgeTell || s === MuMove.SuckTell);
   }
   // @hot-end
   attempts = 0;
@@ -111,6 +126,7 @@ export class MuFight {
   line: StringKey | null = null;
   private hitBy = 0;
   private overDash = false;
+  private gulp = false;
   private miteT = 0;
   private readonly pose = newPose();
   private readonly look = new MuLook();
@@ -124,6 +140,9 @@ export class MuFight {
   private readonly dockStay = steps(U.dockStayS);
   private readonly miteEvery = steps(U.miteEveryS);
   private readonly overheatSteps = steps(U.overheatS);
+  private readonly suckTellSteps = steps(U.suckTellS);
+  private readonly suckSteps = steps(U.suckS);
+  private readonly clogSteps = steps(U.clogS);
 
   constructor(roomW: number, roomH: number) {
     this.xMap = new HeatMap(roomW, U.binPx);
@@ -141,17 +160,20 @@ export class MuFight {
   }
 
   dashTellSteps(): number {
-    return steps(this.phase === 2 ? U.dashTellS2 : U.dashTellS);
+    return steps(this.phase >= 2 ? U.dashTellS2 : U.dashTellS);
   }
 
   // Room entry, a nest rest, a death: Mu back at its dock, gate open, memory wiped (53).
-  reset(room: RoomDef, phases: number): void {
+  // suckPhase: the phase Max Suction joins (99 none).
+  reset(room: RoomDef, phases: number, suckPhase = 99): void {
     this.on = false;
     this.state = MuMove.Off;
     this.t = 0;
     this.heat = 0;
     this.phase = 1;
     this.phases = phases;
+    this.suckPhase = U.suckOn ? suckPhase : 99;
+    this.gulp = false;
     this.overheated = false;
     this.sinceDock = 0;
     this.moves = 0;
@@ -191,6 +213,7 @@ export class MuFight {
     this.swallow(mites);
     this.spawnMites(room, mites);
     if (this.state === MuMove.Dash) this.suck(p);
+    else if (this.state === MuMove.Suck) this.vortex(p, room.floorY);
     this.wheelA += (this.x - this.px) / CONFIG.tells.muWheelR;
     if (this.state === MuMove.DashTell) this.wheelA += CONFIG.tells.muRevRad * Math.min(1, this.t / this.dashTellSteps());
     this.placeTop(room);
@@ -231,6 +254,16 @@ export class MuFight {
           this.go(MuMove.Idle);
         }
       } else this.t = 0;
+    } else if (s === MuMove.SuckTell) {
+      if (this.t >= this.suckTellSteps) this.endTell(MuMove.Suck);
+    } else if (s === MuMove.Suck) {
+      if (this.gulp) {
+        this.gulp = false;
+        this.gulps++;
+        this.go(MuMove.Bump);
+      } else if (this.t >= this.suckSteps) this.go(MuMove.Bump);
+    } else if (s === MuMove.Clog) {
+      if (this.t >= this.clogSteps) this.go(MuMove.Idle);
     } else if (s === MuMove.Overheat) {
       if (this.t >= this.overheatSteps) {
         this.on = false;
@@ -250,7 +283,14 @@ export class MuFight {
     }
     this.moves++;
     const cling = this.yMapL.samples + this.yMapR.samples > 0;
-    if (this.phase === 2 && cling && this.moves % U.edgeEvery === 0) {
+    if (this.phase >= this.suckPhase && this.moves % U.suckEvery === 1) {
+      this.dir = p.x > this.x ? 1 : -1;
+      this.sucks++;
+      this.line = 'mu.maxSuction';
+      this.go(MuMove.SuckTell);
+      return;
+    }
+    if (this.phase >= 2 && cling && this.moves % U.edgeEvery === 0) {
       this.edgeSide = this.yMapR.samples >= this.yMapL.samples ? 1 : -1;
       const m = this.edgeSide > 0 ? this.yMapR : this.yMapL;
       this.edgeY = m.hottest(room.floorY);
@@ -363,9 +403,9 @@ export class MuFight {
 
   private addHeat(h: number): void {
     this.heat += h;
-    if (this.phases > 1 && this.phase === 1 && this.heat >= U.heatPerPhase) {
-      this.phase = 2;
-      this.line = 'mu.edge';
+    while (this.phase < this.phases && this.heat >= this.phase * U.heatPerPhase) {
+      this.phase++;
+      this.line = this.phase === this.suckPhase ? 'mu.maxSuction' : 'mu.edge';
     }
     if (this.heat >= this.heatMax()) {
       this.heat = this.heatMax();
@@ -389,6 +429,13 @@ export class MuFight {
     }
     const top = floorY - C.muH;
     if (p.y <= top + 1) return 0;
+    if (this.state === MuMove.Suck && !p.compressed) {
+      const d = (p.x - (this.x + this.dir * (C.muW / 2))) * this.dir;
+      if (d < U.intakePx && d > -C.muW / 2) {
+        this.gulp = true;
+        return U.suckWisps;
+      }
+    }
     if (Math.abs(p.x - this.x) > C.muW / 2 + P.coreR) return 0;
     if (cy + P.coreR < top) return 0;
     return this.state === MuMove.Dash ? U.dashWisps : 0;
@@ -424,6 +471,32 @@ export class MuFight {
     const d = (p.x - front) * this.dir;
     if (d < 0 || d > U.suckRangePx) return;
     p.x -= this.dir * U.suckPx * p.knockK;
+  }
+
+  // Max Suction (batch 30): everything in front of the intake is pulled in, harder close
+  // up; a pellet is too dense to move, and behind Mu or on its top there is no pull.
+  private vortex(p: Player, floorY: number): void {
+    if (p.y <= floorY - C.muH + 1 && Math.abs(p.x - this.x) < C.muW / 2 + P.bodyHalfW) return;
+    const d = (p.x - (this.x + this.dir * (C.muW / 2))) * this.dir;
+    if (d < 0 || d > U.suckRangePx3) return;
+    if (p.compressed) {
+      this.pelletHeld++;
+      return;
+    }
+    const pull = d <= U.suckNearPx ? U.suckNearPull : U.suckNearPull + ((U.suckFarPull - U.suckNearPull) * (d - U.suckNearPx)) / (U.suckRangePx3 - U.suckNearPx);
+    p.x -= this.dir * pull * p.knockK;
+  }
+
+  // A Compress slam landing on its top during the suction's tell or pull: the intake clogs
+  // (Heat, a stall). True if it clogged.
+  clog(): boolean {
+    if (!this.on || (this.state !== MuMove.SuckTell && this.state !== MuMove.Suck)) return false;
+    this.clogs++;
+    this.gulp = false;
+    this.line = 'mu.clog';
+    this.go(MuMove.Clog);
+    this.addHeat(U.clogHeat);
+    return true;
   }
 
   // A dashing Mu swallows the mites it drives over; each vents Heat (floor holds).
@@ -467,6 +540,9 @@ export class MuFight {
     else if (s === MuMove.Edge) cue(S.muBrush);
     else if (s === MuMove.Bump) cue(S.muBump);
     else if (s === MuMove.Overheat) cue(S.bossDown);
+    else if (s === MuMove.SuckTell) cue(S.muDashTell);
+    else if (s === MuMove.Suck) cue(S.muSuck);
+    else if (s === MuMove.Clog) cue(S.muClog);
   }
 
   // Mu's top is a thin platform: the dustball can stand on it and reach the turret.
@@ -489,7 +565,7 @@ export class MuFight {
     const k = this.look;
     const p = this.pose;
     const s = this.state;
-    const tellS = s === MuMove.DashTell ? this.dashTellSteps() : s === MuMove.FlickTell ? this.flickSteps : s === MuMove.EdgeTell ? this.edgeTellSteps : 0;
+    const tellS = s === MuMove.DashTell ? this.dashTellSteps() : s === MuMove.FlickTell ? this.flickSteps : s === MuMove.EdgeTell ? this.edgeTellSteps : s === MuMove.SuckTell ? this.suckTellSteps : 0;
     if (tellS > 0) tellPose(TellKind.MuDash, this.t / HZ, tellS / HZ, s === MuMove.EdgeTell ? this.edgeSide : this.dir, p);
     else restPose(p);
     k.face = s === MuMove.EdgeTell || s === MuMove.Edge ? this.edgeSide : this.dir;
@@ -499,13 +575,17 @@ export class MuFight {
     k.slit = this.on && s !== MuMove.Overheat;
     const reach = C.turretHalfW - CONFIG.tells.muSlitW / 2;
     k.slitOff = tellS > 0 ? k.face * reach : Math.sin((this.t / HZ) * Math.PI * 2 * CONFIG.tells.muScanHz) * reach;
-    k.lensRed = tellS > 0 || s === MuMove.Dash || s === MuMove.Edge;
+    k.lensRed = tellS > 0 || s === MuMove.Dash || s === MuMove.Edge || s === MuMove.Suck;
+    k.intake = s === MuMove.SuckTell ? Math.min(1, this.t / (this.suckTellSteps * 0.6)) : s === MuMove.Suck || s === MuMove.Clog ? 1 : 0;
+    k.intakeGlow = s === MuMove.Suck;
+    k.plug = s === MuMove.Clog;
     k.glint = tellS > 0 && p[P_FLASH]! > 0;
     k.brush = s === MuMove.FlickTell || s === MuMove.EdgeTell ? Math.min(1, this.t / (tellS * 0.5)) : s === MuMove.Edge ? 1 : 0;
     k.hot = s === MuMove.Overheat ? 1 : 0;
     const x = this.px + (this.x - this.px) * alpha;
     calls += drawMuBody(ctx, x, room.floorY, k);
     if (s === MuMove.Edge) calls += this.drawEdgeBrush(ctx, x, room);
+    if (s === MuMove.Suck) calls += this.drawAir(ctx, x, room.floorY);
     if (this.grit.count > 0) {
       ctx.fillStyle = U.colGrit;
       ctx.beginPath();
@@ -533,6 +613,25 @@ export class MuFight {
     ctx.fillRect(bx, yTop, 6, room.floorY - C.muH - yTop);
     ctx.fillRect(this.edgeSide > 0 ? wallX - U.edgeReachPx : wallX, yTop, U.edgeReachPx, 8);
     return 2;
+  }
+
+  // The pull itself while it runs: streaks of air sliding into the intake (not a marker).
+  private drawAir(ctx: CanvasRenderingContext2D, x: number, floorY: number): number {
+    const fx = x + this.dir * (C.muW / 2);
+    const y0 = floorY - CONFIG.tells.muWheelR * 2 - U.intakeH / 2;
+    const span = U.suckNearPx * 2;
+    ctx.strokeStyle = U.colAir;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i < 4; i++) {
+      const ph = 1 - (((this.t / HZ) * 1.6 + i * 0.25) % 1);
+      const sx = fx + this.dir * span * ph;
+      const sy = y0 - 30 + i * 18 - (i * 18 - 27) * (1 - ph);
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx - this.dir * 24, sy + (y0 - sy) * 0.2);
+    }
+    ctx.stroke();
+    return 1;
   }
 
   // Screen space: the Heat bar (only in this fight, GDD 4) with the phase floor marked.

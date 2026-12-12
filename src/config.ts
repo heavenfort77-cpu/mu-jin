@@ -314,6 +314,9 @@ export const CONFIG = {
     // A larva crawls back in: two tiny squeaks.
     larvaSqueak: { peak: 0.25, layers: [{ wave: 'sine', f0: 1800, f1: 2600, dur: 0.07, gain: 1, attack: 0.01 }, { wave: 'sine', f0: 2000, f1: 2900, dur: 0.07, gain: 0.9, delay: 0.08, attack: 0.01 }] },
     // A boss unravels or Mu overheats: a long falling sigh.
+    // Batch 30: Max Suction's rising whine (gameplay-critical: 1-4 kHz layer) and the clog's choke.
+    muSuck: { peak: 0.45, layers: [{ wave: 'saw', f0: 120, f1: 300, dur: 2.2, gain: 1, attack: 0.15, vibHz: 9, vibCents: 20 }, { wave: 'sine', f0: 1500, f1: 3600, dur: 2.2, gain: 0.35, attack: 0.2 }] },
+    muClog: { peak: 0.5, layers: [{ wave: 'saw', f0: 260, f1: 70, dur: 0.5, gain: 1, attack: 0.005, vibHz: 18, vibCents: 80 }, { wave: 'tri', f0: 2600, f1: 1200, dur: 0.12, gain: 0.6, attack: 0.002 }] },
     bossDown: { peak: 0.4, layers: [{ wave: 'tri', f0: 880, f1: 220, dur: 0.9, gain: 1, attack: 0.02, vibHz: 5, vibCents: 30 }, { wave: 'sine', f0: 1760, f1: 440, dur: 0.7, gain: 0.3, attack: 0.02 }] },
   },
 
@@ -891,6 +894,37 @@ export const CONFIG = {
     // Mites wander in (decision 60): one every this long, s, while fewer than mitesMax.
     miteEveryS: 9,
     mitesMax: 3,
+    // Phase 3, Max Suction (batch 30; GDD 9: the Compress phase, T1). Proposals.
+    // Switch for the whole move (unapproved features wait switched off).
+    suckOn: true,
+    // Tell s (on its body: it plants, the intake opens, the lens goes red, the whine rises).
+    suckTellS: 0.8,
+    // The pull lasts this long, s; it ends early once it gulps him.
+    suckS: 2.2,
+    // In phase 3 every third move (the one after an Edge Clean's turn) is a Max Suction.
+    suckEvery: 3,
+    // Pull in front of the intake, px per step: suckNearPull within suckNearPx (above the
+    // run speed 3.6, so running alone loses there), falling to suckFarPull at suckRangePx3.
+    // Behind Mu, on its top, or folded into a pellet: no pull (the Compress counter).
+    suckNearPx: 150,
+    suckNearPull: 4.3,
+    suckFarPull: 1.2,
+    suckRangePx3: 520,
+    // Reaching the intake: this far from its front face, px; a standard hit, then a stop.
+    intakePx: 26,
+    suckWisps: 4,
+    // A Compress slam landing on Mu's top during the tell or the pull clogs it: this much
+    // Heat (about 7 needle-hits), and it stalls this long, s (a punish window).
+    clogHeat: 9,
+    clogS: 1.6,
+    // Intake mouth on the body's front (w, h px), its glow, the air streaks drawn while it
+    // pulls (the attack itself, not a marker), and the felt plug colour.
+    intakeW: 26,
+    intakeH: 12,
+    colIntake: '#2a2a30',
+    colIntakeGlow: '#ff3b30',
+    colAir: 'rgba(235,240,255,0.55)',
+    colPlug: '#b9a48c',
     // Overheat: it stops, then the ending starts after this long, s.
     overheatS: 3.0,
     // Heat bar (screen space).
@@ -1848,6 +1882,9 @@ export const STRINGS = {
   'n.step.first': 'He passes clean through the larva. Neither of them is entirely sure what happened.',
   'n.cloak.first': 'The blow meets the tissue, and the tissue is not there. Tissue does this. Astonishing.',
   'n.flurry.first': 'Five quick stabs, from behind. Not sporting. Extremely effective.',
+  // Batch 30: Mu's phase 3 (Max Suction) and the first clog. Proposals.
+  'n.mu.phase3': 'It stops chasing and simply breathes in. The whole plain leans toward it.',
+  'n.mu.clog': 'He packs himself small and plugs its throat. The predator, for once, has to stop and think.',
   'n.ast.land': 'He lands. On the floor. Where the floor was. Astonishing.',
   'n.ast.door': 'He presses upward, and a passage opens. As it always has. Remarkable.',
   'n.ast.cable': 'The cable is cut. And it stays cut. Nature rarely offers such certainty.',
@@ -2049,6 +2086,9 @@ export const STRINGS = {
   'mu.dock': 'Returning to dock.',
   'mu.lowbat': 'Low battery. Returning to dock.',
   'mu.edge': 'Edge clean.',
+  // Batch 30 (proposals): phase 3 and the clog.
+  'mu.maxSuction': 'Max suction.',
+  'mu.clog': 'Obstruction detected. Clearing intake.',
   'mu.recalc': 'Recalculating.',
   'mu.overheat': 'Warning. Motor temperature critical.',
   'mu.habitWall': 'Subject logged. Wall cling frequency: high.',

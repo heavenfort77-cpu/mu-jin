@@ -218,7 +218,7 @@ export class World {
     this.den.spawn(room, this.hairballs);
     this.warden.spawn(room);
     this.pinX = room.wardenX >= 0 && this.gains[Gain.WardenDone] === 1 && this.gains[Gain.Pin] === 0 ? room.wardenX + CONFIG.rogue.pinInPx : -1;
-    this.mu.reset(room, this.muPhases());
+    this.mu.reset(room, this.muPhases(), this.muSuckPhase());
     this.traps.spawn(room);
     this.motes.releaseAll();
     this.flecks.releaseAll();
@@ -739,7 +739,7 @@ export class World {
     this.arena.spawn(this.room, this.hairballs);
     this.den.spawn(this.room, this.hairballs);
     this.warden.spawn(this.room);
-    this.mu.reset(this.room, this.muPhases());
+    this.mu.reset(this.room, this.muPhases(), this.muSuckPhase());
     if (this.onRest !== null) this.onRest(this.room.id);
   }
 
@@ -795,9 +795,14 @@ export class World {
     if (this.player.dust > this.player.dustCap) this.player.dust = this.player.dustCap;
   }
 
-  // Phases: one per ability owned plus one (T0: 2 with wall-jump; 1 after the skip).
+  // Phases: one per ability owned plus one (T0: 2 with wall-jump; 1 after the skip; T1:
+  // Compress adds Max Suction as the last).
   private muPhases(): number {
-    return this.gains[Gain.Cling] === 1 ? 2 : 1;
+    return 1 + (this.gains[Gain.Cling] === 1 ? 1 : 0) + (this.gains[Gain.Compress] === 1 ? 1 : 0);
+  }
+
+  private muSuckPhase(): number {
+    return this.gains[Gain.Compress] === 1 ? this.muPhases() : 99;
   }
 
   // The Mu fight: starts past the gate (the skip is logged when he came without wall-jump);
@@ -815,6 +820,8 @@ export class World {
     const riding = p.onGround && Math.abs(p.y - top) < 1 && Math.abs(p.x - mu.x) < CONFIG.coldOpen.muW / 2 + P.bodyHalfW;
     mu.step(room, p, this.mites);
     if (riding) p.x += mu.x - mu.px;
+    // Batch 30: a Compress slam landing on Mu's top clogs a Max Suction.
+    if (p.slamLanded && riding) mu.clog();
     if (mu.line !== null) {
       if (this.onMuLine !== null) this.onMuLine(mu.line);
       mu.line = null;
