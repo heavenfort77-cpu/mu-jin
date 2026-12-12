@@ -1,46 +1,116 @@
-// Tangled Hairballs (GDD 8, T0 bruiser), box prototype. A ball of hair that wanders, then
-// either shivers and rolls at the dustball like a boulder, or rears back and spits a sticky
-// strand that slows him for a moment. High knockback resistance: needle hits never move or
-// stagger it. After a roll it is dizzy: the punish window. Fixed pools (rule 26).
+// Tangled Hairballs (GDD 8, T0 bruiser) and the Hairball Elite (decision 93), box prototype.
+// A ball of hair that wanders, then either shivers and rolls at the dustball like a boulder,
+// or rears back and spits sticky strands that slow him for a moment. The Elite also puffs up
+// and sheds a ring of hair darts (Burst) when he is close, and shrinks and speeds up as it
+// unravels. High knockback resistance: needle hits never move or stagger either kind. After
+// a roll it is dizzy: the punish window. Per-kind numbers live in CONFIG tables; fixed pools
+// (rule 26).
 
 import { CONFIG } from '../config';
 import { Pool, type Pooled } from '../core/pool';
 import type { RoomDef } from './rooms';
 
 const B = CONFIG.hairball;
+const E = CONFIG.elite;
 const HZ = CONFIG.loop.stepHz;
 
-export const BState = { Walk: 0, RollTell: 1, Roll: 2, Dizzy: 3, SpitTell: 4, Rest: 5 } as const;
+export const BState = { Walk: 0, RollTell: 1, Roll: 2, Dizzy: 3, SpitTell: 4, Rest: 5, BurstTell: 6 } as const;
+export const Kind = { Hairball: 0, Elite: 1 } as const;
+
+// The numbers each kind owns (the Elite's table has the same keys as the Hairball's).
+interface KindDef {
+  r: number;
+  hp: number;
+  walkSpeed: number;
+  noticeX: number;
+  noticeY: number;
+  rollTellS: number;
+  rollSpeed: number;
+  rollMaxS: number;
+  dizzyS: number;
+  spitTellS: number;
+  spitMinX: number;
+  spitCoolS: number;
+  restS: number;
+  rollWisps: number;
+  contactWisps: number;
+  motes: number;
+  spitFan: number;
+  spitFanVx: number;
+  burstOn: boolean;
+  burstTellS: number;
+  burstDarts: number;
+  dartSpeed: number;
+  dartWisps: number;
+  unravelMinK: number;
+  speedMaxK: number;
+}
+export const KINDS: readonly KindDef[] = [B, E];
+
+// Step counts per kind, worked out once.
+class KindSteps {
+  readonly rollTell: number;
+  readonly spitTell: number;
+  readonly burstTell: number;
+  readonly rollMax: number;
+  readonly dizzy: number;
+  readonly rest: number;
+  readonly spitCool: number;
+  constructor(k: KindDef) {
+    this.rollTell = Math.round(k.rollTellS * HZ);
+    this.spitTell = Math.round(k.spitTellS * HZ);
+    this.burstTell = Math.round(k.burstTellS * HZ);
+    this.rollMax = Math.round(k.rollMaxS * HZ);
+    this.dizzy = Math.round(k.dizzyS * HZ);
+    this.rest = Math.round(k.restS * HZ);
+    this.spitCool = Math.round(k.spitCoolS * HZ);
+  }
+}
+const STEPS: readonly KindSteps[] = [new KindSteps(B), new KindSteps(E)];
 
 export class Hairball implements Pooled {
   alive = false;
   activeIndex = -1;
+  kind = 0;
   x = 0;
   y = 0;
   px = 0;
   dir = 1;
   hp = 0;
+  // Radius now (the Elite shrinks as it unravels) and speed factor now.
+  r = 0;
+  speedK = 1;
   state = 0;
   t = 0;
   spitCool = 0;
+  // False until woken (the Elite waits for the gate); plain Hairballs start awake.
+  awake = true;
+  // The last move started, so the Elite alternates Burst and Roll up close.
+  lastMove = 0;
   hitBy = 0;
   // Steps since the last needle hit, for the hit flash.
   flash = 99;
 }
 
 function resetBall(b: Hairball): void {
+  b.kind = 0;
   b.x = 0;
   b.y = 0;
   b.px = 0;
   b.dir = 1;
   b.hp = 0;
+  b.r = 0;
+  b.speedK = 1;
   b.state = BState.Walk;
   b.t = 0;
   b.spitCool = 0;
+  b.awake = true;
+  b.lastMove = 0;
   b.hitBy = 0;
   b.flash = 99;
 }
 
+// A flying bit of hair: a snare strand (falls) or a Burst dart (flies straight).
 export class Strand implements Pooled {
   alive = false;
   activeIndex = -1;
@@ -50,6 +120,7 @@ export class Strand implements Pooled {
   py = 0;
   vx = 0;
   vy = 0;
+  life = 0;
 }
 
 function resetStrand(s: Strand): void {
@@ -59,35 +130,42 @@ function resetStrand(s: Strand): void {
   s.py = 0;
   s.vx = 0;
   s.vy = 0;
+  s.life = 0;
 }
 
 export class Hairballs {
   readonly pool = new Pool<Hairball>(B.pool, () => new Hairball(), resetBall);
   readonly strands = new Pool<Strand>(B.strandPool, () => new Strand(), resetStrand);
-  readonly rollTellSteps = Math.round(B.rollTellS * HZ);
-  readonly spitTellSteps = Math.round(B.spitTellS * HZ);
-  readonly rollMaxSteps = Math.round(B.rollMaxS * HZ);
-  readonly dizzySteps = Math.round(B.dizzyS * HZ);
-  readonly restSteps = Math.round(B.restS * HZ);
-  readonly spitCoolSteps = Math.round(B.spitCoolS * HZ);
-  // Shortest tell before any roll or spit since reset, steps (fairness: at least 0.4 s).
+  readonly darts = new Pool<Strand>(B.dartPool, () => new Strand(), resetStrand);
+  private readonly dartLife = Math.round(E.dartLifeS * HZ);
+  // Shortest tell before any roll, spit or burst since reset, steps (fairness: at least 0.4 s).
   minTellSeen = 1e9;
   rolls = 0;
   spits = 0;
+  bursts = 0;
 
   spawnRoom(room: RoomDef): void {
     this.pool.releaseAll();
     this.strands.releaseAll();
+    this.darts.releaseAll();
     const xs = room.hairballs;
-    for (let i = 0; i < xs.length; i++) {
-      const b = this.pool.acquire();
-      if (b === null) return;
-      b.x = xs[i]!;
-      b.px = b.x;
-      b.y = room.floorY;
-      b.hp = B.hp;
-      b.dir = -1;
-    }
+    for (let i = 0; i < xs.length; i++) this.spawn(Kind.Hairball, xs[i]!, room.floorY);
+  }
+
+  // One ball of a kind on the floor at x; null if the pool is full (counted in pool.misses).
+  spawn(kind: number, x: number, floorY: number): Hairball | null {
+    const b = this.pool.acquire();
+    if (b === null) return null;
+    const k = KINDS[kind]!;
+    b.kind = kind;
+    b.x = x;
+    b.px = x;
+    b.y = floorY;
+    b.hp = k.hp;
+    b.r = k.r;
+    b.dir = -1;
+    b.awake = kind === Kind.Hairball;
+    return b;
   }
 
   // @hot
@@ -95,7 +173,7 @@ export class Hairballs {
     const a = this.pool.active;
     for (let i = 0; i < this.pool.count; i++) {
       const s = a[i]!.state;
-      if (s === BState.RollTell || s === BState.SpitTell) return true;
+      if (s === BState.RollTell || s === BState.SpitTell || s === BState.BurstTell) return true;
     }
     return false;
   }
@@ -103,15 +181,21 @@ export class Hairballs {
   step(room: RoomDef, tx: number, ty: number): void {
     const a = this.pool.active;
     for (let i = 0; i < this.pool.count; i++) this.stepOne(a[i]!, room, tx, ty);
-    const s = this.strands.active;
-    for (let i = this.strands.count - 1; i >= 0; i--) {
+    this.stepFlying(this.strands, room, CONFIG.player.gravity);
+    this.stepFlying(this.darts, room, 0);
+  }
+
+  private stepFlying(pool: Pool<Strand>, room: RoomDef, g: number): void {
+    const s = pool.active;
+    for (let i = pool.count - 1; i >= 0; i--) {
       const o = s[i]!;
       o.px = o.x;
       o.py = o.y;
-      o.vy += CONFIG.player.gravity;
+      o.vy += g;
       o.x += o.vx;
       o.y += o.vy;
-      if (o.y >= room.floorY || o.x < 0 || o.x > room.w) this.strands.release(o);
+      o.life--;
+      if (o.y >= room.floorY || o.y < 0 || o.x < 0 || o.x > room.w || o.life === 0) pool.release(o);
     }
   }
 
@@ -120,57 +204,98 @@ export class Hairballs {
     b.t++;
     b.flash++;
     if (b.spitCool > 0) b.spitCool--;
+    if (!b.awake) return;
+    const k = KINDS[b.kind]!;
+    const st = STEPS[b.kind]!;
     const dx = tx - b.x;
-    const near = Math.abs(dx) < B.noticeX && Math.abs(ty - b.y) < B.noticeY;
+    const near = Math.abs(dx) < k.noticeX && Math.abs(ty - b.y) < k.noticeY;
     if (b.state === BState.Walk) {
-      if (!this.roll(b, room, B.walkSpeed)) b.dir = -b.dir;
+      if (!this.roll(b, room, k.walkSpeed)) b.dir = -b.dir;
       if (near) this.choose(b, dx);
-    } else if (b.state === BState.RollTell || b.state === BState.SpitTell) {
-      const need = b.state === BState.RollTell ? this.rollTellSteps : this.spitTellSteps;
-      if (b.t >= need) {
-        if (b.t < this.minTellSeen) this.minTellSeen = b.t;
-        if (b.state === BState.RollTell) {
-          this.rolls++;
-          this.go(b, BState.Roll);
-        } else {
-          this.spit(b, tx, ty);
-          this.go(b, BState.Rest);
-        }
-      }
+    } else if (b.state === BState.RollTell || b.state === BState.SpitTell || b.state === BState.BurstTell) {
+      this.stepTell(b, st, tx, ty);
     } else if (b.state === BState.Roll) {
-      if (!this.roll(b, room, B.rollSpeed) || b.t >= this.rollMaxSteps) this.go(b, BState.Dizzy);
+      if (!this.roll(b, room, k.rollSpeed * b.speedK) || b.t >= st.rollMax) this.go(b, BState.Dizzy);
     } else if (b.state === BState.Dizzy) {
-      if (b.t >= this.dizzySteps) this.go(b, BState.Rest);
-    } else if (b.t >= this.restSteps) {
+      if (b.t >= st.dizzy) this.go(b, BState.Rest);
+    } else if (b.t >= st.rest) {
       if (near) this.choose(b, dx);
       else this.go(b, BState.Walk);
     }
   }
 
-  // Far and ready: spit. Otherwise: roll. The direction is locked when the tell starts.
-  private choose(b: Hairball, dx: number): void {
-    b.dir = dx < 0 ? -1 : 1;
-    if (Math.abs(dx) >= B.spitMinX && b.spitCool === 0) this.go(b, BState.SpitTell);
-    else this.go(b, BState.RollTell);
+  // A tell ends in its move; the tell's length is checked for fairness.
+  private stepTell(b: Hairball, st: KindSteps, tx: number, ty: number): void {
+    const need = b.state === BState.RollTell ? st.rollTell : b.state === BState.SpitTell ? st.spitTell : st.burstTell;
+    if (b.t < need) return;
+    if (b.t < this.minTellSeen) this.minTellSeen = b.t;
+    if (b.state === BState.RollTell) {
+      this.rolls++;
+      this.go(b, BState.Roll);
+      return;
+    }
+    if (b.state === BState.SpitTell) this.spit(b, tx, ty);
+    else this.burst(b);
+    this.go(b, BState.Rest);
   }
 
-  // Aimed to reach the dustball's core where he stands (tx, feet ty) when the tell ends.
+  // Far and ready: spit. Close: the Elite alternates Burst and Roll. Otherwise: roll.
+  // The direction is locked when the tell starts.
+  private choose(b: Hairball, dx: number): void {
+    const k = KINDS[b.kind]!;
+    b.dir = dx < 0 ? -1 : 1;
+    let next: number = BState.RollTell;
+    if (Math.abs(dx) >= k.spitMinX && b.spitCool === 0) next = BState.SpitTell;
+    else if (Math.abs(dx) < k.spitMinX && k.burstOn && b.lastMove !== BState.BurstTell) next = BState.BurstTell;
+    b.lastMove = next;
+    this.go(b, next);
+  }
+
+  // Strands aimed to reach the dustball's core where he stands (tx, feet ty) when the tell
+  // ends; the Elite's fan adds neighbours a little shorter and longer.
   private spit(b: Hairball, tx: number, ty: number): void {
-    const o = this.strands.acquire();
-    b.spitCool = this.spitCoolSteps;
-    if (o === null) return;
-    this.spits++;
-    o.x = b.x;
-    o.y = b.y - B.r * B.strandLaunchK;
-    o.px = o.x;
-    o.py = o.y;
-    // Flight time to the floor from the launch height, then the across speed to land on tx.
+    const k = KINDS[b.kind]!;
+    b.spitCool = STEPS[b.kind]!.spitCool;
+    const y0 = b.y - b.r * B.strandLaunchK;
+    // Flight time from the launch height to the core's height, then the across speed.
     const g = CONFIG.player.gravity;
-    const h = ty - CONFIG.player.bodyH / 2 - o.y;
+    const h = ty - CONFIG.player.bodyH / 2 - y0;
     const disc = B.strandVy * B.strandVy + 2 * g * h;
     const tFlight = (-B.strandVy + Math.sqrt(disc > 0 ? disc : 0)) / g;
-    o.vx = (tx - o.x) / tFlight;
-    o.vy = B.strandVy;
+    const vx = (tx - b.x) / tFlight;
+    const mid = (k.spitFan - 1) / 2;
+    for (let i = 0; i < k.spitFan; i++) {
+      const o = this.strands.acquire();
+      if (o === null) return;
+      o.x = b.x;
+      o.y = y0;
+      o.px = o.x;
+      o.py = o.y;
+      o.vx = vx + (i - mid) * k.spitFanVx;
+      o.vy = B.strandVy;
+      o.life = -1;
+    }
+    this.spits++;
+  }
+
+  // A ring of hair darts from the ball's centre, offset so one grazes low on each side.
+  private burst(b: Hairball): void {
+    const k = KINDS[b.kind]!;
+    const cy = b.y - b.r;
+    const step = (Math.PI * 2) / k.burstDarts;
+    for (let i = 0; i < k.burstDarts; i++) {
+      const o = this.darts.acquire();
+      if (o === null) return;
+      const ang = E.dartOffset + i * step;
+      o.x = b.x;
+      o.y = cy;
+      o.px = o.x;
+      o.py = o.y;
+      o.vx = Math.cos(ang) * k.dartSpeed;
+      o.vy = Math.sin(ang) * k.dartSpeed;
+      o.life = this.dartLife;
+    }
+    this.bursts++;
   }
 
   private go(b: Hairball, s: number): void {
@@ -181,7 +306,7 @@ export class Hairballs {
   // Moves along the floor; false when a wall, a brick bed or the room edge stops it.
   private roll(b: Hairball, room: RoomDef, speed: number): boolean {
     const nx = b.x + b.dir * speed;
-    const lead = nx + b.dir * B.r;
+    const lead = nx + b.dir * b.r;
     if (lead < 0 || lead > room.w) return false;
     const h = room.hazards;
     for (let i = 0; i < h.length; i += 4) {
@@ -191,22 +316,33 @@ export class Hairballs {
     for (let i = 0; i < s.length; i += 4) {
       // Skip the floor it stands on (a solid whose top is at its feet, within half a pixel).
       if (s[i + 1]! >= b.y - 0.5) continue;
-      if (s[i + 1]! + s[i + 3]! <= b.y - 2 * B.r) continue;
+      if (s[i + 1]! + s[i + 3]! <= b.y - 2 * b.r) continue;
       if (lead > s[i]! && lead < s[i]! + s[i + 2]!) return false;
     }
     b.x = nx;
     return true;
   }
 
-  // Needle hit: no knockback, no stagger (high knockback resistance). True when it unravels.
+  // Needle hit: no knockback, no stagger (high knockback resistance). The Elite shrinks and
+  // speeds up as it unravels. True when it unravels.
   hit(b: Hairball): boolean {
+    const k = KINDS[b.kind]!;
     b.hp--;
     b.flash = 0;
     if (b.hp <= 0) {
       this.pool.release(b);
       return true;
     }
+    const left = b.hp / k.hp;
+    b.r = k.r * (k.unravelMinK + (1 - k.unravelMinK) * left);
+    b.speedK = 1 + (k.speedMaxK - 1) * (1 - left);
     return false;
+  }
+
+  // The Elite wakes when the gate closes.
+  wake(b: Hairball): void {
+    b.awake = true;
+    this.go(b, BState.Rest);
   }
   // @hot-end
 }

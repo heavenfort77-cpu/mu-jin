@@ -231,11 +231,11 @@ describe('core loop: death and nest', () => {
 // A plain bot plays R1 end to end: slash what is ahead, drift over the bricks, heal when low.
 // Fairness: every mite hop had a tell of at least 0.4 s; the run must reach the deep end.
 describe('core loop: bot run through R1', () => {
-  it('reaches the deep end, and every hop was told', () => {
+  it('reaches the nest outside the Elite gate, and every hop was told', () => {
     const { w, inp } = make(R1, 40);
     let t = 0;
     let lastSlash = -99;
-    for (t = 0; t < 60 * 120 && w.player.x < 3560; t++) {
+    for (t = 0; t < 60 * 120 && w.player.x < R1.nestX; t++) {
       const p = w.player;
       const held: number[] = [];
       let mx = 1;
@@ -279,10 +279,12 @@ describe('core loop: bot run through R1', () => {
       step(w, inp, held, mx);
     }
     const p = w.player;
-    if (p.x < 3560) console.log('stuck', p.x, p.y, p.vx, p.vy, p.onGround, p.state, p.healT, p.wisps, p.dust, w.mites.pool.count, w.mites.pool.active.slice(0, w.mites.pool.count).map((m) => Math.round(m.x) + ':' + Math.round(m.y)).join(' '));
+    if (p.x < R1.nestX) console.log('stuck', p.x, p.y, p.vx, p.vy, p.onGround, p.state, p.healT, p.wisps, p.dust, w.mites.pool.count, w.mites.pool.active.slice(0, w.mites.pool.count).map((m) => Math.round(m.x) + ':' + Math.round(m.y)).join(' '));
     expect(p.deaths, 'deaths').toBe(0);
     expect(p.hazardHits, 'hazard hits').toBe(0);
-    expect(p.x, 'reached x').toBeGreaterThanOrEqual(3560);
+    // Batch 9: the run ends at the nest outside the Elite's gate (the arena has its own tests).
+    expect(p.x, 'reached x').toBeGreaterThanOrEqual(R1.nestX);
+    expect(w.arena.fights, 'fight not started').toBe(0);
     expect(w.kills, 'kills').toBeGreaterThan(0);
     expect(p.drifts, 'drifts').toBeGreaterThan(0);
     expect(w.mites.hops, 'hops').toBeGreaterThan(0);
@@ -487,6 +489,190 @@ describe('the Tangled Hairball (batch 8b, GDD 8)', () => {
     expect(w.player.snareT).toBe(0);
     step(w, inp, [], 1);
     expect(w.player.vx).toBeCloseTo(P.runSpeed, 5);
+  });
+});
+
+describe('the Hairball Elite arena (batch 9, decisions 91-93)', () => {
+  const E = CONFIG.elite;
+  const AR = CONFIG.eliteArena;
+  const GATE = R1.arenaX;
+  function inArena() {
+    const w = new World();
+    w.enter(R1, R1.nestX);
+    const inp = new Input();
+    w.mites.pool.releaseAll();
+    run(w, inp, 2);
+    for (let i = 0; i < 200 && !w.arena.fightOn; i++) step(w, inp, [], 1);
+    return { w, inp };
+  }
+  function elite(w: World) {
+    return w.arena.elite!;
+  }
+
+  // Needle bot: keeps its distance, jumps and drifts over rolls, backs off from a Burst,
+  // slashes a dizzy Elite, heals when low and safe. Returns steps taken.
+  function fight(w: World, inp: Input, maxS = 240, bold = false) {
+    let t = 0;
+    let lastSlash = -99;
+    for (t = 0; t < 60 * maxS && w.arena.fightOn && w.player.deaths === 0; t++) {
+      const p = w.player;
+      const e = elite(w);
+      const dx = e.x - p.x;
+      const ad = Math.abs(dx);
+      const held: number[] = [];
+      let mx = 0;
+      const toward = dx > 0 ? 1 : -1;
+      // The bold bot also presses in between moves (rest and walk), not only when dizzy.
+      const opening = e.state === 3 || (e.state === 5 && ad < 140) || (bold && (e.state === 5 || e.state === 0));
+      if (opening) {
+        mx = ad > e.r + 30 ? toward : 0;
+        if (ad < e.r + 60 && t - lastSlash > 20) {
+          held.push(A.Slash);
+          lastSlash = t;
+        }
+      } else if (e.state === 2 && Math.sign(-dx) === e.dir) {
+        if (p.onGround && ad < 150) held.push(A.Jump);
+      } else if (e.state === 2) {
+        // Rolling away: chase it to reach the dizzy window.
+        mx = toward;
+      } else if (e.state === 6 || ad < 170) {
+        mx = -toward;
+        if (p.x < GATE + 80 || p.x > R1.w - 60) mx = toward;
+      } else if (e.state === 4) {
+        mx = p.x > (GATE + R1.w) / 2 ? -1 : 1;
+      }
+      if (!p.onGround && (p.vy < 0 || e.state === 2)) held.push(A.Jump);
+      if (p.wisps <= 8 && p.dust >= P.healCost && (e.state === 3 || ad > 300) && p.onGround) {
+        held.length = 0;
+        held.push(A.Heal);
+        mx = 0;
+      }
+      step(w, inp, held, mx);
+    }
+    return t;
+  }
+
+  it('walking in shuts the gate behind him and wakes the Elite; the gate holds', () => {
+    const { w, inp } = inArena();
+    expect(w.arena.fightOn).toBe(true);
+    expect(elite(w).awake).toBe(true);
+    for (let i = 0; i < 240; i++) step(w, inp, [], -1);
+    expect(w.player.x).toBeGreaterThanOrEqual(GATE + AR.gateW);
+  });
+
+  it('a Needle bot beats it with every tell at least 0.4 s; the Lens drops and is picked up', () => {
+    const { w, inp } = inArena();
+    const gains: string[] = [];
+    w.arena.onGain = (k) => gains.push(k);
+    const t = fight(w, inp);
+    const p = w.player;
+    console.log('elite fight: s', (t / 60).toFixed(1), 'rolls', w.hairballs.rolls, 'spits', w.hairballs.spits, 'bursts', w.hairballs.bursts,
+      'hurts', p.hurts, 'heals', p.heals, 'snares', p.snares, 'wisps', p.wisps, 'deaths', p.deaths);
+    expect(p.deaths, 'deaths').toBe(0);
+    expect(w.arena.eliteDone).toBe(true);
+    expect(w.arena.fightOn).toBe(false);
+    expect(w.hairballs.minTellSeen / CONFIG.loop.stepHz, 'shortest tell s').toBeGreaterThanOrEqual(0.4);
+    expect(w.hairballs.rolls).toBeGreaterThan(0);
+    expect(w.hairballs.spits).toBeGreaterThan(0);
+    expect(w.hairballs.bursts).toBeGreaterThan(0);
+    expect(w.motes.count, 'bosses shed no motes').toBe(0);
+    expect(w.hairballs.pool.misses + w.hairballs.strands.misses + w.hairballs.darts.misses, 'pool misses').toBe(0);
+    expect(w.room.solids[R1.gateSolid * 4]).toBeLessThan(0);
+    const lx = w.arena.lensX;
+    expect(lx).toBeGreaterThan(GATE);
+    for (let i = 0; i < 600 && !w.arena.lensOwned; i++) step(w, inp, [], w.player.x < lx ? 1 : -1);
+    expect(w.arena.lensOwned).toBe(true);
+    expect(w.arena.cardKey).toBe('card.lens');
+    expect(gains).toEqual(['eliteDone', 'lens']);
+  });
+
+  it('a bold Needle bot (hits between moves) also wins, faster', () => {
+    const { w, inp } = inArena();
+    const t = fight(w, inp, 240, true);
+    const p = w.player;
+    console.log('elite fight bold: s', (t / 60).toFixed(1), 'hurts', p.hurts, 'heals', p.heals, 'wisps', p.wisps, 'deaths', p.deaths);
+    expect(p.deaths, 'deaths').toBe(0);
+    expect(w.arena.eliteDone).toBe(true);
+  });
+
+    it('it shrinks and speeds up as it unravels, capped at 1.3x, and never moves when hit', () => {
+    const { w } = inArena();
+    const e = elite(w);
+    const x0 = e.x;
+    for (let i = 0; i < E.hp - 1; i++) w.hairballs.hit(e);
+    expect(e.x).toBe(x0);
+    expect(e.r).toBeCloseTo(E.r * (E.unravelMinK + (1 - E.unravelMinK) / E.hp), 5);
+    expect(e.speedK).toBeLessThanOrEqual(E.speedMaxK);
+    expect(e.speedK).toBeGreaterThan(1);
+  });
+
+  it('a Burst sheds a ring of 8 darts; one costs a chip hit', () => {
+    const { w, inp } = inArena();
+    const e = elite(w);
+    e.x = w.player.x + 150;
+    e.px = e.x;
+    let hurt = false;
+    for (let i = 0; i < 600 && w.hairballs.bursts === 0; i++) step(w, inp, [], 0);
+    expect(w.hairballs.bursts).toBe(1);
+    expect(w.hairballs.darts.count).toBeLessThanOrEqual(E.burstDarts);
+    const w0 = w.player.wisps;
+    for (let i = 0; i < 120 && !hurt; i++) {
+      step(w, inp, [], 0);
+      hurt = w.player.wisps < w0;
+    }
+    expect(hurt).toBe(true);
+    expect(w0 - w.player.wisps).toBeGreaterThanOrEqual(E.dartWisps);
+  });
+
+  it('cutting cable B mid-fight is the bypass: the gate opens, the Elite stays, no Lens', () => {
+    const { w, inp } = inArena();
+    const gains: string[] = [];
+    w.arena.onGain = (k) => gains.push(k);
+    w.player.place(R1.cableX - 30, R1.floorY);
+    w.player.facing = 1;
+    w.player.iframes = 9999;
+    for (let i = 0; i < 40 && !w.arena.cableCut; i++) {
+      step(w, inp, i % 2 === 0 ? [A.Up, A.Slash] : [], 0);
+      step(w, inp, [A.Jump], 0);
+    }
+    expect(w.arena.cableCut).toBe(true);
+    expect(w.arena.fightOn).toBe(false);
+    expect(w.arena.bypasses).toBe(1);
+    expect(w.arena.elite).not.toBeNull();
+    expect(w.arena.lensOwned).toBe(false);
+    expect(gains).toEqual(['cableB']);
+  });
+
+  it('a death in the arena leaves the Remnant outside the gate; respawn at the nest rested at', () => {
+    const w = new World();
+    w.enter(R1, R1.nestX);
+    const inp = new Input();
+    w.mites.pool.releaseAll();
+    run(w, inp, 2);
+    run(w, inp, 1, [A.Up]);
+    expect(w.nestRoom.id).toBe(R1.id);
+    w.player.stand();
+    for (let i = 0; i < 200 && !w.arena.fightOn; i++) step(w, inp, [], 1);
+    w.player.wisps = 1;
+    for (let i = 0; i < 3000 && w.player.deaths === 0; i++) step(w, inp, [], 1);
+    expect(w.player.deaths).toBe(1);
+    expect(w.remnantX).toBe(GATE - AR.remnantOutPx);
+    run(w, inp, w.player.deathSteps + 40);
+    expect(w.room.id).toBe(R1.id);
+    expect(w.player.x).toBe(R1.nestX);
+    expect(w.arena.fightOn).toBe(false);
+    expect(w.room.solids[R1.gateSolid * 4]).toBeLessThan(0);
+    expect(elite(w).hp).toBe(E.hp);
+  });
+
+  it('Continue after the win: no Elite, the Lens waits if not picked up, the hub plug hangs loose', () => {
+    const w = new World();
+    w.arena.setProgress(true, true, false);
+    w.enterAtNest(R1.id);
+    expect(w.room.id).toBe(R1.id);
+    expect(w.arena.elite).toBeNull();
+    expect(w.arena.lensX).toBe(R1.eliteX);
+    expect(w.hairballs.pool.count).toBe(R1.hairballs.length);
   });
 });
 

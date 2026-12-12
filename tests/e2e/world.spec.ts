@@ -141,3 +141,35 @@ test('hairball: shivers and rolls, rears back and spits, no errors', async ({ pa
   expect(s.world.poolMisses).toBe(0);
   noErrors(errors);
 });
+
+// Batch 9: the Elite arena in a real browser: walking in shuts the gate and starts the fight,
+// a Burst fires with no errors, and cutting cable B is saved at once (decision 73).
+test('elite arena: fight starts, burst fires, cable B cut is saved', async ({ page }) => {
+  test.setTimeout(150_000);
+  const errors = await boot(page);
+  await page.evaluate(() => (window as unknown as W).__game.setFlag('coldOpenDone', 1));
+  await page.evaluate(() => (window as unknown as W).__game.enterRoom(1, 2960));
+  await page.evaluate(() => (window as unknown as W).__game.clearMites());
+  await page.evaluate(() => (window as unknown as W).__game.setWisps(20));
+  await page.keyboard.down('KeyD');
+  await page.waitForFunction(() => (window as unknown as W).__game.state().world.fightOn, null, { timeout: 20_000 });
+  await page.keyboard.up('KeyD');
+  await page.waitForFunction(() => (window as unknown as W).__game.state().world.bursts >= 1, null, { timeout: 60_000 });
+  // Cable B: stand under the plug, jump and up-slash until it is cut.
+  await page.evaluate(() => (window as unknown as W).__game.enterRoom(1, 3760));
+  await page.evaluate(() => (window as unknown as W).__game.setWisps(20));
+  for (let i = 0; i < 8; i++) {
+    if ((await st(page)).world.cableCut) break;
+    await page.keyboard.down('ArrowUp');
+    await page.keyboard.press('Space');
+    await waitSteps(page, 8);
+    await page.keyboard.press('KeyJ');
+    await page.keyboard.up('ArrowUp');
+    await waitSteps(page, 50);
+  }
+  const s = await st(page);
+  expect(s.world.cableCut).toBe(true);
+  expect(s.world.poolMisses).toBe(0);
+  expect((await page.evaluate(() => (window as unknown as W).__game.flags()))['cableB']).toBe(1);
+  noErrors(errors);
+});

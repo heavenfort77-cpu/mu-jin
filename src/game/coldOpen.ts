@@ -351,7 +351,7 @@ export class ColdOpen {
     ctx.setTransform(scale, 0, 0, scale, -cx * scale, -cy * scale);
     ctx.fillStyle = C.colBack;
     ctx.fillRect(cx, cy, V.width, V.height);
-    calls += drawHubBack(ctx, this.floorY, this.roomW, this.roomH);
+    calls += drawHubBack(ctx, this.floorY, this.roomW, this.roomH, false);
     calls += drawNest(ctx, HUB.nestX, this.floorY, false);
     const a = alpha;
     ctx.fillStyle = C.colFamily;

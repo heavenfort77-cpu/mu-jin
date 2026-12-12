@@ -8,7 +8,8 @@ import { A, type Input } from '../core/input';
 import { Pool, type Pooled } from '../core/pool';
 import { S, silentSfx, type SfxSink } from '../core/sfx';
 import { drawHubBack, drawNest } from './hubArt';
-import { BState, Hairballs } from './hairballs';
+import { Arena } from './arena';
+import { BState, Hairballs, Kind, KINDS, type Strand } from './hairballs';
 import { Mites, MState, type Mite } from './mites';
 import { Player, PState, SlashDir } from './player';
 import { HUB, ROOMS, type RoomDef } from './rooms';
@@ -18,6 +19,7 @@ const P = CONFIG.player;
 const M = CONFIG.mite;
 const RM = CONFIG.remnant;
 const B = CONFIG.hairball;
+const E = CONFIG.elite;
 const HZ = CONFIG.loop.stepHz;
 
 class Bit implements Pooled {
@@ -46,6 +48,9 @@ export class World {
   readonly player: Player;
   readonly mites = new Mites();
   readonly hairballs = new Hairballs();
+  readonly arena = new Arena();
+  // The room of the last nest rested at: respawn and Continue go there (GDD 4).
+  nestRoom: RoomDef = HUB;
   readonly motes = new Pool<Bit>(W.motePool, () => new Bit(), resetBit);
   readonly flecks = new Pool<Bit>(W.fleckPool, () => new Bit(), resetBit);
   readonly cam = new Camera(CONFIG.view.width, CONFIG.view.height, CONFIG.camera);
@@ -93,6 +98,7 @@ export class World {
     this.cam.setRoom(room.w, room.h);
     this.mites.spawnRoom(room);
     this.hairballs.spawnRoom(room);
+    this.arena.spawn(room, this.hairballs);
     this.motes.releaseAll();
     this.flecks.releaseAll();
     this.player.place(x, room.floorY);
@@ -100,9 +106,11 @@ export class World {
     this.fadeT = -1;
   }
 
-  // Continue and respawn: at the hub nest.
-  enterAtNest(): void {
-    this.enter(HUB, HUB.nestX);
+  // Continue: at the nest last rested at (room id from the save; the hub if unknown).
+  enterAtNest(roomId: number = HUB.id): void {
+    const r = ROOMS[roomId];
+    this.nestRoom = r !== undefined && r.nestX >= 0 ? r : HUB;
+    this.enter(this.nestRoom, this.nestRoom.nestX);
   }
 
   // Hand-off from the cold open: same room, same spot, no fade.
@@ -129,13 +137,15 @@ export class World {
     }
     p.step(input, this.room);
     if (p.state === PState.Hazard && p.stateT >= p.hazardSteps) p.finishHazard();
-    if (p.state === PState.Dead && p.stateT >= p.deathSteps) this.startFade(HUB, HUB.nestX, true);
+    if (p.state === PState.Dead && p.stateT >= p.deathSteps) this.startFade(this.nestRoom, this.nestRoom.nestX, true);
     this.mites.step(this.room, p.x, p.y);
     this.hairballs.step(this.room, p.x, p.y);
     if (p.state === PState.Play) {
+      this.arena.step(this.room, this.hairballs, p.x, p.y);
       this.slashHits();
       this.contacts();
       this.strandHits();
+      this.dartHits();
       this.hazards();
       this.nest(input);
       this.exits();
@@ -173,6 +183,10 @@ export class World {
     const p = this.player;
     const b = this.box;
     if (!p.slashBox(b)) return;
+    if (this.arena.slash(this.room, b)) {
+      this.fleckBurst(this.room.cableX, this.room.floorY - CONFIG.eliteArena.plugY);
+      this.sfx.play(S.feltPuff);
+    }
     if (this.remnantRoom === this.room.id) {
       const rx = this.remnantX;
       const ry = this.remnantY - RM.floatPx;
@@ -198,15 +212,19 @@ export class World {
     for (let i = this.hairballs.pool.count - 1; i >= 0; i--) {
       const o = hb[i]!;
       if (o.hitBy === p.slashId) continue;
-      if (o.x + B.r < b[0]! || o.x - B.r > b[0]! + b[2]!) continue;
-      if (o.y < b[1]! || o.y - 2 * B.r > b[1]! + b[3]!) continue;
+      if (o.x + o.r < b[0]! || o.x - o.r > b[0]! + b[2]!) continue;
+      if (o.y < b[1]! || o.y - 2 * o.r > b[1]! + b[3]!) continue;
       o.hitBy = p.slashId;
-      this.fleckBurst(o.x, o.y - B.r);
+      this.fleckBurst(o.x, o.y - o.r);
       p.onSlashHit();
       this.sfx.play(S.feltPuff);
       const ox = o.x;
       const oy = o.y;
-      if (this.hairballs.hit(o)) this.unravelled(ox, oy);
+      const kind = o.kind;
+      const r = o.r;
+      if (!this.hairballs.hit(o)) continue;
+      if (kind === Kind.Elite) this.arena.unravelled(this.room, o, ox);
+      else this.unravelled(ox, oy, r);
     }
     // The needle cuts strands in the air.
     const st = this.hairballs.strands.active;
@@ -219,9 +237,9 @@ export class World {
     }
   }
 
-  private unravelled(x: number, y: number): void {
+  private unravelled(x: number, y: number, r: number): void {
     this.hairballKills++;
-    this.dropMotes(x, y - B.r, B.motes);
+    this.dropMotes(x, y - r, B.motes);
   }
 
   private killed(x: number, y: number): void {
@@ -260,10 +278,27 @@ export class World {
     const hb = this.hairballs.pool.active;
     for (let i = 0; i < this.hairballs.pool.count; i++) {
       const o = hb[i]!;
-      if (p.x + r < o.x - B.r || p.x - r > o.x + B.r) continue;
-      if (cy + r < o.y - 2 * B.r || cy - r > o.y) continue;
-      p.hurt(o.state === BState.Roll ? B.rollWisps : B.contactWisps, o.x);
+      if (p.x + r < o.x - o.r || p.x - r > o.x + o.r) continue;
+      if (cy + r < o.y - 2 * o.r || cy - r > o.y) continue;
+      const k = KINDS[o.kind]!;
+      p.hurt(o.state === BState.Roll ? k.rollWisps : k.contactWisps, o.x);
       return;
+    }
+  }
+
+  // A Burst dart that reaches the dustball's core: a chip hit (i-frames apply).
+  private dartHits(): void {
+    const p = this.player;
+    const cy = p.coreY();
+    const reach = P.coreR + E.dartR;
+    const d = this.hairballs.darts.active;
+    for (let i = this.hairballs.darts.count - 1; i >= 0; i--) {
+      const o = d[i]!;
+      const dx = o.x - p.x;
+      const dy = o.y - cy;
+      if (dx * dx + dy * dy > reach * reach) continue;
+      this.hairballs.darts.release(o);
+      p.hurt(E.dartWisps, o.x);
     }
   }
 
@@ -305,8 +340,10 @@ export class World {
     p.rest();
     this.rests++;
     if (this.remnantRoom >= 0) this.sweepRemnant();
+    this.nestRoom = this.room;
     this.mites.spawnRoom(this.room);
     this.hairballs.spawnRoom(this.room);
+    this.arena.spawn(this.room, this.hairballs);
     if (this.onRest !== null) this.onRest(this.room.id);
   }
 
@@ -314,9 +351,10 @@ export class World {
   // an older unbroken one is lost (GDD 4). The gauge cracks to RM.crackCap until it breaks.
   private leaveRemnant(): void {
     const p = this.player;
+    const out = this.arena.remnantOutside(this.room);
     this.remnantRoom = this.room.id;
-    this.remnantX = p.safeX;
-    this.remnantY = p.safeY;
+    this.remnantX = out >= 0 ? out : p.safeX;
+    this.remnantY = out >= 0 ? this.room.floorY : p.safeY;
     this.remnantDust = p.dust;
     p.dustCap = RM.crackCap;
     if (this.onRemnant !== null) this.onRemnant();
@@ -450,8 +488,9 @@ export class World {
     ctx.fillStyle = room.hubArt ? CONFIG.coldOpen.colBack : W.colCarpetBack;
     ctx.fillRect(cx, cy, V.width, V.height);
     calls++;
-    if (room.hubArt) calls += drawHubBack(ctx, room.floorY, room.w, room.h);
+    if (room.hubArt) calls += drawHubBack(ctx, room.floorY, room.w, room.h, this.arena.cableCut);
     calls += this.drawRoom(ctx);
+    calls += this.arena.draw(ctx, room);
     calls += this.drawGlyphs(ctx, touch);
     calls += this.drawMites(ctx, alpha);
     calls += this.drawHairballs(ctx, alpha);
@@ -460,6 +499,7 @@ export class World {
     calls += this.drawPlayer(ctx, alpha);
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     calls += this.drawHud(ctx);
+    calls += this.arena.drawCard(ctx);
     let fade = 0;
     if (this.fadeT >= 0) fade = this.fadeT < this.fadeSteps ? this.fadeT / this.fadeSteps : 2 - this.fadeT / this.fadeSteps;
     else if (p.state === PState.Hazard) fade = Math.min(1, p.stateT / p.hazardSteps) * 0.85;
@@ -507,14 +547,6 @@ export class World {
     if (room.nestX >= 0) {
       const lit = this.player.state === PState.Rest;
       calls += drawNest(ctx, room.nestX, room.floorY, lit);
-    }
-    if (room.eliteX >= 0) {
-      // The deep end: a closed shape where the Hairball Elite and cable B go (later).
-      ctx.fillStyle = W.colElite;
-      ctx.beginPath();
-      ctx.arc(room.eliteX, room.floorY - 170, 52, 0, Math.PI * 2);
-      ctx.fill();
-      calls++;
     }
     return calls;
   }
@@ -591,33 +623,42 @@ export class World {
     for (let i = 0; i < this.hairballs.pool.count; i++) {
       const o = a[i]!;
       const s = o.state;
-      const tell = s === BState.RollTell || s === BState.SpitTell;
-      // Shiver before a roll, rear back before a spit: the tells are shapes, not colour alone.
+      const look = o.kind === Kind.Elite ? E : B;
+      const tell = s === BState.RollTell || s === BState.SpitTell || s === BState.BurstTell;
+      // Tells are shapes, not colour alone: shiver before a roll, rear back before a spit,
+      // puff up before a Burst.
       const shake = s === BState.RollTell ? ((o.t >> 1) % 2 === 0 ? -B.shakePx : B.shakePx) : 0;
       const rise = s === BState.SpitTell ? B.rearPx : 0;
+      const r = s === BState.BurstTell ? o.r * (1 + E.puffK) : o.r;
       const x = o.px + (o.x - o.px) * alpha + shake;
-      ctx.fillStyle = o.flash < B.flashSteps ? W.colDustCore : tell ? B.colTell : s === BState.Dizzy ? B.colDizzy : B.col;
+      ctx.fillStyle = o.flash < B.flashSteps ? W.colDustCore : tell ? look.colTell : s === BState.Dizzy ? look.colDizzy : look.col;
       ctx.beginPath();
-      ctx.arc(x, o.y - B.r - rise, B.r, 0, Math.PI * 2);
+      ctx.arc(x, o.y - o.r - rise, r, 0, Math.PI * 2);
       ctx.fill();
       calls++;
     }
-    const st = this.hairballs.strands.active;
-    if (this.hairballs.strands.count > 0) {
-      ctx.fillStyle = B.colStrand;
-      ctx.beginPath();
-      for (let i = 0; i < this.hairballs.strands.count; i++) {
-        const o = st[i]!;
-        const x = o.px + (o.x - o.px) * alpha;
-        const y = o.py + (o.y - o.py) * alpha;
-        ctx.moveTo(x + B.strandR, y);
-        ctx.arc(x, y, B.strandR, 0, Math.PI * 2);
-      }
-      ctx.fill();
-      calls++;
-    }
+    calls += this.drawFlying(ctx, alpha, this.hairballs.strands, B.colStrand, B.strandR);
+    calls += this.drawFlying(ctx, alpha, this.hairballs.darts, E.colDart, E.dartR);
     return calls;
   }
+
+  // Strands and darts: one path per pool.
+  private drawFlying(ctx: CanvasRenderingContext2D, alpha: number, pool: Pool<Strand>, col: string, rad: number): number {
+    if (pool.count === 0) return 0;
+    const st = pool.active;
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    for (let i = 0; i < pool.count; i++) {
+      const o = st[i]!;
+      const x = o.px + (o.x - o.px) * alpha;
+      const y = o.py + (o.y - o.py) * alpha;
+      ctx.moveTo(x + rad, y);
+      ctx.arc(x, y, rad, 0, Math.PI * 2);
+    }
+    ctx.fill();
+    return 1;
+  }
+
 
   private drawRemnant(ctx: CanvasRenderingContext2D): number {
     if (this.remnantRoom !== this.room.id) return 0;

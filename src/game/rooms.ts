@@ -37,8 +37,12 @@ export interface RoomDef {
   glyphs: Glyph[];
   // Hub only: draw the radiator, Mu's door and plugs.
   hubArt: boolean;
-  // R1 only: the closed shape at the deep end (Hairball Elite and cable B, later).
+  // The Hairball Elite's arena (batch 9): gate x (-1 none), the gate's index in solids
+  // (its x is moved away while open), the Elite's start x and cable B's x.
+  arenaX: number;
+  gateSolid: number;
   eliteX: number;
+  cableX: number;
 }
 
 const W = CONFIG.view.width;
@@ -60,12 +64,20 @@ export const HUB: RoomDef = {
   exitR: RoomId.R1,
   glyphs: [{ x: 230, y: FLOOR - 70, key: 'glyph.rest', touchKey: 'glyph.restTouch', use: 3 }],
   hubArt: true,
+  arenaX: -1,
+  gateSolid: -1,
   eliteX: -1,
+  cableX: -1,
 };
 
-// R1 Carpet Thicket stand-in, 4 screens wide: three mite packs, two toy-brick beds that
-// ask for a drift (wider than a plain jump's 130 px), a raised block and a high ledge.
+// R1 Carpet Thicket stand-in, 4 screens wide: two mite packs, a Hairball, two toy-brick beds
+// that ask for a drift (wider than a plain jump's 130 px), a raised block and a high ledge;
+// then a lint nest outside the gate of the Hairball Elite's arena, the last screen, with
+// cable B on its back wall (batch 9; the third mite pack made way for the arena).
 const R1W = W * 4;
+const ARENA_X = 3040;
+// Where the gate sits while open: far outside the room, so nothing collides with it.
+export const GATE_OPEN_X = -10000;
 export const R1: RoomDef = {
   id: RoomId.R1,
   w: R1W,
@@ -76,7 +88,7 @@ export const R1: RoomDef = {
     1000, FLOOR - 80, 200, 80,
     1780, FLOOR - 80, 120, 80,
     1960, FLOOR - 150, 220, 22,
-    3640, FLOOR - 120, 200, 120,
+    GATE_OPEN_X, 0, CONFIG.eliteArena.gateW, FLOOR,
   ),
   hazards: Float32Array.of(
     1350, FLOOR - 18, 220, 18,
@@ -85,11 +97,10 @@ export const R1: RoomDef = {
   mites: Float32Array.of(
     470, 540, 610, 680,
     2240, 2320, 2400, 2480, 2540,
-    3080, 3160, 3240, 3320, 3400, 3480,
   ),
   // One bruiser on the open floor between the block and the second bed (proposal).
   hairballs: Float32Array.of(2050),
-  nestX: -1,
+  nestX: 2960,
   exitL: RoomId.Hub,
   exitR: -1,
   glyphs: [
@@ -97,7 +108,10 @@ export const R1: RoomDef = {
     { x: 1290, y: FLOOR - 120, key: 'glyph.drift', touchKey: 'glyph.driftTouch', use: 1 },
   ],
   hubArt: false,
-  eliteX: 3740,
+  arenaX: ARENA_X,
+  gateSolid: 4,
+  eliteX: 3500,
+  cableX: 3790,
 };
 
 export const ROOMS: readonly RoomDef[] = [HUB, R1];

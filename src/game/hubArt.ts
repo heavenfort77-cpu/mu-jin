@@ -7,7 +7,8 @@ import { CONFIG } from '../config';
 const C = CONFIG.coldOpen;
 
 // @hot
-export function drawHubBack(ctx: CanvasRenderingContext2D, floorY: number, roomW: number, roomH: number): number {
+// cableBCut: the right plug (cord toward R1, cable B) hangs loose once cable B is cut.
+export function drawHubBack(ctx: CanvasRenderingContext2D, floorY: number, roomW: number, roomH: number, cableBCut: boolean): number {
   ctx.fillStyle = C.colWarm;
   ctx.fillRect(40, floorY - 330, 380, 330);
   ctx.fillStyle = C.colRadiator;
@@ -25,7 +26,7 @@ export function drawHubBack(ctx: CanvasRenderingContext2D, floorY: number, roomW
   ctx.fillRect(dx + 150, dy + 70, 60, 3);
   ctx.fillStyle = C.colPlug;
   ctx.fillRect(dx - 8, dy + 24, 16, 16);
-  ctx.fillRect(dx + 142, dy + 64, 16, 16);
+  ctx.fillRect(dx + 142, dy + 64 + (cableBCut ? C.plugDropPx : 0), 16, 16);
   return 19;
 }
 // The lint nest (decision 133): a low bowl of fluff with a hollow. The family sleeps in the

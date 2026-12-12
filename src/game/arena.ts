@@ -1,0 +1,169 @@
+// The Hairball Elite's arena at R1's deep end (batch 9; GDD 7-8, decisions 91-93, 103).
+// Walking in closes the gate behind the dustball and wakes the Elite. Beating it opens the
+// gate and leaves the Lens on the floor. Cable B hangs on the back wall: one slash cuts it.
+// Cutting it while the Elite stands is the expert bypass: the gate opens, the Lens stays
+// with the Elite. A death inside resets the fight; the Remnant waits outside the gate.
+
+import { CONFIG, str, type StringKey } from '../config';
+import { Kind, type Hairball, type Hairballs } from './hairballs';
+import { GATE_OPEN_X, type RoomDef } from './rooms';
+
+const AR = CONFIG.eliteArena;
+const HZ = CONFIG.loop.stepHz;
+
+export class Arena {
+  // Permanent gains (saved by main through onGain).
+  eliteDone = false;
+  cableCut = false;
+  lensOwned = false;
+  // The fight is on: the gate is shut and the Elite awake.
+  fightOn = false;
+  // Where the Lens lies, or -1.
+  lensX = -1;
+  elite: Hairball | null = null;
+  fights = 0;
+  bypasses = 0;
+  // Gear card on screen: its string key and steps left.
+  cardKey: StringKey | null = null;
+  cardT = 0;
+  onGain: ((key: string) => void) | null = null;
+  // Set by the bypass: the fight does not restart until the room is entered again.
+  private bypassedVisit = false;
+  private bobT = 0;
+  private readonly cardSteps = Math.round(AR.cardS * HZ);
+  private readonly cardFadeSteps = Math.round(AR.cardFadeS * HZ);
+
+  // Continue: restore the saved gains.
+  setProgress(eliteDone: boolean, cableCut: boolean, lensOwned: boolean): void {
+    this.eliteDone = eliteDone;
+    this.cableCut = cableCut;
+    this.lensOwned = lensOwned;
+  }
+
+  // Room entry and a nest rest: gate open, the Elite back at full size if not beaten.
+  spawn(room: RoomDef, hb: Hairballs): void {
+    this.fightOn = false;
+    this.bypassedVisit = false;
+    this.elite = null;
+    this.lensX = -1;
+    if (room.arenaX < 0) return;
+    this.setGate(room, false);
+    if (!this.eliteDone) this.elite = hb.spawn(Kind.Elite, room.eliteX, room.floorY);
+    else if (!this.lensOwned) this.lensX = room.eliteX;
+  }
+
+  // @hot
+  step(room: RoomDef, hb: Hairballs, px: number, py: number): void {
+    this.bobT++;
+    if (this.cardT > 0) this.cardT--;
+    if (room.arenaX < 0) return;
+    if (!this.fightOn && !this.bypassedVisit && this.elite !== null && px > room.arenaX + AR.startInPx) {
+      this.fightOn = true;
+      this.fights++;
+      this.setGate(room, true);
+      hb.wake(this.elite);
+    }
+    if (this.lensX >= 0 && Math.abs(px - this.lensX) < AR.lensPickPx && Math.abs(py - room.floorY) < AR.lensPickPx) {
+      this.lensX = -1;
+      this.lensOwned = true;
+      this.showCard('card.lens');
+      this.gain('lens');
+    }
+  }
+
+  // A needle slash box (x, y, w, h): true if it cut cable B.
+  slash(room: RoomDef, b: Float32Array): boolean {
+    if (room.cableX < 0 || this.cableCut) return false;
+    const cx = room.cableX;
+    const cy = room.floorY - AR.plugY;
+    if (cx + AR.plugHalf < b[0]! || cx - AR.plugHalf > b[0]! + b[2]!) return false;
+    if (cy + AR.plugHalf < b[1]! || cy - AR.plugHalf > b[1]! + b[3]!) return false;
+    this.cableCut = true;
+    this.gain('cableB');
+    if (this.fightOn) {
+      this.bypasses++;
+      this.bypassedVisit = true;
+      this.fightOn = false;
+      this.setGate(room, false);
+    }
+    return true;
+  }
+
+  // A hairball unravelled at x: if it was the Elite, the gate opens and the Lens drops.
+  unravelled(room: RoomDef, b: Hairball, x: number): void {
+    if (b !== this.elite) return;
+    this.elite = null;
+    this.eliteDone = true;
+    this.fightOn = false;
+    this.setGate(room, false);
+    this.lensX = x;
+    this.gain('eliteDone');
+  }
+
+  // Death in the arena: the Remnant waits outside the gate (GDD 4). Returns its x, or -1.
+  remnantOutside(room: RoomDef): number {
+    return this.fightOn ? room.arenaX - AR.remnantOutPx : -1;
+  }
+
+  showCard(key: StringKey): void {
+    this.cardKey = key;
+    this.cardT = this.cardSteps;
+  }
+
+  private gain(key: string): void {
+    if (this.onGain !== null) this.onGain(key);
+  }
+
+  private setGate(room: RoomDef, shut: boolean): void {
+    room.solids[room.gateSolid * 4] = shut ? room.arenaX : GATE_OPEN_X;
+  }
+
+  // World space: the gate while shut, cable B and its plug, the Lens on the floor.
+  draw(ctx: CanvasRenderingContext2D, room: RoomDef): number {
+    if (room.arenaX < 0) return 0;
+    let calls = 0;
+    const fy = room.floorY;
+    if (this.fightOn) {
+      ctx.fillStyle = AR.colGate;
+      ctx.fillRect(room.arenaX, 0, AR.gateW, fy);
+      calls++;
+    }
+    calls += this.drawCable(ctx, room.cableX, fy);
+    if (this.lensX >= 0) {
+      const y = fy - AR.lensY + Math.sin((this.bobT / HZ) * AR.lensBobHz * Math.PI * 2) * AR.lensBobPx;
+      ctx.fillStyle = AR.colLens;
+      ctx.strokeStyle = AR.colLensRim;
+      ctx.lineWidth = AR.lensRimW;
+      ctx.beginPath();
+      ctx.arc(this.lensX, y, AR.lensR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      calls += 2;
+    }
+    return calls;
+  }
+
+  // The cord hangs from the ceiling to the plug; cut, the plug lies on the floor.
+  private drawCable(ctx: CanvasRenderingContext2D, x: number, fy: number): number {
+    const py = this.cableCut ? fy - AR.plugHalf : fy - AR.plugY;
+    const cordEnd = this.cableCut ? fy - AR.plugY * 2 : py;
+    ctx.fillStyle = AR.colCord;
+    ctx.fillRect(x - AR.cordW / 2, 0, AR.cordW, cordEnd);
+    ctx.fillStyle = AR.colPlug;
+    ctx.fillRect(x - AR.plugHalf, py - AR.plugHalf, AR.plugHalf * 2, AR.plugHalf * 2);
+    return 2;
+  }
+
+  // Screen space: the gear card, centred near the top.
+  drawCard(ctx: CanvasRenderingContext2D): number {
+    if (this.cardT === 0 || this.cardKey === null) return 0;
+    ctx.globalAlpha = Math.min(1, this.cardT / this.cardFadeSteps);
+    ctx.fillStyle = AR.colCard;
+    ctx.font = AR.cardFont;
+    ctx.textAlign = 'center';
+    ctx.fillText(str(this.cardKey), CONFIG.view.width / 2, AR.cardY);
+    ctx.globalAlpha = 1;
+    return 1;
+  }
+  // @hot-end
+}

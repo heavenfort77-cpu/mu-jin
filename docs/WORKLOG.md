@@ -232,3 +232,33 @@
   crackLineW, crackPath), Hairball tells and snare marks (shakePx, rearPx, flashSteps,
   snareCrossPx, snareLineW), strand launch height (strandLaunchK). Look unchanged.
 - Local: banned words, typecheck, hotcheck PASS, unit 118/118, single file 201.0 kB.
+
+## Batch 9: the Hairball Elite arena (2026-12-12, session 7)
+- Owner: "do up till first equipment"; read as the Lens route (decision 92: the Hairball
+  Elite at R1's deep end guards cable B and gives the Lens), not asked.
+- R1 stand-in: the placeholder block at the deep end and the third mite pack are gone; a
+  lint nest at x 2960 stands outside the gate (x 3040) of the arena, the last screen;
+  cable B hangs on its back wall (x 3790). Respawn and Continue go to the last nest rested at.
+- src/game/arena.ts: walking 60 px past the gate shuts it (a floor-to-ceiling solid) and
+  wakes the Elite. Beaten, the gate opens and the Lens lies where it unravelled; picking
+  it up shows the card "Lens · Archer". One slash cuts cable B; cut mid-fight it is the
+  expert bypass (gate opens, Elite stays, no Lens; the fight does not restart until the
+  room is entered again). A death inside resets the fight; the Remnant waits 90 px outside
+  the gate. Gains eliteDone, cableB, lens are saved at once; the hub's cable B plug hangs
+  loose once cut.
+- src/game/hairballs.ts now serves both kinds from CONFIG tables (hairball, elite). The
+  Elite (proposals in CONFIG.elite): radius 34, 22 hits, Roll (0.7 s shiver, 7 px per step),
+  3-strand spit (0.6 s), Burst (0.8 s puff, ring of 8 darts, 2w each) when he is close,
+  alternating with Roll; dizzy 1.2 s after a roll; shrinks to 0.7 and speeds up to 1.3x as it
+  unravels; no motes (boss).
+- Found by the tests and fixed: after a bypass the fight restarted at once (the player was
+  still inside); the fight bot stood still after jumping a roll (a bot gap, not the game).
+- Tuning measured: 20 hits took a cautious bot 194 s before the chase fix; with 22 hits the
+  cautious Needle bot wins in 60.4 s, the bold one in 39.6 s, both with 0 hits taken
+  (perfect dodgers; players will take longer). The old R1 bot now ends at the nest.
+- Checks: 8 unit tests (gate holds; cautious and bold bots win with tells at least 0.4 s,
+  Lens dropped and picked up, no motes; unravel size and speed cap; Burst ring and chip;
+  bypass; death outside the gate and respawn at the R1 nest; Continue after the win),
+  1 e2e. Mutation: no bypass guard fails 1 test; a gate that never shuts fails 3.
+- Local: banned words, typecheck, hotcheck PASS, unit 126/126, single file 207.1 kB; shape
+  ratchet no new FAIL.

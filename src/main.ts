@@ -114,6 +114,11 @@ world.onRemnant = () => {
 world.onSweep = () => {
   speech.say(Speaker.Mu, 'mu.collected', gameTime);
 };
+// Permanent gains are saved at once (decision 73): eliteDone, cableB, lens.
+world.arena.onGain = (key) => {
+  save.data.flags[key] = 1;
+  save.write();
+};
 world.onRest = (roomId) => {
   // Stored key kept from before the lint nest (decision 133) so older saves still load.
   save.data.flags['benchRoom'] = roomId;
@@ -194,7 +199,9 @@ function startPlay(): void {
     if (params.get('bot') === '1') arena.bot = true;
   } else if (save.data.flags['coldOpenDone'] === 1) {
     coldOpen.skip();
-    world.enterAtNest();
+    const f = save.data.flags;
+    world.arena.setProgress(f['eliteDone'] === 1, f['cableB'] === 1, f['lens'] === 1);
+    world.enterAtNest(f['benchRoom'] ?? 0);
     const rr = save.data.flags['remnantRoom'];
     if (rr !== undefined && rr >= 0) {
       world.setRemnant(rr, save.data.flags['remnantX'] ?? 0, save.data.flags['remnantY'] ?? 0, save.data.flags['remnantDust'] ?? 0);
@@ -394,6 +401,14 @@ const game = {
       rests: world.rests,
       dustCap: world.player.dustCap,
       hairballs: world.hairballs.pool.count,
+      nestRoom: world.nestRoom.id,
+      fightOn: world.arena.fightOn,
+      eliteHp: world.arena.elite !== null ? world.arena.elite.hp : 0,
+      eliteDone: world.arena.eliteDone,
+      cableCut: world.arena.cableCut,
+      lensOwned: world.arena.lensOwned,
+      lensX: world.arena.lensX,
+      bursts: world.hairballs.bursts,
       hairballKills: world.hairballKills,
       rolls: world.hairballs.rolls,
       spits: world.hairballs.spits,
@@ -405,7 +420,7 @@ const game = {
       remnantSweeps: world.remnantSweeps,
       fading: world.fadeT >= 0,
       minTellS: world.mites.minTellSeen / CONFIG.loop.stepHz,
-      poolMisses: world.mites.pool.misses + world.motes.misses + world.flecks.misses + world.hairballs.pool.misses + world.hairballs.strands.misses,
+      poolMisses: world.mites.pool.misses + world.motes.misses + world.flecks.misses + world.hairballs.pool.misses + world.hairballs.strands.misses + world.hairballs.darts.misses,
     },
     cold: {
       phase: coldOpen.phase,

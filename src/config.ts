@@ -295,6 +295,8 @@ export const CONFIG = {
     colDoor: '#191410',
     colPlug: '#d8d2c8',
     colCord: '#8a7f72',
+    // How far cable B's plug on Mu's door hangs down once the cable is cut, px.
+    plugDropPx: 26,
     // Fade-in colour.
     colFade: '#000000',
   },
@@ -451,9 +453,22 @@ export const CONFIG = {
     contactWisps: 2,
     // Motes dropped when it unravels.
     motes: 6,
-    // Pool sizes: hairballs alive at once and strands in flight.
+    // Strands per spit and their spread across, px per step between neighbours.
+    spitFan: 1,
+    spitFanVx: 0,
+    // Burst (Elite only): off for the plain Hairball.
+    burstOn: false,
+    burstTellS: 0.8,
+    burstDarts: 0,
+    dartSpeed: 0,
+    dartWisps: 0,
+    // Unravelling: smallest size as a share of r, and top speed factor at the last hit.
+    unravelMinK: 1,
+    speedMaxK: 1,
+    // Pool sizes: hairballs alive at once, strands and darts in flight.
     pool: 4,
-    strandPool: 8,
+    strandPool: 16,
+    dartPool: 32,
     // Tells drawn as shapes: shiver before a roll, px each way; rear-back height before a spit, px.
     shakePx: 2,
     rearPx: 6,
@@ -468,6 +483,100 @@ export const CONFIG = {
     colDizzy: '#a9988a',
     colStrand: '#e8dcc6',
     colSnare: 'rgba(232,220,198,0.8)',
+  },
+
+  // Batch 9: the Hairball Elite (GDD 8, decisions 91-93), a bigger Tangled Hairball at R1's
+  // deep end guarding cable B; beaten, it gives the Lens. Same keys as hairball (per-kind
+  // table); strand, snare and drawing values are shared from hairball. Values are proposals.
+  elite: {
+    // Ball radius at full size, px (a jump plus a drift clears 68 px).
+    r: 34,
+    // Needle hits to unravel it (target fight about 60-90 s for a player; the unit bots dodge
+    // perfectly: 22 hits took the cautious bot about a minute, the bold one less).
+    hp: 22,
+    // It waits until the gate closes; then it shuffles slowly, px per step.
+    walkSpeed: 0.4,
+    // Notices across the whole arena, px.
+    noticeX: 900,
+    noticeY: 220,
+    // Shiver before a roll, s (fairness: at least 0.4 s).
+    rollTellS: 0.7,
+    // Roll speed, px per step, and longest roll, s.
+    rollSpeed: 7,
+    rollMaxS: 1.6,
+    // Dizzy after a roll, s: the punish or heal window.
+    dizzyS: 1.2,
+    // Rear-back before a spit, s; spits when at least this far, px; time between spits, s.
+    spitTellS: 0.6,
+    spitMinX: 240,
+    spitCoolS: 2.0,
+    // Pause between moves, s.
+    restS: 0.7,
+    // Contact damage while rolling and otherwise, wisps.
+    rollWisps: 4,
+    contactWisps: 2,
+    // Bosses shed no motes (GDD 4).
+    motes: 0,
+    // Three strands per spit, spread across, px per step.
+    spitFan: 3,
+    spitFanVx: 1.4,
+    // Burst: it puffs up (tell, s), then sheds a ring of hair darts (count, speed px per
+    // step, chip damage in wisps). Used when the dustball is close.
+    burstOn: true,
+    burstTellS: 0.8,
+    burstDarts: 8,
+    dartSpeed: 4.5,
+    dartWisps: 2,
+    // Unravels to 0.7 of its size and speeds up to 1.3x (cap 1.4x, studio rule).
+    unravelMinK: 0.7,
+    speedMaxK: 1.3,
+    // Hair dart radius for hits and drawing, px; dart life, s.
+    dartR: 5,
+    dartLifeS: 2.5,
+    // Ring offset so the darts fan around the horizontal, radians (one dart grazes low).
+    dartOffset: 0.3927,
+    // Puff size during the Burst tell, as a share of r.
+    puffK: 0.18,
+    // Colours (box prototype, not final art).
+    col: '#5e4d42',
+    colTell: '#b98a5c',
+    colDizzy: '#8a7a6e',
+    colDart: '#e8dcc6',
+  },
+
+  // Batch 9: the arena, cable B and the Lens at R1's deep end. Values are proposals.
+  eliteArena: {
+    // Gate thickness, px; it spans floor to ceiling while the fight is on.
+    gateW: 24,
+    // The fight starts once the dustball is this far past the gate, px.
+    startInPx: 60,
+    // A Remnant from a death in the arena waits this far outside the gate, px (GDD 4).
+    remnantOutPx: 90,
+    // Cable B plug: half-size and height of its centre above the floor, px.
+    plugHalf: 9,
+    plugY: 70,
+    // The Lens lying where the Elite unravelled: pick-up radius and drawn radius, px.
+    lensPickPx: 26,
+    lensR: 9,
+    // Height of the Lens's centre above the floor, px, and its glint bob, px and cycles per s.
+    lensY: 14,
+    lensBobPx: 3,
+    lensBobHz: 0.7,
+    // Lens rim line width, px; cable cord width, px.
+    lensRimW: 2,
+    cordW: 3,
+    // Gear card: time on screen after a pick-up and its fade-out, s; font; baseline y, px.
+    cardS: 3,
+    cardFadeS: 0.5,
+    cardFont: '600 22px system-ui, sans-serif',
+    cardY: 110,
+    // Colours (box prototype, not final art).
+    colGate: '#2a2220',
+    colCord: '#8a7f72',
+    colPlug: '#d8d2c8',
+    colLens: 'rgba(200,235,255,0.95)',
+    colLensRim: '#7fb6d8',
+    colCard: '#f4ecdf',
   },
 
   // Batch 8: the Remnant (GDD 4, decisions 27, 75, 111). Values are proposals.
@@ -551,7 +660,6 @@ export const CONFIG = {
     colHudDust: '#d8b98a',
     colHudFrame: 'rgba(255,255,255,0.35)',
     colGlyph: 'rgba(255,244,226,0.85)',
-    colElite: '#3a2e2a',
     colFade: '#000000',
   },
 
@@ -600,6 +708,8 @@ export const STRINGS = {
   'mu.dock': 'Returning to dock.',
   'glyph.slash': 'J',
   'glyph.slashTouch': 'Slash',
+  // Gear card on picking up the Lens (decision 8: item + class).
+  'card.lens': 'Lens · Archer',
   'glyph.drift': 'Hold Space in the air',
   'glyph.driftTouch': 'Hold Jump in the air',
   'glyph.heal': 'Hold L',
