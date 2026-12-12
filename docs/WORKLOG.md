@@ -812,3 +812,7 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
 - e2e: tests/e2e/music.spec.ts skips until the music pack exists (skipped is not a pass).
 - Not measured: music decode and playback in a browser or on a GPU; the perf gate with music
   runs once the real pack is in.
+- Session 10, later: the owner re-attached the ten tracks. Originals now kept in the repo
+  (assets-src/music, 34 MB) so no later session depends on chat uploads (the session-9
+  handoff pointed at uploads only that chat could read). Cut: 10 cues, all seams PASS, pack
+  2.7 MB; local check PASS (unit 211/211, single file 7625.4 kB, JS 199.7 kB).

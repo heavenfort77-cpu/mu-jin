@@ -6,8 +6,9 @@ version to be recorded by the owner) from the studio's ten prompts (session 9 ch
 192 kbps. AI-made: tag it in itch.io's AI disclosure and in the jam pages (Jamference: AI use
 disclosed, what and where). Gemini audio carries a SynthID watermark. Commercial use of
 Gemini-app output is not settled by Google's published terms (open questions on Google's own
-developer forum, 2026); check before selling. Originals: the owner's chat uploads, and a copy
-in the session workspace (/home/claude/music/src); not in the repo (35 MB).
+developer forum, 2026); check before selling. Originals: in the repo at assets-src/music/ (34 MB, the owner's files as sent, re-attached
+in session 10; never built into the page). Re-cut with
+`python3 scripts/music/prep_music.py assets-src/music`.
 
 Decision 146 (owner, 2026-12-12): the narration becomes documentary-like: story sequences
 (setup, tension, payoff), quiet at the peak of fights, natural-history field notes as most
@@ -72,3 +73,24 @@ silent (Mu's hum) until the fight, then mu; R4 underbed; Elite, Matriarch and Wa
 boss; ending ending; the sting on each chapter card. With no pack the game is silent as
 before. Not yet run in a browser with real music (no pack yet): tests/e2e/music.spec.ts
 skips until the pack is in.
+
+## Cut (session 10, from assets-src/music)
+
+| Cue | Loop in the source (s) | Length s | Match | Seam ratio |
+|---|---|---|---|---|
+| theme | 49.37-102.44 | 53.08 | 0.793 | 0.24 |
+| home | 53.45-118.91 | 65.45 | 0.888 | 0.21 |
+| thicket | 42.91-86.11 | 43.20 | 0.808 | 0.37 |
+| tangle | 101.38-146.39 | 45.01 | 0.758 | 0.89 |
+| den | 68.03-110.04 | 42.00 | 0.724 | 0.17 |
+| boss | 19.04-83.04 | 64.00 | 0.935 | 0.00 |
+| mu | 23.96-66.42 | 42.46 | 0.817 | 0.09 |
+| ending | 43.98-95.98 | 52.00 | 0.831 | 0.11 |
+| underbed | 53.22-98.02 | 44.80 | 0.845 | 0.04 |
+| sting | one-shot from 2.25, 3 s | | | |
+
+Every cue -18.0 LUFS, peaks -1.6 to -7.0 dBTP; all seams PASS (limit 1.5). Pack 2.7 MB;
+page 7625.4 kB. Match is the harmony and timbre similarity across the seam (1 = identical):
+den (0.72) and tangle (0.76) are the likeliest to sound like a jump; the owner's ears decide.
+Review file "Mu-jin music seams.mp3": for each cue in table order, 8 s before and after
+its seam, then 1 s of silence; the sting last.
