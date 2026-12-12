@@ -775,6 +775,50 @@ export const CONFIG = {
     colBrushHit: 'rgba(255,255,255,0.0)',
   },
 
+  // Batch 19: dust traps (owner decision 142: every trap gets rid of dust; falling never
+  // hurts dust). Values are proposals; every tell is at least 0.4 s and on the trap itself.
+  traps: {
+    maxPerRoom: 8,
+    // Vents start this many steps apart in a room.
+    staggerSteps: 50,
+    // Safe ground stays this far from a trap's centre, px.
+    safeMarginPx: 70,
+    // Vent: rest (the safe gap) s, warning s, suction s; grille half-width, height px.
+    ventRestS: 2.0,
+    ventTellS: 0.8,
+    ventSuckS: 1.0,
+    ventHalfW: 30,
+    ventH: 10,
+    ventSlots: 6,
+    ventSlotGap: 9,
+    // Suction: column height above the grille, reach beyond its edges, sideways pull and
+    // downward pull per step, px; within catch height over the grille he is taken.
+    ventColumnPx: 200,
+    ventPullReachPx: 50,
+    ventPullPx: 1.6,
+    ventPullDownPx: 1.2,
+    ventCatchPx: 30,
+    // Tape snap: notices him within this far and this high, px; tell s; snap s; lies
+    // flat s; half-width and reach up while it snaps, px.
+    snapNoticePx: 110,
+    snapNoticeUpPx: 120,
+    snapTellS: 0.5,
+    snapActiveS: 0.3,
+    snapRearmS: 1.5,
+    snapHalfW: 34,
+    snapReachUpPx: 60,
+    colVent: '#5a5f66',
+    colVentSlot: '#1b1d20',
+    colFibre: '#b3bcc0',
+    colAir: 'rgba(220,230,240,0.35)',
+    colTape: 'rgba(235,228,205,0.85)',
+    colTapeShine: 'rgba(255,255,255,0.9)',
+    // Sticky-tape strips (the static traps in room.hazards): body, glossy edge, stuck specks.
+    colStrip: 'rgba(232,224,198,0.80)',
+    colStripEdge: '#fffaf0',
+    colStripSpeck: '#5f6466',
+  },
+
   // Batch 18: the rest of T0 (GDD 7). Proposals.
   progress: {
     // A Dust cache bursts into this many motes (a heal's worth: 32 Dust), drawn radius px.

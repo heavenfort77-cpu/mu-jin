@@ -578,3 +578,31 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
   bar, the caption in the bottom bar, vignette and grain; plus a chapter card ("Chapter I ·
   The Carpet Thicket"). Not in the game; waiting for the owner's approval. The mite's
   readability against the carpet is not measured yet.
+
+## Batch 19: dust traps (2026-12-12, session 8)
+- Owner (decision 142): "protagonist is a dust so falling to death make no sense so platform
+  can have hole that kill when fall through, it can fall to another room at worst. trap must
+  mean requirement of thing that get rid of dust" (read as: holes never kill, they drop to
+  another room; every trap is a thing that removes dust). Sent with three videos: a timed
+  fire trap (WARNING -> FIRE -> SAFE GAP) and other 2D trap references, the Bone Trap
+  (springs from the ground), and InboundShovel's camera smoothing (lerp the camera; do not
+  follow large vertical moves). Camera: already lerped; T0 rooms are one screen tall, so it
+  never follows jumps vertically (no change; the rule is kept for taller rooms).
+- Toy-brick beds become sticky-tape strips (same mechanic: drift over them; touching costs
+  4w and resets to safe ground; drawn as a glossy strip with stuck dust specks over a pale
+  backlight).
+- src/game/traps.ts (CONFIG.traps, proposals): the vent (rest 2.0 s safe gap, warning 0.8 s
+  with louvres rattling and fibres lifting at its edges, suction 1.0 s pulling dust within
+  80 px beside and 200 px above into the grille), and the tape snap (notices him within 110
+  px, warning 0.5 s with its edge lifting and quivering, snaps up 60 px over +-34 px for
+  0.3 s, lies flat 1.5 s to re-arm). Caught = a trap hit (true damage, reset). Safe ground is
+  never within 70 px of a trap. Their warnings silence the narrator. R1: vent at 890, snap at
+  2110 (beside the burrow door); R3: snap at 620 on the den floor.
+- Found by the tests: the first snap spot (R1 1690) was where the drift over the first strip
+  lands (unfair); moved. Test helper tests/unit/trapGuard.ts plays the traps as a careful
+  player would (wait out a vent, spring a snap from outside its reach, cross while it
+  re-arms); the R1 bot and the walked T0 route use it and still take 0 trap hits. The
+  Static test runs back and forth before the vent (the game changed on purpose).
+- Checks: 5 unit tests (tests/unit/traps.test.ts, includes "a drop from the top of the room
+  costs nothing"). Mutation: vent with no warning fails 1; snap catching across its notice
+  range fails 1. Local: npm run check exit 0, unit 179/179, single file 262.5 kB.

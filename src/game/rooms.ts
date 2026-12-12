@@ -72,6 +72,9 @@ export interface RoomDef {
   items: Float32Array;
   // Dust caches on optional detours (decision 94), 3 floats each: x, feet y, gain id.
   caches: Float32Array;
+  // Moving dust traps (batch 19, decision 142), 2 floats each: x on the floor, kind
+  // (traps.ts: 0 vent, 1 tape snap). Static traps (sticky-tape strips) are the hazards.
+  traps: Float32Array;
   // The Mu fight (batch 16): gate x (-1 none), Mu's top platform index in solids, dock x.
   muGateX: number;
   muTopSolid: number;
@@ -141,6 +144,7 @@ export const HUB: RoomDef = {
   bossX: -1,
   // The hub's upper floor, at its far end past the shortcut (a heal's worth).
   caches: Float32Array.of(975, HUB_UPPER_Y, Gain.CacheHub),
+  traps: Float32Array.of(),
   muGateX: -1,
   muTopSolid: -1,
   dockX: -1,
@@ -149,8 +153,8 @@ export const HUB: RoomDef = {
   items: Float32Array.of(180, FLOOR - 320, Gain.Penny, 280, FLOOR - 320, Gain.Paperclip),
 };
 
-// R1 Carpet Thicket stand-in, 4 screens wide: two mite packs, a Hairball, two toy-brick beds
-// that ask for a drift (wider than a plain jump's 130 px), a raised block and a high ledge;
+// R1 Carpet Thicket stand-in, 4 screens wide: two mite packs, a Hairball, two sticky-tape
+// strips (were toy-brick beds; decision 142: traps get rid of dust) that ask for a drift (wider than a plain jump's 130 px), a raised block and a high ledge;
 // then a lint nest outside the gate of the Hairball Elite's arena, the last screen, with
 // cable B on its back wall (batch 9; the third mite pack made way for the arena).
 const R1W = W * 4;
@@ -212,6 +216,9 @@ export const R1: RoomDef = {
   bossX: -1,
   // On the high ledge past the block (a jump from the block; the canopy in view).
   caches: Float32Array.of(2120, FLOOR - 150, Gain.CacheR1),
+  // A vent past the first sunbeam, and a tape snap under the high ledge, clear of the drift
+  // landing after the first strip (proposals).
+  traps: Float32Array.of(890, 0, 2110, 1),
   muGateX: -1,
   muTopSolid: -1,
   dockX: -1,
@@ -273,6 +280,8 @@ export const R3: RoomDef = {
   items: Float32Array.of(),
   // On a high shelf in the arena (wall-jump, after the Matriarch).
   caches: Float32Array.of(1660, 300, Gain.CacheR3),
+  // A tape snap on the den floor below the drop, before the nest (proposal).
+  traps: Float32Array.of(620, 1),
   muGateX: -1,
   muTopSolid: -1,
   dockX: -1,
@@ -322,6 +331,7 @@ export const R7: RoomDef = {
   carpet: false,
   items: Float32Array.of(),
   caches: Float32Array.of(),
+  traps: Float32Array.of(),
   muGateX: 640,
   muTopSolid: 2,
   dockX: R7W - 140,

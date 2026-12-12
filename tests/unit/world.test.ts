@@ -4,6 +4,7 @@ import { A, Input } from '../../src/core/input';
 import { PState } from '../../src/game/player';
 import { HUB, R1 } from '../../src/game/rooms';
 import { World } from '../../src/game/world';
+import { trapMove } from './trapGuard';
 
 const P = CONFIG.player;
 const FLOOR = R1.floorY;
@@ -276,6 +277,8 @@ describe('core loop: bot run through R1', () => {
       }
       if (p.onGround && (Math.abs(p.x - 990) < 6 || Math.abs(p.x - 1770) < 6)) held.push(A.Jump);
       if (!p.onGround && p.vy < 0) held.push(A.Jump);
+      // Dust traps (batch 19): wait out a vent, spring a tape snap from outside its reach.
+      if (p.onGround && mx > 0.5) mx = trapMove(w, mx);
       step(w, inp, held, mx);
     }
     const p = w.player;

@@ -293,7 +293,7 @@ function step(dt: number): void {
     // The Ability button shows once a weapon gives a move (decision 50); DOM write on change only.
     if (world.arena.lensOwned !== input.abilityVisible) input.setAbilityVisible(world.arena.lensOwned);
     sfx.setHum(humFor(0, false));
-    speech.tellActive = world.mites.anyTell() || world.hairballs.anyTell();
+    speech.tellActive = world.mites.anyTell() || world.hairballs.anyTell() || world.traps.anyTell();
   } else if (mode === 'game' && phase === 'play') {
     coldOpen.step(input, dt, gameTime);
     sfx.setHum(humFor(Math.abs(coldOpen.muX - coldOpen.x), coldOpen.muOnstage()));

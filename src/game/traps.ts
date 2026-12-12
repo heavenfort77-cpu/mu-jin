@@ -1,0 +1,173 @@
+// Dust traps (batch 19; owner decision 142): every trap is a thing that gets rid of dust, and
+// falling never hurts dust (a hole leads to another room at worst). Static traps are the
+// sticky-tape strips in room.hazards (the world draws and checks them). This file holds the
+// moving ones, each with a pose tell on the trap itself (decisions 137, 142):
+// - Vent (after the owner's timed fire-trap reference, WARNING -> FIRE -> SAFE GAP): a floor
+//   grille that cycles: rest (safe), warning (its louvres rattle and fibres lift at its
+//   edges), suction (a column of air pulls dust in), then rest again.
+// - Tape snap (after the owner's Bone Trap reference): a curled strip of tape lying flat; when
+//   the dustball comes near, its edge lifts and quivers, then it snaps up in an arc and lies
+//   flat again to re-arm.
+// Being caught is a trap hit: true damage and a reset to safe ground, like the tape strips.
+
+import { CONFIG } from '../config';
+import type { Player } from './player';
+import type { RoomDef } from './rooms';
+
+const TR = CONFIG.traps;
+const HZ = CONFIG.loop.stepHz;
+
+export const TrapKind = { Vent: 0, Snap: 1 } as const;
+export const TrapState = { Rest: 0, Tell: 1, Active: 2, Rearm: 3 } as const;
+
+function steps(s: number): number {
+  return Math.round(s * HZ);
+}
+
+export class Traps {
+  // Per trap in the room (room.traps holds x, kind pairs): state, steps in it.
+  readonly state = new Uint8Array(TR.maxPerRoom);
+  readonly t = new Int32Array(TR.maxPerRoom);
+  count = 0;
+  catches = 0;
+  minTellSeen = 1e9;
+  private readonly ventRest = steps(TR.ventRestS);
+  private readonly ventTell = steps(TR.ventTellS);
+  private readonly ventSuck = steps(TR.ventSuckS);
+  private readonly snapTell = steps(TR.snapTellS);
+  private readonly snapActive = steps(TR.snapActiveS);
+  private readonly snapRearm = steps(TR.snapRearmS);
+
+  // Room entry: vents start at rest, staggered; snaps armed.
+  spawn(room: RoomDef): void {
+    this.count = room.traps.length / 2;
+    for (let i = 0; i < this.count; i++) {
+      this.state[i] = TrapState.Rest;
+      this.t[i] = i * TR.staggerSteps;
+    }
+  }
+
+  // @hot
+  anyTell(): boolean {
+    for (let i = 0; i < this.count; i++) if (this.state[i] === TrapState.Tell) return true;
+    return false;
+  }
+
+  step(room: RoomDef, p: Player): void {
+    const tr = room.traps;
+    for (let i = 0; i < this.count; i++) {
+      this.t[i] = this.t[i]! + 1;
+      const x = tr[i * 2]!;
+      if (tr[i * 2 + 1] === TrapKind.Vent) this.stepVent(i, x, room, p);
+      else this.stepSnap(i, x, room, p);
+    }
+  }
+
+  private stepVent(i: number, x: number, room: RoomDef, p: Player): void {
+    const s = this.state[i]!;
+    const t = this.t[i]!;
+    if (s === TrapState.Rest && t >= this.ventRest) this.go(i, TrapState.Tell);
+    else if (s === TrapState.Tell && t >= this.ventTell) this.endTell(i, t);
+    else if (s === TrapState.Active) {
+      // The column pulls dust in; reaching the grille is a catch.
+      const dx = p.x - x;
+      const inCol = Math.abs(dx) < TR.ventHalfW + TR.ventPullReachPx && p.y > room.floorY - TR.ventColumnPx;
+      if (inCol) {
+        p.x -= Math.sign(dx) * TR.ventPullPx * p.knockK;
+        if (p.y < room.floorY) p.y += TR.ventPullDownPx;
+        if (Math.abs(dx) < TR.ventHalfW && p.y >= room.floorY - TR.ventCatchPx) this.catch(p);
+      }
+      if (t >= this.ventSuck) this.go(i, TrapState.Rest);
+    }
+  }
+
+  private stepSnap(i: number, x: number, room: RoomDef, p: Player): void {
+    const s = this.state[i]!;
+    const t = this.t[i]!;
+    if (s === TrapState.Rest) {
+      if (Math.abs(p.x - x) < TR.snapNoticePx && p.y > room.floorY - TR.snapNoticeUpPx) this.go(i, TrapState.Tell);
+    } else if (s === TrapState.Tell) {
+      if (t >= this.snapTell) this.endTell(i, t);
+    } else if (s === TrapState.Active) {
+      if (Math.abs(p.x - x) < TR.snapHalfW && p.y > room.floorY - TR.snapReachUpPx) this.catch(p);
+      if (t >= this.snapActive) this.go(i, TrapState.Rearm);
+    } else if (t >= this.snapRearm) this.go(i, TrapState.Rest);
+  }
+
+  private endTell(i: number, t: number): void {
+    if (t < this.minTellSeen) this.minTellSeen = t;
+    this.go(i, TrapState.Active);
+  }
+
+  private catch(p: Player): void {
+    if (p.state !== 0) return;
+    this.catches++;
+    p.hitHazard();
+  }
+
+  private go(i: number, s: number): void {
+    this.state[i] = s;
+    this.t[i] = 0;
+  }
+
+  // Safe ground excludes the traps' footprints (hazard resets never land on a trap).
+  static nearTrap(room: RoomDef, x: number): boolean {
+    const tr = room.traps;
+    for (let i = 0; i < tr.length; i += 2) if (Math.abs(x - tr[i]!) < TR.safeMarginPx) return true;
+    return false;
+  }
+
+  // The traps: the vent's grille (louvres rattle in the tell; the air column only while it
+  // sucks, as the attack itself), and the snap's tape (edge lifts and quivers in the tell,
+  // an arc while it snaps).
+  draw(ctx: CanvasRenderingContext2D, room: RoomDef): number {
+    const tr = room.traps;
+    const fy = room.floorY;
+    let calls = 0;
+    for (let i = 0; i < this.count; i++) {
+      const x = tr[i * 2]!;
+      const s = this.state[i]!;
+      const t = this.t[i]!;
+      if (tr[i * 2 + 1] === TrapKind.Vent) {
+        const rattle = s === TrapState.Tell ? ((t >> 1) & 1 ? 1.5 : -1.5) : 0;
+        ctx.fillStyle = TR.colVent;
+        ctx.fillRect(x - TR.ventHalfW, fy - TR.ventH, TR.ventHalfW * 2, TR.ventH);
+        ctx.fillStyle = TR.colVentSlot;
+        for (let k = 0; k < TR.ventSlots; k++) ctx.fillRect(x - TR.ventHalfW + 6 + k * TR.ventSlotGap, fy - TR.ventH + 3 + rattle, 4, TR.ventH - 6);
+        calls += 2;
+        if (s === TrapState.Tell) {
+          // Fibres lifting at the grille's edges: on the trap, not a marked zone.
+          ctx.fillStyle = TR.colFibre;
+          const k = t / this.ventTell;
+          for (let f = -1; f <= 1; f += 2) ctx.fillRect(x + f * (TR.ventHalfW - 4), fy - TR.ventH - 6 - k * 10, 2, 6);
+          calls++;
+        } else if (s === TrapState.Active) {
+          ctx.fillStyle = TR.colAir;
+          for (let b = 0; b < 4; b++) {
+            const y = fy - TR.ventColumnPx + (((t * 6 + b * 50) % TR.ventColumnPx) | 0);
+            ctx.fillRect(x - TR.ventHalfW + 4, y, TR.ventHalfW * 2 - 8, 2);
+          }
+          calls++;
+        }
+      } else {
+        ctx.fillStyle = TR.colTape;
+        if (s === TrapState.Active) {
+          ctx.beginPath();
+          ctx.ellipse(x, fy, TR.snapHalfW, TR.snapReachUpPx, 0, Math.PI, 0);
+          ctx.lineTo(x + TR.snapHalfW - 6, fy);
+          ctx.ellipse(x, fy, TR.snapHalfW - 6, TR.snapReachUpPx - 8, 0, 0, Math.PI, true);
+          ctx.fill();
+        } else {
+          const lift = s === TrapState.Tell ? 6 + ((t >> 1) & 1 ? 2 : 0) : 0;
+          ctx.fillRect(x - TR.snapHalfW, fy - 4, TR.snapHalfW * 2 - 8, 4);
+          ctx.fillRect(x + TR.snapHalfW - 10, fy - 4 - lift, 10, 4);
+        }
+        ctx.fillStyle = TR.colTapeShine;
+        ctx.fillRect(x - TR.snapHalfW + 4, fy - 3, TR.snapHalfW, 1);
+        calls += 2;
+      }
+    }
+    return calls;
+  }
+  // @hot-end
+}

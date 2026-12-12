@@ -7,6 +7,7 @@ import { BState, type Hairball } from '../../src/game/hairballs';
 import { MuMove } from '../../src/game/muFight';
 import { HUB, HUB_UPPER_Y, R1, R3, R7, RoomId } from '../../src/game/rooms';
 import { World } from '../../src/game/world';
+import { trapMove } from './trapGuard';
 
 // Batch 18: the whole T0 route, walked (no teleports): hub → R1 (Elite, Lens, cable B) →
 // burrow → R3 (cable A, Matriarch, Thimble Shield, wall-jump) → climb to the hub's upper
@@ -47,7 +48,8 @@ function walkTo(x: number, max = HZ * 60) {
     else if (!p.onGround && held) keys.push(A.Jump);
     if (i % 25 === 0 && p.onGround) keys.push(A.Slash);
     held = keys.includes(A.Jump);
-    step(keys, Math.abs(p.x - x) < 8 ? 0 : dir);
+    const mv = Math.abs(p.x - x) < 8 ? 0 : dir;
+    step(keys, p.onGround && !keys.includes(A.Jump) ? trapMove(w, mv) : mv);
   }
 }
 // A solid, a brick bed or a gap ahead within 70 px.

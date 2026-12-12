@@ -133,7 +133,8 @@ describe('Knight kit (batch 15)', () => {
   it('Static fills on carpet and wall slides, never in the hub; a pounce spends it for a harder hit', () => {
     const { w, inp } = make(R1, 100);
     w.gain(Gain.Cling);
-    for (let i = 0; i < 300; i++) step(w, inp, [], 1);
+    // Back and forth on the carpet before the vent (batch 19 put a vent at x 890).
+    for (let i = 0; i < 300; i++) step(w, inp, [], i % 100 < 50 ? 1 : -1);
     expect(w.player.static).toBeGreaterThan(20);
     const hub = make(HUB, 500);
     hub.w.gain(Gain.Cling);

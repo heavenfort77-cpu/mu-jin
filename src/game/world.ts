@@ -17,6 +17,7 @@ import { Gain, GAIN_KEYS } from './gains';
 import { Gear, ITEM_CARDS } from './gear';
 import { EndState, Ending } from './ending';
 import { MuFight } from './muFight';
+import { Traps } from './traps';
 import { doorAt, doorOpen, drawFeatures, hitCableA, hitPlug } from './roomFeatures';
 import { GATE_OPEN_X, HUB, R7, ROOMS, type RoomDef } from './rooms';
 import { newPose, P_DX, P_DY, P_FLASH, P_SX, P_SY, restPose, TellKind, tellPose } from './tells';
@@ -64,6 +65,7 @@ export class World {
   readonly arena = new Arena();
   readonly den = new Den();
   readonly gear = new Gear();
+  readonly traps = new Traps();
   readonly mu = new MuFight(R7.w, R7.h);
   readonly ending = new Ending();
   // A narrator line to speak (the ending's), handed to main.
@@ -176,6 +178,7 @@ export class World {
     this.arena.spawn(room, this.hairballs);
     this.den.spawn(room, this.hairballs);
     this.mu.reset(room, this.muPhases());
+    this.traps.spawn(room);
     this.motes.releaseAll();
     this.flecks.releaseAll();
     this.bolts.releaseAll();
@@ -265,6 +268,7 @@ export class World {
       this.strandHits();
       this.dartHits();
       this.hazards();
+      this.traps.step(this.room, p);
       this.nest(input);
       this.doors(input);
       this.items();
@@ -1035,6 +1039,7 @@ export class World {
     if (room.hubArt) calls += drawHubBack(ctx, room.floorY, room.w, room.h, this.arena.cableCut);
     calls += this.drawRoom(ctx);
     calls += drawFeatures(ctx, room, this.bobT, this.gains[Gain.CableA] === 1, this.arena.cableCut, this.nearDoor);
+    calls += this.traps.draw(ctx, room);
     calls += this.arena.draw(ctx, room);
     calls += this.den.draw(ctx, room);
     calls += this.drawItems(ctx);
@@ -1089,24 +1094,24 @@ export class World {
     ctx.fillStyle = W.colSolidTop;
     for (let i = from; i < s.length; i += 4) if (i !== plug) ctx.fillRect(s[i]!, s[i + 1]!, s[i + 2]!, 4);
     calls += (s.length - from) / 2;
-    // Toy bricks: dark teeth over a pale backlight (readability gate, GDD 11).
+    // Sticky-tape strips (decision 142: traps get rid of dust): a glossy strip on the floor
+    // with dust specks stuck to it, over a pale backlight (readability gate, GDD 11).
     const h = room.hazards;
+    const TR = CONFIG.traps;
     for (let i = 0; i < h.length; i += 4) {
       const x0 = h[i]!;
       const y0 = h[i + 1]!;
       const w = h[i + 2]!;
       const hh = h[i + 3]!;
       ctx.fillStyle = W.colSpikeLight;
-      ctx.fillRect(x0 - 6, y0 - 26, w + 12, hh + 26);
-      ctx.fillStyle = W.colSpike;
-      ctx.beginPath();
-      for (let tx = x0; tx < x0 + w; tx += 18) {
-        ctx.moveTo(tx, y0 + hh);
-        ctx.lineTo(tx + 9, y0 - 4);
-        ctx.lineTo(tx + 18, y0 + hh);
-      }
-      ctx.fill();
-      calls += 2;
+      ctx.fillRect(x0 - 6, y0 - 14, w + 12, hh + 14);
+      ctx.fillStyle = TR.colStrip;
+      ctx.fillRect(x0, y0 + 2, w, hh - 2);
+      ctx.fillStyle = TR.colStripEdge;
+      ctx.fillRect(x0, y0 + 2, w, 2);
+      ctx.fillStyle = TR.colStripSpeck;
+      for (let k = 18; k < w; k += 37) ctx.fillRect(x0 + k, y0 + 7 + (k % 5), 3, 3);
+      calls += 4;
     }
     if (room.nestX >= 0) {
       const lit = this.player.state === PState.Rest;

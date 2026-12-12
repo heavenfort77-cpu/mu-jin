@@ -7,6 +7,7 @@ import { CONFIG } from '../config';
 import { A, type Input } from '../core/input';
 import { S, silentSfx, type SfxSink } from '../core/sfx';
 import { armorDamage } from './gear';
+import { Traps } from './traps';
 import type { RoomDef } from './rooms';
 
 const P = CONFIG.player;
@@ -705,6 +706,7 @@ export class Player {
       if (this.x > h[i]! - m && this.x < h[i]! + h[i + 2]! + m && Math.abs(this.y - (h[i + 1]! + h[i + 3]!)) < 4) return;
     }
     if (this.x < P.bodyHalfW || this.x > room.w - P.bodyHalfW) return;
+    if (Traps.nearTrap(room, this.x)) return;
     this.safeX = this.x;
     this.safeY = this.y;
   }
