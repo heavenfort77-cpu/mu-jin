@@ -1299,6 +1299,12 @@ export const CONFIG = {
     cableSeenPx: 400,
     // A landing counts for the astonished landing after a fall this tall, px.
     landFallPx: 150,
+    // Batch 29 (proposals): a jump from the ground that lands this far below where it left,
+    // after this much sideways travel, is the missed jump (aside.missjump); a crack counts as
+    // seen this close with Compress owned and no crack used yet, px.
+    missJumpDropPx: 120,
+    missJumpRunPx: 60,
+    crackSeenPx: 220,
     // Wall-jumps in a row for the astonished climb, each within this many s of the last.
     climbJumps: 3,
     climbChainS: 1.2,
@@ -1786,6 +1792,10 @@ export const STRINGS = {
   'n.tut.combo': 'Slash, slash, slash. Three in a row, and the third lands hardest.',
   'n.tut.heavy': 'Now hold Slash. He gathers himself, and the blow comes down heavy.',
   'n.tut.drift': 'Jump, and keep holding Jump. Dust does not fall like a stone. It drifts.',
+  // Batch 29: tutorial lines for the T1 moves (decision 150 extended). Proposals.
+  'n.tut.compress': 'Down, and Ability. He packs himself into a pellet, small enough for the smallest cracks.',
+  'n.tut.step': 'With the pin in hand, press Ability. He darts straight through whatever stands in front.',
+  'n.tut.flurry': 'Wearing the whole set, hold Ability. The pin strikes five times, quick as a sneeze.',
   // Documentary sequences (decision 146): setup, tension, payoff tied to play; field notes
   // with a joke as the sting. Three variants per step. Proposals.
   'n.seq.mite.setup.1': 'A mite, grazing alone at the edge of the thicket. It has no idea it is being watched.',
@@ -1826,6 +1836,18 @@ export const STRINGS = {
   'n.mu.baited': 'He taught it a lie, and it believed him. Even the apex predator can be wrong.',
   'n.mu.dock': 'It retreats to drink. Even gods must recharge.',
   'n.r4.first': 'Under the bed, where the light gives up. The dust here have stopped expecting it.',
+  // Batch 29: R8 and the missed-jump aside (locked 2026-12-12, session 8); the Warden, the
+  // cracks and the Rogue gear (proposals; cloak.first is astonished).
+  'n.r8.first': 'The laundry mountains. Soft, warm, and liable to be moved without notice.',
+  'n.aside.missjump': 'A bold leap. A short one. The plains have seen worse. Not recently.',
+  'n.warden.intro': 'The warden of the dark, and its pale brood. Undisturbed for years. Until now.',
+  'n.warden.down': 'The old warden crumbles, and leaves him two gifts: a pin, and the knack of being small.',
+  'n.pin.got': 'A safety pin. Sharper than the needle, and somehow much less safe.',
+  'n.crack.seen': 'A crack, low in the wall. Folded small enough, he could roll right through it.',
+  'n.crack.first': 'He folds himself small and slips through the wall. Walls, it turns out, are negotiable.',
+  'n.step.first': 'He passes clean through the larva. Neither of them is entirely sure what happened.',
+  'n.cloak.first': 'The blow meets the tissue, and the tissue is not there. Tissue does this. Astonishing.',
+  'n.flurry.first': 'Five quick stabs, from behind. Not sporting. Extremely effective.',
   'n.ast.land': 'He lands. On the floor. Where the floor was. Astonishing.',
   'n.ast.door': 'He presses upward, and a passage opens. As it always has. Remarkable.',
   'n.ast.cable': 'The cable is cut. And it stays cut. Nature rarely offers such certainty.',
@@ -1997,6 +2019,15 @@ export const STRINGS = {
   'n.f.warden.2': 'One hunts him. The others merely happen to be wherever he runs.',
   'n.f.warden.3': 'The pale ones scatter to the corners. Even a hunt needs a rest.',
   'n.f.warden.4': 'The ancient one lifts a slat with the slowness of something that has never missed. It has.',
+  // Batch 29: R8's pool and the Safety Pin's (gear) pool. Proposals.
+  'n.f.r8.1': 'The laundry mountains shift in their sleep. Every fold a valley, every valley a gamble.',
+  'n.f.r8.2': 'A sock lies in the pit, alone. Its partner left long ago. It does not speak of it.',
+  'n.f.r8.3': 'The air smells of flowers that never grew here. These mountains are not what they seem.',
+  'n.f.r8.4': 'These peaks were not here last season. The giants move whole mountains, and never say why.',
+  'n.f.r8.5': 'Deep in the folds, lint gathers in quiet colonies. Distant cousins. They do not visit.',
+  'n.f.r8.6': 'A soft peak looms overhead. Soft things, on the plains, are not always kind.',
+  'n.f.pin.1': 'The pin was made to hold things together. He uses it for the opposite.',
+  'n.f.pin.2': 'He strikes from behind now. The plains have a word for this. It is not a kind one.',
   'n.f.ast.1': 'He walks. One side, then the other. Somehow it carries him forward. Extraordinary.',
   'n.f.ast.2': 'He turns around. Now he faces the other way. Astonishing.',
   'n.f.ast.3': 'The floor is still there. It was there before. It is there again. Remarkable.',

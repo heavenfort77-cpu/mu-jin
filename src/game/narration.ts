@@ -9,7 +9,7 @@
 import { CONFIG, STRINGS, type StringKey } from '../config';
 import { Gain } from './gains';
 import { Cause, PState, Weapon } from './player';
-import { RoomId } from './rooms';
+import { isCrack, RoomId } from './rooms';
 import { Kind } from './hairballs';
 import type { World } from './world';
 
@@ -40,6 +40,10 @@ export const NL = {
   AstDoor: 40, AstShortcut: 41, AstClimb: 42, AstNest: 43, AstCable: 44, AstLand: 45,
   AsideHealCut: 46, AsideNeedle: 47, AsideDrift: 48, AsideHeal: 49, AsideSun: 50, AsideIdle: 51,
   TutSlash: 52, TutCombo: 53, TutHeavy: 54, TutDrift: 55,
+  // Batch 29: R8, the Warden, the cracks, the Rogue gear, the missed jump, the T1 tutorials.
+  R8First: 56, WardenIntro: 57, WardenDown: 58, PinGot: 59, CrackSeen: 60, CrackFirst: 61,
+  StepFirst: 62, CloakFirst: 63, FlurryFirst: 64, AsideMissJump: 65, TutCompress: 66,
+  TutStep: 67, TutFlurry: 68,
 } as const;
 
 export const LINES: readonly NLine[] = [
@@ -99,6 +103,19 @@ export const LINES: readonly NLine[] = [
   line('n.tut.combo', false, N.tutRepeatS),
   line('n.tut.heavy', false, N.tutRepeatS),
   line('n.tut.drift', false, N.tutRepeatS),
+  line('n.r8.first'),
+  line('n.warden.intro'),
+  line('n.warden.down'),
+  line('n.pin.got'),
+  line('n.crack.seen'),
+  line('n.crack.first'),
+  line('n.step.first'),
+  line('n.cloak.first', true),
+  line('n.flurry.first'),
+  line('n.aside.missjump'),
+  line('n.tut.compress', false, N.tutRepeatS),
+  line('n.tut.step', false, N.tutRepeatS),
+  line('n.tut.flurry', false, N.tutRepeatS),
 ];
 
 // Documentary sequences (decision 146): setup, tension, payoff, tied to play. Three variants
@@ -114,23 +131,28 @@ export const SEQ_LINES: readonly (readonly (readonly StringKey[])[])[] = SEQ_NAM
 
 // Pick order (decision 150): deaths, bosses, cables and a room's first-visit line set the
 // scene first; then the tutorial lines, ahead of every other remark; then the rest by index.
-const TUT = [NL.TutSlash, NL.TutCombo, NL.TutHeavy, NL.TutDrift] as const;
+const TUT: readonly number[] = [NL.TutSlash, NL.TutCombo, NL.TutHeavy, NL.TutDrift, NL.TutCompress, NL.TutStep, NL.TutFlurry];
+// Scene-setting lines added after the first block (batch 29) go with it.
+const SCENE: readonly number[] = [
+  ...LINES.map((_, i) => i).filter((i) => i <= NL.R4First),
+  NL.R8First, NL.WardenIntro, NL.WardenDown, NL.PinGot,
+];
 // Sequence lines (decision 146) come between: after the tutorial, before other remarks.
 const ORDER: readonly number[] = [
-  ...LINES.map((_, i) => i).filter((i) => i <= NL.R4First),
+  ...SCENE,
   ...TUT,
-  ...LINES.map((_, i) => i).filter((i) => i > NL.R4First && !(TUT as readonly number[]).includes(i)),
+  ...LINES.map((_, i) => i).filter((i) => !SCENE.includes(i) && !TUT.includes(i)),
 ];
-const ORDER_SPLIT = NL.R4First + 1 + TUT.length;
+const ORDER_SPLIT = SCENE.length + TUT.length;
 
 // Fill pools (decision 144: a documentary narrator almost never stops). Built once from the
 // STRINGS keys n.f.<context>.<n>; each context is one pool.
 export const Ctx = {
   Hub: 0, R1: 1, R3: 2, R7: 3, R4: 4, Run: 5, Air: 6, Still: 7, Mites: 8, Hairball: 9, Low: 10,
   Heal: 11, Rest: 12, Hit: 13, Rich: 14, Shield: 15, Lens: 16, Cling: 17, Mu: 18, Boss: 19,
-  Warden: 20, Ast: 21,
+  Warden: 20, Ast: 21, R8: 22, Pin: 23,
 } as const;
-const CTX_NAMES = ['hub', 'r1', 'r3', 'r7', 'r4', 'run', 'air', 'still', 'mites', 'hairball', 'low', 'heal', 'rest', 'hit', 'rich', 'shield', 'lens', 'cling', 'mu', 'boss', 'warden', 'ast'];
+const CTX_NAMES = ['hub', 'r1', 'r3', 'r7', 'r4', 'run', 'air', 'still', 'mites', 'hairball', 'low', 'heal', 'rest', 'hit', 'rich', 'shield', 'lens', 'cling', 'mu', 'boss', 'warden', 'ast', 'r8', 'pin'];
 export const POOLS: readonly (readonly StringKey[])[] = CTX_NAMES.map((c) => {
   const out: StringKey[] = [];
   for (let i = 1; ; i++) {
@@ -208,8 +230,19 @@ export class Narration {
   private cableSeenArmed = false;
   // Steps falling without drifting (the drift tutorial line).
   private tutFallT = 0;
+  // Batch 29: Warden fight and crumble seen, cracks used, step-throughs, Cloak misses, flurries;
+  // the last ground jump's take-off (y -1e9: none in flight).
+  private wardenFight = false;
+  private wardenDone = false;
+  private pinGot = false;
+  private cracksUsed = 0;
+  private steps = 0;
+  private evades = 0;
+  private flurries = 0;
+  private jumpY = -1e9;
+  private jumpX = 0;
 
-  // Saved flags: two 31-bit masks (save keys nar0 and nar1).
+  // Saved flags: three 31-bit masks (save keys nar0, nar1, nar2).
   mask(i: number): number {
     let m = 0;
     for (let b = 0; b < 31; b++) {
@@ -219,9 +252,9 @@ export class Narration {
     return m;
   }
 
-  load(m0: number, m1: number): void {
+  load(m0: number, m1: number, m2 = 0): void {
     for (let k = 0; k < LINES.length; k++) {
-      const m = k < 31 ? m0 : m1;
+      const m = k < 31 ? m0 : k < 62 ? m1 : m2;
       this.said[k] = (m >> k % 31) & 1;
     }
   }
@@ -260,6 +293,7 @@ export class Narration {
       if (p.clinging) k = this.take(Ctx.Cling);
       else if (p.weapon === Weapon.Shield) k = this.take(Ctx.Shield);
       else if (p.weapon === Weapon.Lens) k = this.take(Ctx.Lens);
+      else if (p.weapon === Weapon.Pin) k = this.take(Ctx.Pin);
     }
     if (k === null) k = this.take(this.moment(w));
     if (k === null) k = this.take(this.roomCtx(w.room.id), true);
@@ -301,6 +335,7 @@ export class Narration {
     if (id === RoomId.R3) return Ctx.R3;
     if (id === RoomId.R7) return Ctx.R7;
     if (id === RoomId.R4) return Ctx.R4;
+    if (id === RoomId.R8) return Ctx.R8;
     return Ctx.Hub;
   }
 
@@ -474,6 +509,16 @@ export class Narration {
     else if (id === RoomId.R3) this.mark(NL.R3First);
     else if (id === RoomId.R7) this.mark(NL.R7First);
     else if (id === RoomId.R4) this.mark(NL.R4First);
+    else if (id === RoomId.R8) this.mark(NL.R8First);
+    if (w.gains[Gain.Compress] === 1 && this.cracksUsed === 0 && this.said[NL.CrackSeen] === 0) {
+      const d = w.room.doors;
+      for (let i = 0; i < d.length; i += 8) {
+        if (isCrack(d[i + 7]!) && Math.abs(d[i]! + d[i + 2]! * 0.5 - p.x) < N.crackSeenPx) {
+          this.mark(NL.CrackSeen);
+          break;
+        }
+      }
+    }
     if (id === RoomId.R1) {
       const ms = w.mites.pool.active;
       for (let i = 0; i < w.mites.pool.count; i++) {
@@ -561,6 +606,11 @@ export class Narration {
     if (d.fightOn && d.boss !== null && w.hairballs.phase2(d.boss)) this.mark(NL.MatPhase2);
     if (d.done && !this.denDone) this.mark(NL.MatDown);
     this.denDone = d.done;
+    const wd = w.warden;
+    if (wd.fightOn && !this.wardenFight) this.mark(NL.WardenIntro);
+    this.wardenFight = wd.fightOn;
+    if (wd.done && !this.wardenDone) this.mark(NL.WardenDown);
+    this.wardenDone = wd.done;
     const m = w.mu;
     if (m.on && !this.muOn) {
       this.mark(NL.MuIntro);
@@ -601,6 +651,14 @@ export class Narration {
       else if (this.said[NL.NestFirst] === 1) this.mark(NL.AstNest);
     }
     this.rests = w.rests;
+    const pin = w.gains[Gain.Pin] === 1;
+    if (pin && !this.pinGot) this.mark(NL.PinGot);
+    this.pinGot = pin;
+    if (w.cracksUsed > this.cracksUsed && this.cracksUsed === 0) {
+      this.mark(NL.CrackFirst);
+      this.pendingAt[NL.CrackSeen] = -1;
+    }
+    this.cracksUsed = w.cracksUsed;
   }
 
   private moves(w: World, inputOn: boolean): void {
@@ -631,14 +689,37 @@ export class Narration {
       this.tut(NL.TutHeavy, comboed && p.used[5] === 0, p.used[5] === 1);
       this.tutFallT = p.used[1] === 0 && !p.onGround && p.vy > 0 ? this.tutFallT + 1 : 0;
       this.tut(NL.TutDrift, this.tutFallT >= N.tutFallS * HZ, p.used[1] === 1);
+      // Batch 29: Compress once owned, the step-through with the Pin in hand, the flurry once
+      // the whole set is worn; each until first used.
+      const folded = p.used[6] === 1;
+      this.tut(NL.TutCompress, w.gains[Gain.Compress] === 1 && !folded, folded);
+      this.tut(NL.TutStep, p.weapon === Weapon.Pin && p.stepThroughs === 0, p.stepThroughs > 0);
+      this.tut(NL.TutFlurry, p.rogueFull && p.flurries === 0, p.flurries > 0);
     }
+    if (p.stepThroughs > this.steps && this.steps === 0) this.mark(NL.StepFirst);
+    this.steps = p.stepThroughs;
+    if (p.evades > this.evades && this.evades === 0) this.mark(NL.CloakFirst);
+    this.evades = p.evades;
+    if (p.flurries > this.flurries && this.flurries === 0) this.mark(NL.FlurryFirst);
+    this.flurries = p.flurries;
     const resting = p.state === PState.Rest;
     this.idleT = inputOn || resting || p.state !== PState.Play ? 0 : this.idleT + 1;
     if (this.idleT >= N.idleS * HZ) this.mark(NL.AsideIdle);
     if (p.onGround) {
-      if (!this.wasGround && p.y - this.fallTop >= N.landFallPx && p.state === PState.Play) this.mark(NL.AstLand);
+      if (!this.wasGround && p.state === PState.Play) {
+        if (p.y - this.fallTop >= N.landFallPx) this.mark(NL.AstLand);
+        // The missed jump: a jump from the ground that came down well below where it left.
+        if (p.y - this.jumpY >= N.missJumpDropPx && Math.abs(p.x - this.jumpX) >= N.missJumpRunPx) this.mark(NL.AsideMissJump);
+      }
+      this.jumpY = -1e9;
       this.fallTop = p.y;
-    } else if (p.y < this.fallTop) this.fallTop = p.y;
+    } else {
+      if (this.wasGround && p.vy < 0) {
+        this.jumpY = p.y;
+        this.jumpX = p.x;
+      }
+      if (p.y < this.fallTop) this.fallTop = p.y;
+    }
     this.wasGround = p.onGround;
   }
   // @hot-end
@@ -667,5 +748,13 @@ export class Narration {
     this.skip = w.gains[Gain.Skip]!;
     this.shortcut = w.gains[Gain.Shortcut]!;
     this.fallTop = p.y;
+    this.wardenFight = w.warden.fightOn;
+    this.wardenDone = w.warden.done;
+    this.pinGot = w.gains[Gain.Pin] === 1;
+    this.cracksUsed = w.cracksUsed;
+    this.steps = p.stepThroughs;
+    this.evades = p.evades;
+    this.flurries = p.flurries;
+    this.jumpY = -1e9;
   }
 }

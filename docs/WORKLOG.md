@@ -1036,3 +1036,26 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
   R4 (the bot is unhurtable; a tape snap reset unfolds him, as it should). e2e "r8" draw
   smoke test. Mutation proof: 7 of 7 killed.
 - Local: unit 277/277, all checks PASS, page 4723.9 kB.
+
+## Batch 29 (session 11, 2026-12-13): narrator lines for T1 (owner: "continue and fill in narrator line")
+- Wired the two locked lines that were waiting: r8.enter.first (R8's first visit) and
+  aside.missjump (a jump from the ground landing >= missJumpDropPx below its take-off after
+  >= missJumpRunPx sideways; CONFIG.narration, proposals).
+- New event lines (proposals): warden.intro, warden.down, pin.got, crack.seen (a crack
+  within crackSeenPx with Compress owned, none used yet), crack.first, step.first,
+  cloak.first (astonished), flurry.first. Warden intro/down and pin.got join the
+  scene-setting group, ahead of the tutorials.
+- Tutorial lines (decision 150 extended, proposals): tut.compress (Compress owned, never
+  folded), tut.step (Pin in hand, no step-through yet), tut.flurry (whole set worn, no
+  flurry yet); each repeats every 25 s until done, like the others.
+- Fill pools: r8 (6) so R8 no longer borrows the hub's lines; pin (2) as a gear pool.
+- 69 lines now: a third save mask (nar2); old saves load with nar2 = 0.
+- Voice: 21 new clips, Edwin take K, best of 8 seeds, 32 kbps as the existing ones
+  (--only; no approved clip changed). A first full run started re-rendering every clip
+  (the script defaults to 48 kbps, the clips are 32); it was stopped and the clips restored
+  from git before anything was committed. clips 216/216.
+- Tests: narration.test.ts +6 (three masks; R8 line and pool; Warden, Pin and step
+  tutorial order; crack hint, fold tutorial and first squeeze; Cloak and flurry firsts;
+  the missed jump vs a jump in place).
+- Local: unit 283/283, banned words, typecheck, hotcheck, build, single file, secret scan
+  all PASS; page 5270.3 kB (+546.4 kB, the new clips).

@@ -3,8 +3,9 @@ import { CONFIG, STRINGS, type StringKey } from '../../src/config';
 import { A, Input } from '../../src/core/input';
 import { Speaker, SpeechQueue, type SpeakerId, type VoiceBackend } from '../../src/core/speech';
 import { SEQ_LINES, LINES, NL, Narration, POOLS } from '../../src/game/narration';
-import { Cause } from '../../src/game/player';
-import { HUB, R1 } from '../../src/game/rooms';
+import { Gain } from '../../src/game/gains';
+import { Cause, Weapon } from '../../src/game/player';
+import { HUB, isCrack, R1, R4, R8 } from '../../src/game/rooms';
 import { SCRIPT } from '../../src/script/narrator';
 import { World } from '../../src/game/world';
 
@@ -247,5 +248,125 @@ describe('narrator through play (batch 21)', () => {
     expect(seq().map((k) => k.split('.')[3])).toEqual(['setup', 'tense']);
     for (let i = 0; i < HZ * 20 && seq().length < 3; i++) { w.player.x = 450; step(); }
     expect(seq()[2]).toMatch(/^n\.seq\.sun\.pay\./);
+  });
+});
+
+// Batch 29: R8, the Warden, the cracks, the Rogue gear, the missed jump, the T1 tutorials.
+describe('narrator for T1 (batch 29)', () => {
+  const quietTuts = (w: World) => {
+    const p = w.player;
+    p.used[0] = 1;
+    p.used[1] = 1;
+    p.used[5] = 1;
+    p.finishers = 1;
+  };
+
+  it('a said first past the second mask stays said across a save (three masks)', () => {
+    const a = new Narration();
+    a.said[NL.TutFlurry] = 1;
+    a.said[NL.R8First] = 1;
+    const b = new Narration();
+    b.load(a.mask(0), a.mask(1), a.mask(2));
+    expect(Array.from(b.said)).toEqual(Array.from(a.said));
+    expect(LINES.length).toBeLessThanOrEqual(93);
+  });
+
+  it("R8: the locked first-visit line first, then R8's own fill pool, never the hub's", () => {
+    const { w, said, step } = rig(R8, 200);
+    quietTuts(w);
+    for (let i = 0; i < HZ * 120; i++) {
+      w.player.iframes = 99;
+      step();
+    }
+    expect(w.player.deaths).toBe(0);
+    const keys = said.map((s) => s.key);
+    expect(keys[0]).toBe('n.r8.first');
+    expect(keys.some((k) => k.startsWith('n.f.r8.'))).toBe(true);
+    expect(keys.some((k) => k.startsWith('n.f.hub.'))).toBe(false);
+  });
+
+  it('the Warden: its intro as the fight starts, its line as it crumbles, then the Pin and its tutorial', () => {
+    const { w, said, step } = rig(HUB, 300);
+    quietTuts(w);
+    const keys = () => said.map((s) => s.key);
+    const run = (s: number) => { for (let i = 0; i < HZ * s; i++) step(); };
+    run(10);
+    w.warden.fightOn = true;
+    run(8);
+    expect(keys()).toContain('n.warden.intro');
+    w.warden.fightOn = false;
+    w.warden.done = true;
+    // The Pin is laid where the Warden crumbles; he walks into it a little later.
+    run(8);
+    w.gains[Gain.Pin] = 1;
+    w.player.weapon = Weapon.Pin;
+    run(30);
+    const k = keys();
+    expect(k).toContain('n.warden.down');
+    expect(k.indexOf('n.pin.got')).toBeGreaterThan(k.indexOf('n.warden.down'));
+    expect(k.indexOf('n.tut.step')).toBeGreaterThan(k.indexOf('n.pin.got'));
+    w.player.stepThroughs = 1;
+    const n = said.length;
+    run(40);
+    const after = said.slice(n).map((s) => s.key);
+    expect(after).toContain('n.step.first');
+    expect(after).not.toContain('n.tut.step');
+  });
+
+  it('a crack in sight with Compress owned: the hint and the fold tutorial; the first squeeze is noted', () => {
+    let crackX = -1;
+    for (let i = 0; i < R4.doors.length; i += 8) if (isCrack(R4.doors[i + 7]!)) crackX = R4.doors[i]!;
+    expect(crackX).toBeGreaterThan(0);
+    const { w, said, step } = rig(R4, crackX - 100);
+    quietTuts(w);
+    w.gains[Gain.Compress] = 1;
+    const keys = () => said.map((s) => s.key);
+    for (let i = 0; i < HZ * 30; i++) step();
+    expect(keys()).toContain('n.tut.compress');
+    expect(keys()).toContain('n.crack.seen');
+    w.player.used[6] = 1;
+    w.cracksUsed = 1;
+    const n = said.length;
+    for (let i = 0; i < HZ * 30; i++) step();
+    const after = said.slice(n).map((s) => s.key);
+    expect(after).toContain('n.crack.first');
+    expect(after).not.toContain('n.tut.compress');
+    expect(after).not.toContain('n.crack.seen');
+  });
+
+  it('the Cloak (astonished) and the flurry: each first noted once; the flurry tutorial stops once done', () => {
+    const { w, said, step } = rig(HUB, 300);
+    quietTuts(w);
+    const run = (s: number) => { for (let i = 0; i < HZ * s; i++) step(); };
+    run(10);
+    w.player.rogueFull = true;
+    run(30);
+    expect(said.map((s) => s.key)).toContain('n.tut.flurry');
+    w.player.evades = 1;
+    w.player.flurries = 1;
+    const n = said.length;
+    run(40);
+    const after = said.slice(n).map((s) => s.key);
+    expect(after).toContain('n.cloak.first');
+    expect(after).toContain('n.flurry.first');
+    expect(after).not.toContain('n.tut.flurry');
+    expect(LINES[NL.CloakFirst]!.ast).toBe(true);
+  });
+
+  it('a jump that comes down well below where it left is the missed jump; a jump in place is not', () => {
+    const { w, said, step } = rig(HUB, 300);
+    quietTuts(w);
+    const keys = () => said.map((s) => s.key);
+    for (let i = 0; i < HZ * 12; i++) step();
+    for (let i = 0; i < HZ * 3; i++) step(0, i < 10 ? [A.Jump] : []);
+    for (let i = 0; i < HZ * 10; i++) step();
+    expect(keys()).not.toContain('n.aside.missjump');
+    const p = w.player;
+    // The astonished landing would take the slot first; this test is about the aside.
+    w.narration.said[NL.AstLand] = 1;
+    p.y -= N.missJumpDropPx + 80;
+    for (let i = 0; i < HZ * 3; i++) step(1, i < 10 ? [A.Jump] : []);
+    for (let i = 0; i < HZ * 14; i++) step();
+    expect(keys()).toContain('n.aside.missjump');
   });
 });

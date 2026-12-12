@@ -31,6 +31,14 @@
   "spoken": "The young dust pauses to reflect. The predator, notably, does not.",
   "take": "K"
  },
+ "n.aside.missjump": {
+  "pitch_spread_st": 2.97,
+  "seconds": 5.02,
+  "seed": 6,
+  "sig": "efc1a6a880f5",
+  "spoken": "A bold leap. A short one. The plains have seen worse. Not recently.",
+  "take": "K"
+ },
  "n.aside.needle": {
   "pitch_spread_st": 3.45,
   "seconds": 5.78,
@@ -125,6 +133,30 @@
   "seed": 5,
   "sig": "8470b7fb0d82",
   "spoken": "The second vine falls. The den on the cliff is open. So, regrettably, is its door.",
+  "take": "K"
+ },
+ "n.cloak.first": {
+  "pitch_spread_st": 3.71,
+  "seconds": 5.06,
+  "seed": 2,
+  "sig": "aa98a7c80032",
+  "spoken": "The blow meets the tissue, and the tissue is not there. Tissue does this. Astonishing.",
+  "take": "K"
+ },
+ "n.crack.first": {
+  "pitch_spread_st": 3.06,
+  "seconds": 5.33,
+  "seed": 4,
+  "sig": "ba679adf1d81",
+  "spoken": "He folds himself small and slips through the wall. Walls, it turns out, are negotiable.",
+  "take": "K"
+ },
+ "n.crack.seen": {
+  "pitch_spread_st": 3.46,
+  "seconds": 4.54,
+  "seed": 7,
+  "sig": "de4e7d3bed13",
+  "spoken": "A crack, low in the wall. Folded small enough, he could roll right through it.",
   "take": "K"
  },
  "n.death.first": {
@@ -663,6 +695,22 @@
   "spoken": "Somewhere inside, behind the little window, the family is watching.",
   "take": "K"
  },
+ "n.f.pin.1": {
+  "pitch_spread_st": 3.37,
+  "seconds": 3.5,
+  "seed": 6,
+  "sig": "29627d25e413",
+  "spoken": "The pin was made to hold things together. He uses it for the opposite.",
+  "take": "K"
+ },
+ "n.f.pin.2": {
+  "pitch_spread_st": 3.11,
+  "seconds": 4.99,
+  "seed": 1,
+  "sig": "12eb82772be5",
+  "spoken": "He strikes from behind now. The plains have a word for this. It is not a kind one.",
+  "take": "K"
+ },
  "n.f.r1.1": {
   "pitch_spread_st": 4.34,
   "seconds": 4.94,
@@ -919,6 +967,54 @@
   "spoken": "Every surface here has been visited, measured and forgotten.",
   "take": "K"
  },
+ "n.f.r8.1": {
+  "pitch_spread_st": 4.12,
+  "seconds": 4.99,
+  "seed": 3,
+  "sig": "1ea63c122eff",
+  "spoken": "The laundry mountains shift in their sleep. Every fold a valley, every valley a gamble.",
+  "take": "K"
+ },
+ "n.f.r8.2": {
+  "pitch_spread_st": 3.95,
+  "seconds": 5.38,
+  "seed": 5,
+  "sig": "77f0d7a17e0e",
+  "spoken": "A sock lies in the pit, alone. Its partner left long ago. It does not speak of it.",
+  "take": "K"
+ },
+ "n.f.r8.3": {
+  "pitch_spread_st": 3.77,
+  "seconds": 4.3,
+  "seed": 7,
+  "sig": "2cf908956b7a",
+  "spoken": "The air smells of flowers that never grew here. These mountains are not what they seem.",
+  "take": "K"
+ },
+ "n.f.r8.4": {
+  "pitch_spread_st": 3.1,
+  "seconds": 5.16,
+  "seed": 8,
+  "sig": "7bd5687f4f03",
+  "spoken": "These peaks were not here last season. The giants move whole mountains, and never say why.",
+  "take": "K"
+ },
+ "n.f.r8.5": {
+  "pitch_spread_st": 3.69,
+  "seconds": 5.4,
+  "seed": 4,
+  "sig": "680fc55ff123",
+  "spoken": "Deep in the folds, lint gathers in quiet colonies. Distant cousins. They do not visit.",
+  "take": "K"
+ },
+ "n.f.r8.6": {
+  "pitch_spread_st": 3.58,
+  "seconds": 5.16,
+  "seed": 8,
+  "sig": "6223a817f54e",
+  "spoken": "A soft peak looms overhead. Soft things, on the plains, are not always kind.",
+  "take": "K"
+ },
  "n.f.rest.1": {
   "pitch_spread_st": 3.06,
   "seconds": 2.35,
@@ -1069,6 +1165,14 @@
   "seed": 2,
   "sig": "3bb517ba3d28",
   "spoken": "The ancient one lifts a slat with the slowness of something that has never missed. It has.",
+  "take": "K"
+ },
+ "n.flurry.first": {
+  "pitch_spread_st": 3.95,
+  "seconds": 4.61,
+  "seed": 8,
+  "sig": "198c865f208a",
+  "spoken": "Five quick stabs, from behind. Not sporting. Extremely effective.",
   "take": "K"
  },
  "n.glimpse": {
@@ -1223,6 +1327,14 @@
   "spoken": "The apex predator of the plains. It does not hunt. It simply tidies.",
   "take": "K"
  },
+ "n.pin.got": {
+  "pitch_spread_st": 4.1,
+  "seconds": 4.15,
+  "seed": 2,
+  "sig": "1a70ee7afd6a",
+  "spoken": "A safety pin. Sharper than the needle, and somehow much less safe.",
+  "take": "K"
+ },
  "n.r1.first": {
   "pitch_spread_st": 3.3,
   "seconds": 5.11,
@@ -1269,6 +1381,14 @@
   "seed": 5,
   "sig": "127cb427ef1a",
   "spoken": "The predator at home. Everything here has been cleaned. Nothing here has been forgiven.",
+  "take": "K"
+ },
+ "n.r8.first": {
+  "pitch_spread_st": 3.56,
+  "seconds": 4.85,
+  "seed": 8,
+  "sig": "c7ac0b67bd29",
+  "spoken": "The laundry mountains. Soft, warm, and liable to be moved without notice.",
   "take": "K"
  },
  "n.remnant.broken": {
@@ -1519,6 +1639,14 @@
   "spoken": "He has skipped the matriarch entirely. Biologists will be writing about this for minutes.",
   "take": "K"
  },
+ "n.step.first": {
+  "pitch_spread_st": 3.82,
+  "seconds": 4.34,
+  "seed": 2,
+  "sig": "4f894198bc36",
+  "spoken": "He passes clean through the larva. Neither of them is entirely sure what happened.",
+  "take": "K"
+ },
  "n.tut.combo": {
   "pitch_spread_st": 4.2,
   "seconds": 4.73,
@@ -1527,12 +1655,28 @@
   "spoken": "Slash, slash, slash. Three in a row, and the third lands hardest.",
   "take": "K"
  },
+ "n.tut.compress": {
+  "pitch_spread_st": 3.72,
+  "seconds": 5.35,
+  "seed": 7,
+  "sig": "638f417915e2",
+  "spoken": "Down, and Ability. He packs himself into a pellet, small enough for the smallest cracks.",
+  "take": "K"
+ },
  "n.tut.drift": {
   "pitch_spread_st": 3.31,
   "seconds": 5.09,
   "seed": 8,
   "sig": "456b49422c76",
   "spoken": "Jump, and keep holding Jump. Dust does not fall like a stone. It drifts.",
+  "take": "K"
+ },
+ "n.tut.flurry": {
+  "pitch_spread_st": 2.99,
+  "seconds": 5.26,
+  "seed": 7,
+  "sig": "438cde17d6af",
+  "spoken": "Wearing the whole set, hold Ability. The pin strikes five times, quick as a sneeze.",
   "take": "K"
  },
  "n.tut.heavy": {
@@ -1551,12 +1695,36 @@
   "spoken": "To survive here, the young dust must strike. Slash, and the needle flicks out.",
   "take": "K"
  },
+ "n.tut.step": {
+  "pitch_spread_st": 4.33,
+  "seconds": 4.9,
+  "seed": 2,
+  "sig": "8d3fb62e6774",
+  "spoken": "With the pin in hand, press Ability. He darts straight through whatever stands in front.",
+  "take": "K"
+ },
  "n.walljump": {
   "pitch_spread_st": 2.77,
   "seconds": 5.35,
   "seed": 1,
   "sig": "5d6639709255",
   "spoken": "He clings. He leaps. The cliffs, once a wall, are now merely a suggestion.",
+  "take": "K"
+ },
+ "n.warden.down": {
+  "pitch_spread_st": 3.26,
+  "seconds": 5.04,
+  "seed": 8,
+  "sig": "908d2e5919d7",
+  "spoken": "The old warden crumbles, and leaves him two gifts: a pin, and the knack of being small.",
+  "take": "K"
+ },
+ "n.warden.intro": {
+  "pitch_spread_st": 3.62,
+  "seconds": 5.16,
+  "seed": 7,
+  "sig": "9b06a86ec70a",
+  "spoken": "The warden of the dark, and its pale brood. Undisturbed for years. Until now.",
   "take": "K"
  }
 }
