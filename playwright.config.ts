@@ -13,10 +13,10 @@ export default defineConfig({
   use: { baseURL: 'http://127.0.0.1:4173/' },
   webServer: { command: 'npx vite preview --port 4173 --strictPort --host 127.0.0.1', url: 'http://127.0.0.1:4173/', reuseExistingServer: false, timeout: 60_000 },
   projects: [
-    { name: 'e2e', testIgnore: /perf\.spec\.ts/, use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 720 }, launchOptions: { ...local } } },
+    { name: 'e2e', testIgnore: /perf(-drift)?\.spec\.ts/, use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 720 }, launchOptions: { ...local } } },
     {
       name: 'perf',
-      testMatch: /perf\.spec\.ts/,
+      testMatch: /perf(-drift)?\.spec\.ts/,
       // Batch 31: 2 blank controls + 3 rounds of 4 scenes, 26 s of game time each.
       timeout: 900_000,
       use: {

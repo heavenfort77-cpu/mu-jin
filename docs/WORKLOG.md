@@ -1118,3 +1118,11 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
   Cause: enterWardenSet only added gains, so Gain.WardenDone left by enterMu3 kept the
   Warden crumbled. Removed by: both dev set entries start from no gains and no gear
   (gains.fill(0), gear.setMask(0)). Proof: the e2e now runs Mu, Warden, Mu again.
+- CI run 82 (a9cb622): checks PASS (unit 295/295, e2e 31/31). Perf: p95, worst, heap,
+  fights played (6 of 6), sounds on (6 of 6), real GPU PASS; fps FAIL (r2 warden, r3
+  stress, mu, warden); runner-cap control FAIL. Every scene, the 4-call reference
+  included, fell from about 27 fps (rounds 1-2) to about 14 (round 3); blank page 27.97
+  before, 18.80 after the game closed. Heavy scenes against the reference of the same
+  round: 1.03 1.04 1.17 / 1.16 1.13 0.61 / 1.01 1.05 1.12. Not proven: runner drift, or
+  our page slowing the browser. Control added: tests/e2e/perf-drift.spec.ts, blank page
+  only, never loads the game, 14 windows (workflow_dispatch input drift; job "drift").

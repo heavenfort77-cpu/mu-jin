@@ -3,6 +3,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      drift:
+        description: 'Batch 31: run only the blank-page drift control on macOS'
+        type: boolean
+        default: false
 # Let every check round finish (studio rule): no cancel-in-progress.
 concurrency:
   group: ci-${{ github.ref }}
@@ -11,6 +16,7 @@ permissions:
   contents: read
 jobs:
   checks:
+    if: ${{ !inputs.drift }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -64,3 +70,19 @@ jobs:
         shell: bash
         run: |
           { echo '### perf (macOS)'; echo '```'; grep -hE '^(PERFRUN|GATE)' perf.log || echo 'no perf lines'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+  drift:
+    if: ${{ inputs.drift }}
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run -s build
+      - run: npx playwright install chromium
+      - name: drift control (blank page only, no game)
+        shell: bash
+        run: |
+          PERF_DRIFT=1 npx playwright test --project=perf tests/e2e/perf-drift.spec.ts 2>&1 | tee drift.log
+          { echo '### drift (macOS)'; echo '```'; grep -hE '^DRIFT' drift.log || echo 'no drift lines'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
