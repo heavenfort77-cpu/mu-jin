@@ -43,15 +43,13 @@ jobs:
   perf:
     needs: checks
     runs-on: macos-latest
-    timeout-minutes: 45
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run -s build
-      - name: control page without the music pack (perf ladder only)
-        run: MUJIN_NO_MUSIC=1 npx vite build --outDir dist-nomusic && cp dist-nomusic/index.html dist/nomusic.html
       - run: npx playwright install chromium
       - name: perf (real GPU, heaviest scene vs reference)
         shell: bash
@@ -65,4 +63,4 @@ jobs:
         if: always()
         shell: bash
         run: |
-          { echo '### perf (macOS)'; echo '```'; grep -hE '^(PERFRUN|GATE|LADDER)' perf.log || echo 'no perf lines'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo '### perf (macOS)'; echo '```'; grep -hE '^(PERFRUN|GATE)' perf.log || echo 'no perf lines'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
