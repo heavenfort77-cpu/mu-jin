@@ -1,0 +1,51 @@
+// Writes claude/Narrator-Script.md from the build (STRINGS, the script, the narration's line
+// table and fill pools), so the project doc always matches the game word for word.
+// Run: npm run -s narrator-doc > /tmp/Narrator-Script.md
+import { STRINGS, type StringKey } from '../src/config';
+import { LINES, POOLS } from '../src/game/narration';
+import { SCRIPT } from '../src/script/narrator';
+
+const HEADER = `# 無塵 Mu-jin: narrator script (session 10, 2026-12-12)
+
+Generated from the game's STRINGS, src/script/narrator.ts and src/game/narration.ts by scripts/narrator-doc.ts, so it matches the build word for word. Tone: claude/Narrator-Tone.md, with these later decisions superseding it where they differ:
+
+- **Locked** (owner, 2026-12-12, "lock the script"): every event line marked locked, as written in the session-8 draft (the brick-fields line retired, bricks became tape, decision 142; the bench lines are the lint nest's). The 15 astonished proposals are locked with them.
+- **Decision 144**: the narrator talks almost continuously. Lines start at most every 6 s; at most one astonished line in four, never two in a row. Fill lines (proposals) play when no event line waits.
+- **Decision 148** (owner: "voice line take priority over action"): a started line always plays to its end; Mu waits; pause holds a line. No new line starts during an attack tell in a boss fight (decision 146).
+- **Decision 150** (owner: "narrator should make comment to be tutorial on how to attack and float"): the tutorial lines below (proposals), each repeating every 25 s until the move is done, played after first-visit lines and ahead of every other remark.
+- **Decision 146** (documentary sequences, field notes with jokes as the sting) is not written yet: the whole script is reworked and re-recorded in Gemini TTS next.
+
+Triggers are wired in src/game/narration.ts. Not wired yet: the T2/T3 room lines, R8, the void tiles, the missed-jump aside.
+`;
+
+// Locked lines whose rooms are not built yet: not in STRINGS, kept here until they are.
+const WAITING = [
+  'r5.enter.first: The bookshelf. A climb of great heights and greater dust.',
+  'r6.enter.first: The desktop canyon. Bright, hot and dangerously organised.',
+  'r8.enter.first: The laundry mountains. Soft, warm, and liable to be moved without notice.',
+  'r9.enter.first: The cable nest. Tangled, buzzing, and humming a song no one asked for.',
+  'r10.enter.first: The window sill. The edge of the known world, and it is very sunny.',
+  'r11.enter.first: The toy box. A graveyard of giants, each bigger than a life.',
+  'r12.enter.first: The bin. Where things go when they are finished. He is not finished.',
+  'hazard.void.first: Swept floor. Nothing grows here. Nothing even slips here gracefully.',
+  'aside.missjump: A bold leap. A short one. The plains have seen worse. Not recently.',
+];
+
+const ast = new Set(LINES.filter((l) => l.ast).map((l) => l.key));
+const fills = new Set<StringKey>(POOLS.flat());
+const out: string[] = [HEADER];
+const row = (t: string, k: string, line: string) => `| ${t} | ${k} | ${line} |`;
+const narr = SCRIPT.filter((l) => l.speaker === 'narrator' && !fills.has(l.key));
+const tut = narr.filter((l) => l.key.startsWith('n.tut.'));
+const events = narr.filter((l) => !l.key.startsWith('n.tut.'));
+
+out.push('## Event lines (locked; A = astonished)\n', '| Trigger | Key | Line |', '|---|---|---|');
+for (const l of events) out.push(row(l.trigger, l.key + (ast.has(l.key) ? ' (A)' : ''), STRINGS[l.key]));
+out.push('', '## Tutorial lines (proposals, decision 150)\n', '| Trigger | Key | Line |', '|---|---|---|');
+for (const l of tut) out.push(row(l.trigger, l.key, STRINGS[l.key]));
+out.push('', "## Fill lines (proposals; one pool per context, the room's pool last)\n", '| Pool | Key | Line |', '|---|---|---|');
+for (const pool of POOLS) for (const k of pool) out.push(row(k.split('.')[2]!, k, STRINGS[k]));
+out.push('', '## Waiting for their rooms (locked, not in the game yet)\n', ...WAITING.map((w) => '- ' + w));
+out.push('', '## Mu (browser speech voice, decision 34)\n', '| Trigger | Key | Line |', '|---|---|---|');
+for (const l of SCRIPT.filter((x) => x.speaker === 'mu')) out.push(row(l.trigger, l.key, STRINGS[l.key]));
+process.stdout.write(out.join('\n') + '\n');
