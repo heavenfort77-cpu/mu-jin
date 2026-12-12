@@ -1082,3 +1082,5 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
   6 suctions, 0 gulps, pellet held 11 s, shortest tell 0.70 s (T0 two-phase: about 155 s).
   Mutation proof: 6 of 6 killed.
 - Local: unit 292/292, all checks PASS, page 5324.3 kB.
+- Follow-up: dev link #mu3 (or ?room=mu3): R7's nest with every T1 gain, so the fight
+  has three phases; no save. e2e smoke test "mu3".

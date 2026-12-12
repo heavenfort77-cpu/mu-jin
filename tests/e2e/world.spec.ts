@@ -288,3 +288,10 @@ test('r8: the Laundry Pile and the hub crack draw without errors', async ({ page
   expect((await st(page)).world.room).toBe(0);
   noErrors(errors);
 });
+
+test('mu3: the dev link starts at R7 with Compress, a three-phase fight, without errors', async ({ page }) => {
+  const errors = await boot(page, '?tier=desktop&pr=1.25#mu3');
+  await waitSteps(page, 30);
+  expect((await st(page)).world.room).toBe(3);
+  noErrors(errors);
+});

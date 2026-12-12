@@ -61,7 +61,10 @@ const sandboxWarden = location.hash.includes('warden') || params.get('room') ===
 const sandboxCompress = location.hash.includes('compress') || params.get('room') === 'compress';
 // Rogue test room (batch 27, dev): the Safety Pin in hand, the Cloak and trinkets to pick up; no save.
 const sandboxRogue = location.hash.includes('rogue') || params.get('room') === 'rogue';
-const save = new SaveStore(sandboxWarden || sandboxCompress || sandboxRogue ? null : defaultStorage());
+// Mu phase 3 (batch 30, dev): #mu3 starts at R7's nest with every T1 gain (Compress
+// included), so the fight has three phases; no save.
+const sandboxMu3 = location.hash.includes('mu3') || params.get('room') === 'mu3';
+const save = new SaveStore(sandboxWarden || sandboxCompress || sandboxRogue || sandboxMu3 ? null : defaultStorage());
 const perf = new PerfMeter();
 const perfOn = perfRequested(location.search, location.hash);
 const loop = new FixedLoop(CONFIG.loop.stepHz, CONFIG.loop.maxDeltaS, CONFIG.loop.drawCapFps, CONFIG.loop.drawSlotToleranceMs);
@@ -198,7 +201,7 @@ const tierParam = params.get('tier');
 if (tierParam === 'desktop' || tierParam === 'phone') view.lock(tierParam as Rung, Number(params.get('pr') ?? '1.5'));
 view.fit();
 
-if (!save.boot() && !sandboxWarden && !sandboxCompress && !sandboxRogue) ui.showNotice(str('save.failed'), 0, 8);
+if (!save.boot() && !sandboxWarden && !sandboxCompress && !sandboxRogue && !sandboxMu3) ui.showNotice(str('save.failed'), 0, 8);
 speech.voiceOn = save.data.settings.voice;
 // Batch 11: the reduce-flash setting also turns off screen shake.
 world.reduceMotion = save.data.settings.reduceFlash;
@@ -282,6 +285,16 @@ function startPlay(): void {
     enterCompressTest();
   } else if (sandboxRogue) {
     enterRogueTest();
+  } else if (sandboxMu3) {
+    coldOpen.skip();
+    world.arena.setProgress(true, true, true);
+    for (const g of [Gain.CableA, Gain.Cling, Gain.Shield, Gain.MatriarchDone, Gain.Compress, Gain.WardenDone, Gain.Pin]) world.gains[g] = 1;
+    world.applyGains();
+    world.player.weapon = 0;
+    world.applyLoadout();
+    world.enterAtNest(RoomId.R7);
+    bakeRoomNow();
+    inWorld = true;
   } else if (sandboxWarden) {
     coldOpen.skip();
     world.arena.setProgress(true, true, true);
