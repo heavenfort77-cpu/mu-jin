@@ -119,6 +119,10 @@ world.arena.onGain = (key) => {
   save.data.flags[key] = 1;
   save.write();
 };
+world.onWeapon = (w) => {
+  save.data.flags['weapon'] = w;
+  save.write();
+};
 world.onRest = (roomId) => {
   // Stored key kept from before the lint nest (decision 133) so older saves still load.
   save.data.flags['benchRoom'] = roomId;
@@ -202,6 +206,7 @@ function startPlay(): void {
     const f = save.data.flags;
     world.arena.setProgress(f['eliteDone'] === 1, f['cableB'] === 1, f['lens'] === 1);
     world.enterAtNest(f['benchRoom'] ?? 0);
+    if (f['lens'] === 1) world.player.weapon = f['weapon'] ?? 0;
     const rr = save.data.flags['remnantRoom'];
     if (rr !== undefined && rr >= 0) {
       world.setRemnant(rr, save.data.flags['remnantX'] ?? 0, save.data.flags['remnantY'] ?? 0, save.data.flags['remnantDust'] ?? 0);
@@ -249,6 +254,8 @@ function step(dt: number): void {
   }
   if (mode === 'game' && phase === 'play' && inWorld) {
     world.step(input);
+    // The Ability button shows once a weapon gives a move (decision 50); DOM write on change only.
+    if (world.arena.lensOwned !== input.abilityVisible) input.setAbilityVisible(world.arena.lensOwned);
     sfx.setHum(humFor(0, false));
     speech.tellActive = world.mites.anyTell() || world.hairballs.anyTell();
   } else if (mode === 'game' && phase === 'play') {
@@ -409,6 +416,11 @@ const game = {
       lensOwned: world.arena.lensOwned,
       lensX: world.arena.lensX,
       bursts: world.hairballs.bursts,
+      weapon: world.player.weapon,
+      pips: world.player.pips,
+      shots: world.player.shots,
+      flips: world.player.flips,
+      boltHits: world.boltHits,
       hairballKills: world.hairballKills,
       rolls: world.hairballs.rolls,
       spits: world.hairballs.spits,

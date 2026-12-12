@@ -11,7 +11,7 @@ import { drawHubBack, drawNest } from './hubArt';
 import { Arena } from './arena';
 import { BState, Hairballs, Kind, KINDS, type Strand } from './hairballs';
 import { Mites, MState, type Mite } from './mites';
-import { Player, PState, SlashDir } from './player';
+import { Player, PState, SlashDir, Weapon } from './player';
 import { HUB, ROOMS, type RoomDef } from './rooms';
 
 const W = CONFIG.world;
@@ -20,6 +20,7 @@ const M = CONFIG.mite;
 const RM = CONFIG.remnant;
 const B = CONFIG.hairball;
 const E = CONFIG.elite;
+const L = CONFIG.lens;
 const HZ = CONFIG.loop.stepHz;
 
 class Bit implements Pooled {
@@ -32,9 +33,12 @@ class Bit implements Pooled {
   vx = 0;
   vy = 0;
   life = 0;
+  // Bolts only: 1 for the backflip shot's big bolt.
+  big = 0;
 }
 
 function resetBit(b: Bit): void {
+  b.big = 0;
   b.x = 0;
   b.y = 0;
   b.px = 0;
@@ -49,6 +53,19 @@ export class World {
   readonly mites = new Mites();
   readonly hairballs = new Hairballs();
   readonly arena = new Arena();
+  // Lens bolts in flight (batch 9b): life is steps left; vx, vy speed; big = backflip shot.
+  readonly bolts = new Pool<Bit>(L.boltPool, () => new Bit(), resetBit);
+  boltHits = 0;
+  // Called when the weapon changes (pick-up or nest swap), so main can save it.
+  onWeapon: ((weapon: number) => void) | null = null;
+  private lensKnown = false;
+  // Hit id per bolt step (mites and hairballs keep the last id that hit them).
+  private boltId = 1 << 20;
+  private sunSteps = 0;
+  private drainSteps = 0;
+  private readonly pipSteps = Math.round(L.pipChargeS * HZ);
+  private readonly drainEvery = Math.round(HZ / L.sunDrainPerS);
+  private readonly boltLife = Math.round(L.boltLifeS * HZ);
   // The room of the last nest rested at: respawn and Continue go there (GDD 4).
   nestRoom: RoomDef = HUB;
   readonly motes = new Pool<Bit>(W.motePool, () => new Bit(), resetBit);
@@ -101,6 +118,8 @@ export class World {
     this.arena.spawn(room, this.hairballs);
     this.motes.releaseAll();
     this.flecks.releaseAll();
+    this.bolts.releaseAll();
+    this.lensKnown = this.arena.lensOwned;
     this.player.place(x, room.floorY);
     this.cam.snap(x, room.floorY - 40);
     this.fadeT = -1;
@@ -134,6 +153,7 @@ export class World {
     const p = this.player;
     if (p.state === PState.Rest) {
       if (input.moveX !== 0 || input.pressed[A.Jump] || input.pressed[A.Slash]) p.stand();
+      else if (input.pressed[A.Ability] && this.arena.lensOwned) this.setWeapon(p.weapon === Weapon.Lens ? Weapon.Needle : Weapon.Lens);
     }
     p.step(input, this.room);
     if (p.state === PState.Hazard && p.stateT >= p.hazardSteps) p.finishHazard();
@@ -142,6 +162,9 @@ export class World {
     this.hairballs.step(this.room, p.x, p.y);
     if (p.state === PState.Play) {
       this.arena.step(this.room, this.hairballs, p.x, p.y);
+      if (this.arena.lensOwned && !this.lensKnown) this.pickLens();
+      this.fireShot();
+      this.stepSun();
       this.slashHits();
       this.contacts();
       this.strandHits();
@@ -157,6 +180,7 @@ export class World {
     this.bobT++;
     this.stepMotes();
     this.stepFlecks();
+    this.stepBolts();
     this.cam.follow(p.x, p.y - 40, p.vx === 0 ? 0 : p.facing);
   }
 
@@ -187,46 +211,24 @@ export class World {
       this.fleckBurst(this.room.cableX, this.room.floorY - CONFIG.eliteArena.plugY);
       this.sfx.play(S.feltPuff);
     }
+    this.boxHits(b, p.slashId, 1, false);
+  }
+
+  // Everything a hit box (x, y, w, h) touches: the Remnant, mites, hairballs, strands. A
+  // needle swing hits all of them once (id = slash id); a bolt stops at the first and deals
+  // n needle-hits. True if anything was hit.
+  private boxHits(b: Float32Array, id: number, n: number, bolt: boolean): boolean {
     if (this.remnantRoom === this.room.id) {
       const rx = this.remnantX;
       const ry = this.remnantY - RM.floatPx;
       if (rx + RM.hitR >= b[0]! && rx - RM.hitR <= b[0]! + b[2]! && ry + RM.hitR >= b[1]! && ry - RM.hitR <= b[1]! + b[3]!) {
         this.breakRemnant();
+        if (bolt) return true;
       }
     }
-    const a = this.mites.pool.active;
-    for (let i = this.mites.pool.count - 1; i >= 0; i--) {
-      const m = a[i]!;
-      if (m.hitBy === p.slashId) continue;
-      if (m.x + M.halfW < b[0]! || m.x - M.halfW > b[0]! + b[2]!) continue;
-      if (m.y < b[1]! || m.y - M.h > b[1]! + b[3]!) continue;
-      m.hitBy = p.slashId;
-      this.fleckBurst(m.x, m.y - M.h / 2);
-      p.onSlashHit();
-      this.sfx.play(S.feltPuff);
-      const mx = m.x;
-      const my = m.y;
-      if (this.mites.hit(m, p.x)) this.killed(mx, my);
-    }
-    const hb = this.hairballs.pool.active;
-    for (let i = this.hairballs.pool.count - 1; i >= 0; i--) {
-      const o = hb[i]!;
-      if (o.hitBy === p.slashId) continue;
-      if (o.x + o.r < b[0]! || o.x - o.r > b[0]! + b[2]!) continue;
-      if (o.y < b[1]! || o.y - 2 * o.r > b[1]! + b[3]!) continue;
-      o.hitBy = p.slashId;
-      this.fleckBurst(o.x, o.y - o.r);
-      p.onSlashHit();
-      this.sfx.play(S.feltPuff);
-      const ox = o.x;
-      const oy = o.y;
-      const kind = o.kind;
-      const r = o.r;
-      if (!this.hairballs.hit(o)) continue;
-      if (kind === Kind.Elite) this.arena.unravelled(this.room, o, ox);
-      else this.unravelled(ox, oy, r);
-    }
-    // The needle cuts strands in the air.
+    if (this.miteHits(b, id, n, bolt) && bolt) return true;
+    if (this.hairballHits(b, id, n, bolt) && bolt) return true;
+    // The needle and bolts cut strands in the air.
     const st = this.hairballs.strands.active;
     for (let i = this.hairballs.strands.count - 1; i >= 0; i--) {
       const o = st[i]!;
@@ -234,8 +236,153 @@ export class World {
       if (o.y + B.strandR < b[1]! || o.y - B.strandR > b[1]! + b[3]!) continue;
       this.hairballs.strands.release(o);
       this.strandsCut++;
+      if (bolt) return true;
+    }
+    return false;
+  }
+
+  // A landed hit pays Dust: a needle hit 8, a bolt 4 (GDD 4).
+  private paid(bolt: boolean): void {
+    if (bolt) this.player.onBoltHit();
+    else this.player.onSlashHit();
+    this.sfx.play(S.feltPuff);
+  }
+
+  private miteHits(b: Float32Array, id: number, n: number, bolt: boolean): boolean {
+    const a = this.mites.pool.active;
+    for (let i = this.mites.pool.count - 1; i >= 0; i--) {
+      const m = a[i]!;
+      if (m.hitBy === id) continue;
+      if (m.x + M.halfW < b[0]! || m.x - M.halfW > b[0]! + b[2]!) continue;
+      if (m.y < b[1]! || m.y - M.h > b[1]! + b[3]!) continue;
+      m.hitBy = id;
+      this.fleckBurst(m.x, m.y - M.h / 2);
+      this.paid(bolt);
+      const mx = m.x;
+      const my = m.y;
+      for (let k = 0; k < n; k++) {
+        if (!this.mites.hit(m, this.player.x)) continue;
+        this.killed(mx, my);
+        break;
+      }
+      if (bolt) return true;
+    }
+    return false;
+  }
+
+  private hairballHits(b: Float32Array, id: number, n: number, bolt: boolean): boolean {
+    const hb = this.hairballs.pool.active;
+    for (let i = this.hairballs.pool.count - 1; i >= 0; i--) {
+      const o = hb[i]!;
+      if (o.hitBy === id) continue;
+      if (o.x + o.r < b[0]! || o.x - o.r > b[0]! + b[2]!) continue;
+      if (o.y < b[1]! || o.y - 2 * o.r > b[1]! + b[3]!) continue;
+      o.hitBy = id;
+      this.fleckBurst(o.x, o.y - o.r);
+      this.paid(bolt);
+      const ox = o.x;
+      const oy = o.y;
+      const kind = o.kind;
+      const r = o.r;
+      for (let k = 0; k < n; k++) {
+        if (!this.hairballs.hit(o)) continue;
+        if (kind === Kind.Elite) this.arena.unravelled(this.room, o, ox);
+        else this.unravelled(ox, oy, r);
+        break;
+      }
+      if (bolt) return true;
+    }
+    return false;
+  }
+
+  // The Lens's bolt or big bolt leaves from the core in the shot's direction.
+  private fireShot(): void {
+    const p = this.player;
+    if (p.shotPending === 0) return;
+    const o = this.bolts.acquire();
+    const big = p.shotPending === 2;
+    p.shotPending = 0;
+    if (o === null) return;
+    o.x = p.x;
+    o.y = p.coreY();
+    o.px = o.x;
+    o.py = o.y;
+    const up = p.shotDir === SlashDir.Up;
+    const down = p.shotDir === SlashDir.Down;
+    o.vx = up || down ? 0 : p.slashFacing * L.boltSpeed;
+    o.vy = up ? -L.boltSpeed : down ? L.boltSpeed : 0;
+    o.life = this.boltLife;
+    o.big = big ? 1 : 0;
+  }
+
+  // Bolts fly straight; a solid or the end of their life stops them; the first thing hit too.
+  private stepBolts(): void {
+    const a = this.bolts.active;
+    const b = this.box;
+    for (let i = this.bolts.count - 1; i >= 0; i--) {
+      const o = a[i]!;
+      o.px = o.x;
+      o.py = o.y;
+      o.x += o.vx;
+      o.y += o.vy;
+      o.life--;
+      const rad = o.big === 1 ? L.bigR : L.boltR;
+      b[0] = o.x - rad;
+      b[1] = o.y - rad;
+      b[2] = rad * 2;
+      b[3] = rad * 2;
+      this.boltId++;
+      if (this.boxHits(b, this.boltId, o.big === 1 ? L.bigHits : 1, true)) {
+        this.boltHits++;
+        this.bolts.release(o);
+      } else if (o.life <= 0 || this.inSolid(o.x, o.y)) this.bolts.release(o);
     }
   }
+
+  private inSolid(x: number, y: number): boolean {
+    const s = this.room.solids;
+    for (let i = 0; i < s.length; i += 4) {
+      if (x > s[i]! && x < s[i]! + s[i + 2]! && y > s[i + 1]! && y < s[i + 1]! + s[i + 3]!) return true;
+    }
+    return false;
+  }
+
+  // Standing in a sunbeam drains Dust; with the Lens it also charges pips (GDD 6, 8).
+  private stepSun(): void {
+    const p = this.player;
+    const sb = this.room.sunbeams;
+    let inSun = false;
+    for (let i = 0; i < sb.length; i += 2) if (p.x > sb[i]! && p.x < sb[i]! + sb[i + 1]!) inSun = true;
+    if (!inSun) {
+      this.sunSteps = 0;
+      this.drainSteps = 0;
+      return;
+    }
+    if (++this.drainSteps >= this.drainEvery) {
+      this.drainSteps = 0;
+      if (p.dust > 0) p.dust--;
+    }
+    if (!this.arena.lensOwned || p.pips >= L.pipsMax) return;
+    if (++this.sunSteps >= this.pipSteps) {
+      this.sunSteps = 0;
+      p.pips++;
+    }
+  }
+
+  // The Lens was just picked up: it is equipped at once with full pips.
+  private pickLens(): void {
+    this.lensKnown = true;
+    this.player.pips = L.startPips;
+    this.setWeapon(Weapon.Lens);
+    this.arena.showCard('card.lens');
+  }
+
+  setWeapon(w: number): void {
+    this.player.weapon = w;
+    this.arena.showCard(w === Weapon.Lens ? 'card.lens' : 'card.needle');
+    if (this.onWeapon !== null) this.onWeapon(w);
+  }
+
 
   private unravelled(x: number, y: number, r: number): void {
     this.hairballKills++;
@@ -496,9 +643,11 @@ export class World {
     calls += this.drawHairballs(ctx, alpha);
     calls += this.drawBits(ctx, alpha);
     calls += this.drawRemnant(ctx);
+    calls += this.drawBolts(ctx, alpha);
     calls += this.drawPlayer(ctx, alpha);
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     calls += this.drawHud(ctx);
+    calls += this.drawGear(ctx);
     calls += this.arena.drawCard(ctx);
     let fade = 0;
     if (this.fadeT >= 0) fade = this.fadeT < this.fadeSteps ? this.fadeT / this.fadeSteps : 2 - this.fadeT / this.fadeSteps;
@@ -517,6 +666,12 @@ export class World {
   private drawRoom(ctx: CanvasRenderingContext2D): number {
     const room = this.room;
     let calls = 0;
+    const sb = room.sunbeams;
+    if (sb.length > 0) {
+      ctx.fillStyle = L.colSun;
+      for (let i = 0; i < sb.length; i += 2) ctx.fillRect(sb[i]!, 0, sb[i + 1]!, room.floorY);
+      calls++;
+    }
     const s = room.solids;
     if (!room.hubArt) {
       ctx.fillStyle = W.colSolid;
@@ -563,6 +718,11 @@ export class World {
       if (p.used[gl.use] === 1) continue;
       if (Math.abs(p.x - gl.x) > W.glyphRangePx) continue;
       ctx.fillText(str(touch ? gl.touchKey : gl.key), gl.x, gl.y);
+      calls++;
+    }
+    // Backflip-shot glyph: with the Lens in hand and a pip, until the first shot.
+    if (p.used[4] === 0 && p.weapon === Weapon.Lens && p.pips > 0 && p.state === PState.Play) {
+      ctx.fillText(str(touch ? 'glyph.shotTouch' : 'glyph.shot'), p.x, p.y - 58);
       calls++;
     }
     // Heal glyph: once hurt with a heal's worth of Dust, until the first heal.
@@ -673,6 +833,47 @@ export class World {
     ctx.arc(x, y, RM.drawR * RM.coreK, 0, Math.PI * 2);
     ctx.fill();
     return 2;
+  }
+
+  private drawBolts(ctx: CanvasRenderingContext2D, alpha: number): number {
+    if (this.bolts.count === 0) return 0;
+    const a = this.bolts.active;
+    ctx.fillStyle = L.colBolt;
+    ctx.beginPath();
+    for (let i = 0; i < this.bolts.count; i++) {
+      const o = a[i]!;
+      const x = o.px + (o.x - o.px) * alpha;
+      const y = o.py + (o.y - o.py) * alpha;
+      const rad = o.big === 1 ? L.bigR : L.boltR;
+      ctx.moveTo(x + rad, y);
+      ctx.arc(x, y, rad, 0, Math.PI * 2);
+    }
+    ctx.fill();
+    return 1;
+  }
+
+  // HUD gear icon once the Lens is owned: the weapon in hand and, for the Lens, its pips.
+  private drawGear(ctx: CanvasRenderingContext2D): number {
+    if (!this.arena.lensOwned) return 0;
+    const p = this.player;
+    const lens = p.weapon === Weapon.Lens;
+    ctx.strokeStyle = lens ? L.colIcon : L.colNeedle;
+    ctx.lineWidth = L.iconLineW;
+    ctx.beginPath();
+    if (lens) ctx.arc(L.iconX, L.iconY, L.iconR, 0, Math.PI * 2);
+    else {
+      ctx.moveTo(L.iconX - L.iconR, L.iconY + L.iconR);
+      ctx.lineTo(L.iconX + L.iconR, L.iconY - L.iconR);
+    }
+    ctx.stroke();
+    if (!lens) return 1;
+    for (let k = 0; k < L.pipsMax; k++) {
+      ctx.fillStyle = k < p.pips ? L.colPip : L.colPipEmpty;
+      ctx.beginPath();
+      ctx.arc(L.iconX + (k - 1) * L.pipGap, L.iconY + L.iconR + L.pipGap, L.pipR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    return 1 + L.pipsMax;
   }
 
   // Snared: crossed strands over the dustball until a slash cuts them.

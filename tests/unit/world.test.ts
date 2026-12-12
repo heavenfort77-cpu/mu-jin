@@ -676,3 +676,106 @@ describe('the Hairball Elite arena (batch 9, decisions 91-93)', () => {
   });
 });
 
+describe('the Lens (batch 9b, GDD 6)', () => {
+  const L = CONFIG.lens;
+  function withLens(room = R1, x = 400) {
+    const w = new World();
+    w.arena.setProgress(true, true, false);
+    w.enter(R1, R1.eliteX - 60);
+    const inp = new Input();
+    const weapons: number[] = [];
+    w.onWeapon = (k) => weapons.push(k);
+    for (let i = 0; i < 120 && !w.arena.lensOwned; i++) step(w, inp, [], 1);
+    w.enter(room, x);
+    w.mites.pool.releaseAll();
+    return { w, inp, weapons };
+  }
+
+  it('picking it up equips it with full pips and shows the Lens card', () => {
+    const { w, weapons } = withLens();
+    expect(w.arena.lensOwned).toBe(true);
+    expect(w.player.weapon).toBe(1);
+    expect(w.player.pips).toBe(L.startPips);
+    expect(weapons).toEqual([1]);
+    expect(w.arena.cardKey).toBe('card.lens');
+  });
+
+  it('a Lens slash fires a bolt that hits a mite out of needle reach, for 4 Dust', () => {
+    const { w, inp } = withLens(R1, 300);
+    const m = w.mites.pool.acquire()!;
+    m.x = 450;
+    m.y = R1.floorY;
+    m.hp = CONFIG.mite.hp;
+    m.state = 3;
+    m.onGround = true;
+    w.player.facing = 1;
+    w.player.dust = 0;
+    step(w, inp, [A.Slash], 0);
+    for (let i = 0; i < 30 && w.boltHits === 0; i++) step(w, inp, [], 0);
+    expect(w.boltHits).toBe(1);
+    expect(w.player.dust).toBe(L.dustPerHit);
+  });
+
+  it('the backflip shot spends a pip, hops back and fires a big bolt; no pips, no shot', () => {
+    const { w, inp } = withLens(R1, 300);
+    w.player.facing = 1;
+    const x0 = w.player.x;
+    step(w, inp, [A.Ability], 0);
+    expect(w.player.pips).toBe(L.startPips - 1);
+    expect(w.bolts.count).toBe(1);
+    expect(w.bolts.active[0]!.big).toBe(1);
+    run(w, inp, 10);
+    expect(w.player.x).toBeLessThan(x0 - 20);
+    run(w, inp, 60);
+    w.player.pips = 0;
+    const shots = w.player.shots;
+    step(w, inp, [A.Ability], 0);
+    expect(w.player.shots).toBe(shots);
+  });
+
+  it('a sunbeam charges pips to 3 and drains Dust; without the Lens it only drains', () => {
+    const { w, inp } = withLens(R1, 800);
+    w.player.pips = 0;
+    w.player.dust = 40;
+    run(w, inp, 60 * 4);
+    expect(w.player.pips).toBe(L.pipsMax);
+    expect(w.player.dust).toBeLessThanOrEqual(40 - 3);
+    const w2 = new World();
+    w2.enter(R1, 800);
+    w2.mites.pool.releaseAll();
+    w2.player.dust = 40;
+    run(w2, new Input(), 60 * 2);
+    expect(w2.player.pips).toBe(0);
+    expect(w2.player.dust).toBeLessThan(40);
+  });
+
+  it('at a nest, Ability swaps Needle and Lens and the choice is reported for the save', () => {
+    const { w, inp, weapons } = withLens(HUB, HUB.nestX);
+    run(w, inp, 2);
+    run(w, inp, 1, [A.Up]);
+    run(w, inp, 2);
+    run(w, inp, 1, [A.Ability]);
+    expect(w.player.weapon).toBe(0);
+    expect(w.arena.cardKey).toBe('card.needle');
+    run(w, inp, 2);
+    run(w, inp, 1, [A.Ability]);
+    expect(w.player.weapon).toBe(1);
+    expect(weapons).toEqual([1, 0, 1]);
+  });
+
+  it('a bolt breaks the Remnant; bolts stop at solids', () => {
+    const { w, inp } = withLens(R1, 860);
+    w.setRemnant(R1.id, 1000 - 60, R1.floorY, 20);
+    w.player.facing = 1;
+    step(w, inp, [A.Slash], 0);
+    run(w, inp, 30);
+    expect(w.remnantBreaks).toBe(1);
+    w.player.place(1240, R1.floorY);
+    w.player.facing = -1;
+    step(w, inp, [A.Slash], 0);
+    // The block's right edge is 40 px away (5 steps at 9 px); a bolt lives 27 steps.
+    run(w, inp, 8);
+    expect(w.bolts.count).toBe(0);
+  });
+});
+

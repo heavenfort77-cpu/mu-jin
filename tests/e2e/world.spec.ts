@@ -137,7 +137,8 @@ test('hairball: shivers and rolls, rears back and spits, no errors', async ({ pa
     return s.rolls >= 1 && s.spits >= 1;
   }, null, { timeout: 40_000 });
   const s = await st(page);
-  expect(s.world.hairballs).toBe(1);
+  // The Hairball and, since batch 9, the Elite waiting in the arena.
+  expect(s.world.hairballs).toBe(2);
   expect(s.world.poolMisses).toBe(0);
   noErrors(errors);
 });
@@ -155,21 +156,50 @@ test('elite arena: fight starts, burst fires, cable B cut is saved', async ({ pa
   await page.waitForFunction(() => (window as unknown as W).__game.state().world.fightOn, null, { timeout: 20_000 });
   await page.keyboard.up('KeyD');
   await page.waitForFunction(() => (window as unknown as W).__game.state().world.bursts >= 1, null, { timeout: 60_000 });
-  // Cable B: stand under the plug, jump and up-slash until it is cut.
-  await page.evaluate(() => (window as unknown as W).__game.enterRoom(1, 3760));
+  // Cable B: stand under the plug and up-slash from the ground (a jump swings above it).
+  await page.evaluate(() => (window as unknown as W).__game.enterRoom(1, 3785));
   await page.evaluate(() => (window as unknown as W).__game.setWisps(20));
   for (let i = 0; i < 8; i++) {
     if ((await st(page)).world.cableCut) break;
     await page.keyboard.down('ArrowUp');
-    await page.keyboard.press('Space');
-    await waitSteps(page, 8);
+    await waitSteps(page, 2);
     await page.keyboard.press('KeyJ');
+    await waitSteps(page, 4);
     await page.keyboard.up('ArrowUp');
-    await waitSteps(page, 50);
+    await waitSteps(page, 30);
   }
   const s = await st(page);
   expect(s.world.cableCut).toBe(true);
   expect(s.world.poolMisses).toBe(0);
   expect((await page.evaluate(() => (window as unknown as W).__game.flags()))['cableB']).toBe(1);
+  noErrors(errors);
+});
+
+// Batch 9b: after the Elite is beaten (saved flag), Continue finds the Lens on the arena
+// floor; picking it up equips it and is saved; a Slash fires a bolt and K a backflip shot.
+test('lens: Continue finds it, pick-up equips and saves it, bolt and backflip fire', async ({ page }) => {
+  test.setTimeout(150_000);
+  const errors = await boot(page);
+  await page.evaluate(() => (window as unknown as W).__game.setFlag('coldOpenDone', 1));
+  await page.evaluate(() => (window as unknown as W).__game.setFlag('eliteDone', 1));
+  await page.reload();
+  await page.locator('.card.tap').dispatchEvent('pointerdown');
+  await page.waitForFunction(() => (window as unknown as W).__game.state().scene === 'world', null, { timeout: 60_000 });
+  await page.evaluate(() => (window as unknown as W).__game.enterRoom(1, 3440));
+  const s0 = await st(page);
+  expect(s0.world.lensX).toBe(3500);
+  await page.keyboard.down('KeyD');
+  await page.waitForFunction(() => (window as unknown as W).__game.state().world.lensOwned, null, { timeout: 20_000 });
+  await page.keyboard.up('KeyD');
+  const f = await page.evaluate(() => (window as unknown as W).__game.flags());
+  expect(f['lens']).toBe(1);
+  expect(f['weapon']).toBe(1);
+  await waitSteps(page, 10);
+  await page.keyboard.press('KeyJ');
+  await page.waitForFunction(() => (window as unknown as W).__game.state().world.shots >= 1, null, { timeout: 10_000 });
+  await waitSteps(page, 40);
+  await page.keyboard.press('KeyK');
+  await page.waitForFunction(() => (window as unknown as W).__game.state().world.flips === 1, null, { timeout: 10_000 });
+  expect((await st(page)).world.pips).toBe(2);
   noErrors(errors);
 });

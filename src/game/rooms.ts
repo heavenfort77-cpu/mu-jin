@@ -29,6 +29,8 @@ export interface RoomDef {
   mites: Float32Array;
   // Tangled Hairballs' start x on the floor (batch 8b).
   hairballs: Float32Array;
+  // Sunbeams as x, width pairs (floor to ceiling): drain Dust, charge the Lens's pips.
+  sunbeams: Float32Array;
   // Lint nest centre x, or -1: rest, save and respawn spot (decision 133).
   nestX: number;
   // Room through the left and right edges, or -1.
@@ -58,6 +60,7 @@ export const HUB: RoomDef = {
   hazards: Float32Array.of(),
   mites: Float32Array.of(),
   hairballs: Float32Array.of(),
+  sunbeams: Float32Array.of(),
   // Under the radiator, where the family slept.
   nestX: 230,
   exitL: -1,
@@ -100,6 +103,8 @@ export const R1: RoomDef = {
   ),
   // One bruiser on the open floor between the block and the second bed (proposal).
   hairballs: Float32Array.of(2050),
+  // Two sunbeams (GDD 7: R1 has sunbeams): one early, one in the Elite's arena (proposal).
+  sunbeams: Float32Array.of(760, 80, 3300, 80),
   nestX: 2960,
   exitL: RoomId.Hub,
   exitR: -1,

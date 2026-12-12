@@ -579,6 +579,51 @@ export const CONFIG = {
     colCard: '#f4ecdf',
   },
 
+  // Batch 9b: the Lens, the Lens Archer's weapon (GDD 6, decisions 8, 11, 20). The attack
+  // and the shot numbers are proposals; pips and sunbeams follow GDD 6 and 8.
+  lens: {
+    // Slash with the Lens fires a light bolt: speed, px per step; life, s (range about 240 px).
+    boltSpeed: 9,
+    boltLifeS: 0.45,
+    // Bolt hit radius and the backflip shot's big bolt radius, px.
+    boltR: 5,
+    bigR: 9,
+    // Needle-hit equivalents per bolt: the big bolt counts as two.
+    bigHits: 2,
+    // Dust per bolt hit (GDD 4: projectile hits 4).
+    dustPerHit: 4,
+    // Time between shots, s.
+    coolS: 0.4,
+    // Light pips: most held, and how many the Lens holds when picked up.
+    pipsMax: 3,
+    startPips: 3,
+    // Standing in a sunbeam: one pip per this many s, and Dust drained per s (GDD 8 proposal).
+    pipChargeS: 1.0,
+    sunDrainPerS: 1,
+    // Backflip shot (Ability, spends a pip): hop back speed, launch speed, px per step;
+    // dodge window, s.
+    flipVx: 5,
+    flipVy: -8,
+    flipIframesS: 0.3,
+    // Bolt pool size.
+    boltPool: 8,
+    // HUD gear icon: centre x, y and radius, px; pip dot radius and spacing, px.
+    iconX: 196,
+    iconY: 40,
+    iconR: 12,
+    pipR: 3.5,
+    pipGap: 10,
+    // Icon line width, px.
+    iconLineW: 2,
+    // Colours (box prototype, not final art).
+    colBolt: 'rgba(225,245,255,0.95)',
+    colSun: 'rgba(255,222,150,0.16)',
+    colIcon: '#cfe6f5',
+    colNeedle: '#e8dcc6',
+    colPip: '#ffe9a8',
+    colPipEmpty: 'rgba(255,233,168,0.25)',
+  },
+
   // Batch 8: the Remnant (GDD 4, decisions 27, 75, 111). Values are proposals.
   remnant: {
     // Gauge cap while a Remnant is unbroken (GDD 4: cracked to 64).
@@ -708,8 +753,12 @@ export const STRINGS = {
   'mu.dock': 'Returning to dock.',
   'glyph.slash': 'J',
   'glyph.slashTouch': 'Slash',
-  // Gear card on picking up the Lens (decision 8: item + class).
+  // Gear card on picking up the Lens, and on swapping at a nest (decision 8: item + class).
   'card.lens': 'Lens · Archer',
+  'card.needle': 'Needle',
+  // First-use glyph for the Lens's backflip shot.
+  'glyph.shot': 'K',
+  'glyph.shotTouch': 'Ability',
   'glyph.drift': 'Hold Space in the air',
   'glyph.driftTouch': 'Hold Jump in the air',
   'glyph.heal': 'Hold L',

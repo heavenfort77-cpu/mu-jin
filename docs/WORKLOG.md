@@ -262,3 +262,29 @@
   1 e2e. Mutation: no bypass guard fails 1 test; a gate that never shuts fails 3.
 - Local: banned words, typecheck, hotcheck PASS, unit 126/126, single file 207.1 kB; shape
   ratchet no new FAIL.
+
+## Batch 9b: the Lens (2026-12-12, session 7)
+- Built (GDD 6; the attack and shot numbers are proposals in CONFIG.lens):
+  - Picking up the Lens equips it with 3 pips and shows "Lens · Archer". At a nest, Ability
+    (K) swaps Needle and Lens ("Needle" / "Lens · Archer" card); the weapon is saved (flag
+    weapon) and restored on Continue. The Ability button shows once the Lens is owned
+    (decision 50), written to the DOM only on change.
+  - Lens Slash fires a light bolt (side, up, or down in the air; 9 px per step, about 240 px,
+    0.4 s between shots). A bolt stops at the first thing it hits or at a solid; it pays
+    4 Dust (GDD 4 projectile), hits mites, hairballs, the Elite, strands and the Remnant.
+    It does not cut cable B (no bypass from range).
+  - Backflip shot (K, spends a pip): a 0.3 s hop back with i-frames and a big bolt worth two
+    hits. No pip, no shot.
+  - Sunbeams (R1 x 760 and in the arena x 3300, 80 px wide): standing in one drains 1 Dust
+    per s (GDD 8 proposal); with the Lens it charges 1 pip per s, up to 3.
+  - HUD: gear icon (needle line or lens ring) with the 3 pips; a one-time "K" / "Ability"
+    glyph until the first backflip shot.
+- Batch 9's CI run (48941647004) had 2 e2e fails, both in the tests: the hairball test
+  counted 1 ball, but the Elite now shares the pool (2 in R1, as intended); the cable test
+  jumped before the up-slash, which swings above the plug. Both fixed in the tests.
+- Checks: 6 unit tests (pick-up equips; bolt hits a mite out of needle reach for 4 Dust;
+  backflip spends a pip, hops back, big bolt, none without pips; sunbeam pips and drain,
+  drain only without the Lens; nest swap and save calls; a bolt breaks the Remnant and
+  stops at solids), 1 e2e. Mutation: bolts that ignore solids fail 1 test.
+- Local: banned words, typecheck, hotcheck PASS, unit 132/132, single file 212.0 kB; shape
+  ratchet no new FAIL.

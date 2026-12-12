@@ -12,6 +12,7 @@ const P = CONFIG.player;
 const HZ = CONFIG.loop.stepHz;
 
 export const SlashDir = { None: 0, Side: 1, Up: 2, Down: 3 } as const;
+export const Weapon = { Needle: 0, Lens: 1 } as const;
 export type SlashDirT = (typeof SlashDir)[keyof typeof SlashDir];
 
 export const PState = { Play: 0, Hazard: 1, Dead: 2, Rest: 3 } as const;
@@ -37,6 +38,17 @@ export class Player {
   dust: number = 0;
   // Gauge cap: P.dustMax, or the crack cap while a Remnant is unbroken (GDD 4).
   dustCap: number = P.dustMax;
+  // Weapon: 0 Needle, 1 Lens (batch 9b). Light pips for the backflip shot.
+  weapon = 0;
+  pips = 0;
+  // A shot to fire this step: 0 none, 1 bolt, 2 big bolt (backflip shot); the world fires it.
+  shotPending = 0;
+  shotDir: SlashDirT = SlashDir.None;
+  shots = 0;
+  flips = 0;
+  // Backflip steps left and its direction.
+  flipT = 0;
+  flipDir = 0;
   // Snare steps left: run speed is slowed, never stopped; any slash cuts it (decision 68).
   snareT = 0;
   snares = 0;
@@ -64,13 +76,16 @@ export class Player {
   hazardHits = 0;
   deaths = 0;
   // First uses, for the one-time glyphs (decision 108): slash, drift, heal, rest.
-  readonly used = new Uint8Array(4);
+  // First uses: 0 slash, 1 drift, 2 heal, 3 rest, 4 backflip shot.
+  readonly used = new Uint8Array(5);
   private coyote = 0;
   private buffer = 0;
   private rising = false;
   private readonly sfx: SfxSink;
   readonly slashActiveSteps = steps(P.slashActiveS);
   readonly slashCoolSteps = steps(P.slashCooldownS);
+  readonly lensCoolSteps = steps(CONFIG.lens.coolS);
+  readonly flipSteps = steps(CONFIG.lens.flipIframesS);
   readonly healSteps = steps(P.healS);
   readonly iframeSteps = steps(P.iframesS);
   readonly hazardSteps = steps(P.hazardResetS);
@@ -141,8 +156,14 @@ export class Player {
       this.recoil--;
       this.vx += this.recoilDir * P.recoilVel;
     }
+    // Backflip: the hop back overrides running for its short window.
+    if (this.flipT > 0) {
+      this.flipT--;
+      this.vx = this.flipDir * CONFIG.lens.flipVx;
+    }
     this.stepJump(input, free);
     if (free && input.pressed[A.Slash] && this.slashCool === 0) this.startSlash(input);
+    if (free && input.pressed[A.Ability] && this.weapon === Weapon.Lens && this.pips > 0 && this.slashCool === 0) this.backflip();
     this.vy += P.gravity;
     if (this.vy > P.maxFall) this.vy = P.maxFall;
     this.stepDrift(input, free);
@@ -181,17 +202,46 @@ export class Player {
     if (this.vy >= 0) this.rising = false;
   }
 
+  // The Needle swings (a hit window); the Lens fires a bolt the same ways (batch 9b).
   private startSlash(input: Input): void {
     this.snareT = 0;
     this.slashId++;
-    this.slashCool = this.slashCoolSteps;
-    this.slashActive = this.slashActiveSteps;
     this.slashFacing = this.facing;
     if (input.held[A.Up] === 1) this.slashDir = SlashDir.Up;
     else if (input.held[A.Down] === 1 && !this.onGround) this.slashDir = SlashDir.Down;
     else this.slashDir = SlashDir.Side;
     if (this.slashDir !== SlashDir.Down) this.used[0] = 1;
     this.sfx.play(S.feltSlash);
+    if (this.weapon === Weapon.Lens) {
+      this.slashCool = this.lensCoolSteps;
+      this.shotPending = 1;
+      this.shotDir = this.slashDir;
+      this.shots++;
+      return;
+    }
+    this.slashCool = this.slashCoolSteps;
+    this.slashActive = this.slashActiveSteps;
+  }
+
+  // Backflip shot (Ability, Lens): spends a pip, hops back with a short dodge window and
+  // fires a big bolt forward.
+  private backflip(): void {
+    this.pips--;
+    this.flips++;
+    this.used[4] = 1;
+    this.snareT = 0;
+    this.slashCool = this.lensCoolSteps;
+    this.slashFacing = this.facing;
+    this.flipT = this.flipSteps;
+    this.flipDir = -this.facing;
+    this.vy = CONFIG.lens.flipVy;
+    this.onGround = false;
+    this.rising = false;
+    this.iframes = Math.max(this.iframes, this.flipSteps);
+    this.shotPending = 2;
+    this.shotDir = SlashDir.Side;
+    this.shots++;
+    this.sfx.play(S.feltJump);
   }
 
   // Hold Heal on the ground with a heal's worth of Dust; it finishes after the channel,
@@ -252,6 +302,11 @@ export class Player {
     if (this.state !== PState.Play) return;
     this.snareT = steps;
     this.snares++;
+  }
+
+  // A Lens bolt landed: projectile Dust (GDD 4).
+  onBoltHit(): void {
+    this.dust = Math.min(this.dustCap, this.dust + CONFIG.lens.dustPerHit);
   }
 
   addMote(): void {
@@ -317,6 +372,8 @@ export class Player {
     this.dust = 0;
     this.iframes = 0;
     this.snareT = 0;
+    this.flipT = 0;
+    this.shotPending = 0;
     this.state = PState.Play;
   }
 
