@@ -692,6 +692,71 @@ export const CONFIG = {
     colDizzy: '#8f7d70',
   },
 
+  // Batch 15: the Knight kit and the Static meter (GDD 4-6). Owner numbers: armor 25 per
+  // piece, DR = A/(A+100) capped 60%, rounded to the nearest wisp, minimum 1; heal channel
+  // +0.125 s per 25 armor; 4 pockets, a trinket takes 2. The rest are proposals.
+  knight: {
+    // Thimble Shield bash: needle-hits per bash, reach change from the Needle's, px, extra
+    // thickness, px, time between bashes, s. One bash, no combo chain.
+    bashHits: 2,
+    bashReachPx: -14,
+    bashThickPx: 14,
+    bashCoolS: 0.5,
+    // Shield charge (Ability): length s, speed px per step, needle-hits on contact, time
+    // between charges s. While charging, strands and darts from the front are blocked.
+    chargeS: 0.25,
+    chargeVx: 8,
+    chargeHits: 2,
+    chargeCoolS: 0.9,
+    // Armor per Knight piece (the Shell, each Knight trinket) and the DR cap.
+    armorPer: 25,
+    drCap: 0.6,
+    // Heal channel added per 25 armor, s.
+    healPer25S: 0.125,
+    // Knight 2-piece bonus: knockback and suction factor.
+    twoPieceKnock: 0.5,
+    // Pockets (T0), and pockets a trinket takes.
+    pockets: 4,
+    pocketsPer: 2,
+    // Items lying in the world: pickup reach and drawn size, px.
+    pickPx: 26,
+    itemR: 8,
+    colShell: '#c9ced3',
+    colTrinket: '#d8cfbd',
+    colItemRim: '#6f777e',
+    // The nest loadout panel (Down while resting).
+    panelX: 330,
+    panelY: 120,
+    panelW: 300,
+    rowH: 30,
+    panelFont: '16px sans-serif',
+    colPanel: 'rgba(16,12,10,0.88)',
+    colPanelText: '#efe6d8',
+    colPanelDim: '#8d8276',
+    colPanelCursor: 'rgba(232,201,154,0.25)',
+  },
+
+  // Batch 15: the Static meter (GDD 5). Proposals.
+  stat: {
+    // Fills from carpet friction (running on a carpet room's floor) and wall slides, per
+    // step; never heals (decision 19).
+    max: 100,
+    carpetPerStep: 0.12,
+    slidePerStep: 0.5,
+    // The wall-jump pounce: a slash within this long after a wall-jump spends cost and
+    // adds a needle-hit.
+    pounceS: 0.35,
+    pounceCost: 33,
+    pounceHits: 1,
+    // HUD bar.
+    barX: 22,
+    barY: 72,
+    barW: 150,
+    barH: 6,
+    colBar: '#fff3a8',
+    colBarBack: 'rgba(255,255,255,0.15)',
+  },
+
   // Batch 14: the Matriarch's arena in R3 and what she leaves. Values are proposals.
   den: {
     // The fight starts this far past the gate, px.
@@ -1041,6 +1106,29 @@ export const STRINGS = {
   // Gear card on picking up the Lens, and on swapping at a nest (decision 8: item + class).
   'card.lens': 'Lens · Archer',
   'card.shield': 'Thimble Shield · Knight',
+  'card.shell': 'Bottle-cap Shell · Knight armor',
+  'card.button': 'Shirt Button · Knight trinket',
+  'card.penny': 'Dropped Penny · Knight trinket',
+  'card.paperclip': 'Paperclip · Knight trinket',
+  'gear.title': 'Loadout',
+  'gear.weapon': 'Weapon',
+  'gear.needle': 'Needle',
+  'gear.lens': 'Lens',
+  'gear.shield': 'Thimble Shield',
+  'gear.shell': 'Bottle-cap Shell',
+  'gear.button': 'Shirt Button',
+  'gear.penny': 'Dropped Penny',
+  'gear.paperclip': 'Paperclip',
+  'gear.on': 'on',
+  'gear.off': 'off',
+  'gear.pockets': 'Pockets',
+  'gear.armor': 'Armor',
+  'gear.help': '↑↓ choose · Jump toggle · Slash close',
+  'gear.helpTouch': 'Stick choose · Jump toggle · Slash close',
+  'glyph.loadout': '↓ Loadout',
+  'glyph.wall': 'Jump against a wall',
+  'glyph.wallTouch': 'Jump against a wall',
+  'glyph.loadoutTouch': 'Stick down: Loadout',
   'card.cling': 'Static Cling · jump off walls',
   'card.needle': 'Needle',
   // First-use glyph for the heavy attack (batch 10).

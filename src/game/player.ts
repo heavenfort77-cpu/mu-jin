@@ -6,13 +6,14 @@
 import { CONFIG } from '../config';
 import { A, type Input } from '../core/input';
 import { S, silentSfx, type SfxSink } from '../core/sfx';
+import { armorDamage } from './gear';
 import type { RoomDef } from './rooms';
 
 const P = CONFIG.player;
 const HZ = CONFIG.loop.stepHz;
 
 export const SlashDir = { None: 0, Side: 1, Up: 2, Down: 3 } as const;
-export const Weapon = { Needle: 0, Lens: 1 } as const;
+export const Weapon = { Needle: 0, Lens: 1, Shield: 2 } as const;
 export type SlashDirT = (typeof SlashDir)[keyof typeof SlashDir];
 
 export const PState = { Play: 0, Hazard: 1, Dead: 2, Rest: 3 } as const;
@@ -99,6 +100,19 @@ export class Player {
   wallJumps = 0;
   // Steps spent rising in warm air (tests).
   updraftSteps = 0;
+  // Knight kit (batch 15): armor worn (DR, GDD 4), knockback factor (Knight 2-piece), shield
+  // charge steps left, charge cooldown, counters.
+  armor = 0;
+  knockK = 1;
+  dashT = 0;
+  dashCool = 0;
+  charges = 0;
+  bashes = 0;
+  // Static (GDD 5): fills from carpet and wall slides, never heals; the wall-jump pounce
+  // spends it. sinceWallJump: steps since the last wall-jump.
+  static = 0;
+  sinceWallJump = 999;
+  pounces = 0;
   hurts = 0;
   hazardHits = 0;
   deaths = 0;
@@ -122,7 +136,12 @@ export class Player {
   readonly lensCoolSteps = steps(CONFIG.lens.coolS);
   readonly flipSteps = steps(CONFIG.lens.flipIframesS);
   readonly wallJumpLockSteps = steps(P.wallJumpLockS);
-  readonly healSteps = steps(P.healS);
+  readonly bashCoolSteps = steps(CONFIG.knight.bashCoolS);
+  readonly dashSteps = steps(CONFIG.knight.chargeS);
+  readonly dashCoolSteps = steps(CONFIG.knight.chargeCoolS);
+  readonly pounceSteps = steps(CONFIG.stat.pounceS);
+  // Heal channel, steps: 1.0 s + 0.125 s per 25 armor (GDD 4); set with the armor.
+  healSteps = steps(P.healS);
   readonly iframeSteps = steps(P.iframesS);
   readonly hazardSteps = steps(P.hazardResetS);
   readonly deathSteps = steps(P.deathS);
@@ -147,6 +166,7 @@ export class Player {
     this.safeY = y;
     this.wallJumpT = 0;
     this.clinging = false;
+    this.dashT = 0;
     this.slashActive = 0;
     this.slashDir = SlashDir.None;
     this.healT = 0;
@@ -176,6 +196,8 @@ export class Player {
     if (this.slashCool > 0) this.slashCool--;
     if (this.slashActive > 0) this.slashActive--;
     if (this.comboT > 0) this.comboT--;
+    if (this.dashCool > 0) this.dashCool--;
+    if (this.sinceWallJump < 999) this.sinceWallJump++;
     if (this.swingAge < 99) this.swingAge++;
     if (this.state !== PState.Play) {
       this.vx = 0;
@@ -205,6 +227,10 @@ export class Player {
       this.wallJumpT--;
       this.vx = this.wallJumpDir * P.wallJumpVx;
     }
+    if (this.dashT > 0) {
+      this.dashT--;
+      this.vx = this.slashFacing * CONFIG.knight.chargeVx;
+    }
     this.stepCling(input, free, room);
     this.stepJump(input, free);
     if (input.pressed[A.Slash] && (this.slashCool > 0 || !free)) this.slashBuf = this.slashBufSteps;
@@ -216,6 +242,7 @@ export class Player {
     }
     this.stepCharge(input, free);
     if (free && input.pressed[A.Ability] && this.weapon === Weapon.Lens && this.pips > 0 && this.slashCool === 0) this.backflip();
+    if (free && input.pressed[A.Ability] && this.weapon === Weapon.Shield && this.dashCool === 0 && this.slashCool === 0) this.shieldCharge();
     this.vy += P.gravity;
     if (this.vy > P.maxFall) this.vy = P.maxFall;
     this.stepDrift(input, free, room);
@@ -223,6 +250,39 @@ export class Player {
     this.moveX(this.vx, room);
     this.moveY(this.vy, room);
     if (this.onGround) this.markSafe(room);
+    this.stepStatic(room);
+  }
+
+  // Static fills from carpet friction (running on a carpet room's floor) and wall slides.
+  private stepStatic(room: RoomDef): void {
+    const ST = CONFIG.stat;
+    if (!this.cling) return;
+    let add = 0;
+    if (this.onGround && this.vx !== 0 && room.carpet) add = ST.carpetPerStep;
+    else if (this.clinging) add = ST.slidePerStep;
+    this.static = Math.min(ST.max, this.static + add);
+  }
+
+  // Shield charge (Ability, Thimble Shield): a short rush forward that hits what it meets;
+  // strands and darts from the front are blocked while it lasts (the world checks).
+  private shieldCharge(): void {
+    const KN = CONFIG.knight;
+    this.charges++;
+    this.snareT = 0;
+    this.slashId++;
+    this.slashFacing = this.facing;
+    this.slashDir = SlashDir.Side;
+    this.dashT = this.dashSteps;
+    this.dashCool = this.dashCoolSteps;
+    this.swing(KN.chargeHits, KN.bashReachPx, KN.bashThickPx, this.dashSteps);
+    this.sfx.play(S.feltJump);
+  }
+
+  // Set by the world when the loadout changes: armor, its heal channel, knockback factor.
+  setArmor(armor: number, knockK: number): void {
+    this.armor = armor;
+    this.knockK = knockK;
+    this.healSteps = steps(P.healS + (armor / 25) * CONFIG.knight.healPer25S);
   }
 
   // Static Cling (batch 13): touching a wall in the air while falling slides down it; Jump
@@ -240,6 +300,7 @@ export class Player {
       this.facing = -side;
       this.rising = true;
       this.wallJumps++;
+      this.sinceWallJump = 0;
       input.pressed[A.Jump] = 0;
       this.buffer = 0;
       this.sfx.play(S.feltJump);
@@ -333,11 +394,29 @@ export class Player {
       this.fireBolt(1, this.slashDir);
       return;
     }
+    // Wall-jump pounce (GDD 5): a slash soon after a wall-jump spends Static for a harder hit.
+    const ST = CONFIG.stat;
+    const pounce = this.sinceWallJump <= this.pounceSteps && this.static >= ST.pounceCost;
+    if (pounce) {
+      this.static -= ST.pounceCost;
+      this.pounces++;
+    }
+    const extra = pounce ? ST.pounceHits : 0;
+    if (this.weapon === Weapon.Shield) {
+      // The Thimble Shield bashes: shorter, thicker, two needle-hits, no combo chain.
+      const KN = CONFIG.knight;
+      this.bashes++;
+      this.comboStep = 0;
+      this.comboT = 0;
+      this.swing(KN.bashHits + extra, KN.bashReachPx, KN.bashThickPx, this.slashActiveSteps);
+      this.slashCool = this.bashCoolSteps;
+      return;
+    }
     const chain = this.comboT > 0 && this.slashDir !== SlashDir.Down && this.comboStep < CONFIG.combo.steps;
     this.comboStep = chain ? this.comboStep + 1 : 1;
     const fin = this.comboStep === CONFIG.combo.steps;
     if (fin) this.finishers++;
-    this.swing(fin ? CONFIG.combo.finisherHits : 1, fin ? CONFIG.combo.finisherReachPx : 0, fin ? CONFIG.combo.finisherThickPx : 0, this.slashActiveSteps);
+    this.swing((fin ? CONFIG.combo.finisherHits : 1) + extra, fin ? CONFIG.combo.finisherReachPx : 0, fin ? CONFIG.combo.finisherThickPx : 0, this.slashActiveSteps);
     this.slashCool = fin ? this.finisherCoolSteps : this.slashCoolSteps;
     this.comboT = fin || this.slashDir === SlashDir.Down ? 0 : this.slashCool + this.comboWindowSteps;
   }
@@ -493,7 +572,8 @@ export class Player {
     this.comboT = 0;
     this.hurts++;
     this.sfx.play(S.feltHurt);
-    this.wisps -= wisps;
+    this.wisps -= armorDamage(wisps, this.armor);
+    this.dashT = 0;
     if (this.wisps <= 0) {
       this.die();
       return true;
@@ -501,7 +581,7 @@ export class Player {
     this.iframes = this.iframeSteps;
     this.stun = this.stunSteps;
     const dir = this.x < fromX ? -1 : 1;
-    this.vx = dir * P.hurtVx;
+    this.vx = dir * P.hurtVx * this.knockK;
     this.vy = P.hurtVy;
     this.onGround = false;
     this.rising = false;

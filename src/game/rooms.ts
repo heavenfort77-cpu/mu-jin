@@ -6,6 +6,7 @@
 
 import { CONFIG } from '../config';
 import type { StringKey } from '../config';
+import { Gain } from './gains';
 
 export const RoomId = { Hub: 0, R1: 1, R3: 2 } as const;
 export type RoomIdT = (typeof RoomId)[keyof typeof RoomId];
@@ -65,6 +66,10 @@ export interface RoomDef {
   // The Matriarch's arena (batch 14): gate x (-1 none) and her start x.
   denX: number;
   bossX: number;
+  // Carpet floor: running on it charges Static (GDD 5).
+  carpet: boolean;
+  // Items lying here, 3 floats each: x, feet y, gain id (Knight pieces, batch 15).
+  items: Float32Array;
 }
 
 export const DOOR_OPEN = 0;
@@ -128,6 +133,9 @@ export const HUB: RoomDef = {
   cableAY: 0,
   denX: -1,
   bossX: -1,
+  carpet: false,
+  // On the radiator's top: two Knight trinkets (the hub's revisit spot, decision 86).
+  items: Float32Array.of(180, FLOOR - 320, Gain.Penny, 280, FLOOR - 320, Gain.Paperclip),
 };
 
 // R1 Carpet Thicket stand-in, 4 screens wide: two mite packs, a Hairball, two toy-brick beds
@@ -191,6 +199,9 @@ export const R1: RoomDef = {
   cableAY: 0,
   denX: -1,
   bossX: -1,
+  carpet: true,
+  // On the canopy: the Bottle-cap Shell and a trinket (R1's revisit spot, decision 86).
+  items: Float32Array.of(600, 170, Gain.Shell, 720, 170, Gain.Button),
 };
 
 // R3 Tangled Den, 2 screens: the mouth (a raised shelf joined to R1, cable A on it), a
@@ -239,6 +250,8 @@ export const R3: RoomDef = {
   cableAY: R3_MOUTH_Y,
   denX: 1000,
   bossX: 1500,
+  carpet: true,
+  items: Float32Array.of(),
 };
 
 export const ROOMS: readonly RoomDef[] = [HUB, R1, R3];

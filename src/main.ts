@@ -124,6 +124,11 @@ world.onGain = (key) => {
   save.data.flags[key] = 1;
   save.write();
 };
+world.onLoadout = () => {
+  save.data.flags['weapon'] = world.player.weapon;
+  save.data.flags['worn'] = world.gear.mask();
+  save.write();
+};
 world.onWeapon = (w) => {
   save.data.flags['weapon'] = w;
   save.write();
@@ -215,7 +220,10 @@ function startPlay(): void {
     for (let i = 0; i < GAIN_KEYS.length; i++) world.gains[i] = f[GAIN_KEYS[i]!] === 1 ? 1 : 0;
     world.applyGains();
     world.enterAtNest(f['benchRoom'] ?? 0);
-    if (f['lens'] === 1) world.player.weapon = f['weapon'] ?? 0;
+    world.gear.setMask(f['worn'] ?? 0);
+    const wpn = f['weapon'] ?? 0;
+    world.player.weapon = world.owns(wpn) ? wpn : 0;
+    world.applyLoadout();
     const rr = save.data.flags['remnantRoom'];
     if (rr !== undefined && rr >= 0) {
       world.setRemnant(rr, save.data.flags['remnantX'] ?? 0, save.data.flags['remnantY'] ?? 0, save.data.flags['remnantDust'] ?? 0);

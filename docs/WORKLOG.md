@@ -456,3 +456,26 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
 - Checks: 4 unit tests (tests/unit/den.test.ts) plus her 3 tells in the tells test.
   Mutation: no self-tangle fails 2; no Shake fails 1.
 - Local: unit 158/158, single file 230.4 kB.
+
+## Batch 15: the Knight kit and Static (2026-12-12, session 8)
+- Thimble Shield (weapon 2): a bash of 2 needle-hits, 14 px shorter and 14 px thicker
+  than the Needle's swing, every 0.5 s, no combo chain (the heavy still works). Ability:
+  shield charge, 0.25 s at 8 px/step, hits for 2, blocks strands and darts from the
+  front, every 0.9 s. All proposals (CONFIG.knight).
+- src/game/gear.ts: the Bottle-cap Shell and three trinkets (Shirt Button, Dropped Penny,
+  Paperclip), worn flags, pockets 4 (a trinket takes 2; the Shell none), armor 25 per
+  worn piece, DR as the GDD table (tested row by row), heal channel +0.125 s per 25
+  armor, Knight 2-piece (Shield in hand counts) halves knockback. Nest loadout panel:
+  Down while resting opens it; Up/Down choose, Jump toggles (row 1 cycles the weapon),
+  Slash closes. Ability at a nest cycles Needle, Lens, Thimble Shield (owned only).
+  Picked-up pieces are worn at once if they fit. Saved: weapon, worn mask (flag "worn").
+- Placement (proposal, decision 86): R1 canopy: Shell and Shirt Button; the hub
+  radiator's top: Dropped Penny and Paperclip.
+- Static (GDD 5, CONFIG.stat): from Static Cling on, it fills running on a carpet floor
+  (R1, R3; not the hub) and on wall slides; a slash within 0.35 s of a wall-jump with 33
+  Static is a pounce (+1 needle-hit). HUD bar under the Dust Gauge once owned.
+- Glyphs: "↓ Loadout" while resting; "Jump against a wall" in the air until the first
+  wall-jump.
+- Checks: 6 unit tests (tests/unit/gear.test.ts). Mutation: no projectile block fails 1;
+  armor ignored in hurt fails 1 (that check was missing at first and is added).
+- Local: unit 164/164, single file 238.2 kB.

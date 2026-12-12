@@ -14,6 +14,7 @@ import { Mites, MState, type Mite } from './mites';
 import { Player, PState, SlashDir, Weapon } from './player';
 import { Den } from './den';
 import { Gain, GAIN_KEYS } from './gains';
+import { Gear, ITEM_CARDS } from './gear';
 import { doorAt, doorOpen, drawFeatures, hitCableA, hitPlug } from './roomFeatures';
 import { GATE_OPEN_X, HUB, ROOMS, type RoomDef } from './rooms';
 import { newPose, P_DX, P_DY, P_FLASH, P_SX, P_SY, restPose, TellKind, tellPose } from './tells';
@@ -60,6 +61,11 @@ export class World {
   readonly hairballs = new Hairballs();
   readonly arena = new Arena();
   readonly den = new Den();
+  readonly gear = new Gear();
+  // Called when the weapon or the worn gear changes, so main can save them.
+  onLoadout: (() => void) | null = null;
+  itemsTaken = 0;
+  blocks = 0;
   // Attack feel (batch 11): hit-stop steps left, shake size and age, its offset this step,
   // impact bursts (life = steps left), and the reduce-flash setting (no shake).
   hitStop = 0;
@@ -212,10 +218,7 @@ export class World {
       this.hitStops++;
       return;
     }
-    if (p.state === PState.Rest) {
-      if (input.moveX !== 0 || input.pressed[A.Jump] || input.pressed[A.Slash]) p.stand();
-      else if (input.pressed[A.Ability] && this.arena.lensOwned) this.setWeapon(p.weapon === Weapon.Lens ? Weapon.Needle : Weapon.Lens);
-    }
+    if (p.state === PState.Rest) this.restInput(input);
     p.step(input, this.room);
     if (p.state === PState.Hazard && p.stateT >= p.hazardSteps) p.finishHazard();
     if (p.state === PState.Dead && p.stateT >= p.deathSteps) this.startFade(this.nestRoom, this.nestRoom.nestX, true);
@@ -235,6 +238,7 @@ export class World {
       this.hazards();
       this.nest(input);
       this.doors(input);
+      this.items();
       this.exits();
       this.denGains();
     }
@@ -500,7 +504,8 @@ export class World {
 
   setWeapon(w: number): void {
     this.player.weapon = w;
-    this.arena.showCard(w === Weapon.Lens ? 'card.lens' : 'card.needle');
+    this.arena.showCard(w === Weapon.Lens ? 'card.lens' : w === Weapon.Shield ? 'card.shield' : 'card.needle');
+    this.applyLoadout();
     if (this.onWeapon !== null) this.onWeapon(w);
   }
 
@@ -566,6 +571,7 @@ export class World {
       const dy = o.y - cy;
       if (dx * dx + dy * dy > reach * reach) continue;
       this.hairballs.darts.release(o);
+      if (this.blocked(dx)) continue;
       p.hurt(E.dartWisps, o.x);
     }
   }
@@ -582,9 +588,19 @@ export class World {
       const dy = o.y - cy;
       if (dx * dx + dy * dy > reach * reach) continue;
       this.hairballs.strands.release(o);
+      if (this.blocked(dx)) continue;
       p.snare(this.snareSteps);
       this.sfx.play(S.feltPuff);
     }
+  }
+
+  // The shield charge blocks a projectile from the front (dx: its x minus his).
+  private blocked(dx: number): boolean {
+    const p = this.player;
+    if (p.dashT === 0 || dx * p.slashFacing < 0) return false;
+    this.blocks++;
+    this.sfx.play(S.feltPuff);
+    return true;
   }
 
   private hazards(): void {
@@ -705,6 +721,72 @@ export class World {
     this.startFade(to, d[i + 5]!, false, d[i + 6]!);
   }
 
+  // At a nest: Down opens the loadout panel; Ability swaps the weapon; moving, Jump or
+  // Slash stands up. In the panel: Up and Down choose, Jump toggles, Slash closes.
+  private restInput(input: Input): void {
+    const p = this.player;
+    const g = this.gear;
+    if (g.open) {
+      if (input.pressed[A.Down] && g.cursor < g.rowCount - 1) g.cursor++;
+      else if (input.pressed[A.Up] && g.cursor > 0) g.cursor--;
+      else if (input.pressed[A.Slash]) g.open = false;
+      else if (input.pressed[A.Jump]) {
+        const item = g.rows[g.cursor]!;
+        if (item < 0) this.setWeapon(this.nextWeapon());
+        else if (g.toggle(item)) this.loadoutChanged();
+        g.refresh(this.gains);
+      }
+      return;
+    }
+    if (input.pressed[A.Down]) g.openPanel(this.gains);
+    else if (input.moveX !== 0 || input.pressed[A.Jump] || input.pressed[A.Slash]) p.stand();
+    else if (input.pressed[A.Ability] && this.nextWeapon() !== p.weapon) this.setWeapon(this.nextWeapon());
+  }
+
+  // The next owned weapon after the one in hand: Needle, Lens, Thimble Shield.
+  private nextWeapon(): number {
+    for (let k = 1; k <= 3; k++) {
+      const w = (this.player.weapon + k) % 3;
+      if (this.owns(w)) return w;
+    }
+    return this.player.weapon;
+  }
+
+  owns(w: number): boolean {
+    return w === Weapon.Needle || (w === Weapon.Lens && this.arena.lensOwned) || (w === Weapon.Shield && this.gains[Gain.Shield] === 1);
+  }
+
+  // Armor and the Knight 2-piece bonus follow what is worn and held (GDD 4, 6).
+  applyLoadout(): void {
+    const g = this.gear;
+    const kn = CONFIG.knight;
+    const pieces = g.knightPieces(this.gains, this.player.weapon === Weapon.Shield);
+    this.player.setArmor(g.armor(this.gains), pieces >= 2 ? kn.twoPieceKnock : 1);
+  }
+
+  private loadoutChanged(): void {
+    this.applyLoadout();
+    if (this.onLoadout !== null) this.onLoadout();
+  }
+
+  // Knight pieces lying in the room: walked into, taken, worn if they fit, saved.
+  private items(): void {
+    const it = this.room.items;
+    const p = this.player;
+    const r = CONFIG.knight.pickPx;
+    for (let i = 0; i < it.length; i += 3) {
+      const id = it[i + 2]!;
+      if (this.gains[id] === 1) continue;
+      if (Math.abs(p.x - it[i]!) > r || Math.abs(p.y - it[i + 1]!) > r) continue;
+      this.gain(id);
+      this.itemsTaken++;
+      this.gear.autoWear(id - Gain.Shell);
+      this.arena.showCard(ITEM_CARDS[id - Gain.Shell]!);
+      this.sfx.play(S.chirpHappy);
+      this.loadoutChanged();
+    }
+  }
+
   private exits(): void {
     const p = this.player;
     const r = this.room;
@@ -803,6 +885,7 @@ export class World {
     calls += drawFeatures(ctx, room, this.bobT, this.gains[Gain.CableA] === 1, this.arena.cableCut, this.nearDoor);
     calls += this.arena.draw(ctx, room);
     calls += this.den.draw(ctx, room);
+    calls += this.drawItems(ctx);
     calls += this.drawGlyphs(ctx, touch);
     calls += this.drawMites(ctx, alpha);
     calls += this.drawHairballs(ctx, alpha);
@@ -815,6 +898,8 @@ export class World {
     calls += this.drawHud(ctx);
     calls += this.drawGear(ctx);
     calls += this.arena.drawCard(ctx);
+    calls += this.gear.draw(ctx, p.weapon, touch);
+    calls += this.drawStatic(ctx);
     let fade = 0;
     if (this.fadeT >= 0) fade = this.fadeT < this.fadeSteps ? this.fadeT / this.fadeSteps : 2 - this.fadeT / this.fadeSteps;
     else if (p.state === PState.Hazard) fade = Math.min(1, p.stateT / p.hazardSteps) * 0.85;
@@ -895,6 +980,16 @@ export class World {
     // Backflip-shot glyph: with the Lens in hand and a pip, until the first shot.
     if (p.used[4] === 0 && p.weapon === Weapon.Lens && p.pips > 0 && p.state === PState.Play) {
       ctx.fillText(str(touch ? 'glyph.shotTouch' : 'glyph.shot'), p.x, p.y - 58);
+      calls++;
+    }
+    // Loadout glyph: resting at a nest with the panel closed.
+    if (p.state === PState.Rest && !this.gear.open) {
+      ctx.fillText(str(touch ? 'glyph.loadoutTouch' : 'glyph.loadout'), p.x, p.y - 58);
+      calls++;
+    }
+    // Wall-jump glyph: once Static Cling is owned, until the first wall-jump.
+    if (p.cling && p.wallJumps === 0 && p.state === PState.Play && !p.onGround) {
+      ctx.fillText(str(touch ? 'glyph.wallTouch' : 'glyph.wall'), p.x, p.y - 58);
       calls++;
     }
     // Heal glyph: once hurt with a heal's worth of Dust, until the first heal.
@@ -1033,9 +1128,53 @@ export class World {
   }
 
   // HUD gear icon once the Lens is owned: the weapon in hand and, for the Lens, its pips.
+  // Knight pieces on the ground: a small domed shell or a round trinket.
+  private drawItems(ctx: CanvasRenderingContext2D): number {
+    const it = this.room.items;
+    const K = CONFIG.knight;
+    let calls = 0;
+    for (let i = 0; i < it.length; i += 3) {
+      const id = it[i + 2]!;
+      if (this.gains[id] === 1) continue;
+      const x = it[i]!;
+      const y = it[i + 1]! - K.itemR - 2 + Math.sin(this.bobT * 0.08 + i) * 2;
+      ctx.fillStyle = id === Gain.Shell ? K.colShell : K.colTrinket;
+      ctx.strokeStyle = K.colItemRim;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      if (id === Gain.Shell) ctx.ellipse(x, y + 3, K.itemR * 1.3, K.itemR, 0, Math.PI, 0);
+      else ctx.arc(x, y, K.itemR, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      calls += 2;
+    }
+    return calls;
+  }
+
+  // The Static meter, from the moment Static Cling is owned (GDD 4: each HUD part appears
+  // when it first matters).
+  private drawStatic(ctx: CanvasRenderingContext2D): number {
+    if (!this.player.cling) return 0;
+    const ST = CONFIG.stat;
+    ctx.fillStyle = ST.colBarBack;
+    ctx.fillRect(ST.barX, ST.barY, ST.barW, ST.barH);
+    ctx.fillStyle = ST.colBar;
+    ctx.fillRect(ST.barX, ST.barY, (ST.barW * this.player.static) / ST.max, ST.barH);
+    return 2;
+  }
+
   private drawGear(ctx: CanvasRenderingContext2D): number {
-    if (!this.arena.lensOwned) return 0;
     const p = this.player;
+    if (p.weapon === Weapon.Shield) {
+      ctx.fillStyle = CONFIG.knight.colShell;
+      ctx.beginPath();
+      ctx.arc(L.iconX, L.iconY + 4, L.iconR, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      return 1;
+    }
+    if (!this.arena.lensOwned) return 0;
     const lens = p.weapon === Weapon.Lens;
     ctx.strokeStyle = lens ? L.colIcon : L.colNeedle;
     ctx.lineWidth = L.iconLineW;
