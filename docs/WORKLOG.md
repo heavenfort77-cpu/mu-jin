@@ -122,3 +122,14 @@
   centre after every stop (stop after running left = view slides right) / removed by:
   facing 0 now holds the look-ahead / proof: unit test "the view stays put once the dustball
   stands still" (fails on the old code, passes now).
+
+## Batch 6d: dustball walks right by himself (2026-12-12, session 6)
+- Owner video (12 s, batch 6c build, phone): after Continue the dustball walks right at full
+  speed from the hub bench into R1 with no touch and no stick ring ("i touch no button").
+- cause: arena.driveBot writes input.keyHeld[Right/Left] during boot calibration; nothing
+  cleared it when calibration ended, and a phone sends no key-up. Every e2e test locked the
+  tier, which skips calibration, so no check saw it. / removed by: startWarm() calls
+  input.releaseAll() and clearPresses() / proof: e2e "after a real calibration boot nothing
+  is held and the dustball stands still" (boots with no tier lock).
+- Batch 6c's camera change answered a misread report; it stays (the drift was real) but was
+  not the owner's bug.

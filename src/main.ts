@@ -293,6 +293,10 @@ function calibrate(): void {
 // the sound presets one per frame and wait for the narrator clips, capped (warmCapS).
 function startWarm(): void {
   phase = 'warm';
+  // The calibration bot holds Left or Right as key state; let go of it, or the dustball
+  // walks by himself on a phone, where no key-up ever clears it (owner video, 2026-12-12).
+  input.releaseAll();
+  input.clearPresses();
   ui.showCard(str('boot.loading'), false);
   warmStart = performance.now();
 }

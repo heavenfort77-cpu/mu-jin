@@ -53,3 +53,17 @@ test('core loop: slash for Dust, heal, room change, death to the bench', async (
   expect(s3.world.poolMisses).toBe(0);
   noErrors(errors);
 });
+
+// Owner video 2026-12-12: with real calibration (no tier lock) the calibration bot's held
+// Right key stayed on, so the dustball walked by himself. No input must mean no movement.
+test('after a real calibration boot nothing is held and the dustball stands still', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = await boot(page, './');
+  const s0 = await st(page);
+  expect(s0.moveX).toBe(0);
+  await waitSteps(page, 90);
+  const s1 = await st(page);
+  expect(s1.moveX).toBe(0);
+  expect(Math.abs(s1.x - s0.x)).toBeLessThan(1);
+  noErrors(errors);
+});
