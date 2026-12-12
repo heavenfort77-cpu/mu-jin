@@ -229,6 +229,8 @@ export class Input {
   private button(parent: HTMLElement, cls: string, a: number, label: string): HTMLElement {
     const b = make('div', 'btn ' + cls, parent);
     b.setAttribute('aria-label', label);
+    // Visible name on the button (decision 149): set once here, drawn by CSS.
+    b.setAttribute('data-label', label);
     b.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       capture(b, e.pointerId);

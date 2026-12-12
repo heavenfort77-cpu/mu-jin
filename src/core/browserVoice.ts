@@ -46,6 +46,22 @@ export class BrowserVoice implements VoiceBackend {
     return 0;
   }
 
+  pause(): void {
+    try {
+      window.speechSynthesis.pause();
+    } catch {
+      // Speech missing: nothing to pause.
+    }
+  }
+
+  resume(): void {
+    try {
+      window.speechSynthesis.resume();
+    } catch {
+      // Speech missing: nothing to resume.
+    }
+  }
+
   cancel(): void {
     this.onEnd = null;
     try {

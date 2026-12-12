@@ -3,6 +3,7 @@
 // core loop: slash for Dust, heal with it, drift over the bricks, die and come back.
 
 import { CONFIG, str, type StringKey } from '../config';
+import { drawPlate, HINT_FONT } from './hints';
 import { Camera } from '../core/camera';
 import { A, type Input } from '../core/input';
 import { Pool, type Pooled } from '../core/pool';
@@ -1237,40 +1238,33 @@ export class World {
     const p = this.player;
     const g = this.room.glyphs;
     let calls = 0;
-    ctx.fillStyle = W.colGlyph;
-    ctx.font = '600 15px system-ui, sans-serif';
+    ctx.font = HINT_FONT;
     ctx.textAlign = 'center';
     for (let i = 0; i < g.length; i++) {
       const gl = g[i]!;
       if (p.used[gl.use] === 1) continue;
       if (Math.abs(p.x - gl.x) > W.glyphRangePx) continue;
-      ctx.fillText(str(touch ? gl.touchKey : gl.key), gl.x, gl.y);
-      calls++;
+      calls += drawPlate(ctx, str(touch ? gl.touchKey : gl.key), gl.x, gl.y);
     }
     // Heavy-attack glyph: after the first full combo, until the first heavy (decision 108).
     if (p.used[5] === 0 && p.finishers > 0 && p.state === PState.Play) {
-      ctx.fillText(str(touch ? 'glyph.heavyTouch' : 'glyph.heavy'), p.x, p.y - 76);
-      calls++;
+      calls += drawPlate(ctx, str(touch ? 'glyph.heavyTouch' : 'glyph.heavy'), p.x, p.y - 76);
     }
     // Backflip-shot glyph: with the Lens in hand and a pip, until the first shot.
     if (p.used[4] === 0 && p.weapon === Weapon.Lens && p.pips > 0 && p.state === PState.Play) {
-      ctx.fillText(str(touch ? 'glyph.shotTouch' : 'glyph.shot'), p.x, p.y - 58);
-      calls++;
+      calls += drawPlate(ctx, str(touch ? 'glyph.shotTouch' : 'glyph.shot'), p.x, p.y - 58);
     }
     // Loadout glyph: resting at a nest with the panel closed.
     if (p.state === PState.Rest && !this.gear.open) {
-      ctx.fillText(str(touch ? 'glyph.loadoutTouch' : 'glyph.loadout'), p.x, p.y - 58);
-      calls++;
+      calls += drawPlate(ctx, str(touch ? 'glyph.loadoutTouch' : 'glyph.loadout'), p.x, p.y - 58);
     }
     // Wall-jump glyph: once Static Cling is owned, until the first wall-jump.
     if (p.cling && p.wallJumps === 0 && p.state === PState.Play && !p.onGround) {
-      ctx.fillText(str(touch ? 'glyph.wallTouch' : 'glyph.wall'), p.x, p.y - 58);
-      calls++;
+      calls += drawPlate(ctx, str(touch ? 'glyph.wallTouch' : 'glyph.wall'), p.x, p.y - 58);
     }
     // Heal glyph: once hurt with a heal's worth of Dust, until the first heal.
     if (p.used[2] === 0 && p.hurts > 0 && p.dust >= P.healCost && p.state === PState.Play) {
-      ctx.fillText(str(touch ? 'glyph.healTouch' : 'glyph.heal'), p.x, p.y - 58);
-      calls++;
+      calls += drawPlate(ctx, str(touch ? 'glyph.healTouch' : 'glyph.heal'), p.x, p.y - 58);
     }
     return calls;
   }

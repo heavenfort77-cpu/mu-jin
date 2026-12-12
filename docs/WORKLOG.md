@@ -851,3 +851,22 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
 - `npm run zip` -> mu-jin.zip (index.html + music/). Ladder code removed (perf job back to
   25 min); ?music=0 kept.
 - Local: unit 212/212, hotcheck, banned words, secret scan PASS, single file 3993.9 kB.
+
+## Batch 23d (session 10, 2026-12-12): lines never cut; control hints
+- Decision 148 (owner, 2026-12-12: "voice line keep getting cut. voice line take priority
+  over action"). Cause: SpeechQueue.update cut a narrator line at any attack tell or a
+  waiting Mu line (decision 119, kept by the studio, not asked); the pause menu and a hidden
+  tab also stopped it / removed by: a started line always plays to its end; Mu waits
+  (muStaleS 4 -> 12); pause and hidden tab pause the line (clips pause with the audio
+  context, the browser voice by speechSynthesis.pause); new narrator lines are held only
+  during an attack tell in a boss fight or the cold open's dash (decision 146), never cut /
+  proof: unit speech tests (restoring the old cut fails 2 of 11), e2e "a narrator line
+  survives the pause menu" (this batch's CI run).
+- Decision 149 (owner, 2026-12-12: "there no tutorial"). Cause: move and jump were never
+  shown; slash showed a bare "J" (touch "Slash"), pale 15 px text with no backing; the phone
+  buttons had no visible names (aria-label only) / removed by: cold-open hints "A / D Move"
+  and "Space Jump" (touch "Drag left side Move", "Tap Jump") above the dustball until each
+  is used; every world hint on a dark plate at 17 px (src/game/hints.ts); "J Slash" / "Tap
+  Slash"; touch buttons show Jump, Slash, Heal, Ability / proof: unit cold-open hint test,
+  e2e "touch buttons show their names".
+- Local: unit 214/214, hotcheck, banned words, secret scan PASS, page 3995.4 kB.

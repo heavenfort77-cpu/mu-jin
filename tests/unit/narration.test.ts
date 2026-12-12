@@ -140,11 +140,13 @@ describe('narrator through play (batch 21)', () => {
     void w;
   });
 
-  it('silent during an attack tell and while Mu speaks', () => {
+  it('no new line at a boss fight peak or while Mu speaks; a plain tell does not hold it', () => {
     const q = new SpeechQueue(new NoVoice(), { show: () => undefined, hide: () => undefined });
     q.tellActive = true;
+    expect(q.canNarrate(100)).toBe(true);
+    q.fightPeak = true;
     expect(q.canNarrate(100)).toBe(false);
-    q.tellActive = false;
+    q.fightPeak = false;
     q.say(Speaker.Mu, 'mu.pattern', 100);
     expect(q.canNarrate(100)).toBe(false);
   });

@@ -13,6 +13,9 @@ export interface VoiceBackend {
   // Seconds the line will take when known, 0 when unknown, -1 when not spoken.
   speak(speaker: SpeakerId, key: StringKey, text: string, onEnd: () => void): number;
   cancel(): void;
+  // Pause and resume a line in progress (pause menu, hidden tab): decision 148.
+  pause?(): void;
+  resume?(): void;
 }
 
 export interface CaptionSink {
@@ -84,8 +87,12 @@ export class SpeechQueue {
   readonly mu = new Ring(CONFIG.speech.queueSize);
   readonly narrator = new Ring(CONFIG.speech.queueSize);
   voiceOn = true;
-  // Set by the game while an attack tell is on screen: the narrator stays silent (decision 119).
+  // Set by the game while an attack tell is on screen (the music's danger reads it).
   tellActive = false;
+  // Set by the game during an attack tell in a boss fight: no new narrator line starts
+  // (decision 146, quiet at the peak). Nothing that is already playing is ever cut
+  // (decision 148, owner, 2026-12-12: "voice line take priority over action").
+  fightPeak = false;
   current: SpeakerId | -1 = -1;
   currentKey: StringKey | null = null;
   spoken = 0;
@@ -123,16 +130,16 @@ export class SpeechQueue {
     this.lastNarratorStart = -1e9;
   }
 
-  // True when a narrator line said now would start at once (decision 119 gap, no tell).
+  // True when a narrator line said now would start at once (gap, not at a fight's peak).
   canNarrate(now: number): boolean {
-    return this.idle() && !this.tellActive && now - this.lastNarratorStart >= CONFIG.speech.narratorMinGapS;
+    return this.idle() && !this.fightPeak && now - this.lastNarratorStart >= CONFIG.speech.narratorMinGapS;
   }
 
   // Once per logic step with game time in seconds.
   update(now: number): void {
+    // A line plays to its end: Mu waits for the narrator and the narrator for Mu (decision 148).
     if (this.current !== -1) {
-      const cutNarrator = this.current === Speaker.Narrator && (this.tellActive || this.mu.size > 0);
-      if (this.ended || now >= this.endAt || cutNarrator) this.finish(cutNarrator);
+      if (this.ended || now >= this.endAt) this.finish(false);
       else return;
     }
     const mk = this.mu.pop(now, CONFIG.speech.muStaleS);
@@ -140,7 +147,7 @@ export class SpeechQueue {
       this.start(Speaker.Mu, mk, now);
       return;
     }
-    if (this.tellActive) return;
+    if (this.fightPeak) return;
     if (this.narrator.size === 0) return;
     if (now - this.lastNarratorStart < CONFIG.speech.narratorMinGapS) {
       this.narrator.dropStale(now, CONFIG.speech.narratorStaleS);
@@ -173,6 +180,16 @@ export class SpeechQueue {
     this.currentKey = null;
   }
   // @hot-end
+
+  // Pause menu and hidden tab: the line holds and carries on (decision 148). Game time stops
+  // too, so its end time still fits; recorded clips pause with the audio context.
+  pause(): void {
+    if (this.current !== -1 && this.backend.pause !== undefined) this.backend.pause();
+  }
+
+  resume(): void {
+    if (this.current !== -1 && this.backend.resume !== undefined) this.backend.resume();
+  }
 
   stopAll(): void {
     if (this.current !== -1) this.finish(true);

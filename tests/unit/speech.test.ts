@@ -26,14 +26,17 @@ describe('speech queue', () => {
     q.update(0.1);
     expect(q.current).toBe(Speaker.Mu);
   });
-  it('a Mu line cuts the narrator', () => {
+  it('a Mu line waits for the narrator line to end, never cuts it (decision 148)', () => {
     const { q, v } = mk();
     q.say(Speaker.Narrator, 'test.narrator', 0);
     q.update(0);
     expect(q.current).toBe(Speaker.Narrator);
     q.say(Speaker.Mu, 'test.mu', 1);
     q.update(1);
-    expect(v.cancels).toBe(1);
+    expect(v.cancels).toBe(0);
+    expect(q.current).toBe(Speaker.Narrator);
+    v.end?.();
+    q.update(3);
     expect(q.current).toBe(Speaker.Mu);
   });
   it('narrator lines start at most one per narratorMinGapS (decision 144); stale lines are dropped', () => {
@@ -63,13 +66,29 @@ describe('speech queue', () => {
     q.update(CONFIG.speech.narratorMinGapS + 0.1);
     expect(q.current).toBe(Speaker.Narrator);
   });
-  it('narrator is silent during attack tells', () => {
-    const { q } = mk();
+  it('attack tells never cut a line; outside a boss fight they do not hold one back either', () => {
+    const { q, v } = mk();
+    q.say(Speaker.Narrator, 'test.narrator', 0);
+    q.update(0);
     q.tellActive = true;
+    q.fightPeak = true;
+    q.update(0.5);
+    expect(v.cancels).toBe(0);
+    expect(q.current).toBe(Speaker.Narrator);
+    v.end?.();
+    q.update(1);
+    q.fightPeak = false;
+    q.say(Speaker.Narrator, 'test.narrator', CONFIG.speech.narratorMinGapS + 1);
+    q.update(CONFIG.speech.narratorMinGapS + 1);
+    expect(q.current).toBe(Speaker.Narrator);
+  });
+  it('at a boss fight peak no new narrator line starts; it plays after (decision 146)', () => {
+    const { q } = mk();
+    q.fightPeak = true;
     q.say(Speaker.Narrator, 'test.narrator', 0);
     q.update(0.5);
     expect(q.current).toBe(-1);
-    q.tellActive = false;
+    q.fightPeak = false;
     q.update(1);
     expect(q.current).toBe(Speaker.Narrator);
   });

@@ -123,6 +123,15 @@ export class ClipVoice implements VoiceBackend {
     }
   }
 
+  // Clips pause with the audio context; a line on the browser voice pauses there.
+  pause(): void {
+    this.fallback.pause?.();
+  }
+
+  resume(): void {
+    this.fallback.resume?.();
+  }
+
   cancel(): void {
     this.stopClip();
     this.fallback.cancel();

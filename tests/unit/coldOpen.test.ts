@@ -224,3 +224,29 @@ describe('cold open sounds (batch 4)', () => {
     }
   });
 });
+
+describe('decision 149: move and jump hints in the cold open', () => {
+  it('stay up until the dustball first moves and first jumps, and come back on reset', () => {
+    const plates: string[] = [];
+    const ctx = { font: '', textAlign: '', fillStyle: '', globalAlpha: 1, setTransform() {}, fillRect() {}, beginPath() {}, arc() {}, fill() {}, save() {}, restore() {}, translate() {}, scale() {}, rotate() {}, moveTo() {}, lineTo() {}, closePath() {}, stroke() {}, ellipse() {}, quadraticCurveTo() {}, bezierCurveTo() {}, rect() {}, clip() {}, drawImage() {}, createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }), fillText(t: string) { plates.push(t); }, strokeText() {}, measureText: () => ({ width: 0 }) } as unknown as CanvasRenderingContext2D;
+    const sp = new SpeechQueue(new NoVoice(), new Log());
+    const c = new ColdOpen(sp);
+    const inp = new Input();
+    const tick = (held: number[] = [], press = -1) => {
+      inp.keyHeld.fill(0);
+      for (const a of held) inp.keyHeld[a] = 1;
+      if (press >= 0) inp.queued[press] = 1;
+      inp.latch(DT);
+      c.step(inp, DT, c.total + DT);
+    };
+    for (let i = 0; i < Math.ceil(CONFIG.coldOpen.fadeInS / DT) + 1; i++) tick();
+    const shown = () => { plates.length = 0; c.draw(ctx, 1, 1, false); return [...plates]; };
+    expect(shown()).toEqual([STRINGS['hint.move'], STRINGS['hint.jump']]);
+    for (let i = 0; i < 5; i++) tick([A.Right]);
+    expect(shown()).toEqual([STRINGS['hint.jump']]);
+    tick([], A.Jump);
+    expect(shown()).toEqual([]);
+    c.reset();
+    expect([c.moved, c.jumped]).toEqual([false, false]);
+  });
+});

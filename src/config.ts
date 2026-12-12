@@ -103,8 +103,9 @@ export const CONFIG = {
     narratorMinGapS: 6,
     // A waiting narrator line is dropped after this many seconds (decision 120).
     narratorStaleS: 6,
-    // A waiting Mu line is dropped after this many seconds.
-    muStaleS: 4,
+    // A waiting Mu line is dropped after this many seconds. 12 (was 4): Mu now waits for the
+    // narrator's line to end (decision 148), and the longest lines run about 9 s.
+    muStaleS: 12,
     // Queue capacity per speaker.
     queueSize: 8,
     // Fallback seconds per word when the browser has no speech, for caption timing.
@@ -349,6 +350,9 @@ export const CONFIG = {
     suckS: 2.2,
     // Fade-in at the start, s.
     fadeInS: 1.5,
+    // Hint plates (decision 149): gap above the dustball, and the step between two plates, px.
+    hintGapPx: 14,
+    hintStepPx: 30,
     // Colours (box prototype, not final art).
     colBack: '#2b211b',
     colWarm: 'rgba(255,190,110,0.16)',
@@ -1540,7 +1544,13 @@ export const CONFIG = {
     colHudEmpty: 'rgba(239,227,207,0.18)',
     colHudDust: '#d8b98a',
     colHudFrame: 'rgba(255,255,255,0.35)',
-    colGlyph: 'rgba(255,244,226,0.85)',
+    colGlyph: 'rgba(255,244,226,0.95)',
+    // Control hint plates (decision 149): plate colour, font size px, padding px, and the
+    // width allowed per character (no text measuring per frame).
+    colHintPlate: 'rgba(14,11,9,0.72)',
+    hintFontPx: 17,
+    hintPadPx: 8,
+    hintCharPx: 9,
     colFade: '#000000',
   },
 
@@ -1821,8 +1831,8 @@ export const STRINGS = {
   'mu.hintA': 'Foreign matter detected: den entrance.',
   'mu.hintB': 'Foreign matter detected: carpet, far east.',
   'mu.glimpse': 'Debris pattern logged: carpet route.',
-  'glyph.slash': 'J',
-  'glyph.slashTouch': 'Slash',
+  'glyph.slash': 'J  Slash',
+  'glyph.slashTouch': 'Tap Slash',
   // Gear card on picking up the Lens, and on swapping at a nest (decision 8: item + class).
   'card.lens': 'Lens · Archer',
   'card.shield': 'Thimble Shield · Knight',
@@ -1857,6 +1867,11 @@ export const STRINGS = {
   // First-use glyph for the Lens's backflip shot.
   'glyph.shot': 'K',
   'glyph.shotTouch': 'Ability',
+  // Decision 149: move and jump hints in the cold open, until first used.
+  'hint.move': 'A / D  Move',
+  'hint.moveTouch': 'Drag left side  Move',
+  'hint.jump': 'Space  Jump',
+  'hint.jumpTouch': 'Tap Jump',
   'glyph.drift': 'Hold Space in the air',
   'glyph.driftTouch': 'Hold Jump in the air',
   'glyph.heal': 'Hold L',

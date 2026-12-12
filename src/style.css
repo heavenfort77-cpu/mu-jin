@@ -25,6 +25,7 @@ canvas.game { position: absolute; image-rendering: auto; }
 .diamond { position: absolute; right: var(--d-margin); bottom: var(--d-margin); width: calc(var(--btn) * 2 + var(--jump) + var(--d-gap) * 2); height: calc(var(--jump) + var(--btn) * 2 + var(--d-gap) * 2); z-index: 10; }
 .btn { position: absolute; border-radius: 50%; background: rgba(255,255,255,0.16); border: 2px solid rgba(255,255,255,0.35); box-sizing: border-box; touch-action: none; }
 .btn.held { background: rgba(255,255,255,0.38); }
+.btn::after { content: attr(data-label); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 600 15px system-ui, sans-serif; color: rgba(255,255,255,0.85); pointer-events: none; }
 .btn-jump { width: var(--jump); height: var(--jump); left: calc(var(--btn) + var(--d-gap)); bottom: 0; }
 .btn-slash { width: var(--btn); height: var(--btn); left: 0; bottom: calc(var(--jump) * 0.75); }
 .btn-heal { width: var(--btn); height: var(--btn); right: 0; bottom: calc(var(--jump) * 0.75); }

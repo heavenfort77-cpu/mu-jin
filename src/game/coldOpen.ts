@@ -5,12 +5,13 @@
 // leaves. Playable but cannot be lost. The narrator frames it; the imu line closes it.
 // BOX-AND-SHAPE PROTOTYPE (studio rule 1): shapes only, art after the owner approves the beats.
 
-import { CONFIG } from '../config';
+import { CONFIG, str } from '../config';
 import { Camera } from '../core/camera';
 import { A, type Input } from '../core/input';
 import { S, silentSfx, type SfxSink } from '../core/sfx';
 import { Speaker, type SpeechQueue } from '../core/speech';
 import { HeatMap } from './heatMap';
+import { drawPlate, HINT_FONT } from './hints';
 import { drawHubBack, drawNest } from './hubArt';
 import { HUB } from './rooms';
 import { drawMuBody, MuLook } from './muArt';
@@ -55,6 +56,9 @@ export class ColdOpen {
   vx = 0;
   vy = 0;
   onGround = true;
+  // Decision 149: the move and jump hints show until each is first used.
+  moved = false;
+  jumped = false;
   stun = 0;
   bumps = 0;
   dodges = 0;
@@ -91,6 +95,8 @@ export class ColdOpen {
   }
 
   reset(): void {
+    this.moved = false;
+    this.jumped = false;
     this.phase = Phase.Rest;
     this.t = 0;
     this.total = 0;
@@ -138,6 +144,8 @@ export class ColdOpen {
     this.famPY.set(this.famY);
     this.movePlayer(input);
     this.speech.tellActive = this.phase === Phase.Tell;
+    // Mu's dash is the cold open's peak: no new line starts in its tell; none is cut (148).
+    this.speech.fightPeak = this.speech.tellActive;
     switch (this.phase) {
       case Phase.Rest:
         if (!this.saidHome) {
@@ -288,8 +296,12 @@ export class ColdOpen {
     if (this.stun > 0) this.stun--;
     else {
       this.vx = input.moveX * C.runSpeed;
-      if (input.moveX !== 0) this.facing = input.moveX > 0 ? 1 : -1;
+      if (input.moveX !== 0) {
+        this.facing = input.moveX > 0 ? 1 : -1;
+        this.moved = true;
+      }
       if (input.pressed[A.Jump] && this.onGround) {
+        this.jumped = true;
         this.vy = C.jumpVel;
         this.onGround = false;
         this.sfx.play(S.feltJump);
@@ -356,7 +368,7 @@ export class ColdOpen {
     return this.muX > -C.muW && this.muX < this.stageW + C.muW;
   }
 
-  draw(ctx: CanvasRenderingContext2D, alpha: number, scale: number): number {
+  draw(ctx: CanvasRenderingContext2D, alpha: number, scale: number, touch = false): number {
     const V = CONFIG.view;
     let calls = 0;
     const cx = Math.round(this.cam.viewX(alpha) * scale) / scale;
@@ -384,6 +396,15 @@ export class ColdOpen {
     ctx.arc(this.px + (this.x - this.px) * a, this.py + (this.y - this.py) * a - C.dustR, C.dustR, 0, Math.PI * 2);
     ctx.fill();
     calls++;
+    // Move and jump hints above the dustball, after the fade-in, until each is used.
+    if (this.total >= C.fadeInS && (!this.moved || !this.jumped)) {
+      ctx.font = HINT_FONT;
+      ctx.textAlign = 'center';
+      const hx = this.px + (this.x - this.px) * a;
+      const hy = this.py + (this.y - this.py) * a - C.dustR * 2 - C.hintGapPx;
+      if (!this.moved) calls += drawPlate(ctx, str(touch ? 'hint.moveTouch' : 'hint.move'), hx, hy);
+      if (!this.jumped) calls += drawPlate(ctx, str(touch ? 'hint.jumpTouch' : 'hint.jump'), hx, this.moved ? hy : hy - C.hintStepPx);
+    }
     if (this.total < C.fadeInS) {
       ctx.fillStyle = C.colFade;
       ctx.globalAlpha = 1 - this.total / C.fadeInS;

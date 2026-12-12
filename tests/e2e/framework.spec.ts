@@ -118,7 +118,36 @@ test('captions: Mu line shows and clears; voice off still captions', async ({ pa
   noErrors(errors);
 });
 
+// Decision 148: opening the pause menu holds a narrator line; it carries on after, not cut.
+test('a narrator line survives the pause menu', async ({ page }) => {
+  const errors = await boot(page);
+  // A cold-open line may be speaking: offer the test line whenever the voice is free.
+  await page.waitForFunction(() => {
+    const g = (window as unknown as W).__game;
+    const c = g.state().caption;
+    if (c === null) g.say(1, 'test.narrator');
+    return c === 'test.narrator';
+  }, null, { timeout: 60_000, polling: 250 });
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => (window as unknown as W).__game.state().menuOpen === true);
+  await waitRaf(page, 30);
+  expect((await st(page)).caption).toBe('test.narrator');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => (window as unknown as W).__game.state().menuOpen === false);
+  expect((await st(page)).caption).toBe('test.narrator');
+  await page.waitForFunction(() => (window as unknown as W).__game.state().caption === null, null, { timeout: 30_000 });
+  noErrors(errors);
+});
+
 test.describe('phone', () => {
+  // Decision 149: every action button shows its name.
+  test('touch buttons show their names', async ({ page }) => {
+    const errors = await boot(page);
+    const labels = await page.evaluate(() => ['btn-jump', 'btn-slash', 'btn-heal'].map((c) => getComputedStyle(document.querySelector('.' + c)!, '::after').content));
+    expect(labels).toEqual(['"Jump"', '"Slash"', '"Heal"']);
+    noErrors(errors);
+  });
+
   test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 });
 
   test('touch UI: diamond sizes, Jump biggest at bottom, Ability hidden until given', async ({ page }) => {

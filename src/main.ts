@@ -213,10 +213,12 @@ function syncPause(): void {
   if (b) {
     input.releaseAll();
     audio.suspend();
+    speech.pause();
   } else {
     input.clearPresses();
     loop.resetClock();
     audio.resume();
+    speech.resume();
   }
 }
 
@@ -224,7 +226,6 @@ function setMenu(on: boolean): void {
   if (phase !== 'play') return;
   menuOpen = on;
   ui.showPause(on);
-  if (on) speech.stopAll();
   syncPause();
 }
 
@@ -350,6 +351,7 @@ function step(dt: number): void {
     if (world.arena.lensOwned !== input.abilityVisible) input.setAbilityVisible(world.arena.lensOwned);
     sfx.setHum(humFor(0, false));
     speech.tellActive = world.mites.anyTell() || world.hairballs.anyTell() || world.traps.anyTell() || world.mu.anyTell() || world.warden.anyWindup();
+    speech.fightPeak = speech.tellActive && (world.mu.on || world.den.fightOn || world.arena.fightOn || world.warden.fightOn);
   } else if (mode === 'game' && phase === 'play') {
     coldOpen.step(input, dt, gameTime);
     sfx.setHum(humFor(Math.abs(coldOpen.muX - coldOpen.x), coldOpen.muOnstage()));
@@ -388,7 +390,7 @@ function draw(alpha: number): void {
   if (mode === 'game' && phase === 'play' && inWorld) {
     perf.drawCalls = world.draw(view.ctx, alpha, view.backingScale, input.touchUi);
   } else if (mode === 'game' && phase === 'play') {
-    perf.drawCalls = coldOpen.draw(view.ctx, alpha, view.backingScale);
+    perf.drawCalls = coldOpen.draw(view.ctx, alpha, view.backingScale, input.touchUi);
   } else {
     arena.draw(view.ctx, alpha, view.backingScale);
     perf.drawCalls = arena.drawCalls;
@@ -472,8 +474,7 @@ window.addEventListener('keydown', (e) => {
 
 document.addEventListener('visibilitychange', () => {
   hidden = document.hidden;
-  if (hidden) speech.stopAll();
-  else arena.bake.probeAll();
+  if (!hidden) arena.bake.probeAll();
   syncPause();
 });
 
