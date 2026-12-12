@@ -752,3 +752,9 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
 - Until then: the S25 soak decides (decision 51); do not publish this build to itch before
   that, per the rule on failing perf gates.
 - The branch bisect-22 is a measuring branch only; delete it on GitHub when done.
+
+## Music received and measured (2026-12-12, session 9)
+- The owner generated the ten cues with Gemini from the studio's prompts and sent them in
+  prompt order. Measured, not yet in the game: docs/MUSIC.md (mapping, tempo, key, loudness,
+  phone-speaker risks, loop and budget plan). Decision 146 recorded there (documentary
+  narration: sequences, quiet at fight peaks, field notes; a score).
