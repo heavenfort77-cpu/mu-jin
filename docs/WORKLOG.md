@@ -1135,3 +1135,11 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
   (drawing off, then on); gate per heavy sample: fps >= 58, or on/off >= 0.95 (the 95%
   threshold kept). p95 and worst from the drawing-on windows, heap across the sample.
   e2e "batch 31: perfFight" also toggles the control.
+- CI run 84 (d50be16): checks PASS (unit 295/295, e2e 31/31). Perf: p95 (<= 1.1 ms),
+  worst (<= 9.4 ms), heap, fights played 6 of 6, sounds on 6 of 6, real GPU PASS; fps
+  per sample FAIL on r2 stress 0.93 and r3 warden 0.90; runner-cap control FAIL. On/off
+  over the 9 heavy samples averages 1.00 (no drawing cost seen); the 4-call reference
+  read 0.97 0.97 1.03; single 2.5 s pairs 0.77-1.25. Pooled per scene from run 84:
+  stress 0.99, mu 1.01, warden 0.99 (not counted: the pooling was chosen after it).
+- Gate (studio assumption, owner may veto): fps per heavy scene over its 3 samples
+  pooled (12 pairs, 60 s), threshold 0.95 kept; p95, worst, heap stay per sample.

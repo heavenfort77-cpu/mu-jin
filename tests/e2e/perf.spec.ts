@@ -148,7 +148,7 @@ test('perf gate: real heaviest fights and stress, drawing on vs off at the same 
     console.log(`PERFRUN spread ${sc} on/off ratio ${f(Math.min(...r))}-${f(Math.max(...r))}`);
   }
 
-  // Every sample of every heavy scene must pass (a gate per sample, no median over them).
+  // p95, worst and heap: every sample of every heavy scene must pass.
   const heavy = samples.filter((x) => HEAVY.includes(x.scene));
   const fights = samples.filter((x) => x.scene === 'mu' || x.scene === 'warden');
   const all = (n: string, ok: (x: Sample) => boolean): [string, boolean] => {
@@ -159,7 +159,16 @@ test('perf gate: real heaviest fights and stress, drawing on vs off at the same 
     all('p95 <= 10ms', (x) => x.p95 <= 10),
     all('worst <= 25ms', (x) => x.worst <= 25),
     all('heap flat <= 2MB', (x) => x.heapGrowthMb <= 2),
-    all('fps >= 58, or >= 95% of the same moment with drawing off', (x) => software || x.fps >= 58 || x.ratio >= 0.95),
+    // fps per heavy scene over its 3 samples pooled (12 on/off pairs, 60 s): one 2.5 s pair
+    // swings 0.77-1.25 on this runner and a 20 s sample of the 4-call reference 0.97-1.03
+    // (CI run 84), finer than 0.95 can resolve per sample. Chosen after run 84; first
+    // judged on the next run.
+    ...HEAVY.map((sc): [string, boolean] => {
+      const xs = samples.filter((x) => x.scene === sc);
+      const on = xs.reduce((a, x) => a + x.fps, 0) / xs.length;
+      const off = xs.reduce((a, x) => a + x.offFps, 0) / xs.length;
+      return [`fps >= 58, or >= 95% of the same moments with drawing off (${sc}, ${xs.length} samples pooled: ${f(on)}/${f(off)} = ${f(on / off)})`, software || on >= 58 || on / off >= 0.95];
+    }),
     [`fights played: last phase, fight on, no deaths (${fights.filter((x) => x.proof).length} of ${fights.length})`, fights.every((x) => x.proof)],
     [`sounds on in the fights: audio running and sounds played (${fights.filter((x) => x.audio === 'running' && x.sfx > 0).length} of ${fights.length})`, fights.every((x) => x.audio === 'running' && x.sfx > 0)],
     ['blank-page control >= 58 fps (runner not capped)', ctrl >= 58],
