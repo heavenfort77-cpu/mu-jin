@@ -881,6 +881,7 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
   done; a waiting line is dropped once its move is done. Pick order: deaths, bosses, cables
   and first-visit lines, then the tutorial, then every other line.
 - Voiced now in Edwin take K (32 kbps, 8 seeds, seeds 7/5/4/8; 4.73, 4.73, 3.96, 5.09 s);
-  to be re-recorded with the rest in Gemini TTS (decision of the studio, session 10).
+  the narrator voice stays Edwin take K (owner, 2026-12-12: "i did not use gemini for the
+  line. refer to handover or repo for voice"); the session-10 Gemini TTS plan is withdrawn.
 - Unit: two tutorial tests (order R1 first-visit -> slash -> combo -> heavy, nothing after;
   drift on falling, none once drifting). Local: unit 216/216, all checks PASS, page 4094.4 kB.

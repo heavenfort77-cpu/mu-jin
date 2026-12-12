@@ -13,7 +13,7 @@ Generated from the game's STRINGS, src/script/narrator.ts and src/game/narration
 - **Decision 144**: the narrator talks almost continuously. Lines start at most every 6 s; at most one astonished line in four, never two in a row. Fill lines (proposals) play when no event line waits.
 - **Decision 148** (owner: "voice line take priority over action"): a started line always plays to its end; Mu waits; pause holds a line. No new line starts during an attack tell in a boss fight (decision 146).
 - **Decision 150** (owner: "narrator should make comment to be tutorial on how to attack and float"): the tutorial lines below (proposals), each repeating every 25 s until the move is done, played after first-visit lines and ahead of every other remark.
-- **Decision 146** (documentary sequences, field notes with jokes as the sting) is not written yet: the whole script is reworked and re-recorded in Gemini TTS next.
+- **Decision 146** (documentary sequences, field notes with jokes as the sting) is not written yet. Voice: Phonon Edwin, take K (decisions 125-126); new lines are rendered the same way.
 
 Triggers are wired in src/game/narration.ts. Not wired yet: the T2/T3 room lines, R8, the void tiles, the missed-jump aside.
 `;
