@@ -8,7 +8,7 @@ import { CONFIG } from '../config';
 import type { StringKey } from '../config';
 import { Gain } from './gains';
 
-export const RoomId = { Hub: 0, R1: 1, R3: 2, R7: 3, R4: 4, R8: 5 } as const;
+export const RoomId = { Hub: 0, R1: 1, R3: 2, R7: 3, R4: 4, R8: 5, R5: 6, R6: 7 } as const;
 export type RoomIdT = (typeof RoomId)[keyof typeof RoomId];
 
 export interface Glyph {
@@ -240,6 +240,8 @@ export const R1: RoomDef = {
   doors: Float32Array.of(
     // A burrow under the frayed loops into the Den (R1 → R3, GDD 7).
     2150, FLOOR - 70, 60, 70, RoomId.R3, 90, R3_MOUTH_Y, DOOR_OPEN,
+    // Batch 40: a gap behind the canopy's loops into the bookshelf (R1 → R5 by wall-jump, GDD 7).
+    580, 170 - 70, 50, 70, RoomId.R5, 120, FLOOR, DOOR_OPEN,
   ),
   updrafts: Float32Array.of(),
   artSolids: 0,
@@ -527,15 +529,101 @@ export const R8: RoomDef = {
   wardenX: -1,
 };
 
-export const ROOMS: readonly RoomDef[] = [HUB, R1, R3, R7, R4, R8];
+// Batch 40 (T2): R5 Bookshelf Peak, 2 screens. Box prototype. In from R1's canopy at the foot
+// of the shelves; book tops to climb on; a shaft between two uprights whose right face only
+// a wall-jump climbs; the top shelf runs to a gap in the back panel into R6 (R5 → R6 by
+// wall-jump, GDD 7). A nest at the foot. A gap high on the far side, beyond a jump and a drift, is the Draft
+// Dash spot (R5 → R10, batch 44), seen from the top shelf.
+const R5W = W * 2;
+const R5_SHAFT_L = 980;
+const R5_SHAFT_R = 1120;
+export const R5_TOP_Y = 120;
+export const R5: RoomDef = {
+  ...R8,
+  id: RoomId.R5,
+  w: R5W,
+  solids: Float32Array.of(
+    0, FLOOR, R5W, H - FLOOR,
+    // Book tops, 70 px apart (a plain jump rises about 90 px).
+    380, FLOOR - 70, 160, 14,
+    600, FLOOR - 140, 160, 14,
+    // The shaft: the left upright hangs 50 px clear of the floor (he walks in under it); the
+    // right one carries the top shelf, so the shaft is open above and climbed on its face.
+    R5_SHAFT_L - 30, R5_TOP_Y + 40, 30, FLOOR - 50 - R5_TOP_Y - 40,
+    R5_SHAFT_R, R5_TOP_Y + 14, 30, FLOOR - R5_TOP_Y - 14,
+    // The top shelf, from the shaft's right upright to the back panel.
+    R5_SHAFT_R, R5_TOP_Y, R5W - R5_SHAFT_R - 260, 14,
+  ),
+  hazards: Float32Array.of(),
+  mites: Float32Array.of(420, 640),
+  hairballs: Float32Array.of(1500),
+  silverfish: Float32Array.of(),
+  sunbeams: Float32Array.of(),
+  nestX: 200,
+  exitL: -1,
+  exitR: -1,
+  doors: Float32Array.of(
+    // Back to R1's canopy.
+    60, FLOOR - 70, 50, 70, RoomId.R1, 605, 170, DOOR_OPEN,
+    // The gap in the back panel at the top shelf's end, into the desk (R5 → R6).
+    R5W - 330, R5_TOP_Y - 70, 50, 70, RoomId.R6, 120, FLOOR, DOOR_OPEN,
+  ),
+  webs: Int16Array.of(),
+  items: Float32Array.of(),
+  traps: Float32Array.of(),
+};
 
-// Compress test room (batch 24, dev only: ?room=compress or #compress, never saved). Id 7 is
+// Batch 40 (T2): R6 Desktop Canyon, 3 screens. Box prototype. In from R5 by the back panel;
+// the desk is cut by canyons between stationery, each crossable by a jump and a drift (no
+// dash is needed before the Prism, GDD 7); sunlight pools on the desk drain Dust (heat
+// patches, GDD 8); Silverfish patrol the flats. A nest before the Prism's arena (batch 41) at
+// the far end, then the shortcut drop home (R6 → hub, one way, GDD 7).
+const R6W = W * 3;
+export const R6_ARENA_X = R6W - 900;
+export const R6: RoomDef = {
+  ...R8,
+  id: RoomId.R6,
+  w: R6W,
+  solids: Float32Array.of(
+    0, FLOOR, 700, H - FLOOR,
+    // Canyon 1 (700-940): its floor 50 px down (a miss only drops him, decision 142).
+    700, FLOOR + 50, 240, H - FLOOR - 50,
+    940, FLOOR, 760, H - FLOOR,
+    // Canyon 2 (1700-1960), the same.
+    1700, FLOOR + 50, 260, H - FLOOR - 50,
+    1960, FLOOR, R6W - 1960, H - FLOOR,
+    // A ruler laid across the flat after canyon 1, a step up.
+    1150, FLOOR - 60, 300, 12,
+  ),
+  hazards: Float32Array.of(),
+  mites: Float32Array.of(),
+  hairballs: Float32Array.of(),
+  silverfish: Float32Array.of(1300, 1550, 2150),
+  // Heat patches: sunlight pools on the desk (sunbeams drain Dust, GDD 8).
+  sunbeams: Float32Array.of(520, 90, 1500, 90),
+  nestX: R6_ARENA_X - 160,
+  exitL: -1,
+  exitR: -1,
+  doors: Float32Array.of(
+    // Back through the back panel to R5's top shelf.
+    40, FLOOR - 70, 50, 70, RoomId.R5, R5W - 360, R5_TOP_Y, DOOR_OPEN,
+    // The shortcut drop home: off the desk's edge into the hub (one way, GDD 7).
+    R6W - 100, FLOOR - 70, 60, 70, RoomId.Hub, 900, FLOOR, DOOR_OPEN,
+  ),
+  webs: Int16Array.of(),
+  items: Float32Array.of(),
+  traps: Float32Array.of(),
+};
+
+export const ROOMS: readonly RoomDef[] = [HUB, R1, R3, R7, R4, R8, R5, R6];
+
+// Compress test room (batch 24, dev only: ?room=compress or #compress, never saved). Id 101 is
 // outside the real rooms and has no stamp or chapter card. Left to right: a hairball to
 // slam; a crack 18 px tall under a wall (only a pellet fits); a ledge with a cobweb over a
 // pocket (slam through it). Box prototype.
 const CT_W = W * 2;
 export const COMPRESS_TEST: RoomDef = {
-  id: 7 as RoomIdT,
+  id: 101 as RoomIdT,
   w: CT_W,
   h: H,
   floorY: FLOOR,
@@ -583,14 +671,14 @@ export const COMPRESS_TEST: RoomDef = {
   wardenX: -1,
 };
 
-// Rogue test room (batch 27, dev only: ?room=rogue or #rogue, never saved). Id 8 is outside
+// Rogue test room (batch 27, dev only: ?room=rogue or #rogue, never saved). Id 102 is outside
 // the real rooms. The Safety Pin in hand and 6 pockets; left to right: a lint nest (Up rests,
 // Down opens the loadout), the Tissue Cloak and the three Rogue trinkets on the floor, two
 // mites and a hairball to step through and stab in the back. The real home of the Cloak and
 // trinkets is R8 (batch 28). Box prototype.
 const RT_W = W * 2;
 export const ROGUE_TEST: RoomDef = {
-  id: 8 as RoomIdT,
+  id: 102 as RoomIdT,
   w: RT_W,
   h: H,
   floorY: FLOOR,
@@ -629,7 +717,7 @@ export const ROGUE_TEST: RoomDef = {
   wardenX: -1,
 };
 
-// Draft Dash test room (batch 38, dev only: ?room=dash or #dash, never saved). Id 9 is outside
+// Draft Dash test room (batch 38, dev only: ?room=dash or #dash, never saved). Id 103 is outside
 // the real rooms. A 560 px chasm (a jump and a drift fall short; a dash in the middle carries
 // him over); its floor is 50 px lower, so a miss only drops him (decision 142). A lint nest
 // on the left, a mite on the far side to slash in the air. Box prototype.
@@ -638,7 +726,7 @@ const DT_GAP_L = 700;
 const DT_GAP_R = 1260;
 export const DASH_TEST: RoomDef = {
   ...ROGUE_TEST,
-  id: 9 as RoomIdT,
+  id: 103 as RoomIdT,
   w: DT_W,
   solids: Float32Array.of(0, FLOOR, DT_GAP_L, H - FLOOR, DT_GAP_L, FLOOR + 50, DT_GAP_R - DT_GAP_L, H - FLOOR - 50, DT_GAP_R, FLOOR, DT_W - DT_GAP_R, H - FLOOR),
   mites: Float32Array.of(1600),

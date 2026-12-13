@@ -1364,3 +1364,25 @@ Plan, design proposals and premortem: claude/T2-T3-Plan.md (project). Batches 38
 - Narrator quiet and the speech tell include Silverfish tells.
 - Not yet: placed in a real room (batch 40, R6); felt art; narrator lines (voice batch).
 - Local: npm run check exit 0, unit 364/364.
+
+## Batch 40 (session 13, 2026-12-13): R5 Bookshelf Peak and R6 Desktop Canyon (box prototypes)
+- RoomId R5 = 6, R6 = 7 (ROOMS is indexed by id, so real rooms stay 0..11 without gaps); the
+  dev test rooms move to ids 101-103 (never saved; doc layer skips ids outside its table).
+- R5 (2 screens): in from a gap behind R1's canopy (door on the canopy, wall-jump only;
+  R1 → R5, GDD 7); book tops at 70 px steps; a shaft: the left upright hangs 50 px clear of
+  the floor (walk in under it), the right upright's face is climbed by wall-jump to the top
+  shelf (y 120); the shelf runs to a gap in the back panel into R6. Nest at the foot. Mites
+  on the books, a hairball on the far floor.
+- R6 (3 screens): in from R5; two canyons (240 and 260 px), each crossed by a running jump
+  and a drift with no dash (GDD 7: no dash needed before the Prism); their floors are 50 px
+  lower (a miss only drops him, decision 142); a ruler step; two sunlight pools (sunbeams,
+  the heat patches); three Silverfish; a nest before the Prism's arena (batch 41); the
+  shortcut drop home at the far end (R6 → hub floor x 900, one way).
+- Doc: stamps and chapter tables to 12 rooms; chapters VI Bookshelf Peak and VII The Desktop
+  Canyon (texts proposals). Music (proposals): R5 'den', R6 'thicket' with 'tangle' in danger.
+- tests/unit/r5r6run.test.ts (4): the walked route R1 canopy → R5 → shaft → R6 → canyons →
+  hub; without wall-jump neither the canopy nor the top shelf is reached; each canyon by a
+  jump and a drift, no dash; real rooms (ROOMS by id, nest, cue, chapter). e2e "r5 r6".
+- Not yet: the Prism (batch 41), R5 → R10 and R6 ↔ R9 doors (batches 43-44), room narrator
+  lines (voice batch), felt art (samples first).
+- Local: npm run check exit 0, unit 368/368.

@@ -229,13 +229,14 @@ export const CONFIG = {
     resume: ['home', 'thicket', 'tangle', 'den', 'underbed'] as readonly string[],
     // (R8, batch 28: the Laundry Pile reuses 'home', the warm room cue, as a proposal.)
     // Each room's cue ('' = silence: R7 waits with Mu's hum until the fight).
-    roomCues: ['home', 'thicket', 'den', '', 'underbed', 'home'] as readonly string[],
+    // R5 and R6 (batch 40, proposals): the den's quiet climb, the thicket's open country.
+    roomCues: ['home', 'thicket', 'den', '', 'underbed', 'home', 'den', 'thicket'] as readonly string[],
     // A room's cue while danger lasts ('' = no change).
-    dangerCues: ['', 'tangle', '', '', '', 'tangle'] as readonly string[],
+    dangerCues: ['', 'tangle', '', '', '', 'tangle', '', 'tangle'] as readonly string[],
     // Seconds danger lasts after the last attack tell on screen.
     dangerHoldS: 8,
     // Cues decoded when a room is entered.
-    preloadByRoom: [['home'], ['thicket', 'tangle', 'boss'], ['den', 'boss'], ['mu', 'ending'], ['underbed', 'boss'], ['home', 'tangle']] as readonly (readonly string[])[],
+    preloadByRoom: [['home'], ['thicket', 'tangle', 'boss'], ['den', 'boss'], ['mu', 'ending'], ['underbed', 'boss'], ['home', 'tangle'], ['den'], ['thicket', 'tangle', 'boss']] as readonly (readonly string[])[],
     // Cold open, ending, Mu fight, Warden fight, hairball fights (Elite and Matriarch).
     coldOpenCue: 'theme',
     endingCue: 'ending',
@@ -2031,6 +2032,9 @@ export const STRINGS = {
   'doc.stamp.3': 'THE BASEBOARD ALTAR  ·  THE PREDATOR\'S DEN',
   'doc.stamp.4': 'UNDER THE GREAT CANOPY  ·  NO LIGHT TO SPEAK OF',
   'doc.stamp.5': 'THE LAUNDRY PILE  ·  SOFT COUNTRY, LOW CEILINGS',
+  // Batch 40 (proposals): R5 and R6.
+  'doc.stamp.6': 'BOOKSHELF PEAK  ·  THE LONG CLIMB',
+  'doc.stamp.7': 'THE DESKTOP CANYON  ·  BRIGHT, HOT, ORGANISED',
   'doc.chap.num.1': 'CHAPTER  I',
   'doc.chap.title.1': 'The Carpet Thicket',
   'doc.chap.sub.1': 'In which the dust goes looking for its family.',
@@ -2046,6 +2050,13 @@ export const STRINGS = {
   'doc.chap.num.5': 'CHAPTER  V',
   'doc.chap.title.5': 'The Laundry Pile',
   'doc.chap.sub.5': 'In which there is a great deal of fabric, and very little room.',
+  // Batch 40 (proposals).
+  'doc.chap.num.6': 'CHAPTER  VI',
+  'doc.chap.title.6': 'Bookshelf Peak',
+  'doc.chap.sub.6': 'In which the dust climbs higher than any dust should.',
+  'doc.chap.num.7': 'CHAPTER  VII',
+  'doc.chap.title.7': 'The Desktop Canyon',
+  'doc.chap.sub.7': 'In which the dust crosses a very tidy desert.',
   'doc.scale': '1 mm',
   'doc.card.title.0': 'DUST MITE',
   'doc.card.latin.0': 'Acarus pulvereus',

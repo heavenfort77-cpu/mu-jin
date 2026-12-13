@@ -23,10 +23,10 @@ function keys(prefix: string, n: number): (StringKey | null)[] {
   }
   return out;
 }
-const STAMP = keys('doc.stamp.', 8);
-const CH_NUM = keys('doc.chap.num.', 8);
-const CH_TITLE = keys('doc.chap.title.', 8);
-const CH_SUB = keys('doc.chap.sub.', 8);
+const STAMP = keys('doc.stamp.', 12);
+const CH_NUM = keys('doc.chap.num.', 12);
+const CH_TITLE = keys('doc.chap.title.', 12);
+const CH_SUB = keys('doc.chap.sub.', 12);
 const C_TITLE = keys('doc.card.title.', SPECIES);
 const C_LATIN = keys('doc.card.latin.', SPECIES);
 const C_A = keys('doc.card.a.', SPECIES);
@@ -66,7 +66,7 @@ export class Doc {
   enter(roomId: number): void {
     if (!this.on || roomId === this.lastRoom) return;
     this.lastRoom = roomId;
-    // A room outside the table (the dev test rooms, ids 7 and 8) has no stamp or chapter.
+    // A room outside the table (the dev test rooms, ids 101 and up) has no stamp or chapter.
     if ((STAMP[roomId] ?? null) !== null) {
       this.stampT = 0;
       this.stampRoom = roomId;

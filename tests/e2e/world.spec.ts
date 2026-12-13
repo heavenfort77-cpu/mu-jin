@@ -344,3 +344,17 @@ test('dash: Space in the air dashes once in the dash test room; landing gives it
   await page.waitForFunction(() => (window as unknown as W).__game.state().dash.spent === false, null, { timeout: 10_000 });
   noErrors(errors);
 });
+
+// Batch 40: R5 Bookshelf Peak and R6 Desktop Canyon (with Silverfish) draw and run in the page.
+test('r5 r6: the bookshelf and the desk draw and run without errors', async ({ page }) => {
+  const errors = await boot(page);
+  await page.evaluate(() => (window as unknown as W).__game.dashTest());
+  await waitSteps(page, 10);
+  await page.evaluate(() => (window as unknown as W).__game.enterRoom(6, 300));
+  await waitSteps(page, 60);
+  expect((await st(page)).world.room).toBe(6);
+  await page.evaluate(() => (window as unknown as W).__game.enterRoom(7, 1200));
+  await waitSteps(page, 120);
+  expect((await st(page)).world.room).toBe(7);
+  noErrors(errors);
+});
