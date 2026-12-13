@@ -2294,3 +2294,20 @@ jump, wall-jump, drift). Gaps found and filled (presets are proposals in CONFIG.
 - Tests: unit 4 new (pools >= 6; the three creature sequences in order; another kind's kill does
   not pay off the fish; the Prism's own sequence, beast quiet). Local: npm run check PASS (unit
   505, 1 skipped); e2e narrator files, captions, narrator pause, cold open 5/5 PASS.
+
+## Batches 97-101 (2026-12-14, session 18): the last box shapes in felt
+- One new atlas felt.kit (FeltArt.bakeKit, cells packed in 256-px rows, baked under the loading
+  card; drawKit centred, drawKitBox stretched; one drawImage each). CONFIG.felt.kit, one switch
+  per piece (off = the box prototype). Tools in their own commits: tools/art/kit, tools/art/traps.
+- 97 (2bb859b): the Safety Pin (coil, two wires, clasp head) and the Copper Wire (four loops)
+  where they lie on the floor; the HUD pin icon stays the line drawing like the other icons.
+- 98 (1906030): the Robe's barrier as a halo of charged wool on the old ring's radius (core + 7).
+- 99 (0e13919): cobwebs as silk sheets over each web's box (3 px overhang), uneven strands,
+  loose threads, caught specks.
+- 100 (1c5c09d): trap pieces at rest: spark wire end (insulated stub, copper tip; the tell tip
+  glows), vent (frame and louvres; the louvres take the tell's rattle), snap tape (flat strip,
+  end piece lifts in the tell). Tell offsets and the attack arcs/air column are unchanged.
+- 101 (9cbbe8c): the hub's duct grille (dark throat, warm glow from below, three bars).
+- Tests: unit 'kit atlas' (every cell bakes, one drawImage each). Local per batch: npm run check
+  PASS (unit 506, 1 skipped); covering e2e rogue/mage/warden/prism 5/5, mage 1/1, compress/
+  warden/r8 5/5, core/drift/r8/r9/r12 5/5, core/keyboard/cold open/ending/calibration 5/5.
