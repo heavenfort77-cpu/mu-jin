@@ -128,6 +128,13 @@ export const CONFIG = {
     narratorPitch: 0.95,
     // Seconds a caption stays after a recorded clip ends.
     clipTailS: 0.4,
+    // Batch 60 (owner, 2026-12-13, decision 153: no audio inside the page): narrator clips are
+    // files beside index.html (narrator/KEY.mp3). Clip keys starting with this are fetched and
+    // decoded under the loading card, before the cold open.
+    clipBootPrefix: 'n.open.',
+    // After the boot clips, the rest are fetched one at a time in the background, this many
+    // ms apart, and kept as compressed bytes (about 4 MB) until their line comes up.
+    clipTrickleGapMs: 40,
   },
 
   audio: {

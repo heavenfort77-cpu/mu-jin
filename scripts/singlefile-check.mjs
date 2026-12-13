@@ -1,9 +1,9 @@
-// The shipped build: one self-contained index.html (decision 61) plus the music files beside
-// it (decision 147): dist holds index.html and music/KEY.mp3 for each key in
-// clips/music/index.json, nothing else, and no music inside the page.
+// The shipped build: one self-contained index.html (decision 61) plus the audio files beside
+// it (decisions 147, 153): dist holds index.html and PACK/KEY.mp3 for each key in
+// clips/PACK/index.json, nothing else, and no audio inside the page.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 
-const FILE_PACKS = ['music'];
+const FILE_PACKS = ['music', 'narrator'];
 const files = readdirSync('dist');
 const fails = [];
 const allowed = new Set(['index.html', ...FILE_PACKS.filter((p) => existsSync(`clips/${p}/index.json`))]);
@@ -28,21 +28,15 @@ if (/<script[^>]+\bsrc=["'](?!data:)/i.test(html)) fails.push('external <script 
 if (/<link[^>]+\bhref=["'](?!data:)/i.test(html)) fails.push('external <link href>');
 if (/\b(src|href)=["']https?:/i.test(html)) fails.push('remote URL in src/href');
 if (/\burl\(\s*["']?https?:/i.test(html)) fails.push('remote url() in CSS');
-// Batch 23a: audio lives in non-JS data blocks, never in the JS bundle, and every clip in
-// each pack's index has its block.
+// No audio inside the page (decision 153): no data blocks, no long base64 run in a script.
 let jsBytes = 0;
 for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
-  if (/data-audio=/.test(m[1])) continue;
   jsBytes += m[2].length;
-  if (/[A-Za-z0-9+/]{2000,}/.test(m[2])) fails.push('a base64 run of 2000+ characters inside a JS script (audio belongs in a data block)');
+  if (/[A-Za-z0-9+/]{2000,}/.test(m[2])) fails.push('a base64 run of 2000+ characters inside a script (audio belongs in files beside the page)');
 }
-for (const pack of readdirSync('clips').filter((p) => !FILE_PACKS.includes(p))) {
-  const keys = JSON.parse(readFileSync(`clips/${pack}/index.json`, 'utf8'));
-  for (const k of keys) if (!html.includes(`data-audio="${pack}/${k}"`)) fails.push(`missing audio block ${pack}/${k}`);
-  console.log(`AUDIOPACK ${pack} ${keys.length} clips`);
-}
+if (/data-audio=/.test(html)) fails.push('an audio data block inside the page (decision 153: files beside it)');
+for (const p of readdirSync('clips')) if (!FILE_PACKS.includes(p)) fails.push(`clips/${p} is not shipped as files (add it to FILE_PACKS)`);
 console.log(`JSBUNDLE ${(jsBytes / 1024).toFixed(1)} kB`);
-for (const pack of FILE_PACKS) if (html.includes(`data-audio="${pack}/`)) fails.push(`${pack} is inside the page (decision 147: files beside it)`);
 const kb = (statSync('dist/index.html').size / 1024).toFixed(1);
 for (const f of fails) console.log('FAIL ' + f);
 console.log(`SINGLEFILE ${fails.length ? 'FAIL' : 'PASS'} index.html ${kb} kB`);

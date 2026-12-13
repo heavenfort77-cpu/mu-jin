@@ -1,21 +1,29 @@
 // Recorded narrator clips (decision 118) on the audio clock, through the voice bus.
-// The cold open's clips are decoded once after "Tap to begin"; every other clip is decoded
-// when its line comes up and dropped after it plays (batch 21: about 160 clips would be some
-// 150 MB decoded at once, over the phone budget). A line with no clip, and every Mu line
+// Clips are files beside index.html (batch 60, decision 153), fetched, not inlined. The cold
+// open's clips are decoded once after "Tap to begin"; every other clip is fetched in the
+// background, decoded when its line comes up and dropped after it plays (batch 21: about
+// 160 clips would be some 150 MB decoded at once, over the phone budget). A line with no clip, and every Mu line
 // (decision 34), goes to the browser speech voice instead.
 
-import type { StringKey } from '../config';
+import { CONFIG, type StringKey } from '../config';
 import type { Audio } from './audio';
-import type { ClipSource } from './audioPack';
+import type { AsyncClipSource } from './audioPack';
 import { Speaker, type SpeakerId, type VoiceBackend } from './speech';
 
 export class ClipVoice implements VoiceBackend {
   readonly available: boolean;
   decoded = 0;
-  // Decodes still running; play waits for 0 under the loading card (capped).
+  // Boot clips still loading; play waits for 0 under the loading card (capped).
   pending = 0;
   clipsPlayed = 0;
+  // Batch 60: clip files fetched and kept, and fetches that failed after their retry.
+  fetched = 0;
+  fetchFailed = 0;
   private readonly buffers = new Map<StringKey, AudioBuffer>();
+  // Compressed MP3 bytes by key (decision 153: files beside the page, fetched, not inlined).
+  private readonly raw = new Map<string, ArrayBuffer>();
+  private readonly loading = new Map<string, Promise<ArrayBuffer>>();
+  private trickleAt = 0;
   private src: AudioBufferSourceNode | null = null;
   // Bumped on every stop, so a decode that finishes after its line was cut never plays.
   private token = 0;
@@ -26,40 +34,80 @@ export class ClipVoice implements VoiceBackend {
     this.onEnd = null;
     if (f !== null) f();
   };
+  private readonly trickleNext = (): void => {
+    this.trickle();
+  };
 
   constructor(
     private readonly audio: Audio,
     private readonly fallback: VoiceBackend,
-    private readonly clips: ClipSource,
+    private readonly clips: AsyncClipSource,
+    private readonly keys: readonly string[],
   ) {
     this.available = fallback.available || clips.size > 0;
   }
 
-  // Once, after the audio unlock. Decode errors leave that line on the fallback voice.
+  // Once, after the audio unlock: the cold open's clips are fetched and decoded under the
+  // loading card, then every other clip is fetched in the background, one at a time.
+  // A clip that cannot be fetched or decoded leaves its line on the fallback voice.
   prepare(): void {
     const ctx = this.audio.ctx;
-    if (ctx === null || this.decoded > 0) return;
-    for (const key of this.clips.keys()) {
-      if (!key.startsWith('n.open.')) continue;
+    if (ctx === null || this.decoded > 0 || this.pending > 0) return;
+    const boot: Promise<void>[] = [];
+    for (const key of this.keys) {
+      if (!key.startsWith(CONFIG.speech.clipBootPrefix) || !this.clips.has(key)) continue;
       const k = key as StringKey;
-      const bytes = this.clips.bytes(k);
-      if (bytes === null) continue;
-      try {
-        this.pending++;
-        ctx.decodeAudioData(bytes).then(
-          (buf) => {
-            this.buffers.set(k, buf);
-            this.decoded++;
-            this.pending--;
-          },
-          () => {
-            this.pending--;
-          },
-        );
-      } catch {
-        // Bad clip data: the browser voice speaks this line.
-        this.pending--;
-      }
+      this.pending++;
+      boot.push(
+        this.fetchBytes(k)
+          .then((bytes) => ctx.decodeAudioData(bytes.slice(0)))
+          .then(
+            (buf) => {
+              this.buffers.set(k, buf);
+              this.decoded++;
+              this.pending--;
+            },
+            () => {
+              this.pending--;
+            },
+          ),
+      );
+    }
+    void Promise.allSettled(boot).then(this.trickleNext);
+  }
+
+  // Fetched once per key; a failed fetch is not kept, so the line's own turn tries again.
+  private fetchBytes(key: string): Promise<ArrayBuffer> {
+    const have = this.raw.get(key);
+    if (have !== undefined) return Promise.resolve(have);
+    const running = this.loading.get(key);
+    if (running !== undefined) return running;
+    const p = this.clips.load(key).then(
+      (b) => {
+        this.raw.set(key, b);
+        this.loading.delete(key);
+        this.fetched++;
+        return b;
+      },
+      (e: unknown) => {
+        this.loading.delete(key);
+        this.fetchFailed++;
+        throw e;
+      },
+    );
+    this.loading.set(key, p);
+    return p;
+  }
+
+  // Background fetch of the next clip not yet held, then a short gap.
+  private trickle(): void {
+    while (this.trickleAt < this.keys.length) {
+      const key = this.keys[this.trickleAt++]!;
+      if (this.raw.has(key) || !this.clips.has(key)) continue;
+      void this.fetchBytes(key)
+        .catch(() => undefined)
+        .then(() => setTimeout(this.trickleNext, CONFIG.speech.clipTrickleGapMs));
+      return;
     }
   }
 
@@ -77,27 +125,21 @@ export class ClipVoice implements VoiceBackend {
     }
     const buf = this.buffers.get(key);
     if (buf === undefined) {
-      // Decode now and play when ready (a few ms); the queue waits on onEnd meanwhile.
+      // Fetch if not held yet, decode, play when ready; the queue waits on onEnd meanwhile.
       const tok = this.token;
       this.onEnd = onEnd;
-      const bytes = this.clips.bytes(key);
-      if (bytes === null) {
-        this.onEnd = null;
-        return this.fallback.speak(speaker, key, text, onEnd);
-      }
-      try {
-        ctx.decodeAudioData(bytes).then(
+      this.fetchBytes(key)
+        .then((bytes) => ctx.decodeAudioData(bytes.slice(0)))
+        .then(
           (b) => {
             if (tok === this.token) this.play(b);
           },
           () => {
-            if (tok === this.token) this.fallback.speak(speaker, key, text, onEnd);
+            if (tok !== this.token) return;
+            this.onEnd = null;
+            this.fallback.speak(speaker, key, text, onEnd);
           },
         );
-      } catch {
-        this.onEnd = null;
-        return this.fallback.speak(speaker, key, text, onEnd);
-      }
       return 0;
     }
     this.onEnd = onEnd;

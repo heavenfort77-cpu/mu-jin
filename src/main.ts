@@ -11,10 +11,11 @@ import { World } from './game/world';
 import { Weapon } from './game/player';
 import { Audio } from './core/audio';
 import { BrowserVoice } from './core/browserVoice';
-import { DomAudioPack, FetchAudioPack } from './core/audioPack';
+import { FetchAudioPack } from './core/audioPack';
 import { ClipVoice } from './core/clipVoice';
 import { cueFor, cuesForRoom, Music, type MusicState } from './core/music';
 import { MUSIC_LOOPS } from './script/musicLoops';
+import NARRATOR_KEYS from '../clips/narrator/index.json';
 import { HINT_FONT } from './game/hints';
 import { FeltArt } from './game/felt';
 import { humFor, setCueSink, Sfx } from './core/sfx';
@@ -122,7 +123,8 @@ const ui = new Ui(root, {
     return ok;
   },
 });
-const voice = new ClipVoice(audio, new BrowserVoice(), new DomAudioPack(document, 'narrator'));
+// Batch 60 (decision 153): narrator clips are files beside the page, narrator/KEY.mp3.
+const voice = new ClipVoice(audio, new BrowserVoice(), new FetchAudioPack('narrator', NARRATOR_KEYS), NARRATOR_KEYS);
 const speech = new SpeechQueue(voice, ui);
 const sfx = new Sfx(audio);
 setCueSink(sfx);
@@ -893,6 +895,8 @@ const game = {
     voice: speech.voiceOn,
     clipsDecoded: voice.decoded,
     clipsPlayed: voice.clipsPlayed,
+    clipsFetched: voice.fetched,
+    clipsFetchFailed: voice.fetchFailed,
     sfxReady: sfx.ready,
     sfxPlayed: sfx.played,
     audioCtx: audio.ctx === null ? 'none' : audio.ctx.state,

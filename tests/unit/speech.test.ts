@@ -151,13 +151,76 @@ describe('line start hook (decision 35)', () => {
   });
 });
 
-describe('audio pack bytes (batch 23a)', () => {
-  it('turns base64 text back into the same bytes', async () => {
-    const { bytesOf } = await import('../../src/core/audioPack');
-    const src = new Uint8Array(256);
-    for (let i = 0; i < 256; i++) src[i] = i;
-    const back = new Uint8Array(bytesOf(Buffer.from(src).toString('base64')));
-    expect(Array.from(back)).toEqual(Array.from(src));
+// Batch 60 (decision 153): narrator clips are files beside the page, fetched, not inlined.
+describe('narrator clips as files (batch 60)', () => {
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  function rig(fail: Set<string>) {
+    const loads: string[] = [];
+    const played: unknown[] = [];
+    const ctx = {
+      state: 'running',
+      currentTime: 0,
+      decodeAudioData: (b: ArrayBuffer) => Promise.resolve({ duration: b.byteLength }),
+      createBufferSource: () => ({ buffer: null as unknown, onended: null, connect() {}, disconnect() {}, start() { played.push(this.buffer); }, stop() {} }),
+    };
+    const keys = ['n.open.a', 'n.open.b', 'n.f.x', 'n.f.y'];
+    const clips = {
+      size: keys.length,
+      has: (k: string) => keys.includes(k),
+      load: (k: string) => {
+        loads.push(k);
+        return fail.has(k) ? Promise.reject(new Error('blocked')) : Promise.resolve(new ArrayBuffer(10 + keys.indexOf(k)));
+      },
+    };
+    return { ctx, keys, clips, loads, played, audio: { ctx, voiceBus: {} } };
+  }
+
+  it('boot clips decode under the card, the rest are fetched once each in the background', async () => {
+    const { ClipVoice } = await import('../../src/core/clipVoice');
+    const r = rig(new Set());
+    const cv = new ClipVoice(r.audio as never, new FakeVoice(), r.clips as never, r.keys);
+    cv.prepare();
+    expect(cv.pending).toBe(2);
+    await sleep(5 * CONFIG.speech.clipTrickleGapMs + 50);
+    expect(cv.pending).toBe(0);
+    expect(cv.decoded).toBe(2);
+    expect([...r.loads].sort()).toEqual([...r.keys].sort());
+    // A line fetched in the background plays its own bytes without a second fetch.
+    const fb = new FakeVoice();
+    const cv2 = new ClipVoice(r.audio as never, fb, r.clips as never, r.keys);
+    cv2.prepare();
+    await sleep(5 * CONFIG.speech.clipTrickleGapMs + 50);
+    const before = r.loads.length;
+    cv2.speak(Speaker.Narrator, 'n.f.y' as StringKey, 'y', () => undefined);
+    await sleep(10);
+    expect(r.loads.length).toBe(before);
+    expect(cv2.clipsPlayed).toBe(1);
+    expect(r.played.at(-1)).toEqual({ duration: 13 });
+    expect(fb.spoken).toEqual([]);
+  });
+
+  it('a blocked clip file: retried on its line, then the line goes to the fallback voice', async () => {
+    const { ClipVoice } = await import('../../src/core/clipVoice');
+    const r = rig(new Set(['n.f.x']));
+    const fb = new FakeVoice();
+    const cv = new ClipVoice(r.audio as never, fb, r.clips as never, r.keys);
+    cv.speak(Speaker.Narrator, 'n.f.x' as StringKey, 'x text', () => undefined);
+    await sleep(10);
+    expect(fb.spoken).toEqual(['x text']);
+    expect(cv.fetchFailed).toBe(1);
+    expect(cv.clipsPlayed).toBe(0);
+  });
+
+  it('a line cut while its clip is still loading never plays late', async () => {
+    const { ClipVoice } = await import('../../src/core/clipVoice');
+    const r = rig(new Set());
+    const fb = new FakeVoice();
+    const cv = new ClipVoice(r.audio as never, fb, r.clips as never, r.keys);
+    cv.speak(Speaker.Narrator, 'n.f.x' as StringKey, 'x', () => undefined);
+    cv.cancel();
+    await sleep(10);
+    expect(cv.clipsPlayed).toBe(0);
+    expect(fb.spoken).toEqual([]);
   });
 });
 
@@ -178,8 +241,8 @@ describe('a late clip end never ends the next line (batch 32)', () => {
     const audio = { ctx, voiceBus: {} };
     const fb = new FakeVoice();
     const keyA = 'test.narrator' as StringKey;
-    const clips = { size: 1, has: (k: string) => k === keyA, bytes: () => null };
-    const cv = new ClipVoice(audio as never, fb, clips as never);
+    const clips = { size: 1, has: (k: string) => k === keyA, load: () => Promise.reject(new Error('none')) };
+    const cv = new ClipVoice(audio as never, fb, clips as never, [keyA]);
     (cv as unknown as { buffers: Map<string, unknown> }).buffers.set(keyA, { duration: 1 });
     const caps = new Caps();
     const q = new SpeechQueue(cv, caps);

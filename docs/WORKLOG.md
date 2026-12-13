@@ -1885,3 +1885,28 @@ Sweeps (t2sweep.test.ts): one run per profile flipped between win and loss with 
   recurred since the parts split went in (runs 104, 106). Not named.
 - Batch 59: the heap reading moves to before the timed span. No game change.
 - Local: npm run check exit 0, unit 469/469 (+1 skipped), page 6258.1 kB.
+
+## Run 107 read; batch 60 (2026-12-13, session 14)
+- Run 107 (19ffa9d): checks PASS (unit 469/469, e2e 42, page 6258.1 kB). Perf FAIL lines:
+  fps stress 0.91 pooled (the arena stress scene; pair 32.8/16.6 in r1); blank-page control
+  (blank 36.6 before, 17.8 after). PASS: p95, worst, heap, fps mu 1.03 / warden 0.96 /
+  mu4 0.99 / rush 0.98, fights 9 of 9, sounds 9 of 9, warm draw, "no frame over 25 ms after
+  boot (0 logged)", GPU.
+- Long frames B, C, D: none logged in run 107. C (step and draw near 0) is gone after batch
+  59 moved the heap reading out of the timed span: consistent with that cause, not proven
+  by one run. B and D did not recur; not named.
+- Batch 60 (owner, 2026-12-13 16:41, decision 153: "dont put audio into the game else will
+  bring the Frame rate too high"): the narrator clips leave the page. dist/narrator/KEY.mp3
+  beside index.html, like the music (decision 147). The cold open's 3 clips are fetched and
+  decoded under the loading card; the other 251 are fetched one at a time in the background
+  (CONFIG.speech.clipTrickleGapMs) and kept as compressed bytes; a line whose clip is not
+  held yet is fetched first. A file the server cannot give: one retry, then that line on the
+  browser voice with its caption (unchanged fallback for a missing clip). A page opened from
+  file:// gets no clips (browser voice). DomAudioPack and the data-block build path are
+  removed; the single-file check fails on any audio data block or long base64 run in the page
+  and on any clips/ pack not shipped as files.
+- Local: npm run check exit 0, unit 471/471 (+1 skipped; the base64 test removed, 3 clip-file
+  tests added, mutation proof: removing the stale-line token or the byte cache fails them),
+  page 297.2 kB (was 6258.1), narrator 254 files 4456.6 kB, music 10 files 2723.3 kB.
+  New e2e: tests/e2e/narratorFiles.spec.ts (each clip fetched once; a blocked clip retried
+  once, the cold open plays on).
