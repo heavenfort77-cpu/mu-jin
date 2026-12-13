@@ -91,6 +91,8 @@ function stackOf(nodes: Map<number, PNode>, id: number, depth: number): string {
 }
 
 // TRACE_LONG_MS: a lower bar for a local smoke run of this report only; CI uses 25.
+// TRACE_GPU_MS: a lower GPU-task bar for a local smoke run only; CI uses 100.
+const GPU_TASK_US = Number(process.env.TRACE_GPU_MS ?? '100') * 1000;
 const LONG_MS = Number(process.env.TRACE_LONG_MS ?? '25');
 const GPU_WRAPPERS = new Set(['Scheduler::RunTask', 'GpuChannel::ExecuteDeferredRequest', 'RendererMainThread', 'CommandBuffer::Flush', 'CommandBufferStub::OnAsyncFlush', 'CommandBufferService:PutChanged', 'ThreadControllerImpl::RunTask', 'RunTask']);
 const WRAPPERS = new Set(['ThreadControllerImpl::RunTask', 'RunTask', 'FireAnimationFrame', 'TaskQueueManager::ProcessTaskFromWorkQueue', 'MessageLoop::RunTask']);
@@ -139,6 +141,34 @@ function report(tag: string, raw: Buffer): number {
   console.log(`TRACE ${tag} frames=${frames.length} long(>=${LONG_MS}ms)=${long.length} gpuThreadEvents=${gpu.length} profileSamples=${prof.samples.length} (events ${evs.length})`);
   const gTasks = gpu.filter((e) => e.name === 'Scheduler::RunTask' || e.name === 'ThreadControllerImpl::RunTask').sort((a, b) => b.dur! - a.dur!).slice(0, 4);
   console.log(`TRACE ${tag} longest gpu tasks: ${gTasks.map((e) => `${(e.dur! / 1000).toFixed(1)}ms@+${((e.ts - t0) / 1000).toFixed(0)}`).join(' ') || '-'}`);
+  // Batch 69e: every GPU task of 100 ms or more, long frame or not (run 124: Mu's 180-412 ms
+  // tasks fell between long frames, so batch 69c printed nothing for them): what the GPU did,
+  // and which of our draw functions ran on the main thread in the 40 ms before it began (the
+  // drawing whose commands it is working through).
+  for (const gt of gpu.filter((e) => (e.name === 'Scheduler::RunTask' || e.name === 'ThreadControllerImpl::RunTask') && e.dur! >= GPU_TASK_US)) {
+    const gEnd = gt.ts + gt.dur!;
+    const gIn = new Map<string, number>();
+    for (const e of gpu) {
+      if (e.ts < gt.ts || e.ts + e.dur! > gEnd || GPU_WRAPPERS.has(e.name) || e.dur! < 500) continue;
+      gIn.set(e.name, (gIn.get(e.name) ?? 0) + e.dur! / 1000);
+    }
+    const gTop = [...gIn.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `${k.slice(0, 70)}=${v.toFixed(1)}`).join(' ');
+    const draws = new Map<string, number>();
+    for (const sm of prof.samples) {
+      if (sm.t < gt.ts - 40_000 || sm.t > gt.ts) continue;
+      let n = prof.nodes.get(sm.node);
+      for (let k = 0; k < 8 && n !== undefined; k++) {
+        const fn = n.callFrame.functionName;
+        if (/^draw|^bake|Draw$|Bake$/.test(fn) && fn !== 'draw') {
+          draws.set(fn, (draws.get(fn) ?? 0) + 1);
+          break;
+        }
+        n = n.parent === undefined ? undefined : prof.nodes.get(n.parent);
+      }
+    }
+    const dTop = [...draws.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `${k} x${v}`).join(' ');
+    console.log(`TRACE ${tag} gpu task ${(gt.dur! / 1000).toFixed(1)}ms@+${((gt.ts - t0) / 1000).toFixed(0)} | inner: ${gTop || '-'} | our draws in the 40 ms before: ${dTop || '-'}`);
+  }
   for (const f of long) {
     const end = f.ts + f.dur!;
     const inner = main.filter((e) => e !== f && e.ts >= f.ts && e.ts + e.dur! <= end && !WRAPPERS.has(e.name) && e.dur! >= 1000);
