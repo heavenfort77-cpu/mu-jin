@@ -2332,3 +2332,43 @@ jump, wall-jump, drift). Gaps found and filled (presets are proposals in CONFIG.
   (mutation-checked). Local: npm run check PASS (unit 508, 1 skipped); e2e 9/9.
 - Found, not done: the hub backdrop (radiator, Mu's dock door, its cable plugs and four power-cord
   plugs) is still drawHubBack's box shapes, in the cold open and in the world.
+
+## Batches 106-110 (2026-12-14, session 20; owner 04:32 "settle all box shape then frame rate")
+- Audit first: tools/audit (dev server, sampled raw-shape call sites per scene: cold open, 12
+  rooms x 4 spots, death, pause, 9 sandboxes, ending). Results in tools/audit/boxaudit_*.txt.
+- 106 (c044001, tools 418dccb): the hub in felt, baked per screen (CONFIG.felt.hub, kinds
+  'frtPtlw'): wallpaper, skirting, cast-iron radiator and glow, floorboards, tabletop and leg,
+  wall stub, Mu's dock bay (arched, contacts, standby light). Live each frame (hubArt
+  drawHubLive): the two cable plugs (right drops when cable B is cut) and four power cords
+  (shorter with a frayed end, plug dropped, when cut). Hub bakes at boot so the cold open shows
+  it. Contrast 91.8% / 100%. e2e cold open checks cold.hubFelt (mutation-checked).
+- 107 (23de790, tools 6584e68): platforms as felt slabs (FeltArt.drawSlab: 256 x 128 tiles,
+  lip rows once, flat body repeated, lit and shaded edges): carpet pile, R4 slat, R6 wood. Mu's
+  top solid (collision only) no longer drawn over his sprite. The lint nest in felt (rest, lit).
+- 108 (1184d5c, tool 9af39a9): HUD in felt: tufts in sockets (scaled by sqrt as before), the
+  stitched Dust gauge (fill and the Remnant's crack cropped to width, cross-stitch heal marks),
+  Static meter, Mu's Heat bar. Kit rows now as wide as the widest cell (Heat bar 324).
+- 109 (b7423d6, tool 2b3eee8): fight gates drawn from the room's gate solid as a lint curtain
+  (all five fights; FeltArt.feltGate keeps the fights' box gates off); Lens and Thimble pickups;
+  cable B felt cord and plug.
+- 110 (8879eac, tool b10d7c6): effects in felt and light in the old rects: Prism spot, beam
+  (drawKitBeam, affine) and split columns (solid to the last tenth: the hit width shows); Mu's
+  lens, slit, intake/glow/clog, brush, glint (muArt setMuFx), grit crumbs, grit walls, edge
+  brush, air wisps (drawKitLine); trap bolts, vent fibres and air, snap arc; hair strands,
+  darts, snare; cracks, warm-air wisps, tape backlight. Tells, timings and hit boxes unchanged.
+- Tests: unit 6 new (each mutation-checked by its switch), total 512. 'room features' count
+  updated for cracks and wisps (game changed on purpose). Local per batch: npm run check PASS,
+  covering e2e all pass (9, 9, 8, 9, 15).
+- Kept on purpose (not box shapes): full-screen fills and fades, documentary letterbox, chapter
+  and species cards, hint plates, gear menu, slash arcs, charge ring, Prism crack lines; the dev
+  sandbox rooms (flea/roach/rogue/mage/compress/dash test rooms) keep box solids.
+- 111 (see git log): cause: after a room change the fade lifted while the room still baked one
+  screen per step, so the box fallback drew for 4-6 steps under a 70-95% dark fade (audit
+  'death' scene, the real respawn path) / removed by: World.stepFade holds at full black while
+  FeltArt.roomPending (adds those steps, ~0.1 s, to a change) / proof: unit 'room fade lifts
+  only once the new room is baked' (mutation-checked) and the final audit (below). Also felt
+  motes, flecks, Lens pips, the mite's tell flash, and the hub's Mu glimpse (approved sprite
+  through a torn gap).
+- Final audit (tools/audit/boxaudit_all.txt): raw shapes left only in the background fill and
+  fade, the documentary letterbox, chapter and species cards, hint plates, and the dev sandbox
+  rooms' solids. Unit 514. Local check PASS; covering e2e 12/12.
