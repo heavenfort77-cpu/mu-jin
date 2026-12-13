@@ -1143,3 +1143,83 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
   stress 0.99, mu 1.01, warden 0.99 (not counted: the pooling was chosen after it).
 - Gate (studio assumption, owner may veto): fps per heavy scene over its 3 samples
   pooled (12 pairs, 60 s), threshold 0.95 kept; p95, worst, heap stay per sample.
+
+## Batch 32 (session 13, 2026-12-13): T1 length check and bot sweeps
+- Owner: "continue". Read as HANDOFF-session12 "Next" item 2 (item 1, the owner's play
+  and listen, is the owner's), run alongside it. Stated, not asked.
+- 32a (cc2f0eb, test tools only): the fight bots (Warden, three-phase Mu) and the fairness
+  monitor moved from warden.test.ts and muPhase3.test.ts to tests/unit/bots.ts; the walk
+  helpers and the T0 route's legs from t0run.test.ts, and the R8 item loop from
+  r8run.test.ts, to tests/unit/route.ts. Proof the move changed nothing: Warden expert /
+  average / novice 107.9 / 106.1 / 47.4 s, Mu bot 236.6 s, T0 route 561.0 s, before and
+  after. New: builds for the sweep (needle-only; knight = Shield, Shell and Knight
+  trinkets; rogue = Pin, Cloak, 3 trinkets; mix = Pin, Shell, Shaving, Watch Gear); the
+  Mu bot takes a reaction delay on the suction tell and a heal switch (default as before).
+- 32b (d9a63ef, game fix), found by the first sweep (geared builds lost to Mu, Needle won):
+  - cause: world.ts set Mu's shove x with no room bound: at R7's right wall Mu stops at
+    x 1825 (body to 1920 = the wall), and the shove put the dustball at 1932, out of the
+    room; moveX clamped him to 1908 and the shove pushed him back each step. He could not
+    walk out (Mu's side) or jump out (Mu's top platform over his head). Trace: 40 steps at
+    x 1932, moveX -1, no movement.
+  - cause: muFight.contact() hurt anything overlapping the body during a dash, whichever
+    way it drove: Mu driving away (dir -1) hit him at its back, 4 wisps (trace: hit at
+    t 3019, Mu state Dash, dir -1).
+  - removed by: Player.clampToRoom (moveX's bound, now shared); the shove is clamped, and
+    when it has no room on his side he is squeezed up onto Mu's top (safe, as before).
+    The dash hurts only ahead of Mu's centre in its drive direction,
+    CONFIG.mu.dashFrontOnly = true (studio fix, owner may veto; false = old hit).
+  - proof: tests/unit/mu.test.ts "Mu at the wall (batch 32)" (2). Mutation: the old
+    world.ts fails it (x 1932 > 1908); dashFrontOnly false fails the back test. With both
+    fixes reverted, 9 of 18 sweep tests fail.
+  - The phase 3 bot changed with it: 236.6 s -> 243.5 s, 0 deaths (game changed on
+    purpose).
+- 32c (a669b3a): tests/unit/t1run.test.ts, the whole T1 walked (walker cannot be hurt):
+  T0 route to the hub's upper floor, R4 door, crawl, Warden (average bot), Pin, crack into
+  R8, the four Rogue pieces, back through the crack, R4 door, Mu's door, three-phase Mu
+  (bot with the Rogue set and Pin in hand), the ending, the hub. Order R4 before Mu
+  (studio assumption about a first clear); caches left, as on the T0 route.
+  - 1020.7 s: T0 to upper floor 465.9, hub to Warden 71.5, Warden 106.5, Pin and R4 to R8
+    66.8, R8 loop 41.6, R8 to Mu 74.9, Mu 118.2, ending 75.3. (T0 route 561.0 s.)
+  - Bot time, not a player's. The GDD gives T1 no length target (T0 15-20 min, T3 60-80).
+    Guess: T1 adds 460 s of walker time (+82% over T0); if a player's T0 lands in 15-20
+    min, T1 by the same ratio is about 27-36 min. Unknown until a player plays it.
+- 32c: tests/unit/t1sweep.test.ts. Builds x skills (expert 0.15 s, average 0.28 s,
+  novice 0.36 s reaction), from the arena door, up to 5 tries (a death restarts the
+  fight, as a player at the nest would). Warden: needle-only and knight only (the Pin and
+  Rogue pieces come after it). Mu: all four builds; every level heals against Mu (a Mu
+  fight always takes hits); only the reaction varies. The bots only slash, jump, fold and
+  heal: no Shield charge, step-through or Pin Flurry, no seeking Mu's back.
+  - Warden: needle-only expert won 107.9 s 0 hits; average won 106.1 s 1 hit; novice
+    lost 5 of 5 (237.0 s total, 15 hits). Knight expert won 83.3 s 0 hits; average won
+    88.1 s 3 hits; novice won 84.2 s 3 hits.
+  - Mu, three phases, all won on the first try: needle-only 229.3 / 244.4 / 235.7 s
+    (16 / 21 / 21 hits); knight 153.4 s (3 hits) at every level; rogue 101.0 / 101.0 /
+    99.7 s (2 hits); mix 101.0 / 101.0 / 99.7 s (2 hits). Shortest tell seen >= 0.4 s.
+  - Gates (baseline, a profile that stops winning fails): Warden monitor clean, every
+    profile wins but needle-only novice, experts take 0 hits; every Mu profile wins on
+    try 1, tells >= 0.4 s.
+  - Findings for the owner (no values changed): the Pin and the Rogue set overheat Mu
+    2.4x faster than the Needle (GDD 9: about 5 min for a T0 first win); a 0.36 s
+    reaction cannot beat the Warden with the Needle alone, the Knight set can; Mu's
+    reaction spread is flat because its tells (0.7-0.9 s) outlast the slowest reaction.
+- 32d (71fe8ad): the page's claude:search meta tag (open item from session 12).
+- Local: npm run check exit 0: banned words, typecheck, hotcheck, unit 316/316 (317 shown
+  in that run included a debug test, deleted, never committed), build, single file PASS.
+- CI run 86 (71fe8ad), attempt 1: checks PASS (unit 316/316, e2e 31/31, secret scan,
+  typecheck, hotcheck, single file 5327.2 kB). Perf: p95, worst, heap, fps pooled (stress
+  0.95, mu 0.98, warden 0.98), fights played 6 of 6, real GPU PASS; sounds on in the fights
+  FAIL 0 of 6 (sfx=0 in every sample, audio running); runner-cap control FAIL as always.
+  Attempt 2 (same commit, perf job only): the same, sounds 0 of 6; fps pooled 1.08 / 1.01
+  / 1.07. Runs 84 and 85 (c121a45) had sounds 6 of 6.
+- Found reading the code (a fault whatever this failure's cause): warm() builds one sound
+  preset per frame (43 presets) and, once its 3 s cap passes, play starts and buildStep()
+  is never called again: the bank stays unbuilt and the game is silent for the session.
+  At 13-28 fps with steps up to 49 ms (the hum) the build can outlast the cap; Linux CI at
+  60 fps waits about 0.8 s (run 86: warm wait 812 ms). Removed by: Sfx.buildFor(budget)
+  builds until done or the budget is spent (at least one step); the card spends
+  CONFIG.audio.sfxWarmBudgetMs (12) a frame, and play keeps building with
+  sfxPlayBudgetMs (4) a frame until the bank is done. Proof: tests/unit/sfx.test.ts
+  "sound bank build (batch 32)" (2); unit 318/318.
+- Not proven: that the cap caused run 86's 0 of 6 (it repeated on the same commit, while
+  c121a45 passed twice). Measurement added in its own commit: the perf run logs the sound
+  bank at boot and at the end (ready, warm wait, build ms, played, audio state).
