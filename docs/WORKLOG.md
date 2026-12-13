@@ -1802,3 +1802,29 @@ Sweeps (t2sweep.test.ts): one run per profile flipped between win and loss with 
   walked-route tests ran under vitest's default 5 s wall-clock limit, and batch 55 made the
   walks longer / removed by: ROUTE_TEST_LIMIT_MS = 60000 (route.ts) on t0run, t1run, t2run
   and t3run; the walks stay capped in game steps, no assertion changed / proof: run 103.
+
+## Run 103 read; batch 57 (2026-12-13): first world draw under the loading card
+- Run 103 (dfe3582): checks PASS (unit 469/469, e2e 42 passed). Perf FAIL lines: worst
+  (r2 mu 35.7 ms), warden fps 0.93 pooled (spread 0.82-1.04), blank-page control. PASS: p95,
+  heap, fps stress 0.97 / mu 0.98 / mu4 0.99 / rush 1.00, fights 9 of 9, sounds 9 of 9, GPU.
+- Long frame A: "r1 mu settle: 162.3ms after marks 200 | steps=3 step=5.6ms (world=0.4
+  sound=4.0) draw=156.6ms worldDraws=1".
+  cause: the first world draw of the page costs 156.6 ms and lands on the first frame of
+  play in the world (run 101: 142.9 ms, same frame) / removed by: batch 57, warmDraw() at
+  the end of the warm phase bakes the room's backdrop and draws the world and the cold open
+  once under the loading card (CONFIG.perf.warmDraw) / proof: run 104, "PERFRUN warm draw
+  under the card" line and the new gate "no frame over 25 ms after boot, settle windows
+  included". Which layer of the draw costs it is not known (the R4 backdrop's first draw in
+  r1 warden logged nothing, so not a new backdrop).
+- Long frame B: "r2 mu on: 35.7ms after marks 202 | steps=3 step=34.8ms (world=34.7
+  sound=0.0) draw=0.9ms worldDraws=2009". Same kind as run 97 (33.3 ms, r1 mu): inside
+  world.step, within 200 ms of Mu going Idle, in the three-phase scene only (3 runs). Cause
+  not named: batch 57a (measurement) adds world.step's time by part (parts=0 before play /
+  1 player / 2 enemies / 3 room fights / 4 Mu / 5 hits / 6 room things / 7 narration /
+  8 effects, camera) and the heap change over the frame (a drop = garbage collection).
+- New checks: perf gates "warm draw ran under the loading card" and "no frame over 25 ms
+  after boot, settle windows included"; framework.spec boot test expects both warm draws.
+- Warden fps 0.93 pooled in runs 95, 101 and 103 (0.98-1.08 in runs 85-97 otherwise). Open:
+  noise (run 89's same-commit rerun moved the failing scene) or the Warden scene.
+- Local: npm run check exit 0, unit 469/469 (+1 skipped), page 6257.4 kB. Browser checks
+  for the boot change run on CI (run 104).

@@ -156,6 +156,8 @@ test('perf gate: real heaviest fights and stress, drawing on vs off at the same 
   console.log(`PERFRUN gpu="${gpu}" software=${software} rung=${s0.rung} pr=${s0.pixelRatio}`);
   // Batch 32: the sound bank's state after boot and after the last sample (run 86 played none).
   console.log(`PERFRUN sound boot: ready=${s0.sfxReady} warmWait=${f(s0.warmWaitMs)}ms build=${f(s0.sfxBuildMs)}ms maxStep=${f(s0.sfxBuildMaxStepMs)}ms played=${s0.sfxPlayed} ctx=${s0.audioCtx} | end: ready=${s1.sfxReady} build=${f(s1.sfxBuildMs)}ms played=${s1.sfxPlayed} ctx=${s1.audioCtx}`);
+  // Batch 57: proof the warm draw ran under the loading card, and what it cost there.
+  console.log(`PERFRUN warm draw under the card: world=${f(s0.warmWorldMs)}ms coldOpen=${f(s0.warmColdMs)}ms`);
   for (const x of samples) {
     console.log(
       `PERFRUN r${x.round} ${x.scene} fps on=${f(x.fps)} off=${f(x.offFps)} ratio=${f(x.ratio)} pairs(off/on)=${x.pairs} p95=${f(x.p95)}ms worst=${f(x.worst)}ms long=${x.long} heap+=${f(x.heapGrowthMb)}MB calls=${x.calls} frames=${x.frames} sfx=${x.sfx} audio=${x.audio} ${x.proofLine}`,
@@ -189,6 +191,9 @@ test('perf gate: real heaviest fights and stress, drawing on vs off at the same 
     }),
     [`fights played: last phase, fight on, no deaths (${fights.filter((x) => x.proof).length} of ${fights.length})`, fights.every((x) => x.proof)],
     [`sounds on in the fights: audio running and sounds played (${fights.filter((x) => x.audio === 'running' && x.sfx > 0).length} of ${fights.length})`, fights.every((x) => x.audio === 'running' && x.sfx > 0)],
+    ['warm draw ran under the loading card (world and cold open)', s0.warmWorldMs > 0 && s0.warmColdMs > 0],
+    // Batch 57: settle windows count too (run 103's first world frame, 162.3 ms, was in one).
+    [`no frame over 25 ms after boot, settle windows included (${longLines.filter((l) => !l.startsWith('boot')).length} logged)`, longLines.every((l) => l.startsWith('boot'))],
     ['blank-page control >= 58 fps (runner not capped)', ctrl >= 58],
     ['real GPU', !software],
   ];

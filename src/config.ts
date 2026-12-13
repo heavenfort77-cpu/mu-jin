@@ -52,6 +52,9 @@ export const CONFIG = {
     // Batch 54: frames over this many ms are also logged (console, read by the perf run) with
     // the event marks of the 200 ms before; the count above (long=) stays at longFrameLogMs.
     logFrameMs: 25,
+    // Batch 57: draw the world and the cold open once under the loading card (first-draw
+    // cost, 156.6 ms in CI run 103, moved off the first frame of play). Off = as before.
+    warmDraw: true,
   },
 
   camera: {

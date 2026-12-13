@@ -711,8 +711,27 @@ function warm(): void {
   const capped = performance.now() - warmStart > CONFIG.audio.warmCapS * 1000;
   if ((built && voice.pending === 0) || capped) {
     warmWaitMs = performance.now() - warmStart;
+    warmDraw();
     startPlay();
   }
+}
+
+// Batch 57: the first world draw and the first cold-open draw happen here, under the loading
+// card, not on the first frame of play (CI run 103: the first world frame's draw took
+// 156.6 ms, worldDraws=1). The room's backdrop is baked first so the felt path is drawn too.
+// Play's own first frame draws over this one.
+let warmWorldMs = 0;
+let warmColdMs = 0;
+function warmDraw(): void {
+  if (!CONFIG.perf.warmDraw) return;
+  bakeRoomNow();
+  const t0 = performance.now();
+  world.draw(view.ctx, 0, view.backingScale, input.touchUi);
+  worldDraws++;
+  const t1 = performance.now();
+  coldOpen.draw(view.ctx, 0, view.backingScale, input.touchUi);
+  warmColdMs = performance.now() - t1;
+  warmWorldMs = t1 - t0;
 }
 
 canvas.addEventListener('contextrestored', () => arena.bake.probeAll());
@@ -845,6 +864,8 @@ const game = {
     sfxBuildMs: sfx.buildMs,
     sfxBuildMaxStepMs: sfx.buildMaxStepMs,
     warmWaitMs,
+    warmWorldMs,
+    warmColdMs,
     humLevel: sfx.humLevel,
     humWrites: sfx.humWrites,
     rogue: { stepThroughs: world.player.stepThroughs, flurries: world.player.flurries, evades: world.player.evades, crits: world.crits, pockets: world.gear.pockets, worn: world.gear.mask(), pinX: world.pinX, abilityOn: input.abilityVisible },
