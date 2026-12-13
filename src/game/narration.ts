@@ -124,10 +124,15 @@ export const LINES: readonly NLine[] = [
 
 // Documentary sequences (decision 146): setup, tension, payoff, tied to play. Three variants
 // per step, used in turn. Index: SEQ_MITE, SEQ_HAIR, SEQ_SUN; step 0 setup, 1 tension, 2 payoff.
-export const SEQ_NAMES = ['mite', 'hairball', 'sun'] as const;
+// Batch 37: boss fights (beast: Elite, Matriarch, Warden; machine: Mu), the heal, the Remnant.
+export const SEQ_NAMES = ['mite', 'hairball', 'sun', 'beast', 'machine', 'heal', 'remnant'] as const;
 const SEQ_MITE = 0;
 const SEQ_HAIR = 1;
 const SEQ_SUN = 2;
+const SEQ_BEAST = 3;
+const SEQ_MACHINE = 4;
+const SEQ_HEAL = 5;
+const SEQ_REMNANT = 6;
 const STEP_NAMES = ['setup', 'tense', 'pay'] as const;
 export const SEQ_LINES: readonly (readonly (readonly StringKey[])[])[] = SEQ_NAMES.map((s) =>
   STEP_NAMES.map((st) => [1, 2, 3].map((i) => `n.seq.${s}.${st}.${i}` as StringKey)),
@@ -191,6 +196,11 @@ export class Narration {
   private readonly seqSeenAt = new Float64Array(SEQ_NAMES.length);
   private readonly seqKillBase = new Int32Array(SEQ_NAMES.length);
   private readonly seqVar = new Uint8Array(SEQ_NAMES.length);
+  // Batch 37: when each sequence's last line went out.
+  private readonly seqSaidAt = new Float64Array(SEQ_NAMES.length);
+  // Batch 37: steps each boss fight kind has run (beast, machine).
+  private beastT = 0;
+  private machineT = 0;
   seqOut = 0;
   private nearMite = 1e9;
   private nearHair = 1e9;
@@ -384,6 +394,77 @@ export class Narration {
       if (this.sunT > 0 && !quiet && this.t >= this.seqCoolUntil[SEQ_SUN]!) this.seqAsk(SEQ_SUN, 0);
     } else if (this.sunT === 0) this.seqAsk(SEQ_SUN, 2);
     else if (st === 1 && this.sunT >= N.seqSunTenseS * HZ && !quiet) this.seqAsk(SEQ_SUN, 1);
+    const beast = w.arena.fightOn || w.den.fightOn || w.warden.fightOn;
+    const machine = w.mu.on && !w.mu.overheated;
+    this.beastT = beast ? this.beastT + 1 : 0;
+    this.machineT = machine ? this.machineT + 1 : 0;
+    this.seqFight(SEQ_BEAST, this.beastT, p.heals, p.wisps, quiet);
+    this.seqFight(SEQ_MACHINE, this.machineT, p.heals, p.wisps, quiet);
+    this.seqHeal(w, beast || machine, quiet);
+    this.seqRemnant(w, quiet);
+  }
+
+  // Batch 37: a boss fight. Setup once it has run seqBossSetupS, tension when he is low, the
+  // payoff when he heals after that; the fight ending ends it.
+  private seqFight(i: number, fightT: number, heals: number, wisps: number, quiet: boolean): void {
+    const st = this.seqStep[i]!;
+    if (fightT === 0) {
+      if (st !== 0) this.seqEnd(i, 0);
+      return;
+    }
+    if (st === 0) {
+      if (!quiet && fightT >= N.seqBossSetupS * HZ && this.t >= this.seqCoolUntil[i]!) this.seqAsk(i, 0);
+      return;
+    }
+    if (st === 1) {
+      if (!quiet && wisps <= N.seqLowWisps) {
+        this.seqKillBase[i] = heals;
+        this.seqAsk(i, 1);
+      }
+      return;
+    }
+    if (heals > this.seqKillBase[i]!) this.seqAsk(i, 2);
+  }
+
+  // Batch 37: a heal outside boss fights. Setup when he is low with Dust to spend, tension
+  // when he is still low seqHealTenseS later without healing (the gathering itself is too
+  // short for a line), the payoff when a heal completes; healthy again ends it.
+  private seqHeal(w: World, fight: boolean, quiet: boolean): void {
+    const p = w.player;
+    const st = this.seqStep[SEQ_HEAL]!;
+    if (fight) {
+      if (st !== 0) this.seqEnd(SEQ_HEAL, 0);
+      return;
+    }
+    if (st === 0) {
+      if (!quiet && p.wisps <= N.seqLowWisps && p.dust >= CONFIG.player.healCost && p.healT === 0 && this.t >= this.seqCoolUntil[SEQ_HEAL]!) {
+        this.seqKillBase[SEQ_HEAL] = p.heals;
+        this.seqAsk(SEQ_HEAL, 0);
+      }
+      return;
+    }
+    if (p.heals > this.seqKillBase[SEQ_HEAL]!) this.seqAsk(SEQ_HEAL, 2);
+    else if (st === 1 && !quiet && p.healT === 0 && this.t - this.seqSaidAt[SEQ_HEAL]! >= N.seqHealTenseS * HZ) this.seqAsk(SEQ_HEAL, 1);
+    else if (p.wisps > N.seqLowWisps || p.dust < CONFIG.player.healCost) this.seqEnd(SEQ_HEAL, N.seqCoolS / 3);
+  }
+
+  // Batch 37: his Remnant. Setup when it is in sight in this room, tension when close, the
+  // payoff when he breaks it; losing it or leaving it out of sight ends it.
+  private seqRemnant(w: World, quiet: boolean): void {
+    const p = w.player;
+    const st = this.seqStep[SEQ_REMNANT]!;
+    const here = w.remnantRoom === w.room.id;
+    const d = here ? Math.abs(p.x - w.remnantX) : 1e9;
+    if (st === 0) {
+      if (!quiet && d <= N.seqRemnantSeePx && d > N.seqRemnantClosePx && this.t >= this.seqCoolUntil[SEQ_REMNANT]!) {
+        this.seqKillBase[SEQ_REMNANT] = w.remnantBreaks;
+        this.seqAsk(SEQ_REMNANT, 0);
+      }
+      return;
+    }
+    if (w.remnantBreaks > this.seqKillBase[SEQ_REMNANT]!) this.seqAsk(SEQ_REMNANT, 2);
+    else if (!here || d > N.seqRemnantSeePx * 1.5) this.seqEnd(SEQ_REMNANT, N.seqCoolS / 3);
+    else if (st === 1 && !quiet && d <= N.seqRemnantClosePx) this.seqAsk(SEQ_REMNANT, 1);
   }
 
   // A mite or hairball sequence: in sight starts it, close raises it, a kill pays it off.
@@ -430,6 +511,7 @@ export class Narration {
       this.seqWant[i] = -1;
       if (step === 2) this.seqEnd(i, N.seqCoolS);
       else this.seqStep[i] = step + 1;
+      this.seqSaidAt[i] = this.t;
       this.seqOut++;
       this.linesOut++;
       this.sinceAst++;

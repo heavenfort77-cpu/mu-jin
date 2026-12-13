@@ -5,7 +5,7 @@ import { Speaker, SpeechQueue, type SpeakerId, type VoiceBackend } from '../../s
 import { SEQ_LINES, LINES, NL, Narration, POOLS } from '../../src/game/narration';
 import { Gain } from '../../src/game/gains';
 import { Cause, Weapon } from '../../src/game/player';
-import { HUB, isCrack, R1, R4, R8 } from '../../src/game/rooms';
+import { HUB, isCrack, R1, R4, R7, R8 } from '../../src/game/rooms';
 import { SCRIPT } from '../../src/script/narrator';
 import { World } from '../../src/game/world';
 
@@ -368,5 +368,83 @@ describe('narrator for T1 (batch 29)', () => {
     for (let i = 0; i < HZ * 3; i++) step(1, i < 10 ? [A.Jump] : []);
     for (let i = 0; i < HZ * 14; i++) step();
     expect(keys()).toContain('n.aside.missjump');
+  });
+});
+
+// Batch 37: sequences for the boss fights, the heal and the Remnant (decision 146).
+describe('narrator sequences (batch 37)', () => {
+  const keysOf = (said: { key: StringKey }[], name: string) => said.map((s) => s.key).filter((k) => k.startsWith(`n.seq.${name}.`));
+  const stepOf = (k: string) => k.split('.')[3];
+
+  it('heal: low with Dust to spend, still low a while later, then mended; setup, tension, payoff', () => {
+    const { w, said, step } = rig(R1, 300);
+    w.mites.pool.releaseAll();
+    w.hairballs.pool.releaseAll();
+    step(0, [A.Slash]);
+    w.player.wisps = 6;
+    w.player.dust = CONFIG.player.healCost * 2;
+    for (let i = 0; i < HZ * 40 && keysOf(said, 'heal').length < 2; i++) { w.player.iframes = 1e9; step(); }
+    for (let i = 0; i < HZ * 30 && keysOf(said, 'heal').length < 3; i++) { w.player.iframes = 1e9; step(0, [A.Heal]); }
+    expect(keysOf(said, 'heal').map(stepOf)).toEqual(['setup', 'tense', 'pay']);
+    expect(w.player.heals).toBeGreaterThan(0);
+  });
+  it('heal: healed straight after the setup, the tension is skipped', () => {
+    const { w, said, step } = rig(R1, 300);
+    w.mites.pool.releaseAll();
+    w.hairballs.pool.releaseAll();
+    step(0, [A.Slash]);
+    w.player.wisps = 6;
+    w.player.dust = CONFIG.player.healCost * 2;
+    for (let i = 0; i < HZ * 40 && keysOf(said, 'heal').length < 1; i++) { w.player.iframes = 1e9; step(); }
+    for (let i = 0; i < HZ * 30 && keysOf(said, 'heal').length < 2; i++) { w.player.iframes = 1e9; step(0, [A.Heal]); }
+    expect(keysOf(said, 'heal').map(stepOf)).toEqual(['setup', 'pay']);
+  });
+
+  it('Remnant: in sight, then close, then broken; setup, tension, payoff', () => {
+    const { w, said, step } = rig(R1, 300);
+    w.mites.pool.releaseAll();
+    w.hairballs.pool.releaseAll();
+    // Past the slash tutorial, and not the save's first break (that one has its locked line).
+    step(0, [A.Slash]);
+    w.narration.said[NL.RemnantBroken] = 1;
+    w.setRemnant(R1.id, 300 + 450, R1.floorY, 30);
+    for (let i = 0; i < HZ * 30 && keysOf(said, 'remnant').length < 1; i++) step();
+    w.player.x = w.remnantX - 150;
+    for (let i = 0; i < HZ * 30 && keysOf(said, 'remnant').length < 2; i++) { w.player.x = w.remnantX - 150; step(); }
+    // Broken (the world's count, as the mite test counts a kill).
+    w.remnantBreaks++;
+    for (let i = 0; i < HZ * 20 && keysOf(said, 'remnant').length < 3; i++) step();
+    expect(keysOf(said, 'remnant').map(stepOf)).toEqual(['setup', 'tense', 'pay']);
+  });
+
+  it('a beast fight (the Elite): setup after a while, tension when low, payoff on a heal; no heal sequence in a fight', () => {
+    const { w, said, step } = rig(R1, R1.nestX);
+    w.kills = 5;
+    w.mites.pool.releaseAll();
+    for (let i = 0; i < HZ * 20 && !w.arena.fightOn; i++) { w.player.iframes = 1e9; step(1); }
+    expect(w.arena.fightOn).toBe(true);
+    for (let i = 0; i < HZ * 60 && keysOf(said, 'beast').length < 1; i++) { w.player.iframes = 1e9; step(); }
+    w.player.wisps = 6;
+    w.player.dust = 0;
+    for (let i = 0; i < HZ * 60 && keysOf(said, 'beast').length < 2; i++) { w.player.iframes = 1e9; w.player.wisps = Math.min(w.player.wisps, 6); step(); }
+    w.player.heals++;
+    for (let i = 0; i < HZ * 30 && keysOf(said, 'beast').length < 3; i++) { w.player.iframes = 1e9; step(); }
+    expect(keysOf(said, 'beast').map(stepOf)).toEqual(['setup', 'tense', 'pay']);
+    expect(keysOf(said, 'heal')).toEqual([]);
+  });
+
+  it('the machine (Mu): setup after a while, tension when low, payoff on a heal', () => {
+    const { w, said, step } = rig(R1, 300);
+    w.gains[Gain.Cling] = 1;
+    w.applyGains();
+    w.enterAtNest(R7.id);
+    for (let i = 0; i < HZ * 20 && !w.mu.on; i++) { w.player.iframes = 1e9; step(1); }
+    expect(w.mu.on).toBe(true);
+    for (let i = 0; i < HZ * 60 && keysOf(said, 'machine').length < 1; i++) { w.player.iframes = 1e9; step(); }
+    w.player.wisps = 6;
+    for (let i = 0; i < HZ * 60 && keysOf(said, 'machine').length < 2; i++) { w.player.iframes = 1e9; w.player.wisps = Math.min(w.player.wisps, 6); step(); }
+    w.player.heals++;
+    for (let i = 0; i < HZ * 30 && keysOf(said, 'machine').length < 3; i++) { w.player.iframes = 1e9; step(); }
+    expect(keysOf(said, 'machine').map(stepOf)).toEqual(['setup', 'tense', 'pay']);
   });
 });

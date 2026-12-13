@@ -1282,3 +1282,29 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
   CONFIG.rogue.flurryStabs flurryStabs per flurry). Mutation: with the old player, world,
   warden and hairballs files, 5 of 5 fail.
 - Local: npm run check exit 0, unit 344/344, page 5328.6 kB.
+
+## Batch 37 (session 13, 2026-12-13): narrator sequences for the boss fights, the heal and the Remnant
+- Owner (11:26): "33: browser-voice fix, 37: narrator sequences, with Edwin clips". Read as:
+  do these two now; the logo, title screen and pause map wait (batch 34 was already
+  committed and ships with this one).
+- Four new documentary sequences (decision 146), setup / tension / payoff, 3 variants each,
+  36 lines (proposals, marked P in the script):
+  - beast (Elite, Matriarch, Warden) and machine (Mu): setup once the fight has run
+    CONFIG.narration.seqBossSetupS (10 s) at a calm moment; tension when he is down to
+    seqLowWisps (8); payoff when he heals after that; the fight ending ends it.
+  - heal (outside boss fights): setup when low with Dust to spend; tension when still low
+    and not healing seqHealTenseS (3 s) after it (the gathering itself, about 1 s, is
+    shorter than any line); payoff when a heal completes (setup then payoff when he heals
+    at once); healthy again or out of Dust ends it.
+  - Remnant: setup when it is within seqRemnantSeePx (520) in his room; tension within
+    seqRemnantClosePx (220); payoff when he breaks it; out of sight or lost ends it.
+  - Sequences still yield to scene lines and tutorials, and wait through attack tells.
+- Voice: 36 clips, Edwin take K, best of 8 seeds, 32 kbps (scripts/voice/narrator_clips.py
+  --take K --seeds 8 --kbps 32 --only ...); 254 clips in all; index.json +36 and
+  manifest.json +288 lines, additions only: no approved clip changed. +724 kB of MP3s.
+- Tests: tests/unit/narration.test.ts "narrator sequences (batch 37)" (5): heal setup /
+  tension / payoff and setup / payoff; Remnant; the Elite fight (and no heal sequence in a
+  fight); Mu. Mutation: the old narration.ts fails 5 of 5.
+- Local: npm run check exit 0, unit 349/349, page 6210.9 kB (+882 kB; the clips). Watch:
+  the handoff's 7.8 MB was measured slow; next voice batch should weigh moving clips to
+  files beside the page.

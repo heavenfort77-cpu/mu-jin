@@ -1431,6 +1431,78 @@
   "spoken": "His own leavings, still warm. In the wild, nothing is wasted. Except, occasionally, this.",
   "take": "K"
  },
+ "n.seq.beast.pay.1": {
+  "pitch_spread_st": 3.07,
+  "seconds": 4.9,
+  "seed": 6,
+  "sig": "6f87bd8c262a",
+  "spoken": "He gathers himself mid-fight. Reckless. Effective. Mostly reckless.",
+  "take": "K"
+ },
+ "n.seq.beast.pay.2": {
+  "pitch_spread_st": 3.29,
+  "seconds": 5.5,
+  "seed": 7,
+  "sig": "b19cfad098a2",
+  "spoken": "Mended, in the middle of the storm. Few species attempt this. Fewer survive the attempt.",
+  "take": "K"
+ },
+ "n.seq.beast.pay.3": {
+  "pitch_spread_st": 3.24,
+  "seconds": 4.85,
+  "seed": 8,
+  "sig": "c6feab18137d",
+  "spoken": "Whole again, or near enough. The larger one notices. It does not like it.",
+  "take": "K"
+ },
+ "n.seq.beast.setup.1": {
+  "pitch_spread_st": 3.25,
+  "seconds": 4.85,
+  "seed": 7,
+  "sig": "471637d111ab",
+  "spoken": "The two size each other up. Most fights are decided before they begin. Not this one.",
+  "take": "K"
+ },
+ "n.seq.beast.setup.2": {
+  "pitch_spread_st": 3.49,
+  "seconds": 4.75,
+  "seed": 2,
+  "sig": "570667c67c17",
+  "spoken": "Watch the larger one. It does not hurry. Large things on the plains rarely need to.",
+  "take": "K"
+ },
+ "n.seq.beast.setup.3": {
+  "pitch_spread_st": 3.89,
+  "seconds": 4.9,
+  "seed": 7,
+  "sig": "682a9a6a0147",
+  "spoken": "A contest of weight against will. Weight has won every contest so far recorded.",
+  "take": "K"
+ },
+ "n.seq.beast.tense.1": {
+  "pitch_spread_st": 3.83,
+  "seconds": 5.3,
+  "seed": 6,
+  "sig": "36b66d599655",
+  "spoken": "He is fraying now. A dust this thin would normally retreat. He does not appear to know that.",
+  "take": "K"
+ },
+ "n.seq.beast.tense.2": {
+  "pitch_spread_st": 3.12,
+  "seconds": 4.06,
+  "seed": 6,
+  "sig": "9013e7bcbaa5",
+  "spoken": "Strands are thinning. One more blow and the plains will have one less resident.",
+  "take": "K"
+ },
+ "n.seq.beast.tense.3": {
+  "pitch_spread_st": 3.7,
+  "seconds": 5.5,
+  "seed": 8,
+  "sig": "84b64076b015",
+  "spoken": "Wounded, and cornered by something many times his size. The textbook response is to give up.",
+  "take": "K"
+ },
  "n.seq.hairball.pay.1": {
   "pitch_spread_st": 3.43,
   "seconds": 4.37,
@@ -1503,6 +1575,150 @@
   "spoken": "Closer. Every strand of it is paying attention.",
   "take": "K"
  },
+ "n.seq.heal.pay.1": {
+  "pitch_spread_st": 2.76,
+  "seconds": 4.06,
+  "seed": 8,
+  "sig": "0f2c125da0dd",
+  "spoken": "And he is fuller. Not quite new, but no longer quite so see-through.",
+  "take": "K"
+ },
+ "n.seq.heal.pay.2": {
+  "pitch_spread_st": 4.69,
+  "seconds": 3.34,
+  "seed": 1,
+  "sig": "ff6725da4d6e",
+  "spoken": "Done. The dust settles, which, for him, is the point.",
+  "take": "K"
+ },
+ "n.seq.heal.pay.3": {
+  "pitch_spread_st": 3.6,
+  "seconds": 5.16,
+  "seed": 4,
+  "sig": "d621501791da",
+  "spoken": "Restored. Nature rarely gives second chances. He has simply made one.",
+  "take": "K"
+ },
+ "n.seq.heal.setup.1": {
+  "pitch_spread_st": 3.44,
+  "seconds": 4.7,
+  "seed": 8,
+  "sig": "d51e21a994ac",
+  "spoken": "Worn thin, but carrying a pocketful of dust. The plains have taught him one trick.",
+  "take": "K"
+ },
+ "n.seq.heal.setup.2": {
+  "pitch_spread_st": 2.9,
+  "seconds": 3.74,
+  "seed": 6,
+  "sig": "0a2db3b38de0",
+  "spoken": "Battered, but not broke. He has gathered enough to spend on himself.",
+  "take": "K"
+ },
+ "n.seq.heal.setup.3": {
+  "pitch_spread_st": 3.93,
+  "seconds": 3.6,
+  "seed": 7,
+  "sig": "dbe30c7a69e8",
+  "spoken": "He is fraying at the edges. Fortunately, he has been saving.",
+  "take": "K"
+ },
+ "n.seq.heal.tense.1": {
+  "pitch_spread_st": 3.98,
+  "seconds": 4.73,
+  "seed": 6,
+  "sig": "dc4cb090e951",
+  "spoken": "Still frayed, still gathering nothing. The plains do not reward hesitation.",
+  "take": "K"
+ },
+ "n.seq.heal.tense.2": {
+  "pitch_spread_st": 3.75,
+  "seconds": 4.54,
+  "seed": 7,
+  "sig": "e19080447189",
+  "spoken": "He hesitates. Every second spent thin is a second something larger might notice.",
+  "take": "K"
+ },
+ "n.seq.heal.tense.3": {
+  "pitch_spread_st": 3.57,
+  "seconds": 3.58,
+  "seed": 6,
+  "sig": "67b1e8ca7b5b",
+  "spoken": "Running on almost nothing. The dust he carries will not spend itself.",
+  "take": "K"
+ },
+ "n.seq.machine.pay.1": {
+  "pitch_spread_st": 3.43,
+  "seconds": 4.8,
+  "seed": 1,
+  "sig": "e9929426b846",
+  "spoken": "He pulls himself together, under the very nose of the machine. It will log that, too.",
+  "take": "K"
+ },
+ "n.seq.machine.pay.2": {
+  "pitch_spread_st": 3.1,
+  "seconds": 4.85,
+  "seed": 3,
+  "sig": "74a2b6c4f81b",
+  "spoken": "Mended. The machine does not understand defiance. It files it under noise.",
+  "take": "K"
+ },
+ "n.seq.machine.pay.3": {
+  "pitch_spread_st": 3.93,
+  "seconds": 4.92,
+  "seed": 5,
+  "sig": "a95a870a902a",
+  "spoken": "Whole again. The predator hums on, unaware it has just been out-stubborned by lint.",
+  "take": "K"
+ },
+ "n.seq.machine.setup.1": {
+  "pitch_spread_st": 2.81,
+  "seconds": 4.61,
+  "seed": 6,
+  "sig": "18521a88a0af",
+  "spoken": "The predator works the floor in straight lines. It has no hunger. Only a schedule.",
+  "take": "K"
+ },
+ "n.seq.machine.setup.2": {
+  "pitch_spread_st": 3.49,
+  "seconds": 5.64,
+  "seed": 6,
+  "sig": "1454534235c5",
+  "spoken": "Every pass is a lesson, and the machine takes notes. He, for his part, is taking a beating.",
+  "take": "K"
+ },
+ "n.seq.machine.setup.3": {
+  "pitch_spread_st": 4.37,
+  "seconds": 4.94,
+  "seed": 8,
+  "sig": "3d40a2c2423b",
+  "spoken": "No breath, no blink, no hurry. The perfect hunter, if hunting were a chore.",
+  "take": "K"
+ },
+ "n.seq.machine.tense.1": {
+  "pitch_spread_st": 3.57,
+  "seconds": 5.16,
+  "seed": 7,
+  "sig": "bac807a9411d",
+  "spoken": "He is coming apart. The machine registers this the way it registers everything: as debris.",
+  "take": "K"
+ },
+ "n.seq.machine.tense.2": {
+  "pitch_spread_st": 4.03,
+  "seconds": 3.86,
+  "seed": 6,
+  "sig": "0cacc019187f",
+  "spoken": "Fraying badly now. One more pass and he joins his family in the bin.",
+  "take": "K"
+ },
+ "n.seq.machine.tense.3": {
+  "pitch_spread_st": 4.07,
+  "seconds": 4.73,
+  "seed": 7,
+  "sig": "020bcf88e5ef",
+  "spoken": "Thin as a cobweb, and the intake is still turning. This is the part the family saw.",
+  "take": "K"
+ },
  "n.seq.mite.pay.1": {
   "pitch_spread_st": 4.11,
   "seconds": 4.58,
@@ -1573,6 +1789,78 @@
   "seed": 8,
   "sig": "21cdbd82e185",
   "spoken": "He has seen it. It has not seen him. Not yet.",
+  "take": "K"
+ },
+ "n.seq.remnant.pay.1": {
+  "pitch_spread_st": 3.91,
+  "seconds": 4.37,
+  "seed": 6,
+  "sig": "1f1a67d653f2",
+  "spoken": "Reclaimed. He is reunited with himself, which is more than most can say.",
+  "take": "K"
+ },
+ "n.seq.remnant.pay.2": {
+  "pitch_spread_st": 3.84,
+  "seconds": 4.06,
+  "seed": 5,
+  "sig": "d7b6ffc7ace8",
+  "spoken": "Back where it belongs. Thrift, on the plains, is a survival trait.",
+  "take": "K"
+ },
+ "n.seq.remnant.pay.3": {
+  "pitch_spread_st": 4.38,
+  "seconds": 4.03,
+  "seed": 1,
+  "sig": "2d74fdf49c54",
+  "spoken": "Every mote recovered. Waste not, as no one on the plains has ever said.",
+  "take": "K"
+ },
+ "n.seq.remnant.setup.1": {
+  "pitch_spread_st": 2.95,
+  "seconds": 4.39,
+  "seed": 4,
+  "sig": "8569a1d8131f",
+  "spoken": "There, where he fell: what he left behind. His own dust, waiting.",
+  "take": "K"
+ },
+ "n.seq.remnant.setup.2": {
+  "pitch_spread_st": 4.28,
+  "seconds": 4.42,
+  "seed": 6,
+  "sig": "9a91c2c78bd6",
+  "spoken": "Up ahead, a familiar smudge. He has been here before. Briefly.",
+  "take": "K"
+ },
+ "n.seq.remnant.setup.3": {
+  "pitch_spread_st": 3.92,
+  "seconds": 5.4,
+  "seed": 7,
+  "sig": "8099bbd3b6f7",
+  "spoken": "A small grey patch on the plains. To anyone else, nothing. To him, savings.",
+  "take": "K"
+ },
+ "n.seq.remnant.tense.1": {
+  "pitch_spread_st": 3.01,
+  "seconds": 5.14,
+  "seed": 5,
+  "sig": "0d8762d71a7e",
+  "spoken": "Closer now. Few creatures return to the place they last failed. He has no choice.",
+  "take": "K"
+ },
+ "n.seq.remnant.tense.2": {
+  "pitch_spread_st": 3.66,
+  "seconds": 4.44,
+  "seed": 8,
+  "sig": "f9ad769faca2",
+  "spoken": "He approaches his own leavings with something like caution. It did not end well here.",
+  "take": "K"
+ },
+ "n.seq.remnant.tense.3": {
+  "pitch_spread_st": 3.91,
+  "seconds": 3.86,
+  "seed": 7,
+  "sig": "c080a63b79cd",
+  "spoken": "The remnant waits. So, possibly, does whatever put it there.",
   "take": "K"
  },
  "n.seq.sun.pay.1": {
