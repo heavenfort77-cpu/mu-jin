@@ -48,4 +48,20 @@ it('kit sample', async () => {
     }
     writeFileSync(`kit_${tag}.png`, out.toBuffer('image/png'));
   }
+  // Batch 101: the duct grille where it is, at the hub's ceiling, at play size.
+  const { drawHubBack } = await import('../../../src/game/hubArt');
+  const { drawFeatures } = await import('../../../src/game/roomFeatures');
+  const hub = rooms.HUB;
+  const v = hub.vent as Float32Array;
+  const camX = Math.max(0, Math.min(hub.w - V.width, v[0]! - V.width / 2));
+  const hs = createCanvas(V.width * S, 160 * S);
+  const hc = hs.getContext('2d') as any;
+  hc.scale(S, S);
+  hc.translate(-camX, 0);
+  hc.fillStyle = CONFIG.coldOpen.colBack;
+  hc.fillRect(camX, 0, V.width, 160);
+  drawHubBack(hc, hub.floorY, hub.w, hub.h, false);
+  drawFeatures(hc, hub, 0, false, false, -1, false, true, art);
+  writeFileSync('kit_grille_hub.png', hs.toBuffer('image/png'));
+  console.log(`KIT grille at hub x ${v[0]}, ${v[2]}x${v[3]! * 0.5}`);
 });
