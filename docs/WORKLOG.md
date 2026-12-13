@@ -1709,3 +1709,6 @@ Sweeps (t2sweep.test.ts): one run per profile flipped between win and loss with 
 - Old saves: a save from before batch 53 has no cords cut, so its Mu fight is the rush's until
   the player cuts them (every cord stays reachable).
 - Local: npm run check exit 0, unit 466/466, page 6254.5 kB.
+- Run 96 (852a221): checks FAIL, 1 of 466: a rush sweep test passed the default 5 s time limit
+  on the CI runner (the file takes about 5 s locally). Cause: rush.test.ts's sweeps had no time
+  limit of their own / removed by: SWEEP_MS (180 s) on the two sweep tests / proof: next run.

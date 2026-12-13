@@ -15,6 +15,8 @@ import { AVERAGE, Build, BUILD_NAMES, EXPERT, inMuFight, muFight3, NOVICE, step,
 const U = CONFIG.mu;
 const HZ = CONFIG.loop.stepHz;
 const STARTS = 20;
+// Sweeps run many fights: a time limit well past the local run (about 5 s for the file).
+const SWEEP_MS = 180000;
 const SKILLS: [string, Skill][] = [
   ['expert', EXPERT],
   ['average', AVERAGE],
@@ -127,7 +129,7 @@ describe("Mu's power cords (batch 53)", () => {
         wins.push(r.wins);
       }
       expect(wins).toEqual(RUSH_WINS[BUILD_NAMES[b]]);
-    });
+    }, SWEEP_MS);
   }
 
   it('barely doable: the rush is won, rarely; the same kit with all four cords cut wins far more', () => {
@@ -145,5 +147,5 @@ describe("Mu's power cords (batch 53)", () => {
     expect(rushWins).toBeGreaterThan(0);
     expect(rushWins / n).toBeLessThanOrEqual(0.1);
     expect(fullWins).toBeGreaterThan(rushWins * 4);
-  });
+  }, SWEEP_MS);
 });
