@@ -5,7 +5,7 @@
 
 import { CONFIG, type StringKey } from '../config';
 import type { Audio } from './audio';
-import { render, type Preset } from './synth';
+import { PresetRender, type Preset } from './synth';
 
 export const SFX_NAMES = [
   'feltStep', 'feltJump', 'feltLand', 'feltSlash', 'feltHurt', 'feltPuff', 'feltHeal',
@@ -118,6 +118,8 @@ export class Sfx implements SfxSink {
   readonly gate = new RepeatGate();
   private next = 0;
   private hum: GainNode | null = null;
+  // Batch 112: the preset being rendered in slices.
+  private cur: PresetRender | null = null;
 
   constructor(private readonly audio: Audio) {}
 
@@ -131,10 +133,16 @@ export class Sfx implements SfxSink {
     try {
       const name = SFX_NAMES[this.bufs.length];
       if (name !== undefined) {
-        const pcm = render(CONFIG.sfx[name] as Preset, ctx.sampleRate);
-        const b = ctx.createBuffer(1, pcm.length, ctx.sampleRate);
-        b.copyToChannel(pcm, 0);
-        this.bufs.push(b);
+        // Batch 112: one slice of the preset per step (a whole preset took up to 58 ms on the
+        // Mac runner, run 150), the buffer made when the preset is finished.
+        if (this.cur === null) this.cur = new PresetRender(CONFIG.sfx[name] as Preset, ctx.sampleRate);
+        if (this.cur.step(CONFIG.audio.sfxSliceSamples)) {
+          const pcm = this.cur.out;
+          const b = ctx.createBuffer(1, pcm.length, ctx.sampleRate);
+          b.copyToChannel(pcm, 0);
+          this.bufs.push(b);
+          this.cur = null;
+        }
         return this.track(t0, false);
       }
       for (let i = 0; i < CONFIG.audio.sfxVoices; i++) {

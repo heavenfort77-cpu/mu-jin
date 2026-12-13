@@ -310,6 +310,43 @@ describe('browser voice: a late end never ends the next line (batch 33)', () => 
   });
 });
 
+// Batch 112: speechSynthesis.cancel() blocks on the speech service; it is called only when a
+// line of ours is still live (a new line after the last one ended does not call it).
+describe('browser voice cancels only a live line (batch 112)', () => {
+  it('no cancel when idle, one cancel to replace a live line', async () => {
+    class Utt {
+      text: string;
+      rate = 1;
+      pitch = 1;
+      voice: unknown = null;
+      onend: ((e: Event) => void) | null = null;
+      onerror: ((e: Event) => void) | null = null;
+      constructor(t = '') { this.text = t; }
+    }
+    const spoken: Utt[] = [];
+    let cancels = 0;
+    const g = globalThis as unknown as Record<string, unknown>;
+    const old = { w: g.window, u: g.SpeechSynthesisUtterance };
+    g.SpeechSynthesisUtterance = Utt;
+    g.window = { speechSynthesis: { speak: (u: Utt) => spoken.push(u), cancel: () => cancels++, pause() {}, resume() {}, getVoices: () => [], addEventListener() {} } };
+    try {
+      const { BrowserVoice } = await import('../../src/core/browserVoice');
+      const bv = new BrowserVoice();
+      bv.speak(Speaker.Mu, 'test.narrator' as StringKey, 'A', () => undefined);
+      expect(cancels).toBe(0);
+      const a = spoken[0]!;
+      a.onend?.({ target: a } as unknown as Event);
+      bv.speak(Speaker.Mu, 'test.narrator' as StringKey, 'B', () => undefined);
+      expect(cancels).toBe(0);
+      bv.speak(Speaker.Mu, 'test.narrator' as StringKey, 'C', () => undefined);
+      expect(cancels).toBe(1);
+    } finally {
+      g.window = old.w;
+      g.SpeechSynthesisUtterance = old.u;
+    }
+  });
+});
+
 // Run 110: a voice that ends a line at once (a speech engine that errors) must not flash the
 // caption: it stays at least captionMinS.
 describe('caption minimum when the voice ends at once (run 110)', () => {

@@ -108,12 +108,24 @@ describe('sound bank build (batch 32)', () => {
     };
     return { ctx, sfxBus: node() } as unknown as Audio;
   }
-  it('a zero budget still builds one preset per call; the bank is ready after them all', () => {
+  // Batch 112: a zero budget builds one slice (CONFIG.audio.sfxSliceSamples of work) per call, so
+  // no call renders a whole preset; the bank is ready after all the slices.
+  it('a zero budget builds one slice per call; the bank is ready after them all', () => {
     const sfx = new Sfx(fakeAudio());
     let calls = 0;
-    while (!sfx.buildFor(0) && calls < 500) calls++;
+    while (!sfx.buildFor(0) && calls < 100000) calls++;
     expect(sfx.ready).toBe(true);
-    expect(calls).toBe(SFX_NAMES.length);
+    const slice = CONFIG.audio.sfxSliceSamples;
+    let most = 1;
+    for (const name of SFX_NAMES) {
+      const p = CONFIG.sfx[name] as Preset;
+      const n = Math.ceil(presetSeconds(p) * 8000);
+      let work = 2 * n;
+      for (const l of p.layers) work += Math.round(l.dur * 8000);
+      most += Math.ceil(work / slice) + p.layers.length + 3;
+    }
+    expect(calls).toBeGreaterThan(SFX_NAMES.length);
+    expect(calls).toBeLessThanOrEqual(most);
   });
   it('a large budget builds the whole bank in one call', () => {
     const sfx = new Sfx(fakeAudio());

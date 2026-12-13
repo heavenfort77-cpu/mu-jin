@@ -201,6 +201,8 @@ export const CONFIG = {
     // when the card's cap ran out first (before, the bank then never finished: silence).
     sfxWarmBudgetMs: 12,
     sfxPlayBudgetMs: 4,
+    // Batch 112: samples of one preset rendered per build step (a slice, not a whole preset).
+    sfxSliceSamples: 2048,
   },
 
   // Clump Compress (batch 24; GDD 7: the Mothball Warden's gain). Down + Ability: a pellet on

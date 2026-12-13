@@ -29,7 +29,9 @@ export class BrowserVoice implements VoiceBackend {
   speak(speaker: SpeakerId, _key: StringKey, text: string, onEnd: () => void): number {
     if (!this.available) return -1;
     // A line still queued or speaking from before is dropped; its events no longer count.
-    this.cancel();
+    // Batch 112: only when one of ours is live: speechSynthesis.cancel() is a blocking call to
+    // the speech service (about half of a 31 ms frame on the Mac runner, trace run 151).
+    if (this.live !== null) this.cancel();
     try {
       const u = new SpeechSynthesisUtterance(text);
       const mu = speaker === Speaker.Mu;
