@@ -1268,3 +1268,17 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
     (0.30 s), radius 34 (the Elite's size) 25 steps (0.42 s); a slower roll makes it
     worse (5.5: 2 steps, 5.0: 1 step). No value changed.
 - Local: npm run check exit 0, unit 331/331.
+
+## Batch 34 (session 13, 2026-12-13): the sounds that had none
+- Six tonal presets (studio proposals, CONFIG.sfx): moteTick (mote picked up; was the
+  footstep), crackSqueeze (a pellet entering a crack), larvaWind (a moth larva's wind-up,
+  with the small tell; the Warden keeps the big tell only), hairWhirr (a rolling hairball,
+  again every CONFIG.audio.rollWhirrS 0.25 s while it rolls, placed by distance, repeat gap
+  0.12 s), stepRush (the step-through; was the felt jump), flurryStab (each Pin Flurry stab;
+  was the felt slash). larvaWind and hairWhirr join the 1-4 kHz rule (gameplay-critical);
+  hairWhirr's high layer raised from 0.35 to 0.5 to meet it (measured 9.3% first).
+- tests/unit/sfx34.test.ts (5): each sound heard at its moment and count (a 60-step roll
+  whirrs 4 times; 1 squeeze per crack; one larvaWind per larva wind-up; 1 stepRush and
+  CONFIG.rogue.flurryStabs flurryStabs per flurry). Mutation: with the old player, world,
+  warden and hairballs files, 5 of 5 fail.
+- Local: npm run check exit 0, unit 344/344, page 5328.6 kB.

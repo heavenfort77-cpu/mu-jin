@@ -414,7 +414,7 @@ export class Player {
     this.abilityHoldT = 1;
     this.chargeT = 0;
     this.charged = false;
-    this.sfx.play(S.feltJump);
+    this.sfx.play(S.stepRush);
   }
 
   private stepStep(): void {
@@ -458,7 +458,7 @@ export class Player {
     this.comboT = 0;
     this.swing(R.flurryHits, R.stabReachPx + R.flurryReachPx, R.stabThickPx, this.flurryGapSteps);
     this.slashCool = this.flurryGapSteps;
-    this.sfx.play(S.feltSlash);
+    this.sfx.play(S.flurryStab);
   }
 
   // Set by the world when the loadout changes (batch 27): the Rogue's pieces and trinkets.

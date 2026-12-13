@@ -15,6 +15,8 @@ const B = CONFIG.hairball;
 const E = CONFIG.elite;
 const MA = CONFIG.matriarch;
 const HZ = CONFIG.loop.stepHz;
+// Batch 34: a rolling ball whirrs again every this many steps.
+const WHIRR = Math.max(1, Math.round(CONFIG.audio.rollWhirrS * HZ));
 
 export const BState = { Walk: 0, RollTell: 1, Roll: 2, Dizzy: 3, SpitTell: 4, Rest: 5, BurstTell: 6, ShakeTell: 7 } as const;
 export const Kind = { Hairball: 0, Elite: 1, Matriarch: 2 } as const;
@@ -238,6 +240,7 @@ export class Hairballs {
     } else if (b.state === BState.RollTell || b.state === BState.SpitTell || b.state === BState.BurstTell || b.state === BState.ShakeTell) {
       this.stepTell(b, tx, ty);
     } else if (b.state === BState.Roll) {
+      if (b.t > 0 && b.t % WHIRR === 0) cueAt(S.hairWhirr, b.x);
       if (!this.roll(b, room, k.rollSpeed * b.speedK) || b.t >= st.rollMax) this.endRoll(b, st);
     } else if (b.state === BState.Dizzy) {
       if (b.t >= b.dizzyFor) this.go(b, BState.Rest);

@@ -1041,7 +1041,10 @@ export class World {
       return;
     }
     this.doorsUsed++;
-    if (crack) this.cracksUsed++;
+    if (crack) {
+      this.cracksUsed++;
+      this.sfx.play(S.crackSqueeze);
+    }
     const to = ROOMS[d[i + 4]!]!;
     this.startFade(to, d[i + 5]!, false, d[i + 6]!);
   }
@@ -1200,7 +1203,7 @@ export class World {
       if (p.state === PState.Play && dx * dx + dy * dy < reach * reach) {
         p.addMote();
         this.motesTaken++;
-        this.sfx.play(S.feltStep);
+        this.sfx.play(S.moteTick);
         this.motes.release(o);
       } else if (o.life <= 0) {
         this.motes.release(o);

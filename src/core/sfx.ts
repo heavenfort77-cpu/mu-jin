@@ -15,6 +15,7 @@ export const SFX_NAMES = [
   'hitThud', 'popKill', 'tellSmall', 'tellBig', 'hairRoll', 'spitThwip', 'burstFan',
   'muDashTell', 'muBrush', 'muClank', 'slamImpact', 'slamDive', 'compressFold', 'compressUnfold',
   'webTear', 'tapeSnap', 'ventGust', 'larvaSqueak', 'bossDown', 'muSuck', 'muClog',
+  'moteTick', 'crackSqueeze', 'larvaWind', 'hairWhirr', 'stepRush', 'flurryStab',
 ] as const satisfies readonly (keyof typeof CONFIG.sfx)[];
 export type SfxName = (typeof SFX_NAMES)[number];
 

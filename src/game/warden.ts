@@ -231,6 +231,7 @@ export class Warden {
       m.state = WState.Windup;
       m.t = 0;
       cueAt(warden ? S.tellBig : S.tellSmall, m.x);
+      if (!warden) cueAt(S.larvaWind, m.x);
       m.dir = p.x >= m.x ? 1 : -1;
       return;
     }

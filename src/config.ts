@@ -136,7 +136,9 @@ export const CONFIG = {
     // Shortest gap in s before the same sound may start again (a swarm of tells, batch 25).
     sfxMinGapS: 0.05,
     // Longer gaps for sounds a swarm repeats (the den's mites tell several times a second).
-    sfxGapS: { tellSmall: 0.25, popKill: 0.1, hitThud: 0.06 } as Readonly<Record<string, number>>,
+    sfxGapS: { tellSmall: 0.25, popKill: 0.1, hitThud: 0.06, moteTick: 0.03, hairWhirr: 0.12 } as Readonly<Record<string, number>>,
+    // Batch 34: a rolling hairball's whirr repeats this often, s.
+    rollWhirrS: 0.25,
     // Enemy and trap sounds play at full level within this many px of the dustball.
     cueFullPx: 480,
     // ...and fade to silence at this distance (one screen; batch 25).
@@ -321,6 +323,19 @@ export const CONFIG = {
     // Batch 30: Max Suction's rising whine (gameplay-critical: 1-4 kHz layer) and the clog's choke.
     muSuck: { peak: 0.45, layers: [{ wave: 'saw', f0: 120, f1: 300, dur: 2.2, gain: 1, attack: 0.15, vibHz: 9, vibCents: 20 }, { wave: 'sine', f0: 1500, f1: 3600, dur: 2.2, gain: 0.35, attack: 0.2 }] },
     muClog: { peak: 0.5, layers: [{ wave: 'saw', f0: 260, f1: 70, dur: 0.5, gain: 1, attack: 0.005, vibHz: 18, vibCents: 80 }, { wave: 'tri', f0: 2600, f1: 1200, dur: 0.12, gain: 0.6, attack: 0.002 }] },
+    // Batch 34 (studio proposals): the sounds that had none.
+    // Mote picked up: a tiny bright tick (was the footstep).
+    moteTick: { peak: 0.22, layers: [{ wave: 'sine', f0: 2200, f1: 2600, dur: 0.05, gain: 1 }, { wave: 'tri', f0: 1100, f1: 1300, dur: 0.04, gain: 0.3 }] },
+    // A pellet squeezing into a crack: a tight rising squeak.
+    crackSqueeze: { peak: 0.3, layers: [{ wave: 'tri', f0: 600, f1: 1500, dur: 0.22, gain: 1, attack: 0.03, vibHz: 18, vibCents: 70 }, { wave: 'sine', f0: 2400, f1: 3000, dur: 0.12, gain: 0.35, delay: 0.08 }] },
+    // A moth larva winding up its lunge: a rising chitter (with the small tell).
+    larvaWind: { peak: 0.3, layers: [{ wave: 'tri', f0: 900, f1: 1500, dur: 0.3, gain: 1, attack: 0.05, vibHz: 30, vibCents: 90 }, { wave: 'sine', f0: 2600, f1: 3200, dur: 0.2, gain: 0.3, delay: 0.1 }] },
+    // A rolling hairball, repeated every CONFIG.audio.rollWhirrS while it rolls.
+    hairWhirr: { peak: 0.25, layers: [{ wave: 'tri', f0: 200, f1: 240, dur: 0.22, gain: 1, attack: 0.02, vibHz: 24, vibCents: 110 }, { wave: 'tri', f0: 1300, f1: 1200, dur: 0.18, gain: 0.5, attack: 0.02, vibHz: 24, vibCents: 70 }] },
+    // Step-through (Safety Pin): a quick falling rush.
+    stepRush: { peak: 0.32, layers: [{ wave: 'saw', f0: 900, f1: 260, dur: 0.16, gain: 0.6, attack: 0.01 }, { wave: 'tri', f0: 2800, f1: 1600, dur: 0.12, gain: 0.5 }] },
+    // One Pin Flurry stab: a short bright jab.
+    flurryStab: { peak: 0.3, layers: [{ wave: 'tri', f0: 1900, f1: 1300, dur: 0.06, gain: 1 }, { wave: 'sine', f0: 520, f1: 380, dur: 0.05, gain: 0.5 }] },
     bossDown: { peak: 0.4, layers: [{ wave: 'tri', f0: 880, f1: 220, dur: 0.9, gain: 1, attack: 0.02, vibHz: 5, vibCents: 30 }, { wave: 'sine', f0: 1760, f1: 440, dur: 0.7, gain: 0.3, attack: 0.02 }] },
   },
 

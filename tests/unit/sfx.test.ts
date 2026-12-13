@@ -12,7 +12,7 @@ import type { Audio } from '../../src/core/audio';
 import { recordSfx } from './sfxRec';
 
 const SR = 16000;
-const CRITICAL = ['feltSlash', 'feltHurt', 'muDash', 'muBump', 'chimeStart', 'chimeDetect', 'chimeLearn', 'chimeCollect', 'chimeDock', 'hitThud', 'tellSmall', 'tellBig', 'spitThwip', 'burstFan', 'muDashTell', 'muBrush', 'muClank', 'slamImpact', 'tapeSnap', 'ventGust'] as const;
+const CRITICAL = ['feltSlash', 'feltHurt', 'muDash', 'muBump', 'chimeStart', 'chimeDetect', 'chimeLearn', 'chimeCollect', 'chimeDock', 'hitThud', 'tellSmall', 'tellBig', 'spitThwip', 'burstFan', 'muDashTell', 'muBrush', 'muClank', 'slamImpact', 'tapeSnap', 'ventGust', 'larvaWind', 'hairWhirr'] as const;
 
 describe('sound presets (GDD 12)', () => {
   it('names cover every CONFIG.sfx preset', () => {
