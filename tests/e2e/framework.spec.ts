@@ -219,6 +219,9 @@ test('cold open plays to the imu line, then Continue skips it', async ({ page })
   expect(r.warmGpuDraws).toBeGreaterThan(0);
   expect(r.warmGpuSfx).toBe(0);
   expect(r.warmGpuFlushes).toBe(r.warmGpuDraws);
+  // Batch 69h: the warm-up captions ran over the card and are gone once play starts.
+  expect(r.warmGpuCaptions).toBe(true);
+  await expect(page.locator('.caption.warm')).toHaveCount(0);
   expect(r.scene).toBe('game');
   expect(await page.evaluate(() => (window as unknown as W).__game.plugsMatchGains())).toBe(true);
   expect((await page.evaluate(() => (window as unknown as W).__game.gains())).every((g) => g === 0)).toBe(true);

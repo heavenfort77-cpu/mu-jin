@@ -781,6 +781,8 @@ let warmGpuDraws = 0;
 let warmGpuEntries = 0;
 let warmGpuCapped = false;
 let warmGpuFlushes = 0;
+// Batch 69h: the captions shown over the card during the settle wait (once).
+let rhCaptions = false;
 // Sounds the real player played during the rehearsal (must stay 0: it is silent).
 let warmGpuSfx = 0;
 let rhSfx0 = 0;
@@ -823,9 +825,14 @@ function rehearse(): void {
     warmGpuCapped = true;
     endRehearsal();
   }
+  if (!rhCaptions) {
+    rhCaptions = true;
+    ui.warmCaptions(WARM_CAPTION);
+  }
   if (rhLastT > 0) rhSettle = t - rhLastT <= CONFIG.perf.warmGpuSettleMs ? rhSettle + 1 : 0;
   rhLastT = t;
   if (rhSettle >= CONFIG.perf.warmGpuSettleFrames || capped) {
+    ui.warmCaptions(null);
     if (capped) warmGpuCapped = true;
     warmGpuMs = t - rhT0;
     warmDraw();
@@ -938,6 +945,8 @@ const WARM_FONTS: readonly string[] = [
   CONFIG.eliteArena.cardFont,
 ];
 const WARM_TEXT = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 .,:;!?\'"()-/+%';
+// Batch 69h: the caption warm-up line: the letters above plus every other mark the strings use.
+const WARM_CAPTION = WARM_TEXT + ' \u00b7\u2026\u2191\u2193\u5875\u7121';
 function warmDraw(): void {
   if (!CONFIG.perf.warmDraw) return;
   bakeRoomNow();
@@ -1104,6 +1113,7 @@ const game = {
     warmGpuCapped,
     warmGpuSfx,
     warmGpuFlushes,
+    warmGpuCaptions: rhCaptions,
     humLevel: sfx.humLevel,
     humWrites: sfx.humWrites,
     rogue: { stepThroughs: world.player.stepThroughs, flurries: world.player.flurries, evades: world.player.evades, crits: world.crits, pockets: world.gear.pockets, worn: world.gear.mask(), pinX: world.pinX, abilityOn: input.abilityVisible },

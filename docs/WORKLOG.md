@@ -2097,3 +2097,10 @@ Owner, 21:43: "find the problem. don keep fucking guessing and what else not pla
   Each rehearsal draw is now followed by using the game canvas as an image source (into a 1 x 1 cleared
   sink), which sends its recorded draws to the GPU. Counted (warmGpuFlushes = warmGpuDraws, gated).
   Test of the idea: the trace's Mu round-1 +4 s task should be gone. The caption task is a separate item.
+- Run 127 (32b8ee5, trace): Mu round-1 +4.0-4.2 s GPU task gone in all 3 runners (was 257-337 ms in 3 of
+  3, runs 125-126). Proof that those rehearsal draws had not reached the GPU before 69g. Left in Mu round 1:
+  370-471 ms at +8.3-8.5 s, 86-112 ms after the first caption (mu.habitNeedle), 3 of 3; round 2: none.
+  Display backpressure tasks (Present) 115-172 ms in some scenes, both rounds.
+- 69h (game): during the settle wait, both caption styles (Mu, narrator) show over the loading card at
+  2% opacity with every letter and mark the strings use, then hide before play. Counted, gated.
+  Test of the idea: the trace's Mu round-1 +8.3 s task should be gone.

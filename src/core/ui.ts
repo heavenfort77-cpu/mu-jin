@@ -100,6 +100,17 @@ export class Ui implements CaptionSink {
     setFlag(el, 'hidden', false);
   }
 
+  // Batch 69h: both caption styles shown over the loading card, nearly transparent, while it
+  // waits for the GPU (null hides them again). Run 127: the first Mu caption of a page was
+  // followed by a 370-471 ms GPU job on all 3 runners; round 2: none.
+  warmCaptions(text: string | null): void {
+    for (const el of [this.capMu, this.capNar]) {
+      setFlag(el, 'warm', text !== null);
+      setFlag(el, 'hidden', text === null);
+      setText(el, text ?? '');
+    }
+  }
+
   hide(sp: SpeakerId): void {
     setFlag(sp === Speaker.Mu ? this.capMu : this.capNar, 'hidden', true);
   }
