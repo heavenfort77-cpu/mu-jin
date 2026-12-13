@@ -405,7 +405,149 @@ type RoomBake = (g: Ctx2D, room: RoomDef, i: number, W: number, H: number) => vo
 export function roomBake(room: RoomDef): RoomBake | null {
   if (deskArt(room)) return bakeDeskChunk;
   if (F.altar.on && room.id === RoomId.R7) return bakeAltarChunk;
+  if (F.abyss.on && room.id === RoomId.R4) return bakeAbyssChunk;
   return null;
+}
+
+// Batch 73: the tones for a felt room's own platforms (the box solids drawn over the bake):
+// fill and lit top. Carpet rooms keep F.solid / F.solidTop.
+const SOLID_CARPET: readonly string[] = [F.solid, F.solidTop];
+const SOLID_ABYSS: readonly string[] = [F.abyss.slat, F.abyss.slatTop];
+export function solidTones(room: RoomDef): readonly string[] {
+  if (room.id === RoomId.R4 && F.abyss.on) return SOLID_ABYSS;
+  return SOLID_CARPET;
+}
+
+// The floor of a baked room follows its floor solids (those at or below the floor line), so
+// a pit stays open: material in each solid's rect, dark everywhere else below the floor line.
+function floorSolids(g: Ctx2D, room: RoomDef, x0: number, W: number, H: number, fill: string | CanvasGradient, pit: string): void {
+  const L = room.floorY;
+  g.fillStyle = pit;
+  g.fillRect(0, L, W, H - L);
+  g.fillStyle = fill;
+  const s = room.solids;
+  for (let i = 0; i < s.length; i += 4) {
+    if (s[i + 1]! < L) continue;
+    const a = s[i]! - x0;
+    const b = a + s[i + 2]!;
+    if (b < 0 || a > W) continue;
+    g.fillRect(a, s[i + 1]!, s[i + 2]!, s[i + 3]!);
+  }
+}
+
+// R4 Under-Bed Abyss (batch 73): darkness under the bed. The bed's underside is a ceiling of
+// giant slats and sagging box-spring cloth far above; lost things loom out of focus (a sock,
+// a coin on edge); thin cracks of light fall where the room's sunbeams are (decision 20);
+// dusty floorboards, the cobweb pit left open.
+export function bakeAbyssChunk(g: Ctx2D, room: RoomDef, i: number, W: number, H: number): void {
+  const A = F.abyss;
+  const L = room.floorY;
+  const x0 = i * W;
+  const r = rng(F.seed + room.id * 101 + i * 7 + 13);
+  const wg = g.createLinearGradient(0, 0, 0, L);
+  wg.addColorStop(0, A.wallTop);
+  wg.addColorStop(1, A.wallBottom);
+  g.fillStyle = wg;
+  g.fillRect(0, 0, W, H);
+  const blur = 'filter' in g;
+  // The bed's underside: box-spring cloth sagging between giant slats.
+  if (blur) g.filter = `blur(${A.farBlurPx}px)`;
+  g.fillStyle = A.cloth;
+  g.beginPath();
+  g.moveTo(0, 0);
+  for (let x = 0; x <= W; x += 40) g.lineTo(x, A.clothY + Math.sin((x0 + x) * 0.012) * 10);
+  g.lineTo(W, 0);
+  g.closePath();
+  g.fill();
+  g.fillStyle = A.slatFar;
+  for (let sx = A.slatGapPx - (x0 % A.slatGapPx) - A.slatW; sx < W; sx += A.slatGapPx) g.fillRect(sx, 0, A.slatW, A.slatY);
+  // Lost things, out of focus on the far floor: a sock heap and a coin on edge.
+  for (let k = 0; k < 2; k++) {
+    const fx = r() * W;
+    const kind = (i + k) % 2;
+    g.fillStyle = kind === 0 ? A.sock : A.coin;
+    g.beginPath();
+    if (kind === 0) g.ellipse(fx, L - 50, 150 + r() * 60, 70 + r() * 30, (r() - 0.5) * 0.3, 0, Math.PI * 2);
+    else g.ellipse(fx, L - 120, 28, 120, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+  if (blur) g.filter = 'none';
+  g.fillStyle = `rgba(4,3,5,${A.dimFar})`;
+  g.fillRect(0, 0, W, L);
+  // Cracks of light: thin warm shafts from the bed's edge, with a pool on the boards.
+  const sb = room.sunbeams;
+  g.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < sb.length; k += 2) {
+    const a = sb[k]! - x0;
+    const b = a + sb[k + 1]!;
+    if (b < -A.leanPx || a > W + A.leanPx) continue;
+    const gr = g.createLinearGradient(0, 0, 0, L);
+    gr.addColorStop(0, `rgba(${A.lightRgb},${A.lightAlpha})`);
+    gr.addColorStop(1, `rgba(${A.lightRgb},${A.lightAlpha * 0.5})`);
+    g.fillStyle = gr;
+    g.beginPath();
+    g.moveTo(a - A.leanPx + 10, 0);
+    g.lineTo(b - A.leanPx - 10, 0);
+    g.lineTo(b, L);
+    g.lineTo(a, L);
+    g.closePath();
+    g.fill();
+    // Motes in the crack.
+    g.fillStyle = `rgba(${A.lightRgb},0.55)`;
+    for (let m = 0; m < A.motes; m++) {
+      const t = r();
+      const mx = a - A.leanPx * (1 - t) + r() * (b - a);
+      g.fillRect(mx, t * L, 1.2, 1.2);
+    }
+    const pool = g.createRadialGradient((a + b) / 2, L + 4, 4, (a + b) / 2, L + 4, A.poolPx);
+    pool.addColorStop(0, `rgba(${A.lightRgb},0.35)`);
+    pool.addColorStop(1, `rgba(${A.lightRgb},0)`);
+    g.fillStyle = pool;
+    g.fillRect(0, L - A.poolPx, W, H - L + A.poolPx);
+  }
+  g.globalCompositeOperation = 'source-over';
+  // Dusty floorboards, the pit left open.
+  floorSolids(g, room, x0, W, H, A.board, A.pit);
+  g.save();
+  g.beginPath();
+  const s = room.solids;
+  for (let k = 0; k < s.length; k += 4) if (s[k + 1]! >= L) g.rect(s[k]! - x0, s[k + 1]!, s[k + 2]!, s[k + 3]!);
+  g.clip();
+  g.strokeStyle = A.boardSeam;
+  g.lineWidth = 2;
+  g.beginPath();
+  for (let bx = A.boardPx - (x0 % A.boardPx); bx < W; bx += A.boardPx) {
+    g.moveTo(bx, L);
+    g.lineTo(bx - 24, H);
+  }
+  g.stroke();
+  g.strokeStyle = A.grain;
+  g.lineWidth = 1;
+  for (let k = 0; k < A.grainLines; k++) {
+    const y = L + 4 + r() * (H - L - 8);
+    const x = r() * W;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + 30 + r() * 120, y + (r() - 0.5) * 2);
+    g.stroke();
+  }
+  // Grey dust lying on the boards (the dustball's own kind, everywhere down here).
+  g.fillStyle = A.fuzz;
+  for (let k = 0; k < A.fuzzN; k++) {
+    g.beginPath();
+    g.ellipse(r() * W, L + 2 + r() * 8, 6 + r() * 16, 1.5 + r() * 2, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.fillStyle = A.boardEdge;
+  g.fillRect(0, L, W, 1);
+  g.restore();
+  // Out-of-focus foreground: dark fuzz at the bottom edge.
+  g.fillStyle = A.fg;
+  for (let k = 0; k < 12; k++) {
+    g.beginPath();
+    g.ellipse(r() * W, H + 26, 30 + r() * 30, 34 + r() * 20, 0, 0, Math.PI * 2);
+    g.fill();
+  }
 }
 
 // R7 Baseboard Altar (batch 71): Mu's room, the Spotless Void. The baseboard towers as a dark

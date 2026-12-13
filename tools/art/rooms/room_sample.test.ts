@@ -12,7 +12,7 @@ it('room sample', async () => {
   const { CONFIG } = await import('../../../src/config');
   const rooms = (await import('../../../src/game/rooms')) as any;
   const { BakeCache } = await import('../../../src/core/bake');
-  const { FeltArt } = await import('../../../src/game/felt');
+  const { FeltArt, solidTones } = await import('../../../src/game/felt');
   const { drawMuBody, MuLook } = await import('../../../src/game/muArt');
   const name = process.env.ROOM ?? 'R7';
   const room = rooms[name];
@@ -34,6 +34,16 @@ it('room sample', async () => {
     const bctx = bg.getContext('2d') as any;
     bctx.translate(-cx, 0);
     art.drawRoom(bctx, room, cx);
+    // The room's own platforms, as the world draws them over a felt backdrop.
+    const tones = solidTones(room);
+    const so = room.solids;
+    for (let k = 0; k < so.length; k += 4) {
+      if (so[k + 1] >= L || so[k + 1] === 0) continue;
+      bctx.fillStyle = tones[0];
+      bctx.fillRect(so[k], so[k + 1], so[k + 2], so[k + 3]);
+      bctx.fillStyle = tones[1];
+      bctx.fillRect(so[k], so[k + 1], so[k + 2], 4);
+    }
     bctx.setTransform(1, 0, 0, 1, 0, 0);
     const out = createCanvas(V.width * S, V.height * S);
     const ctx = out.getContext('2d') as any;

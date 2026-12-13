@@ -20,7 +20,7 @@ import { Den } from './den';
 import { Warden } from './warden';
 import { Prism } from './prism';
 import { Narration } from './narration';
-import { deskArt, FeltArt } from './felt';
+import { deskArt, FeltArt, solidTones } from './felt';
 import { Doc, Species } from './doc';
 import { Gain, GAIN_KEYS } from './gains';
 import { Gear, ITEM_BALLOON, ITEM_BATTERY, ITEM_CARDS, ITEM_CLOAK, ITEM_DRYER, ITEM_FOIL, ITEM_GLOWSTAR, ITEM_GOGGLES, ITEM_ROBE, ITEM_RUBBER, ITEM_SHAVING, ITEM_SPOON, ITEM_WATCH, itemOfGain, Way } from './gear';
@@ -1829,9 +1829,10 @@ export class World {
     // that start at the top (the Prism's gate and far wall).
     const fy = room.floorY;
     const top = felt && deskArt(room) ? 1 : fy;
-    ctx.fillStyle = felt ? CONFIG.felt.solid : W.colSolid;
+    const tones = solidTones(room);
+    ctx.fillStyle = felt ? tones[0]! : W.colSolid;
     for (let i = from; i < s.length; i += 4) if (i !== plug && !(felt && s[i + 1]! >= top)) ctx.fillRect(s[i]!, s[i + 1]!, s[i + 2]!, s[i + 3]!);
-    ctx.fillStyle = felt ? CONFIG.felt.solidTop : W.colSolidTop;
+    ctx.fillStyle = felt ? tones[1]! : W.colSolidTop;
     for (let i = from; i < s.length; i += 4) if (i !== plug && !(felt && s[i + 1]! >= top)) ctx.fillRect(s[i]!, s[i + 1]!, s[i + 2]!, 4);
     calls += (s.length - from) / 2;
     calls += this.drawWebs(ctx, room);

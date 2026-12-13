@@ -1677,6 +1677,48 @@ export const CONFIG = {
       fgPx: 26,
       fg: '#0a0909',
     },
+    // Batch 73: R4 Under-Bed Abyss, darkness under the bed. Off = the box prototype.
+    abyss: {
+      on: true,
+      wallTop: '#040306',
+      wallBottom: '#0f0b0a',
+      // The bed's underside far above: box-spring cloth (its sag line y), slats (height, width,
+      // spacing), blur px.
+      cloth: '#1a1414',
+      clothY: 70,
+      slatFar: '#241a14',
+      slatY: 110,
+      slatW: 90,
+      slatGapPx: 420,
+      farBlurPx: 5,
+      // Lost things out of focus: a sock heap, a coin on edge.
+      sock: '#22201f',
+      coin: '#3a3022',
+      // Veil over the far layer, 0-1.
+      dimFar: 0.35,
+      // Cracks of light: colour, strength, lean px, motes per crack, floor pool radius px.
+      lightRgb: '255,214,160',
+      lightAlpha: 0.32,
+      leanPx: 90,
+      motes: 26,
+      poolPx: 130,
+      // Floorboards: wood, seams, board width px, grain strokes per screen, lit front edge.
+      board: '#2c2018',
+      boardSeam: '#120c09',
+      boardPx: 150,
+      grain: 'rgba(90,66,48,0.35)',
+      grainLines: 70,
+      boardEdge: '#5a4636',
+      // Grey dust on the boards: tone and count per screen.
+      fuzz: 'rgba(110,112,112,0.35)',
+      fuzzN: 40,
+      // The open pit under the cobweb.
+      pit: '#050404',
+      // Bed-slat stubs (the room's platforms): fill and lit top.
+      slat: '#3a2a1e',
+      slatTop: '#8a6a4c',
+      fg: '#060505',
+    },
     desk: {
       // Wall behind the desk and the one warm window light (upper left).
       wallTop: '#1a1210',

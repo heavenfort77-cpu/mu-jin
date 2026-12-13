@@ -2143,3 +2143,10 @@ open items stay in the handoff.
   plus the turret), rows rest and overheated; muArt.drawMuBody draws it (mirrored facing right). Wheels,
   scan slit, front lens, brush, intake stay per frame, so every tell is unchanged. CONFIG.felt.mu (on).
 - Unit 477/477; e2e cold open, mu3, mu4, perfFight PASS.
+
+## Batch 73 (2026-12-14, session 16): R4 Under-Bed Abyss in felt
+- bakeAbyssChunk (CONFIG.felt.abyss, on): the bed's underside (box-spring cloth, giant slats) out of focus,
+  lost things (sock heap, coin on edge), cracks of light on the room's sunbeams with motes and floor pools,
+  dusty floorboards with grey fuzz; floorSolids() keeps the cobweb pit open. Platforms (bed-slat stubs)
+  take wood tones via solidTones(room). Room tool now draws the platforms too.
+- Contrast behind the dustball 100% on all 3 screens. Unit 477/477; e2e warden set PASS.
