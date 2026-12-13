@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { A, Input } from '../../src/core/input';
 import { Gain } from '../../src/game/gains';
-import { GATE_OPEN_X, HUB, HUB_UPPER_Y, R1, R3, RoomId, type RoomDef } from '../../src/game/rooms';
+import { GATE_OPEN_X, HUB, HUB_UPPER_Y, R1, R3, RoomId, skipColBottom, skipColX, type RoomDef } from '../../src/game/rooms';
+import { CONFIG } from '../../src/config';
 import { World } from '../../src/game/world';
 
 // Batch 13: the T0 loop's rooms (GDD 7): wall-jump, doors, the shortcut plug, cable A, the
@@ -132,9 +133,10 @@ describe('T0 rooms (batch 13, GDD 7)', () => {
     expect(w.player.y).toBe(HUB_UPPER_Y);
   });
 
-  it("Mu's door stays shut until both cables are cut, then leads to R7", () => {
+  it("Mu's door stays shut until both cables (and, batch 55, all four power cords) are cut, then leads to R7", () => {
     const { w, inp } = make(HUB, HUB.w - 145, HUB_UPPER_Y);
     w.gain(Gain.CableA);
+    for (const g of [Gain.CordR4, Gain.CordR6, Gain.CordR9, Gain.CordR12]) w.gains[g] = 1;
     settle(w, inp, 3);
     expect(w.nearDoor).toBeGreaterThanOrEqual(0);
     useDoor(w, inp);
@@ -144,16 +146,15 @@ describe('T0 rooms (batch 13, GDD 7)', () => {
     expect(w.room.id).toBe(RoomId.R7);
   });
 
-  it('expert skip: drifting in the warm air, then right, lands on the upper floor without wall-jump', () => {
-    const { w, inp } = make(HUB, 380);
+  // Batch 55: the one tall column became a chain of short ones (the skip to Mu, skip.test.ts);
+  // drifting in the first still rises, and only to its top.
+  it('warm air: drifting in the first column rises to its top and no higher', () => {
+    const { w, inp } = make(HUB, skipColX(0));
     step(w, inp, [A.Jump]);
-    for (let i = 0; i < 400 && w.player.y > 60; i++) step(w, inp, [A.Jump]);
-    expect(w.player.y).toBeLessThan(60);
-    expect(w.player.updraftSteps).toBeGreaterThan(100);
-    for (let i = 0; i < 600 && !w.player.onGround; i++) step(w, inp, [A.Jump], 1);
-    expect(w.player.onGround).toBe(true);
-    expect(w.player.y).toBe(HUB_UPPER_Y);
-    expect(w.player.x).toBeGreaterThan(1100);
-    expect(w.player.cling).toBe(false);
+    for (let i = 0; i < 400; i++) step(w, inp, [A.Jump]);
+    expect(w.player.updraftSteps).toBeGreaterThan(30);
+    const top = skipColBottom(0) - CONFIG.skip.colH;
+    expect(w.player.y).toBeGreaterThan(top - 10);
+    expect(w.player.y).toBeLessThan(top + 10);
   });
 });

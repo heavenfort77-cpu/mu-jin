@@ -38,10 +38,12 @@ describe('Cracks and R8 Laundry Pile (batch 28)', () => {
     rollTo(cx + 40);
     idle(30);
     expect([w.room.id, w.cracksUsed]).toEqual([RoomId.Hub, 0]);
-    // Both cables cut: the pellet squeezes through into R7's antechamber, unfolded.
+    // Both cables and (batch 55) all four power cords cut: the pellet squeezes through into
+    // R7's antechamber, unfolded.
     fresh(HUB, cx - 120);
     w.gains[Gain.CableA] = 1;
     w.arena.cableCut = true;
+    for (const g of [Gain.CordR4, Gain.CordR6, Gain.CordR9, Gain.CordR12]) w.gains[g] = 1;
     pellet();
     rollTo(cx + 40);
     untilRoom(RoomId.R7);

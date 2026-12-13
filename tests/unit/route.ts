@@ -6,9 +6,10 @@ import { EndState } from '../../src/game/ending';
 import { BState, type Hairball } from '../../src/game/hairballs';
 import { MuMove } from '../../src/game/muFight';
 import { Weapon } from '../../src/game/player';
-import { DOOR_CRACK, DOOR_CRACK_CABLES, HUB, HUB_UPPER_Y, R1, R3, R4, R7, R8, RoomId, type RoomDef } from '../../src/game/rooms';
+import { DOOR_CRACK, DOOR_CRACK_CABLES, HUB, HUB_UPPER_Y, R1, R3, R4, R7, R8, RoomId, skipColX, type RoomDef } from '../../src/game/rooms';
 import { World } from '../../src/game/world';
 import { AVERAGE, Monitor, wardenFight } from './bots';
+import { type Hop, planSkip, runChain, skipSteps } from './skipRunner';
 import { trapMove } from './trapGuard';
 
 // Batch 32: the walking helpers of the route tests (moved unchanged from t0run.test.ts and
@@ -376,4 +377,22 @@ export function t1Rooms(lap: (name: string) => void) {
   walkTo(R4.doors[0]! + 30, HZ * 120);
   door();
   expect([w.room.id, w.player.y]).toEqual([RoomId.Hub, HUB_UPPER_Y]);
+}
+
+// Batch 55: Mu's door needs all four power cords, which a T0-T2 kit cannot cut; these routes
+// reach Mu by the warm-air skip (the rush walked). The walker lines up under the first column
+// (a player does it by eye) and plays the planner's exact timing; tests/unit/skip.test.ts
+// measures the timing a player needs.
+let skipPlan: Hop[] | null = null;
+export function ventToMu() {
+  const w = R.w;
+  walkTo(skipColX(0), HZ * 120);
+  w.player.place(skipColX(0), w.room.floorY);
+  if (skipPlan === null) skipPlan = planSkip().plan;
+  const s0 = skipSteps;
+  const r = runChain(w, R.inp, skipPlan, 0, 0, null);
+  R.t += skipSteps - s0;
+  expect(r.ok).toBe(true);
+  for (let i = 0; i < 60 && w.fadeT >= 0; i++) step();
+  expect(w.room.id).toBe(RoomId.R7);
 }

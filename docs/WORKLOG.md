@@ -1754,3 +1754,29 @@ Sweeps (t2sweep.test.ts): one run per profile flipped between win and loss with 
   53); new heavy scene 'rush' (T0 kit, no cords: pace, heavy hits, sentinels from phase 1),
   held in its last phase (proof: 2 phases).
 - Local: npm run check exit 0, unit 466/466 (+1 skipped: the runner tool), page 6255.2 kB.
+
+## Batch 55 (2026-12-13): the way to Mu needs the full game; one hard skip
+- Owner (14:28): "when i say speed runner. i mean not to let them reach mu in 4 room easily."
+- Mu's dock door and the crack into R7 now need both cables AND all four power cords
+  (CONFIG.skip.cordDoor). The cords still weaken Mu (batch 53), so a skipper meets Mu at full
+  strength, as in Breath of the Wild.
+- The one skip (replaces decision 95's single tall warm-air column, whose purpose, reaching
+  the door without wall-jump, ended with the cord lock): the radiator's warm air is a chain
+  of 7 thin columns (12 px wide, 75 px tall, 12 px overlap, centres alternating 70 px apart)
+  up to a duct grille in the ceiling that leads into R7 beside its main door. Drift up one,
+  wait at its top, hold toward the next and let go inside it. A miss drops him to the floor.
+  Uses only jump and drift (a T0 dustball, with or without wall-jump). Values are proposals.
+- tests/unit/skipRunner.ts and skip.test.ts: a planner finds, per hop, the timings that work
+  and picks the safest; a runner plays it with Gaussian timing error on every press and
+  release (sd in steps, 1 step = 16.7 ms) plus one correction tap 0.15 s after a miss. 300
+  attempts per sd: sd 1 step 105 (35%), 1.5 steps 48 (16%), 2 steps 18 (6%), 3 steps 2
+  (0.7%). Layouts tried: 6 columns 12 px 131/69/40/10; 7 columns 10 px 36/10/3/1; 6 columns
+  10 px 50/24/5/2. Human timing sd per press is an assumption (top runner about 1-1.5 steps,
+  typical player about 3), not measured here.
+- Routes: T0, T1 and T2 kits cannot cut all four cords, so their walked routes reach Mu by
+  the skip (the rush walked); the T3 route still uses the crack with all cords cut. Walker
+  times: T0 1011.8 s (was 472.2; Mu at rush strength), T1 1485.6 s (Mu fight 832.6 s with 3
+  cords uncut, walker unhurtable), T2 866.5 s, T3 960.2 s.
+- Tests changed on purpose: rooms.test (door needs the cords; the old single-column skip test
+  is now "the first column rises to its top"), r8run and sfx34 (the crack needs the cords).
+- Local: npm run check exit 0, unit 469/469 (+1 skipped), page 6256.2 kB.

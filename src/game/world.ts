@@ -213,6 +213,8 @@ export class World {
   // The door the dustball stands in (index into room.doors, or -1) and doors used.
   nearDoor = -1;
   doorsUsed = 0;
+  // Batch 55: times he went through the duct grille (the skip to Mu).
+  ventsUsed = 0;
   // Cracks squeezed through (batch 28, tests); a shut crack beeped this visit.
   cracksUsed = 0;
   private crackBeeped = false;
@@ -1068,6 +1070,11 @@ export class World {
     return this.gains[Gain.Dash] === 1 ? this.muPhases() : 99;
   }
 
+  // Batch 55: Mu's door (and the crack into R7) needs all four cords (CONFIG.skip.cordDoor).
+  cordsDoorOpen(): boolean {
+    return !CONFIG.skip.cordDoor || this.cordsUncut() === 0;
+  }
+
   // Batch 53: which cords are cut, a bit per cord (R4, R6, R9, R12), for the door's plugs.
   private cordsCutMask(): number {
     const g = this.gains;
@@ -1446,6 +1453,14 @@ export class World {
   // still holds beeps once per visit. Anyone else does not see a crack as a door.
   private doors(input: Input): void {
     const p = this.player;
+    // Batch 55: the duct grille, entered by touching it in the air (the skip to Mu).
+    const v = this.room.vent;
+    if (v !== undefined && !p.onGround && p.x > v[0]! && p.x < v[0]! + v[2]! && p.y - p.bodyH < v[1]! + v[3]!) {
+      this.ventsUsed++;
+      this.sfx.play(S.crackSqueeze);
+      this.startFade(ROOMS[v[4]!]!, v[5]!, false, v[6]!);
+      return;
+    }
     this.nearDoor = p.onGround ? doorAt(this.room, p.x, p.y) : -1;
     if (this.nearDoor < 0) {
       this.crackBeeped = false;
@@ -1459,7 +1474,7 @@ export class World {
       return;
     }
     if (!crack && input.pressed[A.Up] === 0) return;
-    if (!doorOpen(this.room, i, this.gains[Gain.CableA] === 1, this.arena.cableCut)) {
+    if (!doorOpen(this.room, i, this.gains[Gain.CableA] === 1, this.arena.cableCut, this.cordsDoorOpen())) {
       if (!crack || !this.crackBeeped) this.sfx.play(S.muBeep);
       this.crackBeeped = crack;
       return;
@@ -1695,7 +1710,7 @@ export class World {
     const felt = this.art !== null && this.art.roomReady(room);
     if (felt) calls += this.art!.drawRoom(ctx, room, cx);
     calls += this.drawRoom(ctx, felt);
-    calls += drawFeatures(ctx, room, this.bobT, this.gains[Gain.CableA] === 1, this.arena.cableCut, this.nearDoor, room.cordGain !== undefined && this.gains[room.cordGain] === 1);
+    calls += drawFeatures(ctx, room, this.bobT, this.gains[Gain.CableA] === 1, this.arena.cableCut, this.nearDoor, room.cordGain !== undefined && this.gains[room.cordGain] === 1, this.cordsDoorOpen());
     calls += this.traps.draw(ctx, room);
     calls += this.arena.draw(ctx, room);
     calls += this.den.draw(ctx, room);

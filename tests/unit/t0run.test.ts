@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../../src/config';
 import { RepeatGate, S, setCueSink, SFX_NAMES, silentSfx } from '../../src/core/sfx';
-import { endingToHub, muT0, newWalk, R, door, t0ToUpperFloor, walkTo } from './route';
+import { endingToHub, muT0, newWalk, R, t0ToUpperFloor, ventToMu } from './route';
 import { HUB, RoomId } from '../../src/game/rooms';
 
 // Batch 18: the whole T0 route, walked (no teleports): hub → R1 (Elite, Lens, cable B) →
@@ -20,9 +20,9 @@ describe('T0 end to end (batch 18)', () => {
     setCueSink({ play: (id) => { if (gate.allow(id, R.t / HZ)) heard[id]!++; } });
     const w = newWalk();
     t0ToUpperFloor();
-    // Mu's door, both cables cut.
-    walkTo(HUB.w - 145);
-    door();
+    // Batch 55: Mu's door also needs the four power cords (the full game); a T0 kit reaches
+    // Mu only by the warm-air skip (the rush).
+    ventToMu();
     expect(w.room.id).toBe(RoomId.R7);
     muT0();
     endingToHub();

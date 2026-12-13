@@ -36,6 +36,9 @@ export interface RoomDef {
   fleas?: Float32Array;
   // Batch 48: Roach Sentinels' start x on the floor.
   roaches?: Float32Array;
+  // Batch 55: a duct grille entered by touching it in the air: x, y, w, h, target room,
+  // target x, target feet y (hub only: the skip to Mu).
+  vent?: Float32Array;
   // Batch 53: one of Mu's power cords, hanging from the ceiling to y at x (a slash cuts it),
   // and the gain that records the cut. Absent: no cord.
   cordX?: number;
@@ -121,6 +124,29 @@ const FLOOR = H - CONFIG.coldOpen.floorPx;
 const HUB_W = W * CONFIG.coldOpen.roomScreensX;
 // The hub's upper floor (GDD 7: the Den's climb comes out here; Mu's door stands on it).
 export const HUB_UPPER_Y = 230;
+// Batch 55: the warm-air chain (CONFIG.skip): column i's centre x and its top and bottom y.
+const SK = CONFIG.skip;
+export function skipColX(i: number): number {
+  return SK.x0 + (i % 2 === 1 ? SK.dx : 0);
+}
+export function skipColBottom(i: number): number {
+  return H - CONFIG.coldOpen.floorPx - i * (SK.colH - SK.overlap);
+}
+function skipColumns(): Float32Array {
+  const u = new Float32Array(SK.cols * 4);
+  for (let i = 0; i < SK.cols; i++) {
+    u[i * 4] = skipColX(i) - SK.colW / 2;
+    u[i * 4 + 1] = skipColBottom(i) - SK.colH;
+    u[i * 4 + 2] = SK.colW;
+    u[i * 4 + 3] = SK.colH;
+  }
+  return u;
+}
+// The duct grille over the last column: x, y, w, h, then R7 and where he lands there.
+function skipVent(): Float32Array {
+  const x = skipColX(SK.cols - 1);
+  return Float32Array.of(x - SK.ventHalfW, 0, SK.ventHalfW * 2, SK.ventH, RoomId.R7, 75, H - CONFIG.coldOpen.floorPx);
+}
 // The hub's door to R4 (batch 26), on the upper floor between the plug and Mu's door.
 const R4_HUB_DOOR_X = 1250;
 const R3_MOUTH_Y = 230;
@@ -179,9 +205,10 @@ export const HUB: RoomDef = {
     // keeps Mu's lock: both cables cut (studio assumption, so T0's two goals still hold).
     HUB_CRACK_X, FLOOR - CRACK_H, CRACK_W, CRACK_H, RoomId.R7, R7_CRACK_X + CRACK_W / 2, FLOOR, DOOR_CRACK_CABLES,
   ),
-  // In front of the radiator: a narrow column of warm air to the ceiling; drifting in it
-  // rises (the expert skip, decision 95; width and place are proposals).
-  updrafts: Float32Array.of(372, 20, 16, FLOOR - 20),
+  // In front of the radiator: warm air rising to the ceiling; drifting in it rises. Batch 55:
+  // a chain of thin columns up to the duct grille (the one skip to Mu, decision 151).
+  updrafts: skipColumns(),
+  vent: skipVent(),
   artSolids: 2,
   webs: Int16Array.of(),
   plugSolid: 3,

@@ -18,10 +18,11 @@ export function doorAt(room: RoomDef, x: number, y: number): number {
 }
 
 // Whether door i can be walked through now.
-export function doorOpen(room: RoomDef, i: number, cableA: boolean, cableB: boolean): boolean {
+// cords (batch 55): Mu's four power cords all cut (always true with CONFIG.skip.cordDoor off).
+export function doorOpen(room: RoomDef, i: number, cableA: boolean, cableB: boolean, cords = true): boolean {
   const lock = room.doors[i + 7]!;
   if (lock === DOOR_OPEN || lock === DOOR_CRACK) return true;
-  if (lock === DOOR_CABLES || lock === DOOR_CRACK_CABLES) return cableA && cableB && room.doors[i + 4]! >= 0;
+  if (lock === DOOR_CABLES || lock === DOOR_CRACK_CABLES) return cableA && cableB && cords && room.doors[i + 4]! >= 0;
   return false;
 }
 
@@ -63,7 +64,7 @@ function drawCable(ctx: CanvasRenderingContext2D, cx: number, cy: number, cut: b
   }
 }
 
-export function drawFeatures(ctx: CanvasRenderingContext2D, room: RoomDef, t: number, cableACut: boolean, cableBCut: boolean, nearDoor: number, cordCut = false): number {
+export function drawFeatures(ctx: CanvasRenderingContext2D, room: RoomDef, t: number, cableACut: boolean, cableBCut: boolean, nearDoor: number, cordCut = false, cords = true): number {
   let calls = 0;
   const u = room.updrafts;
   if (u.length > 0) {
@@ -91,7 +92,7 @@ export function drawFeatures(ctx: CanvasRenderingContext2D, room: RoomDef, t: nu
     ctx.fillRect(d[i]!, d[i + 1]!, d[i + 2]!, d[i + 3]!);
     calls++;
   }
-  if (nearDoor >= 0 && doorOpen(room, nearDoor, cableACut, cableBCut)) {
+  if (nearDoor >= 0 && doorOpen(room, nearDoor, cableACut, cableBCut, cords)) {
     const x = d[nearDoor]! + d[nearDoor + 2]! / 2;
     const y = d[nearDoor + 1]! - F.arrowGapPx;
     ctx.fillStyle = F.colArrow;
@@ -107,6 +108,15 @@ export function drawFeatures(ctx: CanvasRenderingContext2D, room: RoomDef, t: nu
     ctx.fillStyle = F.colCable;
     drawCable(ctx, room.cableAX, room.cableAY, cableACut);
     calls++;
+  }
+  if (room.vent !== undefined) {
+    // The duct grille: a dark slot with three bars (box prototype).
+    const v = room.vent;
+    ctx.fillStyle = F.colVent;
+    ctx.fillRect(v[0]!, v[1]!, v[2]!, v[3]! * 0.5);
+    ctx.fillStyle = F.colCable;
+    for (let k = 1; k < 4; k++) ctx.fillRect(v[0]! + (v[2]! * k) / 4 - 1, v[1]!, 2, v[3]! * 0.5);
+    calls += 4;
   }
   if (room.cordX !== undefined) {
     ctx.fillStyle = F.colCable;

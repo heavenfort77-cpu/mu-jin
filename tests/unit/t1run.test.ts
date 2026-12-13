@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../../src/config';
-import { HUB, R7, RoomId } from '../../src/game/rooms';
+import { R7, RoomId } from '../../src/game/rooms';
 import { muFight3 } from './bots';
-import { door, endingToHub, newWalk, R, t0ToUpperFloor, t1Rooms, walkTo } from './route';
+import { endingToHub, newWalk, R, t0ToUpperFloor, t1Rooms, ventToMu, walkTo } from './route';
 
 // Batch 32: the whole T1 walked (no teleports), the T1 length check. The T0 route to the
 // hub's upper floor, then R4 (the crawl, the Warden, Compress, the Pin), the crack into R8
@@ -25,8 +25,8 @@ describe('T1 end to end (batch 32)', () => {
     t0ToUpperFloor();
     lap('T0 to upper floor');
     t1Rooms(lap);
-    walkTo(HUB.w - 145);
-    door();
+    // Batch 55: the door needs all four cords; a T1 kit reaches Mu by the warm-air skip.
+    ventToMu();
     expect(w.room.id).toBe(RoomId.R7);
     walkTo(R7.muGateX + 120);
     expect(w.mu.on).toBe(true);

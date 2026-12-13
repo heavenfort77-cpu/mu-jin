@@ -1813,6 +1813,27 @@ export const CONFIG = {
   },
 
   // Batch 13: the T0 loop's room features (GDD 7). Values are proposals.
+  // Batch 55 (owner, 2026-12-13: "not to let them reach mu in 4 room easily"): Mu's dock door
+  // needs the full game; one hard skip stays for runners (decision 151). Proposals.
+  skip: {
+    // Mu's door and the crack into R7 also need all four power cords cut.
+    cordDoor: true,
+    // The radiator's warm air breaks into a chain of thin columns (replaces decision 95's one
+    // tall column): drift up one, let go of left or right inside the next. Columns, width,
+    // height, how far each one's bottom overlaps the one below's top, px; centres alternate
+    // between x0 and x0 + dx.
+    cols: 7,
+    colW: 12,
+    colH: 75,
+    overlap: 12,
+    x0: 380,
+    dx: 70,
+    // The duct grille in the ceiling over the last column: touching it in the air goes to
+    // R7, beside its main door. Half width and height, px.
+    ventHalfW: 20,
+    ventH: 40,
+  },
+
   features: {
     // Cable A: drawn width and hit half-width, px.
     cableHalfW: 6,
@@ -1828,6 +1849,8 @@ export const CONFIG = {
     arrowGapPx: 10,
     colCable: '#8a7f72',
     colWarmAir: 'rgba(255,200,140,0.10)',
+    // Batch 55: the duct grille over the warm-air chain.
+    colVent: '#2a2420',
     colDoorway: '#120d0a',
     colArrow: 'rgba(255,248,236,0.85)',
     colPlug: '#a99c8c',

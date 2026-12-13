@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../../src/config';
 import { Gain } from '../../src/game/gains';
+import { R7 } from '../../src/game/rooms';
 import { ITEM_COUNT } from '../../src/game/gear';
 import { AVERAGE, muFight3 } from './bots';
 import * as route from './route';
 import { endingToHub, newWalk, R, t0ToUpperFloor, t1Rooms } from './route';
-import { hubCrackToMu, hubToR5, ledgeDash, r10Loop, r5ShaftToR6, r6Home, r6Prism, r9Loop } from './routeT2';
+import { hubToR5, ledgeDash, r10Loop, r5ShaftToR6, r6Home, r6Prism, r9Loop } from './routeT2';
 
 // Batch 46: the whole T2 walked (no teleports), the T2 length check. The T1 route to the hub's
 // upper floor; then R1's canopy → R5 → R6 (the Prism, Draft Dash, the Goggles) → R9 (the Mage
@@ -46,9 +47,12 @@ describe('T2 end to end (batch 46)', () => {
     r5ShaftToR6();
     r6Home();
     lap('back to R6 and home');
-    hubCrackToMu();
+    // Batch 55: the crack keeps Mu's lock, which now needs all four cords; a T2 kit (R12's
+    // cord needs T3) reaches Mu by the warm-air skip.
+    route.ventToMu();
+    route.walkTo(R7.muGateX + 120);
     expect(w.mu.phases).toBe(4);
-    lap('crack to Mu');
+    lap('skip to Mu');
     w.player.iframes = 1e9;
     R.t += muFight3(w, R.inp, 900, { react: AVERAGE.react, heal: true });
     expect(w.mu.overheated).toBe(true);

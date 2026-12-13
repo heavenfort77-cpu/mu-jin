@@ -55,7 +55,8 @@ describe('batch 34 sounds', () => {
     const heard = recordSfx();
     const w = newWalk();
     w.gains.fill(0);
-    for (const g of [Gain.Cling, Gain.Compress, Gain.WardenDone, Gain.CableA]) w.gains[g] = 1;
+    // Batch 55: the crack into R7 also needs the four power cords.
+    for (const g of [Gain.Cling, Gain.Compress, Gain.WardenDone, Gain.CableA, Gain.CordR4, Gain.CordR6, Gain.CordR9, Gain.CordR12]) w.gains[g] = 1;
     w.applyGains();
     w.arena.cableCut = true;
     const k = crackOf(HUB, RoomId.R7);
