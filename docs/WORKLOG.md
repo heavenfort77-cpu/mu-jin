@@ -2372,3 +2372,24 @@ jump, wall-jump, drift). Gaps found and filled (presets are proposals in CONFIG.
 - Final audit (tools/audit/boxaudit_all.txt): raw shapes left only in the background fill and
   fade, the documentary letterbox, chapter and species cards, hint plates, and the dev sandbox
   rooms' solids. Unit 514. Local check PASS; covering e2e 12/12.
+
+## Batch 112 (2026-12-14, session 20): frame rate, first causes from run 150 and trace run 151
+- Run 150 (e7df4d7) perf: runners capped (blank-page control 19.7-29.5 fps median; reference
+  scene the same; on/off ratios about 1.0): fps not judgeable. Game gates PASS in shards 1-2.
+- Cause: sound bank still building in play in whole-preset steps (run 150 shard 3 "sound boot
+  ready=false warmWait=4815ms maxStep=58.1ms"; longframe r1 stress step rest=35.7ms; trace 151
+  s1p1/s2p1 r1 reference 35-41 ms frames, stack render < buildStep < buildFor < frame) /
+  removed by: synth PresetRender (layer, peak scan, scale advanced in slices of
+  CONFIG.audio.sfxSliceSamples = 2048), Sfx.buildStep one slice per call / proof: unit
+  synthSlices (126 waveform hashes recorded before the change, identical at slices 1, 97,
+  2048), sfx 'one slice per call' (mutation-checked with slice 1e9); next perf run.
+- Cause: Mu's speech line called speechSynthesis.cancel() before every speak (trace 151 s1p1 r1
+  mu +8069ms: 31.4 ms frame, thread-cpu 3.5 ms, stacks cancel < speak, speak) / removed by:
+  BrowserVoice cancels only when one of its lines is live / proof: unit 'browser voice cancels
+  only a live line' (mutation-checked); next trace. speak() itself still blocks (part of the
+  31 ms, not split): open.
+- Not ours: the +0ms 28-30 ms frames in trace scenes are CpuProfiler::StartProfiling (the
+  trace tool). Open, not named: run 150 shard 3 r1 mu4 draw 48.8 ms (did not recur in trace
+  151); macOS Present/ApplyBackpressure::Metal GPU stalls 113-507 ms (no draws of ours in the
+  40 ms before; also in the stress scene).
+- Local: npm run check PASS (unit 517); e2e 7/7 + narrator files and music 4/4.
