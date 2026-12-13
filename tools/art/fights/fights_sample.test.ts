@@ -34,5 +34,7 @@ it('fights sample', async () => {
   shot('r1_cut', R1, R1.cableX - 150, (w) => { w.arena.fightOn = false; R1.solids[R1.gateSolid * 4] = rooms.GATE_OPEN_X; w.arena.cableCut = true; });
   shot('r1_uncut', R1, R1.cableX - 150, (w) => { w.arena.cableCut = false; });
   shot('r3_den', R3, R3.denX + 200, (w) => { w.den.fightOn = true; R3.solids[R3.gateSolid * 4] = R3.denX; w.den.shieldX = R3.denX + 320; });
+  // Batch 111: the hub glimpse of Mu through the gap, halfway across.
+  shot('hub_glimpse', rooms.HUB, rooms.HUB.w - 400, (w) => { w.glimpseT = Math.round(w.glimpseSteps / 2); });
   shot('r4_warden', R4, R4.wardenX + 200, (w) => { w.warden.fightOn = true; R4.solids[R4.gateSolid * 4] = R4.wardenX; });
 });

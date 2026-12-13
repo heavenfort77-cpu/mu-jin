@@ -5,7 +5,7 @@
 // Run: PW_CHROME=<chrome> npx playwright test -c tools/audit/playwright.config.ts
 import { test } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
-import { boot, waitRaf } from '../../tests/e2e/helpers';
+import { boot, waitRaf, waitSteps } from '../../tests/e2e/helpers';
 import { ROOMS } from '../../src/game/rooms';
 
 const PATCH = () => {
@@ -61,11 +61,15 @@ test('box audit', async ({ page }) => {
   for (let id = 0; id < 12; id++) {
     for (const f of [0.08, 0.35, 0.65, 0.92]) {
       await page.evaluate(([i, x]) => (window as any).__game.enterRoom(i, x), [id, Math.round(ROOMS[id]!.w * f)] as const);
+      // The dev jump skips the room fade that covers the bake (one screen per step, at most 8).
+      await waitSteps(page, 12);
       await rec(`room${id}`, 12);
     }
   }
   // Death and the Remnant; pause menu.
-  await page.evaluate(() => { const g = (window as any).__game; g.enterRoom(1, 400); g.setWisps(0); });
+  await page.evaluate(() => (window as any).__game.enterRoom(1, 400));
+  await waitSteps(page, 12);
+  await page.evaluate(() => (window as any).__game.setWisps(0));
   await rec('death', 60);
   await page.keyboard.press('Escape');
   await rec('pause', 15);

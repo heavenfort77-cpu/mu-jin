@@ -24,6 +24,10 @@ it('hud sample', async () => {
   w.player.cling = true;
   w.player.static = CONFIG.stat.max / 2;
   w.mu.on = true;
+  // Batch 111: the Lens with 2 of 3 pips, so the pips show.
+  w.player.weapon = 1;
+  w.arena.lensOwned = true;
+  w.player.pips = 2;
   w.mu.heat = w.mu.heatMax() * 0.4;
   const H = 100;
   for (const [k, tag] of [[S, 'play'], [3, '3x']] as const) {
