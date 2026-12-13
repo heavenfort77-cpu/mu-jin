@@ -92,4 +92,44 @@ it('kit sample', async () => {
   const R4 = rooms.R4;
   feat('r4_cord', R4, R4.w - V.width, 0, V.height, false, -1);
   feat('r4_cord_cut', R4, R4.w - V.width, 0, V.height, true, -1);
+  // Batch 105: the HUD weapon icons at 1x (logical px, as on a phone) and 4x, old above new,
+  // on a dark, a mid and a light backdrop.
+  const LN = CONFIG.lens;
+  const old = (g: any, i: number, x: number, y: number) => {
+    const r = CONFIG.knight.itemR;
+    g.lineWidth = LN.iconLineW;
+    if (i === 0 || i === 1) {
+      g.strokeStyle = i === 1 ? LN.colIcon : LN.colNeedle;
+      g.beginPath();
+      if (i === 1) g.arc(x, y, LN.iconR, 0, Math.PI * 2);
+      else { g.moveTo(x - LN.iconR, y + LN.iconR); g.lineTo(x + LN.iconR, y - LN.iconR); }
+      g.stroke();
+    } else if (i === 2) {
+      g.fillStyle = CONFIG.knight.colShell;
+      g.beginPath(); g.arc(x, y + 4, LN.iconR, Math.PI, 0); g.closePath(); g.fill();
+    } else if (i === 3) {
+      g.strokeStyle = CONFIG.rogue.colPin; g.lineWidth = 2; g.beginPath();
+      g.moveTo(x - r * 1.4, y + r * 0.6); g.lineTo(x + r * 1.2, y - r * 0.6);
+      g.moveTo(x - r * 1.4 + r * 0.45, y + r * 0.6); g.arc(x - r * 1.4, y + r * 0.6, r * 0.45, 0, Math.PI * 2); g.stroke();
+    }
+  };
+  const icons = [Kit.IconNeedle, Kit.IconLens, Kit.IconShield, Kit.IconPin, Kit.IconWire];
+  const bgs = ['#231c24', '#6b5a48', '#d8c8a8'];
+  for (const z of [1, 4]) {
+    const iw = 44 * icons.length, ih = 44 * 2;
+    const ic = createCanvas(iw * bgs.length * z, ih * z);
+    const g = ic.getContext('2d') as any;
+    g.scale(z, z);
+    bgs.forEach((bg, b) => {
+      g.fillStyle = bg;
+      g.fillRect(b * iw, 0, iw, ih);
+      icons.forEach((id, i) => {
+        const x = b * iw + 22 + i * 44;
+        if (i < 4) old(g, i, x, 22);
+        art.drawKit(g, id, x, 66, 1);
+      });
+    });
+    writeFileSync(`kit_icons_${z}x.png`, ic.toBuffer('image/png'));
+  }
+  console.log('KIT icons: old (top; the Wire had none of its own) and felt (bottom), 1x and 4x');
 });
