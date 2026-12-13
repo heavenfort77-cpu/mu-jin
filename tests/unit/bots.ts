@@ -1,6 +1,7 @@
 import { CONFIG } from '../../src/config';
 import { A, Input } from '../../src/core/input';
 import { Gain } from '../../src/game/gains';
+import { BState, type Hairball } from '../../src/game/hairballs';
 import { ITEM_CLOAK, ITEM_DRYER, ITEM_SHAVING, ITEM_SHELL, ITEM_WATCH } from '../../src/game/gear';
 import { MuMove } from '../../src/game/muFight';
 import { Weapon } from '../../src/game/player';
@@ -40,8 +41,8 @@ export const AVERAGE: Skill = { react: Math.round(0.28 * HZ), heal: true };
 export const NOVICE: Skill = { react: Math.round(0.36 * HZ), heal: true };
 
 // Builds for the sweep. Each sets gains and worn items on a fresh world, then the weapon.
-export const Build = { Needle: 0, Knight: 1, Rogue: 2, Mix: 3 } as const;
-export const BUILD_NAMES = ['needle-only', 'knight', 'rogue', 'mix'] as const;
+export const Build = { Needle: 0, Knight: 1, Rogue: 2, Mix: 3, Lens: 4 } as const;
+export const BUILD_NAMES = ['needle-only', 'knight', 'rogue', 'mix', 'lens'] as const;
 export function wearBuild(w: World, b: number): void {
   w.gear.setMask(0);
   const g = w.gains;
@@ -53,7 +54,7 @@ export function wearBuild(w: World, b: number): void {
   if (b === Build.Rogue) for (const i of [ITEM_CLOAK, ITEM_SHAVING, ITEM_WATCH, ITEM_DRYER]) w.gear.autoWear(i);
   // Mix: the Shell's armor with the Rogue's Shaving and Watch Gear and the Pin in hand.
   if (b === Build.Mix) for (const i of [ITEM_SHELL, ITEM_SHAVING, ITEM_WATCH]) w.gear.autoWear(i);
-  const wp = b === Build.Knight ? Weapon.Shield : b === Build.Needle ? Weapon.Needle : Weapon.Pin;
+  const wp = b === Build.Knight ? Weapon.Shield : b === Build.Needle ? Weapon.Needle : b === Build.Lens ? Weapon.Lens : Weapon.Pin;
   w.player.weapon = wp;
   w.applyLoadout();
 }
@@ -290,6 +291,85 @@ export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT) {
     }
     if (!p.compressed && !p.onGround && p.vy < 0) held.push(A.Jump);
     if (sk.heal && !sucking && p.wisps <= 10 && p.dust >= P.healCost && p.onGround && (mu.state === MuMove.Dock || ad > 320)) {
+      held.length = 0;
+      held.push(A.Heal);
+      mx = 0;
+    }
+    step(w, inp, held, mx);
+  }
+  return t;
+}
+
+// ---- Hairball bosses: the Elite (R1) and the Matriarch (R3) (batch 33) ----
+
+// The batch 9 / batch 14 boss bot (keep away, jump rolls coming at it, back off from a
+// Shake or Burst, slash it while dizzy or resting near, slash mites in reach, heal when low
+// and safe), seeing the boss `react` steps late: it acts on where the boss was and what it
+// was doing then, so a slower player reacts to every move later. Like a player who has
+// learned the roll's tell, it times its jump from the tell it saw: it jumps when, by what
+// it saw, the roll would reach it within JUMP_LEAD steps.
+const SEEN = 64;
+const JUMP_LEAD = 10;
+const ROLL_TELL = [CONFIG.hairball.rollTellS, CONFIG.elite.rollTellS, CONFIG.matriarch.rollTellS];
+const ROLL_SPEED = [CONFIG.hairball.rollSpeed, CONFIG.elite.rollSpeed, CONFIG.matriarch.rollSpeed];
+export function hairFight(w: World, inp: Input, boss: () => Hairball | null, on: () => boolean, left: number, right: number, sk: Skill, maxS = 400) {
+  const hx = new Float32Array(SEEN);
+  const hs = new Uint8Array(SEEN);
+  const hd = new Int8Array(SEEN);
+  const ht = new Uint16Array(SEEN);
+  let t = 0;
+  let lastSlash = -99;
+  for (t = 0; t < HZ * maxS && on() && w.player.deaths === 0; t++) {
+    const now = boss();
+    if (now === null) break;
+    const k = t % SEEN;
+    hx[k] = now.x;
+    hs[k] = now.state;
+    hd[k] = now.dir;
+    ht[k] = Math.min(now.t, 65535);
+    const j = (t - Math.min(t, sk.react)) % SEEN;
+    const ex = hx[j]!;
+    const es = hs[j]!;
+    const p = w.player;
+    const dx = ex - p.x;
+    const ad = Math.abs(dx);
+    const held: number[] = [];
+    let mx = 0;
+    const toward = dx > 0 ? 1 : -1;
+    let mite = -1;
+    const ms = w.mites.pool.active;
+    for (let i = 0; i < w.mites.pool.count; i++) if (Math.abs(ms[i]!.x - p.x) < 70) mite = i;
+    const opening = es === BState.Dizzy || (es === BState.Rest && ad < 150);
+    if (mite >= 0 && es !== BState.Roll && es !== BState.RollTell) {
+      p.facing = ms[mite]!.x > p.x ? 1 : -1;
+      if (t - lastSlash > 20) {
+        held.push(A.Slash);
+        lastSlash = t;
+      }
+    } else if (opening) {
+      mx = ad > now.r + 30 ? toward : 0;
+      if (ad < now.r + 60 && t - lastSlash > 20) {
+        p.facing = toward;
+        held.push(A.Slash);
+        lastSlash = t;
+      }
+    } else if (es === BState.RollTell && Math.sign(-dx) === hd[j]) {
+      // Steps until the roll reaches him, by what he saw.
+      const tell = Math.round(ROLL_TELL[now.kind]! * HZ);
+      const arrive = tell - ht[j]! + Math.max(0, ad - now.r - P.coreR) / ROLL_SPEED[now.kind]!;
+      if (p.onGround && arrive <= JUMP_LEAD && inp.held[A.Jump] === 0) held.push(A.Jump);
+    } else if (es === BState.Roll && Math.sign(-dx) === hd[j]) {
+      if (p.onGround && ad < 160) held.push(A.Jump);
+    } else if (es === BState.Roll) {
+      mx = toward;
+    } else if (es === BState.ShakeTell || es === BState.BurstTell || ad < 180) {
+      mx = -toward;
+      if (p.x < left + 80 || p.x > right - 60) mx = toward;
+    } else if (es === BState.SpitTell) {
+      mx = p.x > (left + right) / 2 ? -1 : 1;
+    }
+    if (!p.onGround && (p.vy < 0 || es === BState.Roll)) held.push(A.Jump);
+    if (sk.heal && p.wisps <= 8 && p.dust >= P.healCost && (es === BState.Dizzy || ad > 320) && p.onGround && mite < 0) {
       held.length = 0;
       held.push(A.Heal);
       mx = 0;
