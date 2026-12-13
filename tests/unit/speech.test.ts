@@ -199,3 +199,42 @@ describe('a late clip end never ends the next line (batch 32)', () => {
     expect(q.currentKey).toBe(keyB);
   });
 });
+
+// Batch 33: the browser voice gives each line its own utterance; a late end of the last one
+// never ends the next line.
+describe('browser voice: a late end never ends the next line (batch 33)', () => {
+  it('line A, then line B, then A ends late: only B ending ends B', async () => {
+    const spoken: { onend: ((e: Event) => void) | null; target?: unknown }[] = [];
+    class Utt {
+      text: string;
+      rate = 1;
+      pitch = 1;
+      voice: unknown = null;
+      onend: ((e: Event) => void) | null = null;
+      onerror: ((e: Event) => void) | null = null;
+      constructor(t = '') { this.text = t; }
+    }
+    const g = globalThis as unknown as Record<string, unknown>;
+    const old = { w: g.window, u: g.SpeechSynthesisUtterance };
+    g.SpeechSynthesisUtterance = Utt;
+    g.window = { speechSynthesis: { speak: (u: Utt) => spoken.push(u), cancel() {}, pause() {}, resume() {}, getVoices: () => [], addEventListener() {} } };
+    try {
+      const { BrowserVoice } = await import('../../src/core/browserVoice');
+      const bv = new BrowserVoice();
+      let endsA = 0;
+      let endsB = 0;
+      bv.speak(Speaker.Narrator, 'test.narrator' as StringKey, 'A', () => endsA++);
+      bv.speak(Speaker.Narrator, 'test.narrator' as StringKey, 'B', () => endsB++);
+      const a = spoken[0] as unknown as Utt;
+      const b = spoken[1] as unknown as Utt;
+      // Fired by the engine with event.target set to the utterance that ended.
+      a.onend?.({ target: a } as unknown as Event);
+      expect([endsA, endsB]).toEqual([0, 0]);
+      b.onend?.({ target: b } as unknown as Event);
+      expect(endsB).toBe(1);
+    } finally {
+      g.window = old.w;
+      g.SpeechSynthesisUtterance = old.u;
+    }
+  });
+});

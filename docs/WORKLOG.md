@@ -1237,3 +1237,34 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
   - Not proven: that this was run 87's (and run 75's) failure; the e2e run decides.
   - Not covered: the browser voice reuses one utterance per speaker, so a late end event
     from its last utterance could still end the next browser-voice line.
+- CI run 88 (719951a, final code of batch 32): checks PASS (unit 319/319, e2e 31/31,
+  single file 5327.5 kB); perf: p95, worst, heap, fps pooled (stress 0.99, mu 1.07, warden
+  1.00), fights played 6 of 6, sounds on 6 of 6, real GPU PASS; sound bank at boot ready,
+  warm wait 1598.8 ms; runner-cap control FAIL as always. Play page republished from
+  719951a (index.html only), version 1797131372-87d1.
+
+## Batch 33 (session 13, 2026-12-13): browser voice, R3 shelf test, T0 boss sweeps
+- Owner: the "not blocked" list approved, plus a V studio logo and a title splash (batch 35).
+- Browser voice. cause: one SpeechSynthesisUtterance per speaker was reused, so a late
+  end or error event of the last line ended the next line (the open item from batch 32).
+  removed by: a new utterance per line; the speech engine is cancelled first; only the live
+  utterance's end or error ends the line. proof: tests/unit/speech.test.ts "browser voice:
+  a late end never ends the next line (batch 33)"; mutation: the old file fails it
+  (expected [0, 1] to equal [0, 0]).
+- tests/unit/r3cache.test.ts: the R3 shelf cache is taken by climbing the climb wall 45
+  steps and springing left (it bursts on touch in the air); a plain jump from the floor
+  under the shelf never reaches it.
+- tests/unit/t0sweep.test.ts, a bot that can be hurt: tests/unit/bots.ts hairFight, the
+  batch 9/14 boss bot seeing the boss 0.15 / 0.28 / 0.36 s late, jumping a roll from the
+  tell it saw (a learned rhythm: jumps when, by what it saw, the roll lands within 10
+  steps); every level heals; up to 5 tries.
+  - Elite: needle-only won 42.6 / 45.6 / 52.6 s (6 / 7 / 8 hits); knight 24.4 / 26.2 /
+    26.3 s (4 hits). Matriarch, needle-only: expert won 92.5 s (18 hits); average and
+    novice lost 5 of 5. Gate: profiles that win now must keep winning.
+  - Not swept: the Matriarch with the Lens (this bot fights at melee range).
+  - Finding (owner's call, looks): a plain jump never clears a phase-1 Matriarch roll
+    (radius 40, 80 px tall; the jump peaks at 91 px). Jump plus drift clears it only when
+    the jump starts in a 5-step window (0.08 s). Measured windows: radius 36 18 steps
+    (0.30 s), radius 34 (the Elite's size) 25 steps (0.42 s); a slower roll makes it
+    worse (5.5: 2 steps, 5.0: 1 step). No value changed.
+- Local: npm run check exit 0, unit 331/331.

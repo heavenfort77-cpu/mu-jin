@@ -1,45 +1,48 @@
 // Browser speech backend: two voices, pitched and paced apart (decisions 34, 118).
-// Utterances are made once and reused. Recorded clips replace this later (decision 118).
+// Recorded clips replace this for the narrator (decision 118). Batch 33: each line gets its
+// own utterance, and only that utterance's end or error ends the line. Before, one
+// utterance per speaker was reused, so a late end event of the last line could end the next.
 
 import { CONFIG, type StringKey } from '../config';
 import { Speaker, type SpeakerId, type VoiceBackend } from './speech';
 
 export class BrowserVoice implements VoiceBackend {
   readonly available: boolean;
-  private readonly utt: SpeechSynthesisUtterance[] = [];
+  private live: SpeechSynthesisUtterance | null = null;
   private onEnd: (() => void) | null = null;
+  private readonly voices: (SpeechSynthesisVoice | null)[] = [null, null];
+  private readonly done = (e: Event): void => {
+    if (e.target !== this.live) return;
+    this.live = null;
+    const f = this.onEnd;
+    this.onEnd = null;
+    if (f !== null) f();
+  };
 
   constructor() {
     this.available = typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
     if (!this.available) return;
-    const mu = new SpeechSynthesisUtterance('');
-    mu.rate = CONFIG.speech.muRate;
-    mu.pitch = CONFIG.speech.muPitch;
-    const nar = new SpeechSynthesisUtterance('');
-    nar.rate = CONFIG.speech.narratorRate;
-    nar.pitch = CONFIG.speech.narratorPitch;
-    const done = (): void => {
-      const f = this.onEnd;
-      this.onEnd = null;
-      if (f !== null) f();
-    };
-    mu.onend = done;
-    mu.onerror = done;
-    nar.onend = done;
-    nar.onerror = done;
-    this.utt.push(mu, nar);
     this.pickVoices();
     window.speechSynthesis.addEventListener('voiceschanged', () => this.pickVoices());
   }
 
   speak(speaker: SpeakerId, _key: StringKey, text: string, onEnd: () => void): number {
-    const u = this.utt[speaker];
-    if (!this.available || u === undefined) return -1;
-    this.onEnd = onEnd;
-    u.text = text;
+    if (!this.available) return -1;
+    // A line still queued or speaking from before is dropped; its events no longer count.
+    this.cancel();
     try {
+      const u = new SpeechSynthesisUtterance(text);
+      const mu = speaker === Speaker.Mu;
+      u.rate = mu ? CONFIG.speech.muRate : CONFIG.speech.narratorRate;
+      u.pitch = mu ? CONFIG.speech.muPitch : CONFIG.speech.narratorPitch;
+      u.voice = this.voices[speaker] ?? null;
+      u.onend = this.done;
+      u.onerror = this.done;
+      this.live = u;
+      this.onEnd = onEnd;
       window.speechSynthesis.speak(u);
     } catch {
+      this.live = null;
       this.onEnd = null;
       return -1;
     }
@@ -63,6 +66,7 @@ export class BrowserVoice implements VoiceBackend {
   }
 
   cancel(): void {
+    this.live = null;
     this.onEnd = null;
     try {
       window.speechSynthesis.cancel();
@@ -74,11 +78,10 @@ export class BrowserVoice implements VoiceBackend {
   // Two different English voices when the browser has them.
   private pickVoices(): void {
     const vs = window.speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith('en'));
-    const mu = this.utt[Speaker.Mu];
-    const nar = this.utt[Speaker.Narrator];
-    if (vs.length === 0 || mu === undefined || nar === undefined) return;
+    if (vs.length === 0) return;
     const gb = vs.find((v) => /en-gb/i.test(v.lang));
-    nar.voice = gb ?? vs[0] ?? null;
-    mu.voice = vs.find((v) => v !== nar.voice) ?? vs[0] ?? null;
+    const nar = gb ?? vs[0] ?? null;
+    this.voices[Speaker.Narrator] = nar;
+    this.voices[Speaker.Mu] = vs.find((v) => v !== nar) ?? vs[0] ?? null;
   }
 }
