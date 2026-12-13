@@ -1043,6 +1043,30 @@ export const CONFIG = {
     // Heat (about 7 needle-hits), and it stalls this long, s (a punish window).
     clogHeat: 9,
     clogS: 1.6,
+    // Phase 4, Purge Overdrive / Spot Clean (batch 45; GDD 9: the Draft Dash phase, T2).
+    // Proposals. Mu stops, lifts its side brushes and spins its turret up (the tell), then
+    // spins in place and its brushes throw rings of grit that run out along the floor both
+    // ways, too tall to jump: a Draft Dash through a ring (its untouchable start) or a cling
+    // high on a wall is the answer. Switch for the whole move.
+    spotOn: true,
+    // Tell, s (on its body: brushes up, turret slit spinning, lens red).
+    spotTellS: 0.8,
+    // Rings per Spot Clean, and the time between them, s.
+    spotWaves: 3,
+    spotGapS: 1.0,
+    // Before each later ring the brushes flare up again for this long, s (its own tell).
+    spotFlareS: 0.5,
+    // A ring's speed, px per step; its height above the floor and thickness, px.
+    spotSpeed: 5,
+    spotH: 150,
+    spotThick: 20,
+    // A ring is grit: a projectile hit (the Goggles' ward takes one), this many wisps.
+    spotWisps: 3,
+    // In phase 4 every fourth move (moves 2, 6, 10...) is a Spot Clean.
+    spotEvery: 4,
+    // The turret slit spins this many times faster than its scan in a Spot Clean.
+    spotSpinK: 4,
+    colSpot: '#c9c2b4',
     // Intake mouth on the body's front (w, h px), its glow, the air streaks drawn while it
     // pulls (the attack itself, not a marker), and the felt plug colour.
     intakeW: 26,
@@ -2342,6 +2366,8 @@ export const STRINGS = {
   'mu.edge': 'Edge clean.',
   // Batch 30 (proposals): phase 3 and the clog.
   'mu.maxSuction': 'Max suction.',
+  // Batch 45 (proposal): phase 4.
+  'mu.spot': 'Spot clean. Purge overdrive.',
   'mu.clog': 'Obstruction detected. Clearing intake.',
   'mu.recalc': 'Recalculating.',
   'mu.overheat': 'Warning. Motor temperature critical.',

@@ -1485,3 +1485,30 @@ Plan, design proposals and premortem: claude/T2-T3-Plan.md (project). Batches 38
 - tests/unit/archer.test.ts (7) and r5r6run updated to the moved door; e2e "r10".
   Mutation: ward, Spoon bounce and drain factor turned off → 3 of 7 fail.
 - Local: npm run check exit 0, unit 401/401.
+
+## Batch 45 (2026-12-13): Mu phase 4, Purge Overdrive / Spot Clean
+- Draft Dash owned adds the last phase (GDD 9; muPhases + 1, muSpotPhase). With Cling,
+  Compress and Dash the fight has 4 phases: Sweep, Edge Clean, Max Suction, Spot Clean.
+  Without the dash nothing changes (test: phases 3, spotPhase 99).
+- Spot Clean (CONFIG.mu spot*, proposals; switch spotOn): every fourth move in phase 4.
+  Tell 0.8 s on its body (brushes lift, turret slit spins 4x, lens red, the tell chime;
+  no rock back, so it reads apart from the dash). Then it spins in place and throws 3 rings,
+  1.0 s apart, each after a 0.5 s brush flare (its own tell). A ring runs out both ways
+  along the floor at 5 px/step, 150 px tall (above a jump), 20 px thick; 3 wisps, a
+  projectile hit (the Goggles' ward takes one). Its spinning top hurts while it throws.
+  Answers: jump and Draft Dash into the ring (the dash's 0.08 s untouchable start crosses
+  it), or cling higher than 150 px on a wall.
+- Mu line 'mu.spot' "Spot clean. Purge overdrive." (proposal; browser voice, chime).
+  No narrator line yet (needs a clip; voice batch).
+- Dev: #mu4 link and perfFight('mu4') (the #mu3 gains plus Draft Dash); hook muToPhase(n);
+  state().fight.muSpots. The perf runs still use 'mu' (3 phases) until batch 46 measures.
+- tests/unit/muPhase4.test.ts (4). Bot (muFight3, test side): a ring coming → jump at
+  80 px, dash into it at 46 px, then drift back off the next ring; keeps 170 px off Mu's
+  sides while it spins. First runs found the bot landing in the next ring and standing
+  where a ring starts; both were bot faults, fixed in the bot. Result (heal on):
+  expert 320.6 s, 18 rings, 0 ring hits; average 349.5 s, 3 ring hits; novice 331.8 s,
+  4 ring hits; all win, no deaths. Mutation: ring hits off, or a 3-step flare tell →
+  2 of 4 fail. e2e "mu4" (runs on CI).
+- Fight length: three-phase Mu 236.6 s (batch 32) → four-phase 320-350 s for the bots.
+  Owner call with batch 46's T2 length.
+- Local: npm run check exit 0, unit 405/405.

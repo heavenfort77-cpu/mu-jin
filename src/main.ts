@@ -69,7 +69,9 @@ const sandboxMage = location.hash.includes('mage') || params.get('room') === 'ma
 // Mu phase 3 (batch 30, dev): #mu3 starts at R7's nest with every T1 gain (Compress
 // included), so the fight has three phases; no save.
 const sandboxMu3 = location.hash.includes('mu3') || params.get('room') === 'mu3';
-const save = new SaveStore(sandboxWarden || sandboxCompress || sandboxRogue || sandboxMu3 || sandboxDash || sandboxMage ? null : defaultStorage());
+// Batch 45 (dev): #mu4 is #mu3 plus Draft Dash, so the fight has four phases.
+const sandboxMu4 = location.hash.includes('mu4') || params.get('room') === 'mu4';
+const save = new SaveStore(sandboxWarden || sandboxCompress || sandboxRogue || sandboxMu3 || sandboxMu4 || sandboxDash || sandboxMage ? null : defaultStorage());
 const perf = new PerfMeter();
 const perfOn = perfRequested(location.search, location.hash);
 const loop = new FixedLoop(CONFIG.loop.stepHz, CONFIG.loop.maxDeltaS, CONFIG.loop.drawCapFps, CONFIG.loop.drawSlotToleranceMs);
@@ -214,7 +216,7 @@ const tierParam = params.get('tier');
 if (tierParam === 'desktop' || tierParam === 'phone') view.lock(tierParam as Rung, Number(params.get('pr') ?? '1.5'));
 view.fit();
 
-if (!save.boot() && !sandboxWarden && !sandboxCompress && !sandboxRogue && !sandboxMu3 && !sandboxDash && !sandboxMage) ui.showNotice(str('save.failed'), 0, 8);
+if (!save.boot() && !sandboxWarden && !sandboxCompress && !sandboxRogue && !sandboxMu3 && !sandboxMu4 && !sandboxDash && !sandboxMage) ui.showNotice(str('save.failed'), 0, 8);
 speech.voiceOn = save.data.settings.voice;
 // Batch 11: the reduce-flash setting also turns off screen shake.
 world.reduceMotion = save.data.settings.reduceFlash;
@@ -302,8 +304,8 @@ function startPlay(): void {
     enterDashTest();
   } else if (sandboxMage) {
     enterMageTest();
-  } else if (sandboxMu3) {
-    enterMu3();
+  } else if (sandboxMu3 || sandboxMu4) {
+    enterMu3(sandboxMu4);
   } else if (sandboxWarden) {
     enterWardenSet();
   } else if (save.data.flags['coldOpenDone'] === 1) {
@@ -338,7 +340,7 @@ function startPlay(): void {
 
 // The Compress test room with Compress owned (dev; also a test hook).
 // #mu3 (batch 30): R7's nest with every T1 gain, so the Mu fight has three phases.
-function enterMu3(): void {
+function enterMu3(dash = false): void {
   coldOpen.skip();
   // Start from no gains or gear: perfFight re-enters these sets in turn (batch 31; a
   // WardenDone left from #mu3 kept the Warden crumbled, CI run 81).
@@ -346,6 +348,7 @@ function enterMu3(): void {
   world.gear.setMask(0);
   world.arena.setProgress(true, true, true);
   for (const g of [Gain.CableA, Gain.Cling, Gain.Shield, Gain.MatriarchDone, Gain.Compress, Gain.WardenDone, Gain.Pin]) world.gains[g] = 1;
+  if (dash) world.gains[Gain.Dash] = 1;
   world.applyGains();
   world.player.weapon = 0;
   world.applyLoadout();
@@ -712,7 +715,7 @@ const game = {
     humLevel: sfx.humLevel,
     humWrites: sfx.humWrites,
     rogue: { stepThroughs: world.player.stepThroughs, flurries: world.player.flurries, evades: world.player.evades, crits: world.crits, pockets: world.gear.pockets, worn: world.gear.mask(), pinX: world.pinX, abilityOn: input.abilityVisible },
-    fight: { muOn: world.mu.on, muPhase: world.mu.phase, muPhases: world.mu.phases, muHeat: world.mu.heat, wardenOn: world.warden.fightOn, wardenHp: world.warden.members[0]!.hp, deaths: world.player.deaths, botSteps: perfBot.steps },
+    fight: { muOn: world.mu.on, muPhase: world.mu.phase, muPhases: world.mu.phases, muSpots: world.mu.spots, muHeat: world.mu.heat, wardenOn: world.warden.fightOn, wardenHp: world.warden.members[0]!.hp, deaths: world.player.deaths, botSteps: perfBot.steps },
     dash: { owned: world.player.airDash, dashes: world.player.airDashes, spent: world.player.airDashSpent },
     mage: { blinks: world.player.blinks, arcs: world.player.arcs, barrierUp: world.player.barrierUp, soaks: world.player.barrierSoaks, worn: world.gear.mask(), staticK: world.player.staticK },
     prism: { fightOn: world.prism.fightOn, done: world.prism.done, hp: world.prism.hp, state: world.prism.state },
@@ -751,16 +754,17 @@ const game = {
   perfSample: () => perf.sampleHeap(),
   // dev: the real heaviest scenes for the perf runs (batch 31): 'mu' = the three-phase Mu
   // fight held in phase 3, 'warden' = the Warden fight held in its late mode; a bot plays.
-  perfFight: (kind: 'mu' | 'warden') => {
+  // Batch 45: 'mu4' = the four-phase fight (Draft Dash owned) held in phase 4.
+  perfFight: (kind: 'mu' | 'mu4' | 'warden') => {
     mode = 'game';
     speech.stopAll();
-    if (kind === 'mu') enterMu3();
+    if (kind === 'mu' || kind === 'mu4') enterMu3(kind === 'mu4');
     else {
       enterWardenSet();
       const r4 = ROOMS[RoomId.R4]!;
       world.player.place(r4.wardenX + CONFIG.warden.startInPx + 60, r4.floorY);
     }
-    perfBot.start(kind === 'mu' ? PerfFight.Mu : PerfFight.Warden);
+    perfBot.start(kind === 'warden' ? PerfFight.Warden : PerfFight.Mu);
   },
   perfBotSteps: () => perfBot.steps,
   // dev: the perf control, drawing switched off while play goes on (batch 31).
@@ -789,6 +793,8 @@ const game = {
   dashTest: () => enterDashTest(),
   // Batch 42: the Mage test room (dev).
   mageTest: () => enterMageTest(),
+  // Batch 45 (dev): Mu's Heat to the start of phase n (a running fight only).
+  muToPhase: (n: number) => world.mu.toPhase(n),
   enterRoom: (id: number, x: number, y?: number) => {
     mode = 'game';
     world.enter(ROOMS[id]!, x, y);

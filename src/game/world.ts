@@ -246,7 +246,7 @@ export class World {
     // A Prism shattered with the Wire not yet taken: it still lies where it fell (batch 42).
     this.wireX = room.prismX !== undefined && this.gains[Gain.PrismDone] === 1 && this.gains[Gain.Wire] === 0 ? this.prism.x : -1;
     this.pinX = room.wardenX >= 0 && this.gains[Gain.WardenDone] === 1 && this.gains[Gain.Pin] === 0 ? room.wardenX + CONFIG.rogue.pinInPx : -1;
-    this.mu.reset(room, this.muPhases(), this.muSuckPhase());
+    this.mu.reset(room, this.muPhases(), this.muSuckPhase(), this.muSpotPhase());
     this.traps.spawn(room);
     this.motes.releaseAll();
     this.flecks.releaseAll();
@@ -846,7 +846,7 @@ export class World {
     this.den.spawn(this.room, this.hairballs);
     this.warden.spawn(this.room);
     this.prism.spawn(this.room);
-    this.mu.reset(this.room, this.muPhases(), this.muSuckPhase());
+    this.mu.reset(this.room, this.muPhases(), this.muSuckPhase(), this.muSpotPhase());
     if (this.onRest !== null) this.onRest(this.room.id);
   }
 
@@ -906,11 +906,16 @@ export class World {
   // Phases: one per ability owned plus one (T0: 2 with wall-jump; 1 after the skip; T1:
   // Compress adds Max Suction as the last).
   private muPhases(): number {
-    return 1 + (this.gains[Gain.Cling] === 1 ? 1 : 0) + (this.gains[Gain.Compress] === 1 ? 1 : 0);
+    return 1 + (this.gains[Gain.Cling] === 1 ? 1 : 0) + (this.gains[Gain.Compress] === 1 ? 1 : 0) + (this.gains[Gain.Dash] === 1 ? 1 : 0);
   }
 
   private muSuckPhase(): number {
-    return this.gains[Gain.Compress] === 1 ? this.muPhases() : 99;
+    return this.gains[Gain.Compress] === 1 ? 1 + (this.gains[Gain.Cling] === 1 ? 1 : 0) + 1 : 99;
+  }
+
+  // Batch 45: Draft Dash owned adds the last phase, Purge Overdrive / Spot Clean (GDD 9).
+  private muSpotPhase(): number {
+    return this.gains[Gain.Dash] === 1 ? this.muPhases() : 99;
   }
 
   // The Mu fight: starts past the gate (the skip is logged when he came without wall-jump);
@@ -951,6 +956,9 @@ export class World {
         }
       }
     }
+    // Batch 45: a Spot Clean ring (grit: a projectile hit).
+    const rw = mu.ringAt(p, room.floorY);
+    if (rw > 0 && p.iframes === 0 && p.shotHit(rw, mu.x)) mu.ringHits++;
     const g = mu.gritAt(p);
     if (g >= 0) {
       const o = mu.grit.active[g]!;

@@ -33,6 +33,7 @@ export const CHIME_FOR: Partial<Record<StringKey, number>> = {
   'mu.lowbat': S.chimeDock,
   'mu.edge': S.chimeStart,
   'mu.maxSuction': S.chimeStart,
+  'mu.spot': S.chimeStart,
   'mu.clog': S.chimeLearn,
   'mu.recalc': S.chimeLearn,
   'mu.overheat': S.chimeCollect,

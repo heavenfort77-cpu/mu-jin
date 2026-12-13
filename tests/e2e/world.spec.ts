@@ -409,3 +409,19 @@ test('r10: the window sill draws and runs without errors', async ({ page }) => {
   expect((await st(page)).world.room).toBe(9);
   noErrors(errors);
 });
+
+// Batch 45: #mu4 (Draft Dash owned): a four-phase fight; phase 4 throws its rings and draws.
+test('mu4: the dev link gives a four-phase fight; a Spot Clean plays and draws without errors', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = await boot(page, '?tier=desktop&pr=1.25#mu4');
+  expect((await st(page)).world.room).toBe(3);
+  await page.evaluate(() => (window as unknown as W).__game.perfFight('mu4'));
+  await page.waitForFunction(() => (window as unknown as W).__game.state().fight.muOn, null, { timeout: 60_000, polling: 250 });
+  await page.evaluate(() => (window as unknown as W).__game.muToPhase(4));
+  await waitSteps(page, 30);
+  const f = (await st(page)).fight;
+  expect([f.muPhase, f.muPhases]).toEqual([4, 4]);
+  await page.waitForFunction(() => (window as unknown as W).__game.state().fight.muSpots > 0, null, { timeout: 60_000, polling: 250 });
+  await waitSteps(page, 120);
+  noErrors(errors);
+});

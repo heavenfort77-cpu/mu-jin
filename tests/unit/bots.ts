@@ -226,12 +226,13 @@ export function wardenFight(w: World, inp: Input, sk: Skill, mon: Monitor, maxS 
 // ---- Mu, three phases (batch 30) ----
 
 // The Mu fight with the given gains (wall-jump always; Compress unless told not to).
-export function inMuFight(compress = true, build = -1) {
+export function inMuFight(compress = true, build = -1, dash = false) {
   const w = new World();
   w.gains.fill(0);
   w.gear.setMask(0);
   w.gains[Gain.Cling] = 1;
   if (compress) w.gains[Gain.Compress] = 1;
+  if (dash) w.gains[Gain.Dash] = 1;
   if (build >= 0) {
     w.gains[Gain.WardenDone] = 1;
     wearBuild(w, build);
@@ -250,9 +251,27 @@ const MU_BOT: Skill = { react: 0, heal: true };
 // The batch 16 fight bot plus Max Suction: in front of a suction tell or pull it folds into
 // a pellet when close and runs when far, and unfolds once the pull ends. With a reaction
 // delay it notices the suction tell only `react` steps after it starts.
+// Batch 45: Spot Clean rings. A ring front running at it (seen for `react` steps): jump when
+// it is RING_JUMP px off, let go of Jump, then Draft Dash into it at RING_DASH px (the dash's
+// untouchable start carries it through).
+const RING_JUMP = 80;
+const RING_DASH = 46;
+function ringNear(w: World, x: number): number {
+  const r = w.mu.ringX;
+  let best = 1e9;
+  for (let i = 0; i < r.length; i++) {
+    const rx = r[i]!;
+    if (rx !== rx) continue;
+    const coming = i % 2 === 0 ? rx > x : rx < x;
+    if (coming && Math.abs(rx - x) < Math.abs(best)) best = rx - x;
+  }
+  return best;
+}
 export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT) {
   let t = 0;
   let last = -99;
+  let ring = 0;
+  let ringSeen = 0;
   for (t = 0; t < HZ * maxS && w.mu.on && w.player.deaths === 0; t++) {
     const p = w.player;
     const mu = w.mu;
@@ -267,7 +286,32 @@ export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT) {
     let mite = -1;
     const ms = w.mites.pool.active;
     for (let i = 0; i < w.mites.pool.count; i++) if (Math.abs(ms[i]!.x - p.x) < 60) mite = i;
-    if (sucking && inFront) {
+    const rd = ringNear(w, p.x);
+    ringSeen = rd < 1e9 ? ringSeen + 1 : 0;
+    const rad = Math.abs(rd);
+    if (ring === 0 && ringSeen > sk.react && rad < RING_JUMP && p.onGround && !p.compressed) {
+      held.push(A.Jump);
+      ring = 1;
+    } else if (ring === 1) {
+      ring = 2;
+    } else if (ring === 2) {
+      if (p.onGround || rd >= 1e9) ring = 0;
+      else if (rad < RING_DASH) {
+        held.push(A.Jump);
+        mx = rd > 0 ? 1 : -1;
+        ring = 3;
+      }
+    } else if (ring === 3) {
+      // Through it: once the rush ends, drift back from the next ring to land with room to jump.
+      if (p.onGround) ring = 0;
+      if (p.airDashT > 0) mx = p.airDashDir;
+      else if (rd < 1e9) mx = rd > 0 ? -1 : 1;
+      else mx = -toward;
+    } else if ((mu.state === MuMove.SpotTell && mu.t >= sk.react) || mu.state === MuMove.Spot) {
+      // Spinning: keep well off its sides (a ring starts at its edge) and wait for the rings.
+      if (ad < CO.muW / 2 + 170) mx = -toward;
+      if (p.x < GATE + 40 || p.x > R7.w - 40) mx = 0;
+    } else if (sucking && inFront) {
       if (p.compressed) held.push(A.Down);
       else if (ad < CO.muW / 2 + 230 && p.onGround) held.push(A.Down, A.Ability);
       else mx = -toward;
@@ -290,8 +334,8 @@ export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT) {
       mx = -toward;
       if (p.x < GATE + 70 || p.x > R7.w - 40) mx = toward;
     }
-    if (!p.compressed && !p.onGround && p.vy < 0) held.push(A.Jump);
-    if (sk.heal && !sucking && p.wisps <= 10 && p.dust >= P.healCost && p.onGround && (mu.state === MuMove.Dock || ad > 320)) {
+    if (ring === 0 && !p.compressed && !p.onGround && p.vy < 0) held.push(A.Jump);
+    if (ring === 0 && sk.heal && !sucking && p.wisps <= 10 && p.dust >= P.healCost && p.onGround && (mu.state === MuMove.Dock || ad > 320)) {
       held.length = 0;
       held.push(A.Heal);
       mx = 0;

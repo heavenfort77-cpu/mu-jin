@@ -42,6 +42,8 @@ export const MuMove = {
   SuckTell: 12,
   Suck: 13,
   Clog: 14,
+  SpotTell: 15,
+  Spot: 16,
 } as const;
 
 function steps(s: number): number {
@@ -83,6 +85,13 @@ export class MuFight {
   phase = 1;
   // The phase Max Suction starts in (99: not in this fight).
   suckPhase = 99;
+  // Batch 45: the phase Spot Clean starts in (99: not in this fight); Spot Cleans started,
+  // rings thrown, ring hits; the rings' fronts (x, NaN when gone; left then right per ring).
+  spotPhase = 99;
+  spots = 0;
+  rings = 0;
+  ringHits = 0;
+  readonly ringX = new Float32Array(U.spotWaves * 2);
   overheated = false;
   // Steps since the last dock pause; moves started (for the Edge Clean turn).
   sinceDock = 0;
@@ -118,7 +127,13 @@ export class MuFight {
   // True while a move's tell is on its body (the narrator stays quiet, decision 119).
   anyTell(): boolean {
     const s = this.state;
-    return this.on && (s === MuMove.DashTell || s === MuMove.FlickTell || s === MuMove.EdgeTell || s === MuMove.SuckTell);
+    return this.on && (s === MuMove.DashTell || s === MuMove.FlickTell || s === MuMove.EdgeTell || s === MuMove.SuckTell || s === MuMove.SpotTell || this.spotFlare());
+  }
+
+  // In a Spot Clean, the brushes flare before each later ring (that ring's tell).
+  spotFlare(): boolean {
+    if (this.state !== MuMove.Spot || this.ringsThrown >= U.spotWaves) return false;
+    return this.spotGapSteps - (this.t % this.spotGapSteps) <= this.spotFlareSteps;
   }
   // @hot-end
   attempts = 0;
@@ -141,6 +156,10 @@ export class MuFight {
   private readonly miteEvery = steps(U.miteEveryS);
   private readonly overheatSteps = steps(U.overheatS);
   private readonly suckTellSteps = steps(U.suckTellS);
+  private readonly spotTellSteps = steps(U.spotTellS);
+  private readonly spotGapSteps = steps(U.spotGapS);
+  private readonly spotFlareSteps = steps(U.spotFlareS);
+  private ringsThrown = 0;
   private readonly suckSteps = steps(U.suckS);
   private readonly clogSteps = steps(U.clogS);
 
@@ -165,7 +184,7 @@ export class MuFight {
 
   // Room entry, a nest rest, a death: Mu back at its dock, gate open, memory wiped (53).
   // suckPhase: the phase Max Suction joins (99 none).
-  reset(room: RoomDef, phases: number, suckPhase = 99): void {
+  reset(room: RoomDef, phases: number, suckPhase = 99, spotPhase = 99): void {
     this.on = false;
     this.state = MuMove.Off;
     this.t = 0;
@@ -173,6 +192,9 @@ export class MuFight {
     this.phase = 1;
     this.phases = phases;
     this.suckPhase = U.suckOn ? suckPhase : 99;
+    this.spotPhase = U.spotOn ? spotPhase : 99;
+    this.ringX.fill(NaN);
+    this.ringsThrown = 0;
     this.gulp = false;
     this.overheated = false;
     this.sinceDock = 0;
@@ -210,6 +232,7 @@ export class MuFight {
     this.vent();
     this.stepMove(room, p);
     this.stepGrit(room);
+    this.stepRings(room);
     this.swallow(mites);
     this.spawnMites(room, mites);
     if (this.state === MuMove.Dash) this.suck(p);
@@ -262,6 +285,11 @@ export class MuFight {
         this.gulps++;
         this.go(MuMove.Bump);
       } else if (this.t >= this.suckSteps) this.go(MuMove.Bump);
+    } else if (s === MuMove.SpotTell) {
+      if (this.t >= this.spotTellSteps) this.endTell(MuMove.Spot);
+    } else if (s === MuMove.Spot) {
+      if (this.ringsThrown < U.spotWaves && this.t % this.spotGapSteps === 0) this.throwRing();
+      else if (this.ringsThrown >= U.spotWaves && this.t >= this.spotGapSteps * U.spotWaves) this.go(MuMove.Idle);
     } else if (s === MuMove.Clog) {
       if (this.t >= this.clogSteps) this.go(MuMove.Idle);
     } else if (s === MuMove.Overheat) {
@@ -283,6 +311,12 @@ export class MuFight {
     }
     this.moves++;
     const cling = this.yMapL.samples + this.yMapR.samples > 0;
+    if (this.phase >= this.spotPhase && this.moves % U.spotEvery === 2) {
+      this.spots++;
+      this.line = 'mu.spot';
+      this.go(MuMove.SpotTell);
+      return;
+    }
     if (this.phase >= this.suckPhase && this.moves % U.suckEvery === 1) {
       this.dir = p.x > this.x ? 1 : -1;
       this.sucks++;
@@ -401,17 +435,25 @@ export class MuFight {
     return true;
   }
 
+  // Dev and tests: Heat to just past the start of phase n (a running fight only).
+  toPhase(n: number): void {
+    if (!this.on || n < 1 || n > this.phases) return;
+    this.heat = Math.max(this.heat, (n - 1) * U.heatPerPhase + 1);
+    this.addHeat(0);
+  }
+
   private addHeat(h: number): void {
     this.heat += h;
     while (this.phase < this.phases && this.heat >= this.phase * U.heatPerPhase) {
       this.phase++;
-      this.line = this.phase === this.suckPhase ? 'mu.maxSuction' : 'mu.edge';
+      this.line = this.phase === this.spotPhase ? 'mu.spot' : this.phase === this.suckPhase ? 'mu.maxSuction' : 'mu.edge';
     }
     if (this.heat >= this.heatMax()) {
       this.heat = this.heatMax();
       this.overheated = true;
       this.line = 'mu.overheat';
       this.grit.releaseAll();
+      this.ringX.fill(NaN);
       this.go(MuMove.Overheat);
     }
   }
@@ -429,6 +471,8 @@ export class MuFight {
       if (inX && p.y > this.edgeY - U.edgeBandUp && p.y < this.edgeY + U.edgeBandDown && p.y < floorY - C.muH) return U.dashWisps;
     }
     const top = floorY - C.muH;
+    // Spot Clean: the spinning top throws him (only after its tell).
+    if (this.state === MuMove.Spot && p.y <= top + 1 && Math.abs(p.x - this.x) < C.muW / 2 + P.bodyHalfW) return U.spotWisps;
     if (p.y <= top + 1) return 0;
     if (this.state === MuMove.Suck && !p.compressed) {
       const d = (p.x - (this.x + this.dir * (C.muW / 2))) * this.dir;
@@ -452,6 +496,42 @@ export class MuFight {
     const half = C.muW / 2 + P.bodyHalfW;
     if (Math.abs(p.x - this.x) >= half) return NaN;
     return p.x < this.x ? this.x - half : this.x + half;
+  }
+
+  // A ring of grit leaves both of Mu's sides.
+  private throwRing(): void {
+    const i = this.ringsThrown++;
+    if (i > 0 && this.spotFlareSteps < this.minTellSeen) this.minTellSeen = this.spotFlareSteps;
+    this.ringX[i * 2] = this.x - C.muW / 2;
+    this.ringX[i * 2 + 1] = this.x + C.muW / 2;
+    this.rings++;
+    cue(S.muBrush);
+  }
+
+  // Rings run outward until they reach the arena's gate or the far wall.
+  private stepRings(room: RoomDef): void {
+    const r = this.ringX;
+    for (let i = 0; i < r.length; i++) {
+      const x = r[i]!;
+      if (x !== x) continue;
+      const nx = x + (i % 2 === 0 ? -U.spotSpeed : U.spotSpeed);
+      r[i] = nx < room.muGateX || nx > room.w ? NaN : nx;
+    }
+  }
+
+  // A ring through his body: wisps to take (0 none). The world hurts (a projectile hit).
+  ringAt(p: Player, floorY: number): number {
+    // His feet above the ring's top: clear (a high cling, Mu's top is its own rule).
+    if (p.y <= floorY - U.spotH) return 0;
+    const r = this.ringX;
+    for (let i = 0; i < r.length; i++) {
+      const x = r[i]!;
+      if (x !== x) continue;
+      const lo = i % 2 === 0 ? x - U.spotThick : x;
+      if (p.x + P.bodyHalfW < lo || p.x - P.bodyHalfW > lo + U.spotThick) continue;
+      return U.spotWisps;
+    }
+    return 0;
   }
 
   // Grit that reaches the core (returns the index of one, or -1); the world hurts or blocks.
@@ -538,7 +618,8 @@ export class MuFight {
   private go(s: number): void {
     this.state = s;
     this.t = 0;
-    if (s === MuMove.DashTell || s === MuMove.FlickTell || s === MuMove.EdgeTell) cue(S.muDashTell);
+    if (s === MuMove.Spot) this.ringsThrown = 0;
+    if (s === MuMove.DashTell || s === MuMove.FlickTell || s === MuMove.EdgeTell || s === MuMove.SpotTell) cue(S.muDashTell);
     else if (s === MuMove.Dash) cue(S.muDash);
     else if (s === MuMove.Edge) cue(S.muBrush);
     else if (s === MuMove.Bump) cue(S.muBump);
@@ -569,6 +650,8 @@ export class MuFight {
     const p = this.pose;
     const s = this.state;
     const tellS = s === MuMove.DashTell ? this.dashTellSteps() : s === MuMove.FlickTell ? this.flickSteps : s === MuMove.EdgeTell ? this.edgeTellSteps : s === MuMove.SuckTell ? this.suckTellSteps : 0;
+    // Spot Clean's tell is its own pose: brushes up and the turret slit spinning (no rock back).
+    const spot = s === MuMove.SpotTell || s === MuMove.Spot;
     if (tellS > 0) tellPose(TellKind.MuDash, this.t / HZ, tellS / HZ, s === MuMove.EdgeTell ? this.edgeSide : this.dir, p);
     else restPose(p);
     k.face = s === MuMove.EdgeTell || s === MuMove.Edge ? this.edgeSide : this.dir;
@@ -577,18 +660,22 @@ export class MuFight {
     k.wheelA = this.wheelA;
     k.slit = this.on && s !== MuMove.Overheat;
     const reach = C.turretHalfW - CONFIG.tells.muSlitW / 2;
-    k.slitOff = tellS > 0 ? k.face * reach : Math.sin((this.t / HZ) * Math.PI * 2 * CONFIG.tells.muScanHz) * reach;
-    k.lensRed = tellS > 0 || s === MuMove.Dash || s === MuMove.Edge || s === MuMove.Suck;
+    const scanHz = spot ? CONFIG.tells.muScanHz * U.spotSpinK : CONFIG.tells.muScanHz;
+    k.slitOff = tellS > 0 ? k.face * reach : Math.sin((this.t / HZ) * Math.PI * 2 * scanHz) * reach;
+    k.lensRed = tellS > 0 || spot || s === MuMove.Dash || s === MuMove.Edge || s === MuMove.Suck;
     k.intake = s === MuMove.SuckTell ? Math.min(1, this.t / (this.suckTellSteps * 0.6)) : s === MuMove.Suck || s === MuMove.Clog ? 1 : 0;
     k.intakeGlow = s === MuMove.Suck;
     k.plug = s === MuMove.Clog;
     k.glint = tellS > 0 && p[P_FLASH]! > 0;
     k.brush = s === MuMove.FlickTell || s === MuMove.EdgeTell ? Math.min(1, this.t / (tellS * 0.5)) : s === MuMove.Edge ? 1 : 0;
+    if (s === MuMove.SpotTell) k.brush = Math.min(1, this.t / (this.spotTellSteps * 0.5));
+    else if (s === MuMove.Spot) k.brush = this.spotFlare() ? 1 : 0.3;
     k.hot = s === MuMove.Overheat ? 1 : 0;
     const x = this.px + (this.x - this.px) * alpha;
     calls += drawMuBody(ctx, x, room.floorY, k);
     if (s === MuMove.Edge) calls += this.drawEdgeBrush(ctx, x, room);
     if (s === MuMove.Suck) calls += this.drawAir(ctx, x, room.floorY);
+    calls += this.drawRings(ctx, room.floorY, alpha);
     if (this.grit.count > 0) {
       ctx.fillStyle = U.colGrit;
       ctx.beginPath();
@@ -616,6 +703,24 @@ export class MuFight {
     ctx.fillRect(bx, yTop, 6, room.floorY - C.muH - yTop);
     ctx.fillRect(this.edgeSide > 0 ? wallX - U.edgeReachPx : wallX, yTop, U.edgeReachPx, 8);
     return 2;
+  }
+
+  // The rings themselves (the attack, not a marker): a wall of grit along the floor.
+  private drawRings(ctx: CanvasRenderingContext2D, floorY: number, alpha: number): number {
+    const r = this.ringX;
+    let any = false;
+    for (let i = 0; i < r.length; i++) {
+      const x = r[i]!;
+      if (x !== x) continue;
+      if (!any) {
+        ctx.fillStyle = U.colSpot;
+        any = true;
+      }
+      const v = i % 2 === 0 ? -U.spotSpeed : U.spotSpeed;
+      const dx = x - v * (1 - alpha);
+      ctx.fillRect(i % 2 === 0 ? dx - U.spotThick : dx, floorY - U.spotH, U.spotThick, U.spotH);
+    }
+    return any ? 1 : 0;
   }
 
   // The pull itself while it runs: streaks of air sliding into the intake (not a marker).
