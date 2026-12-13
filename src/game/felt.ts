@@ -407,13 +407,26 @@ export function roomBake(room: RoomDef): RoomBake | null {
   if (F.altar.on && room.id === RoomId.R7) return bakeAltarChunk;
   if (F.abyss.on && room.id === RoomId.R4) return bakeAbyssChunk;
   if (F.laundry.on && room.id === RoomId.R8) return bakeLaundryChunk;
+  if (F.shelf.on && room.id === RoomId.R5) return bakeShelfChunk;
+  if (F.cable.on && room.id === RoomId.R9) return bakeCableChunk;
+  if (F.sill.on && room.id === RoomId.R10) return bakeSillChunk;
+  if (F.toy.on && room.id === RoomId.R11) return bakeToyChunk;
+  if (F.bin.on && room.id === RoomId.R12) return bakeBinChunk;
   return null;
 }
 
 // Batch 74: rooms whose bake draws their own fixed platforms and walls (the world then skips
 // them). Solids that move or change (gates, plugs, Mu's top, cobweb lids) are never baked.
 export function bakesSolids(room: RoomDef): boolean {
-  return F.laundry.on && room.id === RoomId.R8;
+  const id = room.id;
+  if (id === RoomId.R8) return F.laundry.on;
+  // Batches 75-79: the T2/T3 rooms bake theirs too.
+  if (id === RoomId.R5) return F.shelf.on;
+  if (id === RoomId.R9) return F.cable.on;
+  if (id === RoomId.R10) return F.sill.on;
+  if (id === RoomId.R11) return F.toy.on;
+  if (id === RoomId.R12) return F.bin.on;
+  return false;
 }
 // @hot
 export function liveSolid(room: RoomDef, k: number): boolean {
@@ -977,6 +990,783 @@ export function bakeLaundryChunk(g: Ctx2D, room: RoomDef, i: number, W: number, 
     g.ellipse(r() * W, H + 28, 40 + r() * 40, 36 + r() * 16, (r() - 0.5) * 0.4, 0, Math.PI * 2);
     g.fill();
   }
+}
+
+// Batches 75-79: helpers for the T2/T3 room bakes. Things that can cross a screen's edge are
+// placed on a room-wide grid with a seed per slot (never per screen), so both screens draw the
+// same shape and the seam does not show.
+type SolidFn = (a: number, y: number, w: number, h: number, k: number, kind: string) => void;
+// Calls fn for each fixed solid above the floor line that shows on screen i (a is screen x),
+// with its kind letter from the room's CONFIG kinds string (one letter per solid, in order).
+function eachFixed(room: RoomDef, kinds: string, x0: number, W: number, fn: SolidFn): void {
+  const s = room.solids;
+  const L = room.floorY;
+  for (let k = 0; k < s.length; k += 4) {
+    if (s[k + 1]! >= L || liveSolid(room, k / 4)) continue;
+    const a = s[k]! - x0;
+    if (a + s[k + 2]! < -80 || a > W + 80) continue;
+    fn(a, s[k + 1]!, s[k + 2]!, s[k + 3]!, k / 4, kinds[k / 4] ?? '?');
+  }
+}
+// Calls fn(slot rng, screen x) for each slot of step px whose x is within margin of screen i.
+function eachSlot(x0: number, W: number, step: number, margin: number, seed: number, fn: (r: () => number, x: number) => void): void {
+  for (let n = Math.floor((x0 - margin) / step); n * step < x0 + W + margin; n++) fn(rng(seed + n * 977), n * step - x0);
+}
+function wallFill(g: Ctx2D, W: number, H: number, L: number, top: string, bottom: string): void {
+  const wg = g.createLinearGradient(0, 0, 0, L);
+  wg.addColorStop(0, top);
+  wg.addColorStop(1, bottom);
+  g.fillStyle = wg;
+  g.fillRect(0, 0, W, H);
+}
+function blurOn(g: Ctx2D, px: number): void {
+  if ('filter' in g) g.filter = `blur(${px}px)`;
+}
+function blurOff(g: Ctx2D): void {
+  if ('filter' in g) g.filter = 'none';
+}
+// Clips to the room's floor solids (so a pit stays open); pair with g.restore().
+function clipFloor(g: Ctx2D, room: RoomDef, x0: number): void {
+  g.save();
+  g.beginPath();
+  const s = room.solids;
+  for (let k = 0; k < s.length; k += 4) if (s[k + 1]! >= room.floorY) g.rect(s[k]! - x0, s[k + 1]!, s[k + 2]!, s[k + 3]!);
+  g.clip();
+}
+// Sunbeam shafts with motes and a pool on the floor (R10), additive.
+function beams(g: Ctx2D, sb: Float32Array, x0: number, W: number, H: number, L: number, rgb: string, alpha: number, lean: number, motes: number, poolPx: number, seed: number): void {
+  g.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < sb.length; k += 2) {
+    const a = sb[k]! - x0;
+    const b = a + sb[k + 1]!;
+    if (b < -lean || a > W + lean) continue;
+    const r = rng(seed + k * 13);
+    const gr = g.createLinearGradient(0, 0, 0, L);
+    gr.addColorStop(0, `rgba(${rgb},${alpha})`);
+    gr.addColorStop(1, `rgba(${rgb},${alpha * 0.55})`);
+    g.fillStyle = gr;
+    g.beginPath();
+    g.moveTo(a - lean, 0);
+    g.lineTo(b - lean, 0);
+    g.lineTo(b, L);
+    g.lineTo(a, L);
+    g.closePath();
+    g.fill();
+    g.fillStyle = `rgba(${rgb},0.6)`;
+    for (let m = 0; m < motes; m++) {
+      const t = r();
+      g.fillRect(a - lean * (1 - t) + r() * (b - a), t * L, 1.4, 1.4);
+    }
+    const cx = (a + b) / 2;
+    const pool = g.createRadialGradient(cx, L + 4, 4, cx, L + 4, poolPx);
+    pool.addColorStop(0, `rgba(${rgb},0.4)`);
+    pool.addColorStop(1, `rgba(${rgb},0)`);
+    g.fillStyle = pool;
+    g.fillRect(0, L - poolPx, W, H - L + poolPx);
+  }
+  g.globalCompositeOperation = 'source-over';
+}
+// A rounded slab with a top-lit gradient, a lit lip and a dark underside line.
+function slab(g: Ctx2D, a: number, y: number, w: number, h: number, c: readonly string[], rad: number): void {
+  const gg = g.createLinearGradient(0, y, 0, y + h);
+  gg.addColorStop(0, c[1]!);
+  gg.addColorStop(1, c[0]!);
+  g.fillStyle = gg;
+  g.beginPath();
+  g.roundRect(a, y, w, h, Math.min(rad, h / 2, w / 2));
+  g.fill();
+  g.fillStyle = c[2]!;
+  g.fillRect(a + Math.min(rad, 3), y, w - 2 * Math.min(rad, 3), 2);
+  g.fillStyle = 'rgba(0,0,0,0.35)';
+  g.fillRect(a + 2, y + h - 2, w - 4, 2);
+}
+// Dark out-of-focus lumps along the bottom edge.
+function foreground(g: Ctx2D, x0: number, W: number, H: number, col: string, seed: number): void {
+  g.fillStyle = col;
+  eachSlot(x0, W, 90, 80, seed, (r, x) => {
+    g.beginPath();
+    g.ellipse(x + r() * 60, H + 26, 34 + r() * 34, 32 + r() * 18, (r() - 0.5) * 0.4, 0, Math.PI * 2);
+    g.fill();
+  });
+}
+
+// R5 Bookshelf Peak (batch 75): inside a bookcase at dust scale. The back panel in shadow,
+// far rows of giant spines out of focus, cool light from the window high on the far side, the
+// bottom shelf's board as the floor. Baked solids: lying books (cloth cover, cream page block),
+// the uprights and top shelf as boards, the window ledge as painted frame.
+export function bakeShelfChunk(g: Ctx2D, room: RoomDef, i: number, W: number, H: number): void {
+  const A = F.shelf;
+  const L = room.floorY;
+  const x0 = i * W;
+  wallFill(g, W, H, L, A.wallTop, A.wallBottom);
+  // Back panel boards.
+  g.fillStyle = A.panelSeam;
+  for (let bx = A.panelPx - (x0 % A.panelPx); bx < W; bx += A.panelPx) g.fillRect(bx, 0, 3, L);
+  // Far rows of spines on far shelves, out of focus.
+  blurOn(g, A.farBlurPx);
+  for (let row = 0; row < A.farRows.length; row++) {
+    const base = A.farRows[row]!;
+    g.fillStyle = A.farBoard;
+    g.fillRect(0, base, W, 18);
+    eachSlot(x0, W, 56, 80, F.seed + 5000 + row * 31, (r, x) => {
+      const h = 110 + r() * 70;
+      const w = 34 + r() * 20;
+      g.fillStyle = A.spines[Math.floor(r() * A.spines.length)]!;
+      const lean = r() < 0.12 ? 0.12 : 0;
+      g.save();
+      g.translate(x + w / 2, base);
+      g.rotate(lean);
+      g.fillRect(-w / 2, -h, w, h);
+      g.fillStyle = A.spineBand;
+      g.fillRect(-w / 2, -h + 14, w, 5);
+      g.fillRect(-w / 2, -26, w, 5);
+      g.restore();
+    });
+  }
+  blurOff(g);
+  g.fillStyle = `rgba(6,4,3,${A.dimFar})`;
+  g.fillRect(0, 0, W, L);
+  // The window's opening in the back panel above the ledge (the way to the sill), then its
+  // cool light spilling over the far side.
+  const wx = A.glowX - x0;
+  if (wx > -A.windowW && wx < W + A.windowW) {
+    const wg2 = g.createLinearGradient(0, 0, 0, A.windowH);
+    wg2.addColorStop(0, A.windowTop);
+    wg2.addColorStop(1, A.windowLow);
+    g.fillStyle = wg2;
+    g.fillRect(wx - A.windowW / 2, 0, A.windowW, A.windowH);
+    g.fillStyle = A.ledge[1]!;
+    g.fillRect(wx - 4, 0, 8, A.windowH);
+  }
+  const glow = g.createRadialGradient(wx, A.glowY, 20, wx, A.glowY, A.glowR);
+  glow.addColorStop(0, `rgba(${A.glowRgb},${A.glowAlpha})`);
+  glow.addColorStop(1, `rgba(${A.glowRgb},0)`);
+  g.fillStyle = glow;
+  g.fillRect(0, 0, W, H);
+  // Paper motes in the window light.
+  g.fillStyle = `rgba(${A.glowRgb},0.5)`;
+  eachSlot(x0, W, 40, 0, F.seed + 5100, (r, x) => {
+    const d = Math.abs(x + x0 - A.glowX);
+    if (d < A.glowR * 0.8 && r() < 0.8) g.fillRect(x + r() * 40, r() * L, 1.2, 1.2);
+  });
+  // The bottom shelf's board.
+  floorSolids(g, room, x0, W, H, A.board, A.pit);
+  clipFloor(g, room, x0);
+  g.strokeStyle = A.grain;
+  g.lineWidth = 1;
+  eachSlot(x0, W, 30, 160, F.seed + 5200, (r, x) => {
+    const y = L + 4 + r() * (H - L - 8);
+    g.beginPath();
+    g.moveTo(x, y);
+    g.bezierCurveTo(x + 40, y + (r() - 0.5) * 3, x + 90, y + (r() - 0.5) * 3, x + 140, y);
+    g.stroke();
+  });
+  g.fillStyle = A.boardEdge;
+  g.fillRect(0, L, W, 2);
+  g.fillStyle = A.fuzz;
+  eachSlot(x0, W, 70, 30, F.seed + 5300, (r, x) => {
+    g.beginPath();
+    g.ellipse(x + r() * 50, L + 2 + r() * 6, 5 + r() * 12, 1.5 + r() * 1.5, 0, 0, Math.PI * 2);
+    g.fill();
+  });
+  g.restore();
+  eachFixed(room, A.kinds, x0, W, (a, y, w, h, k, kind) => {
+    const r = rng(F.seed + room.id * 101 + k * 31);
+    if (kind === 'b') {
+      // A lying book: cloth cover top and bottom, the page block between, its spine to us.
+      const c = A.covers[k % A.covers.length]!;
+      const ch = Math.max(3, Math.round(h * 0.28));
+      slab(g, a, y, w, h, c, 2);
+      g.fillStyle = A.pages;
+      g.fillRect(a + 4, y + ch, w - 8, h - 2 * ch);
+      g.fillStyle = A.pageLine;
+      for (let p = y + ch + 1; p < y + h - ch; p += 2) g.fillRect(a + 4, p, w - 8, 1);
+      // Shadow under the book on the shelf.
+      g.fillStyle = 'rgba(0,0,0,0.45)';
+      g.fillRect(a - 2, y + h, w + 4, 3);
+      g.fillStyle = A.spineBand;
+      g.fillRect(a + 10 + r() * 20, y + 2, 3, ch - 2);
+    } else if (kind === 'w') {
+      // The window ledge: painted frame wood, lit from the glass behind.
+      slab(g, a, y, w, h, A.ledge, 2);
+    } else {
+      // Boards: the uprights and the top shelf, wood with grain along their length.
+      slab(g, a, y, w, h, A.wood, 2);
+      g.strokeStyle = A.woodGrain;
+      g.lineWidth = 1;
+      g.beginPath();
+      if (h > w) for (let gx = a + 6; gx < a + w - 3; gx += 7) { g.moveTo(gx, y + 4); g.lineTo(gx + (r() - 0.5) * 3, y + h - 2); }
+      else for (let gy = y + 5; gy < y + h - 2; gy += 4) { g.moveTo(a + 4, gy); g.lineTo(a + w - 4, gy + (r() - 0.5)); }
+      g.stroke();
+      if (h > w) {
+        // The upright's lit edge facing the shaft (the wall a wall-jump climbs).
+        g.fillStyle = A.wood[2]!;
+        g.fillRect(a, y + 2, 2, h - 4);
+      }
+    }
+  });
+  foreground(g, x0, W, H, A.fg, F.seed + 5400);
+}
+
+// R9 Cable Nest (batch 76): the dark behind the desk. Giant cables hang out of focus from above
+// in loops; a power strip's LEDs glow far off; blue sparks in the gloom (GDD: static sparks).
+// Baked solids: the cables he stands on, rubber with a lit line, their ends drooping away
+// into the dark below.
+export function bakeCableChunk(g: Ctx2D, room: RoomDef, i: number, W: number, H: number): void {
+  const A = F.cable;
+  const L = room.floorY;
+  const x0 = i * W;
+  wallFill(g, W, H, L, A.wallTop, A.wallBottom);
+  // Far cables, out of focus: loops hanging from above the view.
+  blurOn(g, A.farBlurPx);
+  g.lineCap = 'round';
+  eachSlot(x0, W, 150, 260, F.seed + 6000, (r, x) => {
+    const w = 120 + r() * 220;
+    const sag = 120 + r() * (L - 140);
+    g.strokeStyle = A.far[Math.floor(r() * A.far.length)]!;
+    g.lineWidth = 14 + r() * 18;
+    g.beginPath();
+    g.moveTo(x, -20);
+    g.bezierCurveTo(x, sag, x + w, sag, x + w, -20);
+    g.stroke();
+  });
+  // The power strip far off, low on the wall, with its LEDs.
+  eachSlot(x0, W, A.stripEveryPx, 300, F.seed + 6100, (r, x) => {
+    const sx = x + r() * 300;
+    const sy = L - 120 - r() * 60;
+    g.fillStyle = A.strip;
+    g.fillRect(sx, sy, 260, 46);
+    g.fillStyle = A.led;
+    g.beginPath();
+    g.arc(sx + 30, sy + 23, 6, 0, Math.PI * 2);
+    g.fill();
+  });
+  blurOff(g);
+  g.lineCap = 'butt';
+  g.fillStyle = `rgba(4,5,8,${A.dimFar})`;
+  g.fillRect(0, 0, W, L);
+  // LED glows and blue sparks, additive, after the veil so they stay bright.
+  g.globalCompositeOperation = 'lighter';
+  eachSlot(x0, W, A.stripEveryPx, 300, F.seed + 6100, (r, x) => {
+    const sx = x + r() * 300 + 30;
+    const sy = L - 120 - r() * 60 + 23;
+    const gl = g.createRadialGradient(sx, sy, 1, sx, sy, 70);
+    gl.addColorStop(0, `rgba(${A.ledRgb},0.5)`);
+    gl.addColorStop(1, `rgba(${A.ledRgb},0)`);
+    g.fillStyle = gl;
+    g.fillRect(sx - 70, sy - 70, 140, 140);
+  });
+  eachSlot(x0, W, 110, 40, F.seed + 6200, (r, x) => {
+    if (r() > A.sparkChance) return;
+    const sx = x + r() * 100;
+    const sy = 40 + r() * (L - 80);
+    // Far glints only: small and soft, never the floor sparks' shape (those hurt; these don't).
+    const gl = g.createRadialGradient(sx, sy, 0.5, sx, sy, A.glintPx);
+    gl.addColorStop(0, `rgba(${A.sparkRgb},${A.glintAlpha})`);
+    gl.addColorStop(1, `rgba(${A.sparkRgb},0)`);
+    g.fillStyle = gl;
+    g.fillRect(sx - A.glintPx, sy - A.glintPx, 2 * A.glintPx, 2 * A.glintPx);
+  });
+  g.globalCompositeOperation = 'source-over';
+  // The floor under the desk: dark, dusty, a cold lit edge.
+  floorSolids(g, room, x0, W, H, A.floor, A.pit);
+  clipFloor(g, room, x0);
+  g.fillStyle = A.fuzz;
+  eachSlot(x0, W, 40, 30, F.seed + 6300, (r, x) => {
+    g.beginPath();
+    g.ellipse(x + r() * 30, L + 3 + r() * (H - L - 6), 6 + r() * 14, 1.5 + r() * 2, 0, 0, Math.PI * 2);
+    g.fill();
+  });
+  g.fillStyle = A.floorEdge;
+  g.fillRect(0, L, W, 2);
+  g.restore();
+  // The cables he stands on. Their ends droop away into the dark first (behind), then the
+  // standing length: a rubber tube, top lit, its top exactly at the solid's top.
+  eachFixed(room, A.kinds, x0, W, (a, y, w, h, k) => {
+    const c = A.cables[k % A.cables.length]!;
+    const r = rng(F.seed + room.id * 101 + k * 31);
+    // The droops are thinner and veiled, so they never read as walls to stand on.
+    g.lineCap = 'round';
+    g.globalAlpha = A.droopAlpha;
+    g.strokeStyle = c[0]!;
+    g.lineWidth = h * 0.7;
+    g.beginPath();
+    g.moveTo(a + 2, y + h / 2);
+    g.bezierCurveTo(a - 30, y + h / 2, a - 50 - r() * 30, y + 80, a - 60 - r() * 40, L + 40);
+    g.moveTo(a + w - 2, y + h / 2);
+    g.bezierCurveTo(a + w + 30, y + h / 2, a + w + 50 + r() * 30, y + 80, a + w + 70 + r() * 40, L + 40);
+    g.stroke();
+    g.globalAlpha = 1;
+    g.lineCap = 'butt';
+    slab(g, a, y, w, h, c, h / 2);
+    g.fillStyle = c[2]!;
+    g.fillRect(a + 4, y + 2, w - 8, 1);
+    // A twist-tie band and two moulding lines along the rubber.
+    g.fillStyle = A.tie;
+    const tx = a + 20 + r() * (w - 50);
+    g.fillRect(tx, y - 0, 6, h);
+    g.fillStyle = 'rgba(0,0,0,0.3)';
+    g.fillRect(a + 6, y + h * 0.62, w - 12, 1);
+  });
+  foreground(g, x0, W, H, A.fg, F.seed + 6400);
+}
+
+// R10 Window Sill (batch 77): the world's bright edge. The window glass behind, the outside out
+// of focus (sky, far green), mullions, sunbeams with motes falling onto the painted sill, the
+// far corner sinking into shade. Baked solids: the curtain (cloth in folds, a tie-back on its
+// top), the window frame and the high sill, painted wood.
+export function bakeSillChunk(g: Ctx2D, room: RoomDef, i: number, W: number, H: number): void {
+  const A = F.sill;
+  const L = room.floorY;
+  const x0 = i * W;
+  // Sky through the glass.
+  const sky = g.createLinearGradient(0, 0, 0, L);
+  sky.addColorStop(0, A.skyTop);
+  sky.addColorStop(1, A.skyLow);
+  g.fillStyle = sky;
+  g.fillRect(0, 0, W, H);
+  blurOn(g, A.farBlurPx);
+  // Far trees and a roof line, out of focus.
+  eachSlot(x0, W, 120, 200, F.seed + 7000, (r, x) => {
+    g.fillStyle = A.trees[Math.floor(r() * A.trees.length)]!;
+    g.beginPath();
+    g.ellipse(x + r() * 80, L - 40 - r() * 80, 90 + r() * 80, 70 + r() * 60, 0, 0, Math.PI * 2);
+    g.fill();
+  });
+  g.fillStyle = A.roof;
+  g.fillRect(0, L - 60, W, 60);
+  blurOff(g);
+  // Glass streaks.
+  g.strokeStyle = A.streak;
+  g.lineWidth = 18;
+  eachSlot(x0, W, 260, 200, F.seed + 7100, (r, x) => {
+    g.beginPath();
+    g.moveTo(x + r() * 100, 0);
+    g.lineTo(x + 140 + r() * 100, L);
+    g.stroke();
+  });
+  // Mullions: the window's bars, pale painted wood, out of focus a touch.
+  g.fillStyle = A.mullion;
+  for (let mx = A.mullionPx - (x0 % A.mullionPx); mx < W; mx += A.mullionPx) g.fillRect(mx - 9, 0, 18, L);
+  g.fillRect(0, A.transomY, W, 16);
+  // Sunbeams falling across the glass onto the sill.
+  beams(g, room.sunbeams, x0, W, H, L, A.beamRgb, A.beamAlpha, A.leanPx, A.motes, A.poolPx, F.seed + 7200);
+  // The far corner sinks into shade (the Glow-star waits there).
+  const sh = g.createLinearGradient(A.shadeFromX - x0, 0, room.w - x0, 0);
+  sh.addColorStop(0, 'rgba(20,16,14,0)');
+  sh.addColorStop(0.25, `rgba(20,16,14,${A.shade})`);
+  sh.addColorStop(1, `rgba(12,10,9,${A.shadeEnd})`);
+  g.fillStyle = sh;
+  g.fillRect(0, 0, W, H);
+  // The painted sill: chips and hairline cracks.
+  floorSolids(g, room, x0, W, H, A.paint, A.pit);
+  clipFloor(g, room, x0);
+  g.strokeStyle = A.crack;
+  g.lineWidth = 1;
+  eachSlot(x0, W, 60, 60, F.seed + 7300, (r, x) => {
+    let px = x + r() * 50;
+    let py = L + 5 + r() * (H - L - 10);
+    g.beginPath();
+    g.moveTo(px, py);
+    for (let s = 0; s < 4; s++) {
+      px += 6 + r() * 14;
+      py += (r() - 0.5) * 6;
+      g.lineTo(px, py);
+    }
+    g.stroke();
+  });
+  g.fillStyle = A.chip;
+  eachSlot(x0, W, 90, 20, F.seed + 7400, (r, x) => g.fillRect(x + r() * 80, L + 4 + r() * (H - L - 8), 3 + r() * 5, 2 + r() * 2));
+  g.fillStyle = A.paintEdge;
+  g.fillRect(0, L, W, 2);
+  g.restore();
+  // Re-shade the floor's far corner (the clip painted over it).
+  g.fillStyle = sh;
+  g.fillRect(0, L + 2, W, H - L - 2);
+  eachFixed(room, A.kinds, x0, W, (a, y, w, h, k, kind) => {
+    if (kind === 'c') {
+      // The curtain: the upper drop hangs further back (veiled, he can pass there), the
+      // part he clings to is in front, in folds, a tie-back band on its top.
+      g.fillStyle = A.curtainBack;
+      g.fillRect(a - 6, 0, w + 12, y);
+      const cg = g.createLinearGradient(a - 8, 0, a + w + 8, 0);
+      for (let f = 0; f <= 4; f++) cg.addColorStop(f / 4, f % 2 === 0 ? A.curtain[0]! : A.curtain[1]!);
+      g.fillStyle = cg;
+      g.beginPath();
+      g.moveTo(a - 6, y);
+      g.lineTo(a + w + 6, y);
+      for (let hx = w + 6; hx >= -6; hx -= 6) g.lineTo(a + hx, y + h + 4 * Math.sin(hx * 0.5));
+      g.closePath();
+      g.fill();
+      g.fillStyle = A.tie;
+      g.fillRect(a - 8, y, w + 16, 8);
+      g.fillStyle = A.curtain[2]!;
+      g.fillRect(a - 8, y, w + 16, 2);
+    } else {
+      // Painted frame and sill.
+      slab(g, a, y, w, h, A.frame, 2);
+      if (h > w) {
+        g.fillStyle = A.frame[2]!;
+        g.fillRect(a + w - 2, y + 2, 2, h - 4);
+      } else {
+        g.fillStyle = 'rgba(0,0,0,0.25)';
+        g.fillRect(a + 2, y + h, w - 4, 4);
+      }
+    }
+  });
+  foreground(g, x0, W, H, A.fg, F.seed + 7500);
+}
+
+// R11 Toy Box (batch 78): inside the lid, a kingdom perfectly kept. Plywood walls in gloom, the
+// keyhole's beam from above, fallen toys out of focus (a ball, a cart wheel, a doll's face with
+// one unblinking eye). Baked solids: painted wooden blocks with an embossed shape and chipped
+// corners, the hanging toy shelf, the tall stack against the back wall.
+export function bakeToyChunk(g: Ctx2D, room: RoomDef, i: number, W: number, H: number): void {
+  const A = F.toy;
+  const L = room.floorY;
+  const x0 = i * W;
+  wallFill(g, W, H, L, A.wallTop, A.wallBottom);
+  g.fillStyle = A.ply;
+  for (let bx = A.plyPx - (x0 % A.plyPx); bx < W; bx += A.plyPx) g.fillRect(bx, 0, 2, L);
+  blurOn(g, A.farBlurPx);
+  eachSlot(x0, W, 320, 300, F.seed + 8000, (r, x) => {
+    const kind = Math.floor(r() * 3);
+    const fx = x + r() * 200;
+    if (kind === 0) {
+      // A ball with painted stripes.
+      const R = 90 + r() * 50;
+      const cy = L - R + 20;
+      g.fillStyle = A.ball[0]!;
+      g.beginPath();
+      g.arc(fx, cy, R, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = A.ball[1]!;
+      g.beginPath();
+      g.ellipse(fx, cy, R * 0.35, R, 0.3, 0, Math.PI * 2);
+      g.fill();
+    } else if (kind === 1) {
+      // A cart wheel on its side, spokes.
+      const R = 110 + r() * 40;
+      const cy = L - R * 0.9;
+      g.strokeStyle = A.wheel;
+      g.lineWidth = 18;
+      g.beginPath();
+      g.arc(fx, cy, R, 0, Math.PI * 2);
+      g.stroke();
+      g.lineWidth = 8;
+      g.beginPath();
+      for (let s = 0; s < 6; s++) {
+        g.moveTo(fx, cy);
+        g.lineTo(fx + Math.cos((s * Math.PI) / 3) * R, cy + Math.sin((s * Math.PI) / 3) * R);
+      }
+      g.stroke();
+    } else {
+      // A doll's face lying on its side, one eye open.
+      const cy = L - 150 - r() * 80;
+      g.fillStyle = A.face;
+      g.beginPath();
+      g.ellipse(fx, cy, 150, 120, 0.4, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = A.eye;
+      g.beginPath();
+      g.arc(fx + 30, cy - 10, 26, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = A.eyeGlint;
+      g.beginPath();
+      g.arc(fx + 22, cy - 18, 6, 0, Math.PI * 2);
+      g.fill();
+    }
+  });
+  blurOff(g);
+  g.fillStyle = `rgba(6,4,3,${A.dimFar})`;
+  g.fillRect(0, 0, W, L);
+  // The keyhole's beam from the lid, falling right; the keyhole itself glowing.
+  const kx = A.keyholeX - x0;
+  if (kx > -A.beamLenPx && kx < W + 40) {
+    g.globalCompositeOperation = 'lighter';
+    const bg = g.createLinearGradient(kx, 0, kx + A.beamLenPx * 0.6, L);
+    bg.addColorStop(0, `rgba(${A.beamRgb},${A.beamAlpha})`);
+    bg.addColorStop(1, `rgba(${A.beamRgb},0)`);
+    g.fillStyle = bg;
+    g.beginPath();
+    g.moveTo(kx - 8, 0);
+    g.lineTo(kx + 8, 0);
+    g.lineTo(kx + A.beamLenPx * 0.6 + 70, L);
+    g.lineTo(kx + A.beamLenPx * 0.6 - 30, L);
+    g.closePath();
+    g.fill();
+    g.fillStyle = `rgba(${A.beamRgb},0.9)`;
+    g.beginPath();
+    g.arc(kx, 8, 9, 0, Math.PI * 2);
+    g.fill();
+    g.fillRect(kx - 4, 8, 8, 18);
+    g.globalCompositeOperation = 'source-over';
+  }
+  // The box's floor: plywood with paint flecks.
+  floorSolids(g, room, x0, W, H, A.floor, A.pit);
+  clipFloor(g, room, x0);
+  eachSlot(x0, W, 50, 20, F.seed + 8100, (r, x) => {
+    g.fillStyle = A.flecks[Math.floor(r() * A.flecks.length)]!;
+    g.fillRect(x + r() * 40, L + 4 + r() * (H - L - 8), 2 + r() * 4, 2);
+  });
+  g.strokeStyle = A.floorGrain;
+  g.lineWidth = 1;
+  eachSlot(x0, W, 36, 160, F.seed + 8200, (r, x) => {
+    const y = L + 4 + r() * (H - L - 8);
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + 100 + r() * 60, y + (r() - 0.5) * 2);
+    g.stroke();
+  });
+  g.fillStyle = A.floorEdge;
+  g.fillRect(0, L, W, 2);
+  g.restore();
+  const block = (a: number, y: number, w: number, h: number, n: number): void => {
+    const c = A.blocks[n % A.blocks.length]!;
+    slab(g, a, y, w, h, c, 3);
+    // Inset panel with an embossed shape (circle, triangle, star by turn).
+    const m = Math.min(w, h) * 0.18;
+    g.fillStyle = 'rgba(255,255,255,0.08)';
+    g.fillRect(a + m, y + m, w - 2 * m, h - 2 * m);
+    const cx = a + w / 2;
+    const cy = y + h / 2;
+    const R = Math.min(w, h) * 0.26;
+    g.fillStyle = c[0]!;
+    g.beginPath();
+    const shape = n % 3;
+    if (shape === 0) g.arc(cx, cy, R, 0, Math.PI * 2);
+    else if (shape === 1) {
+      g.moveTo(cx, cy - R);
+      g.lineTo(cx + R, cy + R * 0.8);
+      g.lineTo(cx - R, cy + R * 0.8);
+    } else for (let p = 0; p < 10; p++) {
+      const rr = p % 2 === 0 ? R : R * 0.45;
+      const an = -Math.PI / 2 + (p * Math.PI) / 5;
+      g.lineTo(cx + Math.cos(an) * rr, cy + Math.sin(an) * rr);
+    }
+    g.closePath();
+    g.fill();
+    // Chipped corners showing raw wood.
+    g.fillStyle = A.rawWood;
+    g.fillRect(a + w - 6, y + h - 5, 5, 4);
+    g.fillRect(a + 1, y + 3, 3, 4);
+  };
+  eachFixed(room, A.kinds, x0, W, (a, y, w, h, k, kind) => {
+    if (kind === 'b') block(a, y, w, h, k);
+    else if (kind === 't') {
+      // The tall stack: blocks of about tallBlockPx each, top block exactly at the top.
+      const n = Math.max(1, Math.round(h / A.tallBlockPx));
+      const bh = h / n;
+      for (let s = n - 1; s >= 0; s--) block(a, y + s * bh, w, bh, k + s);
+    } else {
+      // The hanging toy shelf: a painted plank on its edge, stripes.
+      slab(g, a, y, w, h, A.shelf, 2);
+      g.fillStyle = A.shelfStripe;
+      for (let sy = y + 18; sy < y + h - 6; sy += 36) g.fillRect(a + 2, sy, w - 4, 8);
+      g.fillStyle = A.shelf[2]!;
+      g.fillRect(a, y + 2, 2, h - 4);
+    }
+  });
+  foreground(g, x0, W, H, A.fg, F.seed + 8300);
+}
+
+// R12 Wastebasket (batch 79): inside the bin. Its wire-mesh wall with light through the holes,
+// the rim's bright arc far above, things thrown away out of focus (paper balls, a peel, an
+// apple core, a broken pencil). Crumpled paper underfoot. Baked solids: crumpled paper balls
+// (faceted, a ruled line here and there), a twisted paper column and a cardboard ledge, the
+// heavy folded letter hanging from the rim (ruled lines, a margin, creases).
+export function bakeBinChunk(g: Ctx2D, room: RoomDef, i: number, W: number, H: number): void {
+  const A = F.bin;
+  const L = room.floorY;
+  const x0 = i * W;
+  wallFill(g, W, H, L, A.wallTop, A.wallBottom);
+  // The rim's light far above.
+  const rim = g.createLinearGradient(0, 0, 0, A.rimPx);
+  rim.addColorStop(0, `rgba(${A.rimRgb},${A.rimAlpha})`);
+  rim.addColorStop(1, `rgba(${A.rimRgb},0)`);
+  g.fillStyle = rim;
+  g.fillRect(0, 0, W, A.rimPx);
+  // The mesh: a diagonal lattice with light through its holes, fading down.
+  g.strokeStyle = A.mesh;
+  g.lineWidth = 3;
+  g.beginPath();
+  const m = A.meshPx;
+  for (let d = -L - (x0 % m); d < W + L; d += m) {
+    g.moveTo(d, 0);
+    g.lineTo(d + L, L);
+    g.moveTo(d + L, 0);
+    g.lineTo(d, L);
+  }
+  g.stroke();
+  g.fillStyle = `rgba(${A.rimRgb},0.16)`;
+  for (let hy = m / 2; hy < L * 0.7; hy += m / 2) {
+    const off = ((hy / (m / 2)) % 2) * (m / 2);
+    for (let hx = off - (x0 % m); hx < W; hx += m) g.fillRect(hx - 2, hy - 2, 4, 4);
+  }
+  blurOn(g, A.farBlurPx);
+  eachSlot(x0, W, 240, 220, F.seed + 9000, (r, x) => {
+    const kind = Math.floor(r() * 4);
+    const fx = x + r() * 160;
+    if (kind === 0 || kind === 3) {
+      g.fillStyle = A.paperFar;
+      g.beginPath();
+      const R = 80 + r() * 70;
+      for (let p = 0; p < 9; p++) {
+        const an = (p / 9) * Math.PI * 2;
+        const rr = R * (0.8 + r() * 0.3);
+        g.lineTo(fx + Math.cos(an) * rr, L - R + 30 + Math.sin(an) * rr);
+      }
+      g.closePath();
+      g.fill();
+    } else if (kind === 1) {
+      // A peel lying open: three limp petals from a dark stem.
+      g.fillStyle = A.peel;
+      for (let p = 0; p < 3; p++) {
+        g.beginPath();
+        g.ellipse(fx + (p - 1) * 70, L - 40, 90, 34, (p - 1) * 0.5, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.fillStyle = A.peelStem;
+      g.fillRect(fx - 12, L - 90, 24, 40);
+    } else {
+      // A broken pencil leaning, and an apple core.
+      g.fillStyle = A.pencil;
+      g.save();
+      g.translate(fx, L - 10);
+      g.rotate(-0.5);
+      g.fillRect(0, -26, 360, 52);
+      g.restore();
+      g.fillStyle = A.core;
+      g.beginPath();
+      g.ellipse(fx + 200, L - 70, 50, 80, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+  });
+  blurOff(g);
+  g.fillStyle = `rgba(6,7,9,${A.dimFar})`;
+  g.fillRect(0, 0, W, L);
+  // The paper bed underfoot: pale sheets in shade with creases.
+  floorSolids(g, room, x0, W, H, A.paper, A.pit);
+  clipFloor(g, room, x0);
+  g.strokeStyle = A.crease;
+  g.lineWidth = 1;
+  eachSlot(x0, W, 28, 40, F.seed + 9100, (r, x) => {
+    const px = x + r() * 28;
+    const py = L + 3 + r() * (H - L - 6);
+    g.beginPath();
+    g.moveTo(px, py);
+    g.lineTo(px + 8 + r() * 20, py + (r() - 0.5) * 12);
+    g.lineTo(px + 14 + r() * 26, py + (r() - 0.5) * 12);
+    g.stroke();
+  });
+  g.fillStyle = A.paperEdge;
+  g.fillRect(0, L, W, 2);
+  g.restore();
+  eachFixed(room, A.kinds, x0, W, (a, y, w, h, k, kind) => {
+    const r = rng(F.seed + room.id * 101 + k * 31);
+    if (kind === 'p') {
+      // A crumpled ball: a jagged outline whose top edge never rises above the solid's top,
+      // facets in light and shade, a ruled line on one facet.
+      const cx = a + w / 2;
+      const n = 14;
+      const pts: number[] = [];
+      for (let p = 0; p < n; p++) {
+        const an = (p / n) * Math.PI * 2;
+        const jx = (r() - 0.5) * 10;
+        const px = cx + Math.cos(an) * (w / 2 + 4) + jx;
+        let py = y + h / 2 + Math.sin(an) * (h / 2) + (r() - 0.5) * 8;
+        py = Math.max(y, Math.min(y + h + 4, py));
+        if (Math.sin(an) < -0.5) py = y + r() * 3;
+        pts.push(px, py);
+      }
+      g.fillStyle = A.ball[0]!;
+      g.beginPath();
+      for (let p = 0; p < pts.length; p += 2) g.lineTo(pts[p]!, pts[p + 1]!);
+      g.closePath();
+      g.fill();
+      // Facets: triangles from the centre to pairs of outline points, lit toward the top.
+      const cy = y + h * 0.55;
+      for (let p = 0; p < pts.length; p += 2) {
+        const q = (p + 2) % pts.length;
+        const top = (pts[p + 1]! + pts[q + 1]!) / 2 < cy;
+        g.fillStyle = top ? (r() < 0.5 ? A.ball[1]! : A.ball[2]!) : r() < 0.5 ? A.ball[0]! : A.ballShade;
+        g.beginPath();
+        g.moveTo(cx + (r() - 0.5) * 16, cy + (r() - 0.5) * 10);
+        g.lineTo(pts[p]!, pts[p + 1]!);
+        g.lineTo(pts[q]!, pts[q + 1]!);
+        g.closePath();
+        g.fill();
+      }
+      g.strokeStyle = A.rule;
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(a + w * 0.25, y + h * 0.35);
+      g.lineTo(a + w * 0.6, y + h * 0.45);
+      g.stroke();
+      g.fillStyle = 'rgba(0,0,0,0.4)';
+      g.fillRect(a, y + h, w, 3);
+    } else if (kind === 'c') {
+      // A twisted paper column: pale, diagonal creases.
+      slab(g, a, y, w, h, A.ball, 3);
+      g.strokeStyle = A.ballShade;
+      g.lineWidth = 2;
+      g.beginPath();
+      for (let cy = y + 10; cy < y + h - 6; cy += 16) {
+        g.moveTo(a + 2, cy);
+        g.lineTo(a + w - 2, cy + 9);
+      }
+      g.stroke();
+    } else if (kind === 'l') {
+      // A cardboard ledge: brown, corrugated edge toward us.
+      slab(g, a, y, w, h, A.card, 1);
+      g.fillStyle = A.card[0]!;
+      for (let cx = a + 3; cx < a + w - 3; cx += 5) g.fillRect(cx, y + 4, 2, h - 6);
+    } else {
+      // The heavy folded letter hanging from the rim: ruled lines, a margin, fold creases, a
+      // shadowed lower edge exactly at the solid's bottom (the crack under it stays clear).
+      const pg = g.createLinearGradient(a, 0, a + w, 0);
+      pg.addColorStop(0, A.letter[0]!);
+      pg.addColorStop(0.5, A.letter[1]!);
+      pg.addColorStop(1, A.letter[0]!);
+      g.fillStyle = pg;
+      g.fillRect(a, y, w, h);
+      g.fillStyle = A.rule;
+      for (let ly = y + 24; ly < y + h - 6; ly += A.rulePx) g.fillRect(a + 4, ly, w - 8, 1);
+      g.fillStyle = A.margin;
+      g.fillRect(a + 36, y, 2, h);
+      // Handwriting as squiggles (no words), on some lines.
+      g.strokeStyle = A.ink;
+      g.lineWidth = 1.2;
+      g.beginPath();
+      for (let ly = y + 24 + A.rulePx * 3; ly < y + h - A.rulePx * 2; ly += A.rulePx) {
+        if (r() < 0.35) continue;
+        let px = a + 44;
+        g.moveTo(px, ly - 4);
+        const end = a + w - 10 - r() * 80;
+        while (px < end) {
+          px += 4;
+          g.lineTo(px, ly - 4 - Math.abs(Math.sin(px * 0.9)) * 5);
+        }
+      }
+      g.stroke();
+      // Folds: a dark crease and a lit ridge across the sheet.
+      for (let f = 1; f <= 2; f++) {
+        const fy = y + (h * f) / 3;
+        g.fillStyle = 'rgba(0,0,0,0.28)';
+        g.fillRect(a, fy, w, 4);
+        g.fillStyle = 'rgba(255,255,255,0.18)';
+        g.fillRect(a, fy + 4, w, 2);
+      }
+      const sg = g.createLinearGradient(0, y + h - 40, 0, y + h);
+      sg.addColorStop(0, 'rgba(0,0,0,0)');
+      sg.addColorStop(1, 'rgba(0,0,0,0.5)');
+      g.fillStyle = sg;
+      g.fillRect(a, y + h - 40, w, 40);
+      g.fillStyle = 'rgba(0,0,0,0.35)';
+      g.fillRect(a + w, y, 6, h);
+    }
+  });
+  foreground(g, x0, W, H, A.fg, F.seed + 9200);
 }
 
 // Mu's body in body px (origin at the body box's top left, front to the left, wheels left to

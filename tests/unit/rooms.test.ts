@@ -158,3 +158,21 @@ describe('T0 rooms (batch 13, GDD 7)', () => {
     expect(w.player.y).toBeLessThan(top + 10);
   });
 });
+
+// Batches 75-79: each T2/T3 felt room names every solid in its CONFIG kinds string (one letter
+// per solid, floor first), and its bake draws its fixed solids (none of them live).
+describe('felt room kinds', () => {
+  it('one kind letter per solid, and the rooms bake their solids', async () => {
+    const rooms = await import('../../src/game/rooms');
+    const { bakesSolids, roomBake, liveSolid } = await import('../../src/game/felt');
+    const F = CONFIG.felt;
+    const list: [RoomDef, string][] = [[rooms.R5, F.shelf.kinds], [rooms.R9, F.cable.kinds], [rooms.R10, F.sill.kinds], [rooms.R11, F.toy.kinds], [rooms.R12, F.bin.kinds]];
+    for (const [room, kinds] of list) {
+      expect(kinds.length, `room ${room.id}`).toBe(room.solids.length / 4);
+      expect(kinds[0]).toBe('f');
+      expect(roomBake(room)).not.toBeNull();
+      expect(bakesSolids(room)).toBe(true);
+      for (let k = 0; k < kinds.length; k++) expect(liveSolid(room, k)).toBe(false);
+    }
+  });
+});

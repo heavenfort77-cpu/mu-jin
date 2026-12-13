@@ -1709,6 +1709,207 @@ export const CONFIG = {
       folds: [['#1f2a3a', '#33455e', '#6a83a3'], ['#3a302a', '#5a4a3e', '#9a8470'], ['#3a1c1c', '#5a2c2c', '#a45a50'], ['#2b2b2e', '#48484d', '#8a8a92']],
       fg: '#070606',
     },
+    // Batches 75-79: kinds strings name each of a room's solids in order (f floor, then the
+    // room's own letters); the unit test checks each has one letter per solid.
+    // Batch 75: R5 Bookshelf Peak, inside a bookcase. Off = the box prototype.
+    shelf: {
+      on: true,
+      // Solids: f floor, b lying book, u upright, s top shelf, w window ledge.
+      kinds: 'fbbuusw',
+      // The back panel: top and bottom tone, board seam colour and spacing px.
+      wallTop: '#0c0907',
+      wallBottom: '#1a130e',
+      panelSeam: '#070504',
+      panelPx: 240,
+      // Far rows: the far shelves' y (spine bottoms), their board, spine colours, the gilt
+      // bands, blur px, veil 0-1.
+      farRows: [210, 400],
+      farBoard: '#2a1e15',
+      spines: ['#4a2a22', '#2a3a4a', '#3e4a2e', '#5a4a2a', '#3a2a3e', '#6a5a40', '#2c2c30'],
+      spineBand: 'rgba(196,160,96,0.55)',
+      farBlurPx: 5,
+      dimFar: 0.5,
+      // The window's cool light, high on the far side: x in the room, y, radius, colour, strength.
+      glowX: 1660,
+      glowY: 40,
+      glowR: 620,
+      glowRgb: '186,204,226',
+      glowAlpha: 0.24,
+      // The window opening above the ledge: width, height px, sky top and low.
+      windowW: 200,
+      windowH: 70,
+      windowTop: '#9fb4c8',
+      windowLow: '#d8d2c0',
+      // The bottom shelf board: wood, grain, lit edge, grey fuzz; the open pit.
+      board: '#4a3424',
+      grain: 'rgba(30,20,12,0.6)',
+      boardEdge: '#a07a52',
+      fuzz: 'rgba(150,150,150,0.35)',
+      pit: '#060403',
+      // Lying books: cloth covers cycled per solid [shadow, body, lit], page block and its lines.
+      covers: [['#3a1a16', '#6a2e26', '#a8584a'], ['#16263a', '#2a4664', '#5a80a8'], ['#22301a', '#3e5a2e', '#78a05a']],
+      pages: '#cbbf9f',
+      pageLine: 'rgba(120,108,84,0.5)',
+      // Boards (uprights, top shelf): [shadow, body, lit], grain lines.
+      wood: ['#2a1c12', '#5a4030', '#b08a60'],
+      woodGrain: 'rgba(30,20,12,0.45)',
+      // The window ledge: painted frame [shadow, body, lit].
+      ledge: ['#5a5650', '#b8b2a6', '#f4f0e4'],
+      fg: '#050403',
+    },
+    // Batch 76: R9 Cable Nest, behind the desk. Off = the box prototype.
+    cable: {
+      on: true,
+      // Solids: f floor, c cable.
+      kinds: 'fccccc',
+      wallTop: '#05060a',
+      wallBottom: '#0e1016',
+      // Far cables hanging in loops: colours, blur px, veil 0-1.
+      far: ['#1a1b20', '#26282e', '#3a3c42', '#58564f'],
+      farBlurPx: 7,
+      dimFar: 0.35,
+      // The far power strip: one per stripEveryPx, its body, LED colour and glow rgb.
+      stripEveryPx: 1400,
+      strip: '#2a2c30',
+      led: '#ff6a4a',
+      ledRgb: '255,106,74',
+      // Far blue glints in the gloom: chance per 110 px slot, colour, radius px, strength.
+      sparkChance: 0.35,
+      sparkRgb: '120,170,255',
+      glintPx: 9,
+      glintAlpha: 0.45,
+      // The drooping ends of the cables he stands on: strength 0-1.
+      droopAlpha: 0.45,
+      // The floor under the desk: base, fuzz, cold lit edge; the open pit.
+      floor: '#18181c',
+      fuzz: 'rgba(120,124,134,0.28)',
+      floorEdge: '#4a5a78',
+      pit: '#030305',
+      // Cables he stands on, cycled per solid: [shadow, body, lit]; twist-tie colour.
+      cables: [['#08080a', '#26272c', '#7a7f8c'], ['#6a6862', '#c8c4ba', '#f4f2ea'], ['#141418', '#3a3c44', '#9aa2b4']],
+      tie: '#2f6a3a',
+      fg: '#020203',
+    },
+    // Batch 77: R10 Window Sill, the bright edge of the world. Off = the box prototype.
+    sill: {
+      on: true,
+      // Solids: f floor, c curtain, w window frame, s sill.
+      kinds: 'fcws',
+      // Sky through the glass, top and low.
+      skyTop: '#c4d4e2',
+      skyLow: '#efe2c8',
+      // Far trees, the roof line, blur px.
+      trees: ['#a8b8a0', '#98ae94', '#b4c0a4'],
+      roof: '#b8aa98',
+      farBlurPx: 9,
+      // Glass streaks; mullion colour, spacing px; the transom bar's y.
+      streak: 'rgba(255,255,255,0.12)',
+      mullion: '#e8e2d4',
+      mullionPx: 480,
+      transomY: 90,
+      // Sunbeams: colour, strength, lean px, motes per beam, floor pool radius px.
+      beamRgb: '255,236,196',
+      beamAlpha: 0.3,
+      leanPx: 160,
+      motes: 50,
+      poolPx: 140,
+      // The far corner's shade: where it starts (room x), its strength, and at the wall.
+      shadeFromX: 1500,
+      shade: 0.55,
+      shadeEnd: 0.9,
+      // The painted sill: paint, hairline cracks, chips, lit edge; the open pit.
+      paint: '#dcd4c2',
+      crack: 'rgba(120,110,92,0.55)',
+      chip: '#9c8e74',
+      paintEdge: '#fffaee',
+      pit: '#1a1612',
+      // The curtain: [fold dark, fold light, lit], the drop above (further back), tie-back.
+      curtain: ['#5e6a4e', '#8a9874', '#c4cfae'],
+      curtainBack: 'rgba(110,124,96,0.55)',
+      tie: '#7a5a34',
+      // Window frame and sill: painted wood [shadow, body, lit].
+      frame: ['#a8a294', '#e4ded0', '#ffffff'],
+      fg: '#2a241c',
+    },
+    // Batch 78: R11 Toy Box, inside the lid. Off = the box prototype.
+    toy: {
+      on: true,
+      // Solids: f floor, b block, s hanging toy shelf, t tall stack.
+      kinds: 'fbbbst',
+      wallTop: '#0e0906',
+      wallBottom: '#22170f',
+      // Plywood seam colour and spacing px.
+      ply: '#0a0604',
+      plyPx: 320,
+      // Far toys: ball [body, stripe], wheel, doll face, eye, eye glint; blur px, veil 0-1.
+      ball: ['#7a2a22', '#c4a040'],
+      wheel: '#4a3020',
+      face: '#c8a890',
+      eye: '#1a2a3a',
+      eyeGlint: '#e8f0f8',
+      farBlurPx: 7,
+      dimFar: 0.55,
+      // The keyhole's beam: room x, length px, colour, strength.
+      keyholeX: 120,
+      beamLenPx: 700,
+      beamRgb: '255,214,150',
+      beamAlpha: 0.32,
+      // The box floor: plywood, grain, paint flecks, lit edge; the open pit.
+      floor: '#3a2a1c',
+      floorGrain: 'rgba(20,12,6,0.5)',
+      flecks: ['#8a3a2c', '#2e4a7a', '#b08a2e', '#3a6a3e'],
+      floorEdge: '#8a6a48',
+      pit: '#050302',
+      // Painted blocks, cycled: [shadow, body, lit]; raw wood at chips; height of one block in
+      // the tall stack px.
+      blocks: [['#4a1c14', '#8a3a2c', '#c8705a'], ['#18283e', '#2e4a7a', '#6a8ac0'], ['#5a4414', '#b08a2e', '#e8c470'], ['#1c3a1e', '#3a6a3e', '#78a87a']],
+      rawWood: '#c8a878',
+      tallBlockPx: 110,
+      // The hanging toy shelf: [shadow, body, lit], its painted stripes.
+      shelf: ['#3a2a1c', '#7a5a3a', '#c09a6a'],
+      shelfStripe: 'rgba(200,60,50,0.55)',
+      fg: '#040302',
+    },
+    // Batch 79: R12 Wastebasket, inside the bin. Off = the box prototype.
+    bin: {
+      on: true,
+      // Solids: f floor, p paper ball, c paper column, l cardboard ledge, h hanging letter.
+      kinds: 'fppclh',
+      wallTop: '#0e1014',
+      wallBottom: '#16181c',
+      // The rim's light from above: colour, strength, depth px.
+      rimRgb: '220,226,236',
+      rimAlpha: 0.3,
+      rimPx: 220,
+      // The wire mesh: colour, cell px.
+      mesh: 'rgba(60,66,76,0.8)',
+      meshPx: 64,
+      // Thrown-away things: far paper, peel, pencil, apple core; blur px, veil 0-1.
+      paperFar: '#6a6c70',
+      peel: '#5e5226',
+      peelStem: '#2a2210',
+      pencil: '#8a6a2a',
+      core: '#7a6a4a',
+      farBlurPx: 8,
+      dimFar: 0.45,
+      // The paper bed: paper, creases, lit edge; the open pit.
+      paper: '#b2ada0',
+      crease: 'rgba(90,86,78,0.55)',
+      paperEdge: '#e8e4da',
+      pit: '#050507',
+      // Crumpled balls and the column: [shade, mid, lit], the darkest facet, ruled line.
+      ball: ['#8a867c', '#c4c0b4', '#e8e4d8'],
+      ballShade: '#6a665e',
+      rule: 'rgba(90,120,170,0.55)',
+      // Cardboard ledge: [shadow, body, lit].
+      card: ['#5a4028', '#8a6a44', '#c09a6a'],
+      // The hanging letter: paper [edge, centre], margin, ink, ruled line spacing px.
+      letter: ['#a8a498', '#d4d0c4'],
+      margin: 'rgba(180,70,70,0.6)',
+      ink: 'rgba(40,50,90,0.55)',
+      rulePx: 22,
+      fg: '#030304',
+    },
     // Batch 73: R4 Under-Bed Abyss, darkness under the bed. Off = the box prototype.
     abyss: {
       on: true,

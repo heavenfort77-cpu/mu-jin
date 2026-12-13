@@ -2157,3 +2157,26 @@ open items stay in the handoff.
   and walls are baked as stacked folded garments; thin ledges hang a hem below (never above the top).
   bakesSolids()/liveSolid(): the world skips baked solids; gates, plugs, Mu's top and cobweb lids stay live.
 - Contrast behind the dustball 98.8-99.1%. Unit 477/477; e2e r8, rogue PASS.
+
+## Batches 75-79 (2026-12-14, session 17): R5, R9, R10, R11, R12 in felt
+Owner list, 01:11: the five rooms, the creatures, the small pieces, then audio. Each room bakes its
+own fixed solids (bakesSolids); CONFIG.felt.<room>.kinds names each solid (unit test checks one
+letter per solid). Shared helpers place far things on a room-wide grid, so screen seams match.
+- 75 R5 Bookshelf Peak (CONFIG.felt.shelf): back panel, far rows of spines out of focus, the window
+  opening and its cool light above the Draft Dash ledge; lying books (cloth cover, page block),
+  boards for the uprights and top shelf, painted frame for the ledge. Contrast 94.7% both screens.
+- 76 R9 Cable Nest (CONFIG.felt.cable): far cable loops, a power strip's LED, small soft blue
+  glints (never the floor sparks' shape); cables as rubber tubes with ties, ends drooping into
+  the dark, veiled so they never read as walls. Contrast 100% on 3 screens.
+- 77 R10 Window Sill (CONFIG.felt.sill): sky and trees through the glass, mullions, the sunbeams
+  with motes and floor pools, the far corner in shade; curtain in folds with a tie-back on top
+  (the drop above is veiled: he can pass there), painted frame and sill. Contrast 100%.
+- 78 R11 Toy Box (CONFIG.felt.toy): plywood, the keyhole's beam, a ball, a cart wheel, a doll's
+  face with one open eye; painted blocks with embossed shapes and chips, the tall stack, the
+  hanging toy shelf. Contrast 94.7%.
+- 79 R12 Wastebasket (CONFIG.felt.bin): wire mesh with light through it, the rim's light, thrown-
+  away things; crumpled paper underfoot, faceted paper balls, twisted column, cardboard ledge,
+  the folded letter (ruled lines, margin, squiggle handwriting, creases). Contrast 99.5-100%.
+- Tool (own commit): the room render places the dustball at the first x from 300 clear of solids;
+  R12 screen 1 had him inside a paper ball (24.4%, not a place he can be).
+- Local: npm run check PASS (unit 478 passed, 1 skipped); e2e r5 r6, r9, r10, r11, r12 5/5 PASS.
