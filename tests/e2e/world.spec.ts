@@ -387,3 +387,14 @@ test('mage: K blinks with the Copper Wire; the Robe is worn when walked into', a
   expect((await st(page)).mage.barrierUp).toBe(true);
   noErrors(errors);
 });
+
+// Batch 43: R9 Cable Nest (sparks, cables, Silverfish) draws and runs in the page.
+test('r9: the cable nest draws and runs without errors', async ({ page }) => {
+  const errors = await boot(page);
+  await page.evaluate(() => (window as unknown as W).__game.dashTest());
+  await waitSteps(page, 10);
+  await page.evaluate(() => (window as unknown as W).__game.enterRoom(8, 700));
+  await waitSteps(page, 180);
+  expect((await st(page)).world.room).toBe(8);
+  noErrors(errors);
+});

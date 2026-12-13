@@ -21,7 +21,7 @@ export type SlashDirT = (typeof SlashDir)[keyof typeof SlashDir];
 export const PState = { Play: 0, Hazard: 1, Dead: 2, Rest: 3 } as const;
 // What last hurt him (set by the world and traps before a hit; the narrator reads it on a
 // death: minions and traps astonish it, bosses and Mu do not, decision 141).
-export const Cause = { None: 0, Mite: 1, Hairball: 2, Boss: 3, Mu: 4, Tape: 5, Vent: 6, Snap: 7 } as const;
+export const Cause = { None: 0, Mite: 1, Hairball: 2, Boss: 3, Mu: 4, Tape: 5, Vent: 6, Snap: 7, Spark: 8 } as const;
 export type PStateT = (typeof PState)[keyof typeof PState];
 
 // Seconds to whole steps.

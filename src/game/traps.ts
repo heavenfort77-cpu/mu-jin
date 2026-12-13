@@ -18,7 +18,7 @@ import type { RoomDef } from './rooms';
 const TR = CONFIG.traps;
 const HZ = CONFIG.loop.stepHz;
 
-export const TrapKind = { Vent: 0, Snap: 1 } as const;
+export const TrapKind = { Vent: 0, Snap: 1, Spark: 2 } as const;
 export const TrapState = { Rest: 0, Tell: 1, Active: 2, Rearm: 3 } as const;
 
 function steps(s: number): number {
@@ -41,6 +41,9 @@ export class Traps {
   private readonly snapTell = steps(TR.snapTellS);
   private readonly snapActive = steps(TR.snapActiveS);
   private readonly snapRearm = steps(TR.snapRearmS);
+  private readonly sparkRest = steps(TR.sparkRestS);
+  private readonly sparkTell = steps(TR.sparkTellS);
+  private readonly sparkOn = steps(TR.sparkOnS);
 
   // Room entry: vents start at rest, staggered; snaps armed.
   spawn(room: RoomDef): void {
@@ -64,7 +67,9 @@ export class Traps {
     for (let i = 0; i < this.count; i++) {
       this.t[i] = this.t[i]! + 1;
       const x = tr[i * 2]!;
-      if (tr[i * 2 + 1] === TrapKind.Vent) this.stepVent(i, x, room, p);
+      const k = tr[i * 2 + 1];
+      if (k === TrapKind.Vent) this.stepVent(i, x, room, p);
+      else if (k === TrapKind.Spark) this.stepSpark(i, x, room, p);
       else this.stepSnap(i, x, room, p);
     }
   }
@@ -100,6 +105,19 @@ export class Traps {
     } else if (t >= this.snapRearm) this.go(i, TrapState.Rest);
   }
 
+  // Batch 43: a frayed wire end on the floor (R9). Timed like a vent: rest, then its tip
+  // glows and quivers (the tell, on its body), then sparks arc up from it (the attack itself).
+  private stepSpark(i: number, x: number, room: RoomDef, p: Player): void {
+    const s = this.state[i]!;
+    const t = this.t[i]!;
+    if (s === TrapState.Rest && t >= this.sparkRest) this.go(i, TrapState.Tell);
+    else if (s === TrapState.Tell && t >= this.sparkTell) this.endTell(i, t);
+    else if (s === TrapState.Active) {
+      if (Math.abs(p.x - x) < TR.sparkHalfW && p.y > room.floorY - TR.sparkReachUpPx) this.catch(p, Cause.Spark);
+      if (t >= this.sparkOn) this.go(i, TrapState.Rest);
+    }
+  }
+
   private endTell(i: number, t: number): void {
     if (t < this.minTellSeen) this.minTellSeen = t;
     this.go(i, TrapState.Active);
@@ -117,7 +135,9 @@ export class Traps {
     this.t[i] = 0;
     if (s !== TrapState.Tell && s !== TrapState.Active) return;
     const vent = this.kinds[i] === TrapKind.Vent;
+    const spark = this.kinds[i] === TrapKind.Spark;
     if (s === TrapState.Tell) cueAt(vent ? S.ventGust : S.tellSmall, this.xs[i]!);
+    else if (spark) cueAt(S.arcCrackle, this.xs[i]!);
     else if (!vent) cueAt(S.tapeSnap, this.xs[i]!);
   }
 
@@ -139,6 +159,27 @@ export class Traps {
       const x = tr[i * 2]!;
       const s = this.state[i]!;
       const t = this.t[i]!;
+      if (tr[i * 2 + 1] === TrapKind.Spark) {
+        // The wire end: a copper stub; in the tell its tip glows and quivers; active, arcs.
+        const q = s === TrapState.Tell ? ((t >> 1) & 1 ? 2 : -2) : 0;
+        ctx.fillStyle = TR.colWire;
+        ctx.fillRect(x - TR.sparkHalfW, fy - 5, TR.sparkHalfW * 2 - 10, 5);
+        ctx.fillStyle = s === TrapState.Tell ? TR.colSparkTell : TR.colWire;
+        ctx.fillRect(x + TR.sparkHalfW - 12, fy - 9 + q, 10, 6);
+        calls += 2;
+        if (s === TrapState.Active) {
+          ctx.strokeStyle = TR.colSpark;
+          ctx.lineWidth = 2;
+          for (let b = -1; b <= 1; b++) {
+            ctx.beginPath();
+            ctx.moveTo(x + b * 8, fy - 6);
+            for (let k = 1; k <= 4; k++) ctx.lineTo(x + b * 8 + ((k + t + b) & 1 ? 7 : -7), fy - 6 - (k * TR.sparkReachUpPx) / 4);
+            ctx.stroke();
+          }
+          calls += 3;
+        }
+        continue;
+      }
       if (tr[i * 2 + 1] === TrapKind.Vent) {
         const rattle = s === TrapState.Tell ? ((t >> 1) & 1 ? 1.5 : -1.5) : 0;
         ctx.fillStyle = TR.colVent;

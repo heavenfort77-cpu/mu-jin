@@ -1443,3 +1443,22 @@ Plan, design proposals and premortem: claude/T2-T3-Plan.md (project). Batches 38
 - Dev room #mage (?room=mage, id 104). tests/unit/mage.test.ts (8); mutation: no barrier,
   1 fails. rogue.test's old-save mask check now expects every later item bit 0. e2e "mage".
 - Local: npm run check exit 0, unit 388/388.
+
+## Batch 43 (session 13, 2026-12-13): R9 Cable Nest and static sparks
+- RoomId R9 = 8 (3 screens). In from R6's flat behind the desk (door at x 990, before the
+  Prism; R6 ↔ R9, GDD 7). Cables step up 70 px at a time to a high cable at y 270; from it
+  two 560 px gaps to the next high cables that only Draft Dash crosses (jump and drift at
+  the same height reach about 475 px). Items (the Mage set, GDD 7): the Wool-sock Robe on
+  the first far cable; the Capacitor Battery and the Balloon Scrap on the second; the
+  Rubber Band on the floor at the far end. Mites, two Silverfish, a nest by the door.
+- Static sparks (TrapKind.Spark = 2, Cause.Spark = 8; CONFIG.traps spark*, proposals): a
+  frayed wire end on the floor; rest 1.6 s, tell 0.6 s (its tip glows and quivers, on its
+  body), sparks 0.5 s (arcs up 60 px within 26 px: the attack itself), costing a hazard
+  hit (4w true damage and a reset to safe ground, GDD 4). Tell sound tellSmall; sparking
+  arcCrackle. Three on R9's floor. Narration treats a spark death as a small death.
+- Doc: chapter VIII The Cable Nest (proposal); music 'underbed', danger 'tangle' (proposals).
+- tests/unit/r9run.test.ts (4): R6 → R9 → up the cables → two dashes → Robe, Battery,
+  Balloon → Rubber Band → back to R6; without the dash the first gap is short; a spark
+  tells at least 0.4 s and catches only while sparking; real room. e2e "r9".
+- Not yet: R9 → R12 (T3); felt art; narrator lines.
+- Local: npm run check exit 0, unit 392/392.

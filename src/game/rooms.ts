@@ -8,7 +8,7 @@ import { CONFIG } from '../config';
 import type { StringKey } from '../config';
 import { Gain } from './gains';
 
-export const RoomId = { Hub: 0, R1: 1, R3: 2, R7: 3, R4: 4, R8: 5, R5: 6, R6: 7 } as const;
+export const RoomId = { Hub: 0, R1: 1, R3: 2, R7: 3, R4: 4, R8: 5, R5: 6, R6: 7, R9: 8 } as const;
 export type RoomIdT = (typeof RoomId)[keyof typeof RoomId];
 
 export interface Glyph {
@@ -621,6 +621,8 @@ export const R6: RoomDef = {
   doors: Float32Array.of(
     // Back through the back panel to R5's top shelf.
     40, FLOOR - 70, 50, 70, RoomId.R5, R5W - 360, R5_TOP_Y, DOOR_OPEN,
+    // Batch 43: a gap behind the desk into the cable nest (R6 ↔ R9, GDD 7), before the Prism.
+    990, FLOOR - 70, 50, 70, RoomId.R9, 120, FLOOR, DOOR_OPEN,
     // The shortcut drop home: off the desk's edge into the hub (one way, GDD 7).
     R6W - 100, FLOOR - 70, 60, 70, RoomId.Hub, 900, FLOOR, DOOR_OPEN,
   ),
@@ -629,7 +631,54 @@ export const R6: RoomDef = {
   traps: Float32Array.of(),
 };
 
-export const ROOMS: readonly RoomDef[] = [HUB, R1, R3, R7, R4, R8, R5, R6];
+// Batch 43 (T2): R9 Cable Nest, behind the desk, 3 screens. Box prototype. In from R6. The floor
+// is crossed by frayed wire ends that spark (static sparks, GDD 7); cables step up to a high
+// cable at y 270; from there two 560 px gaps to the next high cables only Draft Dash crosses
+// (a jump and a drift at the same height reach about 475 px, batch 38's chasm). The Wool-sock
+// Robe waits on the first far cable, the Capacitor Battery and the Balloon Scrap on the
+// second, the Rubber Band on the floor at the far end (the Mage set, GDD 7). A nest by the
+// door. R9 → R12 by a Compress drop into the bin comes in T3.
+const R9W = W * 3;
+export const R9_HIGH_Y = 270;
+export const R9_GAPS = Float32Array.of(860, 1420, 1640, 2200);
+export const R9: RoomDef = {
+  ...R8,
+  id: RoomId.R9,
+  w: R9W,
+  solids: Float32Array.of(
+    0, FLOOR, R9W, H - FLOOR,
+    // Cables stepping up, 70 px apart.
+    300, FLOOR - 70, 120, 10,
+    480, FLOOR - 140, 120, 10,
+    // The high cable, then the dash gaps between high cables.
+    660, R9_HIGH_Y, 200, 10,
+    1420, R9_HIGH_Y, 220, 10,
+    2200, R9_HIGH_Y, 220, 10,
+  ),
+  hazards: Float32Array.of(),
+  mites: Float32Array.of(1000, 1080),
+  hairballs: Float32Array.of(),
+  silverfish: Float32Array.of(1700, 2500),
+  sunbeams: Float32Array.of(),
+  nestX: 200,
+  exitL: -1,
+  exitR: -1,
+  doors: Float32Array.of(
+    // Back to R6's flat behind the desk.
+    50, FLOOR - 70, 50, 70, RoomId.R6, 1015, FLOOR, DOOR_OPEN,
+  ),
+  webs: Int16Array.of(),
+  items: Float32Array.of(
+    1530, R9_HIGH_Y, Gain.Robe,
+    2260, R9_HIGH_Y, Gain.Battery,
+    2360, R9_HIGH_Y, Gain.Balloon,
+    R9W - 150, FLOOR, Gain.Rubber,
+  ),
+  // Static sparks on the floor (kind 2).
+  traps: Float32Array.of(760, 2, 1300, 2, 1900, 2),
+};
+
+export const ROOMS: readonly RoomDef[] = [HUB, R1, R3, R7, R4, R8, R5, R6, R9];
 
 // Compress test room (batch 24, dev only: ?room=compress or #compress, never saved). Id 101 is
 // outside the real rooms and has no stamp or chapter card. Left to right: a hairball to

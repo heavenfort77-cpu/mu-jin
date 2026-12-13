@@ -229,14 +229,15 @@ export const CONFIG = {
     resume: ['home', 'thicket', 'tangle', 'den', 'underbed'] as readonly string[],
     // (R8, batch 28: the Laundry Pile reuses 'home', the warm room cue, as a proposal.)
     // Each room's cue ('' = silence: R7 waits with Mu's hum until the fight).
-    // R5 and R6 (batch 40, proposals): the den's quiet climb, the thicket's open country.
-    roomCues: ['home', 'thicket', 'den', '', 'underbed', 'home', 'den', 'thicket'] as readonly string[],
+    // R5 and R6 (batch 40, proposals): the den's quiet climb, the thicket's open country; R9
+    // (batch 43) the dark under-bed cue.
+    roomCues: ['home', 'thicket', 'den', '', 'underbed', 'home', 'den', 'thicket', 'underbed'] as readonly string[],
     // A room's cue while danger lasts ('' = no change).
-    dangerCues: ['', 'tangle', '', '', '', 'tangle', '', 'tangle'] as readonly string[],
+    dangerCues: ['', 'tangle', '', '', '', 'tangle', '', 'tangle', 'tangle'] as readonly string[],
     // Seconds danger lasts after the last attack tell on screen.
     dangerHoldS: 8,
     // Cues decoded when a room is entered.
-    preloadByRoom: [['home'], ['thicket', 'tangle', 'boss'], ['den', 'boss'], ['mu', 'ending'], ['underbed', 'boss'], ['home', 'tangle'], ['den'], ['thicket', 'tangle', 'boss']] as readonly (readonly string[])[],
+    preloadByRoom: [['home'], ['thicket', 'tangle', 'boss'], ['den', 'boss'], ['mu', 'ending'], ['underbed', 'boss'], ['home', 'tangle'], ['den'], ['thicket', 'tangle', 'boss'], ['underbed', 'tangle']] as readonly (readonly string[])[],
     // Cold open, ending, Mu fight, Warden fight, hairball fights (Elite and Matriarch).
     coldOpenCue: 'theme',
     endingCue: 'ending',
@@ -1098,6 +1099,16 @@ export const CONFIG = {
     colAir: 'rgba(220,230,240,0.35)',
     colTape: 'rgba(235,228,205,0.85)',
     colTapeShine: 'rgba(255,255,255,0.9)',
+    // Batch 43 (proposals): static sparks from a frayed wire end (R9): rest s, tell s (its tip
+    // glows and quivers), sparking s; half-width and reach up while it sparks, px.
+    sparkRestS: 1.6,
+    sparkTellS: 0.6,
+    sparkOnS: 0.5,
+    sparkHalfW: 26,
+    sparkReachUpPx: 60,
+    colWire: '#b8733f',
+    colSparkTell: '#ffd27a',
+    colSpark: '#bfe8ff',
     // Sticky-tape strips (the static traps in room.hazards): body, glossy edge, stuck specks.
     colStrip: 'rgba(232,224,198,0.80)',
     colStripEdge: '#fffaf0',
@@ -2113,6 +2124,7 @@ export const STRINGS = {
   // Batch 40 (proposals): R5 and R6.
   'doc.stamp.6': 'BOOKSHELF PEAK  ·  THE LONG CLIMB',
   'doc.stamp.7': 'THE DESKTOP CANYON  ·  BRIGHT, HOT, ORGANISED',
+  'doc.stamp.8': 'THE CABLE NEST  ·  BEHIND THE DESK, HUMMING',
   'doc.chap.num.1': 'CHAPTER  I',
   'doc.chap.title.1': 'The Carpet Thicket',
   'doc.chap.sub.1': 'In which the dust goes looking for its family.',
@@ -2135,6 +2147,9 @@ export const STRINGS = {
   'doc.chap.num.7': 'CHAPTER  VII',
   'doc.chap.title.7': 'The Desktop Canyon',
   'doc.chap.sub.7': 'In which the dust crosses a very tidy desert.',
+  'doc.chap.num.8': 'CHAPTER  VIII',
+  'doc.chap.title.8': 'The Cable Nest',
+  'doc.chap.sub.8': 'In which the dust learns why the wires hum.',
   'doc.scale': '1 mm',
   'doc.card.title.0': 'DUST MITE',
   'doc.card.latin.0': 'Acarus pulvereus',

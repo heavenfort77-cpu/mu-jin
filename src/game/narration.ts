@@ -640,7 +640,7 @@ export class Narration {
     if (p.deaths !== this.deaths) {
       this.deaths = p.deaths;
       const c = p.cause;
-      const small = c === Cause.Mite || c === Cause.Hairball || c === Cause.Tape || c === Cause.Snap || c === Cause.Vent;
+      const small = c === Cause.Mite || c === Cause.Hairball || c === Cause.Tape || c === Cause.Snap || c === Cause.Vent || c === Cause.Spark;
       let i = -1;
       if (small && this.sunT > 0 && this.said[NL.DeathSun] === 0) i = NL.DeathSun;
       else if (c === Cause.Mite && this.said[NL.DeathMite] === 0) i = NL.DeathMite;
