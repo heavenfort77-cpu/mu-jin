@@ -2169,6 +2169,16 @@ export const CONFIG = {
       plugOn: true,
       plugBody: ['#7d7266', '#b8ac9c', '#ece4d6'],
       brass: ['#7a5a22', '#c9a24a', '#f3dc92'],
+      // Batch 105: the HUD weapon icons in felt and metal (Needle, Lens, Thimble Shield, Safety
+      // Pin, Copper Wire); the Lens pips are unchanged. A dark felt patch (r,g,b) and alpha
+      // behind each, a dark edge colour, the lens glass (r,g,b).
+      iconsOn: true,
+      iconPatchRgb: '14,10,8',
+      iconPatchAlpha: 0.55,
+      iconEdge: 'rgba(0,0,0,0.85)',
+      lensRgb: '190,225,250',
+      // Lens glass alpha at the centre and the rim.
+      lensAlpha: [0.85, 0.45],
       // A soft glow under a thing lying on the floor (r,g,b), alpha.
       glowRgb: '255,226,170',
       glowAlpha: 0.35,

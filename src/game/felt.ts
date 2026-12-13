@@ -2885,7 +2885,10 @@ export const Kit = {
   SparkStub: 4, SparkTip: 5, SparkTipTell: 6, VentFrame: 7, VentLouvre: 8, SnapFlat: 9, SnapEnd: 10,
   Grille: 11,
   Door: 12, Cable: 13, FrayDown: 14, FrayUp: 15, Plug: 16,
+  IconNeedle: 17, IconLens: 18, IconShield: 19, IconPin: 20, IconWire: 21,
 } as const;
+// Batch 105: the HUD weapon icon cell, px (drawn at 1x, centred on the HUD's icon spot).
+export const ICON_CELL = 32;
 const TRP = CONFIG.traps;
 // Batch 104: the cable cell's width, px (the drawn cable is CONFIG.features.cableHalfW wide, plus fuzz).
 export const CABLE_CELL_W = 10;
@@ -2900,6 +2903,8 @@ const KIT_BOX: readonly (readonly [number, number])[] = [
   // Batch 104: a doorway (stretched to each door), a hanging cable the view's height (cropped to
   // each cable's length), its frayed cut ends (down, up), the hub's shortcut plug (60 x 20).
   [64, 84], [CABLE_CELL_W, CONFIG.view.height], [12, 12], [12, 12], [60, 20],
+  // Batch 105: the HUD weapon icons (Needle, Lens, Thimble Shield, Safety Pin, Copper Wire).
+  [32, 32], [32, 32], [32, 32], [32, 32], [32, 32],
 ];
 
 // A soft warm glow under a thing on the floor, centred at (0, 0), half-width hw.
@@ -2917,9 +2922,9 @@ function floorGlow(g: Ctx2D, hw: number, hh: number): void {
 
 // Batch 97: the Safety Pin lying on its side, centred, 32 x 14: the coil at the left, the two
 // wires, the clasp head at the right; steel lit from the upper left.
-function bakePin(g: Ctx2D): void {
+function bakePin(g: Ctx2D, glow = true): void {
   const St = F.kit.steel;
-  floorGlow(g, 16, 5);
+  if (glow) floorGlow(g, 16, 5);
   g.lineCap = 'round';
   // Lower wire (the bar), then the pin wire above it, crossing into the clasp.
   for (let pass = 0; pass < 2; pass++) {
@@ -2969,9 +2974,9 @@ function bakePin(g: Ctx2D): void {
 }
 
 // Batch 97: the Copper Wire lying coiled, centred, 32 x 16: four loops, two loose tails.
-function bakeWire(g: Ctx2D): void {
+function bakeWire(g: Ctx2D, glow = true): void {
   const Cu = F.kit.copper;
-  floorGlow(g, 16, 5);
+  if (glow) floorGlow(g, 16, 5);
   g.lineCap = 'round';
   for (let pass = 0; pass < 3; pass++) {
     g.strokeStyle = Cu[pass]!;
@@ -3420,6 +3425,125 @@ function bakePlug(g: Ctx2D, w: number, h: number, r: () => number): void {
   g.globalAlpha = 1;
 }
 
+// Batch 105: a HUD weapon icon centred in its 32 x 32 cell: a soft dark felt patch behind it so
+// it reads over any room, then the object lit from the upper left with a 1 px dark edge.
+function bakeIcon(g: Ctx2D, id: number): void {
+  const K = F.kit;
+  const H = CONFIG.lens;
+  const patch = g.createRadialGradient(0, 0, 2, 0, 0, ICON_CELL / 2);
+  patch.addColorStop(0, `rgba(${K.iconPatchRgb},${K.iconPatchAlpha})`);
+  patch.addColorStop(0.7, `rgba(${K.iconPatchRgb},${K.iconPatchAlpha * 0.6})`);
+  patch.addColorStop(1, `rgba(${K.iconPatchRgb},0)`);
+  g.fillStyle = patch;
+  g.fillRect(-ICON_CELL / 2, -ICON_CELL / 2, ICON_CELL, ICON_CELL);
+  g.save();
+  g.shadowColor = K.iconEdge;
+  g.shadowBlur = 1.5;
+  g.lineCap = 'round';
+  const St = K.steel;
+  if (id === Kit.IconNeedle) {
+    // A sewing needle corner to corner, the eye up right, a cream thread through it.
+    g.rotate(-Math.PI / 4);
+    const body = g.createLinearGradient(0, -1.6, 0, 1.6);
+    body.addColorStop(0, St[2]!);
+    body.addColorStop(0.5, St[1]!);
+    body.addColorStop(1, St[0]!);
+    g.fillStyle = body;
+    g.beginPath();
+    g.moveTo(-14.5, 0);
+    g.lineTo(9.5, -2.4);
+    g.quadraticCurveTo(13.5, 0, 9.5, 2.4);
+    g.closePath();
+    g.fill();
+    g.shadowBlur = 0;
+    g.strokeStyle = St[2]!;
+    g.lineWidth = 0.8;
+    g.beginPath();
+    g.moveTo(-10, -0.5);
+    g.lineTo(6, -1.6);
+    g.stroke();
+    g.fillStyle = K.iconEdge;
+    g.beginPath();
+    g.ellipse(8.8, 0, 2.4, 0.8, 0, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = H.colNeedle;
+    g.lineWidth = 1.3;
+    g.beginPath();
+    g.moveTo(8.8, 0);
+    g.bezierCurveTo(12, -6, 15, 3, 9.5, 8);
+    g.stroke();
+  } else if (id === Kit.IconLens) {
+    // A round lens: pale glass, a steel rim, a bright glint on the upper left.
+    const R = CONFIG.lens.iconR - 1.5;
+    const glass = g.createRadialGradient(-3, -3, 1, 0, 0, R);
+    glass.addColorStop(0, `rgba(${K.lensRgb},${K.lensAlpha[0]})`);
+    glass.addColorStop(1, `rgba(${K.lensRgb},${K.lensAlpha[1]})`);
+    g.fillStyle = glass;
+    g.beginPath();
+    g.arc(0, 0, R, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = St[0]!;
+    g.lineWidth = 2.6;
+    g.stroke();
+    g.shadowBlur = 0;
+    g.strokeStyle = H.colIcon;
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.arc(0, 0, R, Math.PI * 0.9, Math.PI * 1.9);
+    g.stroke();
+    g.strokeStyle = '#ffffff';
+    g.globalAlpha = 0.85;
+    g.lineWidth = 1.4;
+    g.beginPath();
+    g.arc(0, 0, R * 0.62, Math.PI * 1.08, Math.PI * 1.42);
+    g.stroke();
+    g.globalAlpha = 1;
+  } else if (id === Kit.IconShield) {
+    // The Thimble Shield: a silver thimble, its dome dimpled, a rolled rim at the base.
+    const sh = g.createLinearGradient(-10, -10, 10, 8);
+    sh.addColorStop(0, St[2]!);
+    sh.addColorStop(0.5, St[1]!);
+    sh.addColorStop(1, St[0]!);
+    g.fillStyle = sh;
+    g.beginPath();
+    g.moveTo(-10, 8);
+    g.lineTo(-9, -3);
+    g.quadraticCurveTo(-8, -11, 0, -11);
+    g.quadraticCurveTo(8, -11, 9, -3);
+    g.lineTo(10, 8);
+    g.closePath();
+    g.fill();
+    g.shadowBlur = 0;
+    g.fillStyle = St[0]!;
+    for (let row = 0; row < 3; row++) {
+      for (let k = -2; k <= 2; k++) {
+        const x = k * 3.4 + (row % 2) * 1.7;
+        const y = -6 + row * 3.6;
+        if (Math.abs(x) > 7 - (row === 0 ? 2 : 0)) continue;
+        g.beginPath();
+        g.arc(x, y, 0.9, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+    const rim = g.createLinearGradient(0, 4, 0, 9);
+    rim.addColorStop(0, St[2]!);
+    rim.addColorStop(1, St[0]!);
+    g.fillStyle = rim;
+    g.beginPath();
+    g.roundRect(-11, 4.5, 22, 4.5, 2);
+    g.fill();
+  } else if (id === Kit.IconPin) {
+    g.rotate(-0.5);
+    g.scale(0.95, 0.95);
+    bakePin(g, false);
+  } else if (id === Kit.IconWire) {
+    g.rotate(-0.35);
+    g.scale(0.9, 0.9);
+    bakeWire(g, false);
+  }
+  g.restore();
+}
+
 // Batch 93: the ending's atlas cells, in order (see FeltArt.bakeEnding).
 export const EndCell = { Shaft: 0, Handle: 1, Broom: 2, Pool: 3, Mote: 4, Ma: 5, Pa: 6, Kid: 7 } as const;
 // A family member's cell, game px (room for the fluff and each one's feature).
@@ -3726,6 +3850,7 @@ export class FeltArt {
         else if (id === Kit.Cable) bakeCable(g, c[id * 4 + 2]!, c[id * 4 + 3]!, r);
         else if (id === Kit.FrayDown || id === Kit.FrayUp) bakeFray(g, c[id * 4 + 2]!, c[id * 4 + 3]!, id === Kit.FrayUp, r);
         else if (id === Kit.Plug) bakePlug(g, c[id * 4 + 2]!, c[id * 4 + 3]!, r);
+        else if (id >= Kit.IconNeedle) bakeIcon(g, id);
         g.restore();
       }
     });

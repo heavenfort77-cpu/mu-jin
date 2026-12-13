@@ -2371,6 +2371,16 @@ export class World {
 
   private drawGear(ctx: CanvasRenderingContext2D): number {
     const p = this.player;
+    // Batch 105: felt icons from the kit (CONFIG.felt.kit.iconsOn); the Wire shows its own coil.
+    if (CONFIG.felt.kit.iconsOn && this.art !== null && this.art.kit !== null) {
+      const w = p.weapon;
+      if (w === Weapon.Pin) return this.art.drawKit(ctx, Kit.IconPin, L.iconX, L.iconY, 1);
+      if (w === Weapon.Shield) return this.art.drawKit(ctx, Kit.IconShield, L.iconX, L.iconY, 1);
+      if (w === Weapon.Wire) return this.art.drawKit(ctx, Kit.IconWire, L.iconX, L.iconY, 1);
+      if (!this.arena.lensOwned) return 0;
+      if (w !== Weapon.Lens) return this.art.drawKit(ctx, Kit.IconNeedle, L.iconX, L.iconY, 1);
+      return this.art.drawKit(ctx, Kit.IconLens, L.iconX, L.iconY, 1) + this.drawPips(ctx);
+    }
     if (p.weapon === Weapon.Pin) return this.drawPin(ctx, L.iconX, L.iconY);
     if (p.weapon === Weapon.Shield) {
       ctx.fillStyle = CONFIG.knight.colShell;
@@ -2392,13 +2402,19 @@ export class World {
     }
     ctx.stroke();
     if (!lens) return 1;
+    return 1 + this.drawPips(ctx);
+  }
+
+  // The Lens's charge pips under its icon.
+  private drawPips(ctx: CanvasRenderingContext2D): number {
+    const p = this.player;
     for (let k = 0; k < L.pipsMax; k++) {
       ctx.fillStyle = k < p.pips ? L.colPip : L.colPipEmpty;
       ctx.beginPath();
       ctx.arc(L.iconX + (k - 1) * L.pipGap, L.iconY + L.iconR + L.pipGap, L.pipR, 0, Math.PI * 2);
       ctx.fill();
     }
-    return 1 + L.pipsMax;
+    return L.pipsMax;
   }
 
   // The swing's arc follows its hit box; finishers and heavies draw a thicker line.

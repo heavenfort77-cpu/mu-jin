@@ -7,6 +7,7 @@ import { FeltArt, Kit } from '../../src/game/felt';
 import { R1, ROOMS } from '../../src/game/rooms';
 import { drawFeatures } from '../../src/game/roomFeatures';
 import { World } from '../../src/game/world';
+import { Weapon } from '../../src/game/player';
 
 // Batch 22: the documentary layer and Macro Felt in the game.
 const D = CONFIG.doc;
@@ -229,6 +230,33 @@ describe('kit atlas (batches 97+)', () => {
         }
       }
       expect(rooms).toBeGreaterThan(10);
+    } finally {
+      g.OffscreenCanvas = old;
+    }
+  });
+
+  // Batch 105: each weapon's HUD icon is one felt drawImage (the Lens adds its pips; the Wire
+  // shows its own coil even before the Lens is owned).
+  it('HUD weapon icons draw from the kit', () => {
+    const g = globalThis as unknown as { OffscreenCanvas?: unknown };
+    const old = g.OffscreenCanvas;
+    g.OffscreenCanvas = StubCanvas;
+    try {
+      const w = new World();
+      w.art = new FeltArt(new BakeCache());
+      w.art.bakeSprites();
+      const c = new StubCanvas(1, 1).getContext() as unknown as CanvasRenderingContext2D;
+      const gear = (w as unknown as { drawGear: (x: CanvasRenderingContext2D) => number }).drawGear.bind(w);
+      const imgs = (): number => StubCanvas.calls.filter((k) => k === 'drawImage').length;
+      const strokes = (): number => StubCanvas.calls.filter((k) => k === 'stroke').length;
+      for (const [weap, lens, want] of [[Weapon.Pin, false, 1], [Weapon.Shield, false, 1], [Weapon.Wire, false, 1], [Weapon.Needle, false, 0], [Weapon.Needle, true, 1], [Weapon.Lens, true, 1]] as const) {
+        w.player.weapon = weap;
+        w.arena.lensOwned = lens;
+        StubCanvas.calls = [];
+        gear(c);
+        expect(imgs()).toBe(want);
+        expect(strokes()).toBe(0);
+      }
     } finally {
       g.OffscreenCanvas = old;
     }
