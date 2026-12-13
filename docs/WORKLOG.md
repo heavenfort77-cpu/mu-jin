@@ -1629,3 +1629,19 @@ Sweeps (t2sweep.test.ts): one run per profile flipped between win and loss with 
   back to R9 beside the slot. Nest at 640. Doc chapter XI, music 'underbed' (proposals).
 - tests/unit/wastebasket.test.ts (4); e2e "r12" (CI).
 - Local: npm run check exit 0, unit 443/443.
+
+## Batch 51 (2026-12-13, T3): Roach Sentinels in the Mu fight (switched off for the owner)
+- GDD 9 "Roach Sentinels join in T3". T3 adds no ability, so (proposal) they join from phase
+  4: each dock pause sends one out beside the dock toward him (mu.sentinels), at most
+  CONFIG.mu.roachMax (2) alive, all gone when Mu overheats. Mu line "Deploying sentinels."
+  (proposal, chimeDetect).
+- Measured with the sweep method (90 single attempts, 5 starts per profile): none 47, one at
+  most 30, two at most 28. Needle-only and Archer go to 0 of 15 with any. The bots handle
+  sentinels crudely (back off from a rearing one, slash an open back or a rest), so this
+  overstates it for players, but the step is large: switched off (roachOn false) until the
+  owner chooses off / 1 / 2. Sweep baselines unchanged with it off (47 of 90 reproduced).
+- Bots: muFight3 knows sentinels (test side).
+- Items: all 16 armors and trinkets already have spots (batch 49 note); nothing to add.
+- tests: muPhase4 "from phase 4 a dock pause sends a Roach Sentinel ..." (switch forced on),
+  "switched off ... no sentinel comes".
+- Local: npm run check exit 0, unit 445/445.

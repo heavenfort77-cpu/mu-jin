@@ -97,6 +97,45 @@ describe('Mu phase 4: Spot Clean (batch 45)', () => {
     expect(mu.contact(p, R7.floorY)).toBe(0);
   });
 
+  it('from phase 4 a dock pause sends a Roach Sentinel beside the dock, at most two alive; none before; gone when Mu overheats (batch 51)', () => {
+    const dock = (f: ReturnType<typeof inMuFight>) => {
+      const mu = f.w.mu;
+      mu.state = MuMove.Dock;
+      mu.t = 0;
+      f.w.player.iframes = 1e9;
+      step(f.w, f.inp, [], 0);
+    };
+    const sw = U as unknown as { roachOn: boolean };
+    const was = sw.roachOn;
+    sw.roachOn = true;
+    try {
+      const early = inMuFight(true, -1, true);
+      early.w.mu.toPhase(3);
+      dock(early);
+      expect(early.w.roaches.pool.count).toBe(0);
+      const f = spotNow();
+      for (let k = 0; k < 3; k++) dock(f);
+      expect(f.w.roaches.pool.count).toBe(U.roachMax);
+      expect(f.w.mu.sentinels).toBe(U.roachMax);
+      expect(f.lines).toContain('mu.sentinel');
+      (f.w.mu as unknown as { addHeat(h: number): void }).addHeat(1e6);
+      step(f.w, f.inp, [], 0);
+      expect(f.w.mu.overheated).toBe(true);
+      expect(f.w.roaches.pool.count).toBe(0);
+    } finally {
+      sw.roachOn = was;
+    }
+  });
+
+  it('switched off (until the owner decides), no sentinel comes (batch 51)', () => {
+    expect(U.roachOn).toBe(false);
+    const f = spotNow();
+    f.w.mu.state = MuMove.Dock;
+    f.w.mu.t = 0;
+    step(f.w, f.inp, [], 0);
+    expect(f.w.roaches.pool.count).toBe(0);
+  });
+
   // Batch 46: win rates over several starts are in t2sweep.test.ts (one run per skill, as
   // here first, flipped with small changes). This keeps the ring check: the expert from the
   // standard start dashes through every ring.

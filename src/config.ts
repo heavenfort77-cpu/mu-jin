@@ -1151,6 +1151,12 @@ export const CONFIG = {
     spotThick: 20,
     // His feet within this of Mu's top count as on it (the spinning top hurts), px.
     spotTopPx: 4,
+    // Batch 51 (T3; GDD 9 "Roach Sentinels join in T3"; proposal): from phase 4 each dock
+    // pause sends a Roach Sentinel out beside the dock, at most roachMax alive; gone when Mu
+    // overheats. Off until the owner decides: bot wins of the four-phase fight (90 single
+    // attempts) fall from 47 with none to 30 with one and 28 with two (batch 51).
+    roachOn: false,
+    roachMax: 2,
     // A ring is grit: a projectile hit (the Goggles' ward takes one), this many wisps.
     spotWisps: 3,
     // In phase 4 every fourth move (moves 2, 6, 10...) is a Spot Clean.
@@ -2467,6 +2473,8 @@ export const STRINGS = {
   'mu.maxSuction': 'Max suction.',
   // Batch 45 (proposal): phase 4.
   'mu.spot': 'Spot clean. Purge overdrive.',
+  // Batch 51 (proposal): a sentinel sent out.
+  'mu.sentinel': 'Deploying sentinels.',
   'mu.clog': 'Obstruction detected. Clearing intake.',
   'mu.recalc': 'Recalculating.',
   'mu.overheat': 'Warning. Motor temperature critical.',

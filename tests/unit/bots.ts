@@ -5,6 +5,7 @@ import { BState, type Hairball } from '../../src/game/hairballs';
 import { ITEM_BALLOON, ITEM_BATTERY, ITEM_CLOAK, ITEM_DRYER, ITEM_FOIL, ITEM_GLOWSTAR, ITEM_GOGGLES, ITEM_ROBE, ITEM_RUBBER, ITEM_SHAVING, ITEM_SHELL, ITEM_SPOON, ITEM_WATCH } from '../../src/game/gear';
 import { MuMove } from '../../src/game/muFight';
 import { PMove } from '../../src/game/prism';
+import { RState } from '../../src/game/roach';
 import { Weapon } from '../../src/game/player';
 import { R4, R7 } from '../../src/game/rooms';
 import { Mode, Role, WState, type Member } from '../../src/game/warden';
@@ -267,6 +268,8 @@ const SPAWN_LEAD = 6;
 // ... only this close to its side (a ring starts 20 px thick at its edge; farther, walking
 // away and the usual jump and dash serve).
 const LEAVE_PX = 50;
+// Batch 51: keep this far from a sentinel's face while it rears or slams, px.
+const ROACH_KEEP = CONFIG.roach.halfW + CONFIG.roach.slamPx + 40;
 // The Lens fights Mu from range (batch 46): this far off its side, px.
 const LENS_RANGE = 200;
 
@@ -301,6 +304,21 @@ export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT) {
     let mite = -1;
     const ms = w.mites.pool.active;
     for (let i = 0; i < w.mites.pool.count; i++) if (Math.abs(ms[i]!.x - p.x) < 60) mite = i;
+    // Batch 51: the nearest Roach Sentinel within reach of a slam or a slash.
+    let rdx = 1e9;
+    let rr = -1;
+    const ra = w.roaches.pool.active;
+    for (let i = 0; i < w.roaches.pool.count; i++) {
+      const d = ra[i]!.x - p.x;
+      if (Math.abs(d) < Math.abs(rdx)) {
+        rdx = d;
+        rr = i;
+      }
+    }
+    const rFacing = rr >= 0 && (p.x - ra[rr]!.x) * ra[rr]!.dir > 0;
+    const rState = rr >= 0 ? ra[rr]!.state : -1;
+    const roachDanger = rr >= 0 && rFacing && Math.abs(rdx) < ROACH_KEEP && (rState === RState.Tell || rState === RState.Slam);
+    const roachOpen = rr >= 0 && Math.abs(rdx) < CONFIG.roach.halfW + 30 && (!rFacing || rState === RState.Rest || rState === RState.Stagger);
     const rd = ringNear(w, p.x);
     ringSeen = rd < 1e9 ? ringSeen + 1 : 0;
     const rad = Math.abs(rd);
@@ -352,6 +370,13 @@ export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT) {
       if (t % 2 === 0) held.push(A.Jump);
     } else if (mu.state === MuMove.Dash && Math.sign(-dx) === mu.dir && ad < 230) {
       if (p.onGround) held.push(A.Jump);
+    } else if (roachDanger) {
+      // Batch 51: a sentinel rearing up or slamming at him: out of its reach.
+      mx = rdx > 0 ? -1 : 1;
+    } else if (roachOpen && t - last > 14) {
+      p.facing = rdx > 0 ? 1 : -1;
+      held.push(A.Slash);
+      last = t;
     } else if (mite >= 0 && t - last > 20) {
       p.facing = ms[mite]!.x > p.x ? 1 : -1;
       held.push(A.Slash);

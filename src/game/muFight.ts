@@ -92,6 +92,8 @@ export class MuFight {
   rings = 0;
   ringHits = 0;
   readonly ringX = new Float32Array(U.spotWaves * 2);
+  // Batch 51: Roach Sentinels sent out (the world spawns them on a dock pause in phase 4).
+  sentinels = 0;
   overheated = false;
   // Steps since the last dock pause; moves started (for the Edge Clean turn).
   sinceDock = 0;
@@ -193,6 +195,7 @@ export class MuFight {
     this.phases = phases;
     this.suckPhase = U.suckOn ? suckPhase : 99;
     this.spotPhase = U.spotOn ? spotPhase : 99;
+    this.sentinels = 0;
     this.ringX.fill(NaN);
     this.ringsThrown = 0;
     this.gulp = false;

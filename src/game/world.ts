@@ -25,7 +25,7 @@ import { Doc, Species } from './doc';
 import { Gain, GAIN_KEYS } from './gains';
 import { Gear, ITEM_BALLOON, ITEM_BATTERY, ITEM_CARDS, ITEM_CLOAK, ITEM_DRYER, ITEM_FOIL, ITEM_GLOWSTAR, ITEM_GOGGLES, ITEM_ROBE, ITEM_RUBBER, ITEM_SHAVING, ITEM_SPOON, ITEM_WATCH, itemOfGain, Way } from './gear';
 import { EndState, Ending } from './ending';
-import { MuFight } from './muFight';
+import { MuFight, MuMove } from './muFight';
 import { Traps } from './traps';
 import { doorAt, doorOpen, drawFeatures, hitCableA, hitPlug } from './roomFeatures';
 import { GATE_OPEN_X, HUB, isCrack, R7, ROOMS, type RoomDef } from './rooms';
@@ -45,6 +45,7 @@ const M = CONFIG.mite;
 const SF = CONFIG.silverfish;
 const FL = CONFIG.flea;
 const RO = CONFIG.roach;
+const U_MU = CONFIG.mu;
 const RM = CONFIG.remnant;
 const B = CONFIG.hairball;
 const E = CONFIG.elite;
@@ -1076,6 +1077,15 @@ export class World {
       if (this.onMuLine !== null) this.onMuLine(mu.line);
       mu.line = null;
     }
+    // Batch 51: from phase 4 a dock pause sends a Roach Sentinel out beside the dock.
+    if (U_MU.roachOn && mu.on && mu.phase >= mu.spotPhase && mu.state === MuMove.Dock && mu.t === 1 && this.roaches.pool.count < U_MU.roachMax) {
+      const side = p.x < mu.x ? -1 : 1;
+      if (this.roaches.spawnAt(mu.x + side * (CONFIG.coldOpen.muW / 2 + RO.halfW + 8), room.floorY, side) !== null) {
+        mu.sentinels++;
+        if (this.onMuLine !== null) this.onMuLine('mu.sentinel');
+      }
+    }
+    if (mu.overheated && this.roaches.pool.count > 0) this.roaches.pool.releaseAll();
     const w = mu.contact(p, room.floorY);
     p.cause = Cause.Mu;
     if (w > 0) p.hurt(w, mu.x);
