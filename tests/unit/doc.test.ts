@@ -263,6 +263,35 @@ describe('kit atlas (batches 97+)', () => {
     }
   });
 
+  // Batch 108: the felt HUD draws only kit images (no circles, bars or lines), crack included.
+  it('HUD tufts, gauge, Static and Heat draw from the kit', () => {
+    const g = globalThis as unknown as { OffscreenCanvas?: unknown };
+    const old = g.OffscreenCanvas;
+    g.OffscreenCanvas = StubCanvas;
+    try {
+      const w = new World() as unknown as { art: FeltArt; player: { wisps: number; dust: number; dustCap: number; cling: boolean; static: number }; mu: { on: boolean; heat: number; heatMax: () => number; drawHud: (c: CanvasRenderingContext2D, a: FeltArt) => number }; drawHud: (c: CanvasRenderingContext2D) => number; drawStatic: (c: CanvasRenderingContext2D) => number };
+      w.art = new FeltArt(new BakeCache());
+      w.art.bakeSprites();
+      const P = CONFIG.player;
+      w.player.wisps = P.maxWisps / 2;
+      w.player.dust = P.dustMax * 0.6;
+      w.player.dustCap = P.dustMax * 0.7;
+      w.player.cling = true;
+      w.player.static = CONFIG.stat.max / 2;
+      w.mu.on = true;
+      w.mu.heat = w.mu.heatMax() * 0.4;
+      const c = new StubCanvas(1, 1).getContext() as unknown as CanvasRenderingContext2D;
+      StubCanvas.calls = [];
+      const n = w.drawHud(c) + w.drawStatic(c) + w.mu.drawHud(c, w.art);
+      const shapes = StubCanvas.calls.filter((k) => k === 'fillRect' || k === 'arc' || k === 'lineTo' || k === 'ellipse').length;
+      expect(shapes).toBe(0);
+      expect(StubCanvas.calls.filter((k) => k === 'drawImage').length).toBe(n);
+      expect(n).toBeGreaterThan(12);
+    } finally {
+      g.OffscreenCanvas = old;
+    }
+  });
+
   // Batch 105: each weapon's HUD icon is one felt drawImage (the Lens adds its pips; the Wire
   // shows its own coil even before the Lens is owned).
   it('HUD weapon icons draw from the kit', () => {

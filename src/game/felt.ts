@@ -3101,6 +3101,8 @@ export const Kit = {
   IconNeedle: 17, IconLens: 18, IconShield: 19, IconPin: 20, IconWire: 21,
   PlugHead: 22,
   SlabPile: 23, SlabSlat: 24, SlabWood: 25, EdgeLit: 26, EdgeShade: 27, Nest: 28, NestLit: 29,
+  Tuft: 30, TuftEmpty: 31, GaugeBack: 32, GaugeFill: 33, GaugeCrack: 34, CrackEdge: 35, Stitch: 36,
+  StaticBack: 37, StaticFill: 38, HeatBack: 39, HeatFill: 40, HeatMark: 41,
 } as const;
 // Batch 107: a slab tile's size and the lip rows the tiles below it skip, px.
 export const SLAB_W = 256;
@@ -3128,6 +3130,10 @@ const KIT_BOX: readonly (readonly [number, number])[] = [
   [16, 16],
   // Batch 107: slab tiles (pile, slat, wood), the lit and shaded edge strips, the nest (rest, lit).
   [256, 128], [256, 128], [256, 128], [6, 8], [6, 8], [96, 36], [96, 36],
+  // Batch 108: the HUD: a health tuft and its empty socket, the Dust gauge (back with stitched
+  // edges, fill, cracked part, the crack's edge, a heal stitch), the Static meter, Mu's Heat bar.
+  [28, 28], [28, 28], [154, 14], [150, 10], [150, 10], [8, 14], [4, 14],
+  [CONFIG.stat.barW + 4, CONFIG.stat.barH + 4], [CONFIG.stat.barW, CONFIG.stat.barH], [CONFIG.mu.barW + 4, CONFIG.mu.barH + 4], [CONFIG.mu.barW, CONFIG.mu.barH], [4, CONFIG.mu.barH + 6],
 ];
 
 // A soft warm glow under a thing on the floor, centred at (0, 0), half-width hw.
@@ -3812,6 +3818,129 @@ function bakeNest(g: Ctx2D, w: number, h: number, lit: boolean, r: () => number)
   g.globalAlpha = 1;
 }
 
+// Batch 108: HUD cells, centred, w x h. Felt and thread in the HUD's own colours: the tufts are
+// little bursts of cream lint, the bars are felt strips with stitched edges, fills are fibre-
+// textured and lit along the top, the cracked part is torn dark felt.
+function bakeHud(g: Ctx2D, id: number, w: number, h: number, r: () => number): void {
+  const W = CONFIG.world;
+  const K = F.kit;
+  g.lineCap = 'round';
+  const strip = (col: string, alpha: number, rad: number): void => {
+    g.globalAlpha = alpha;
+    g.fillStyle = col;
+    g.beginPath();
+    g.roundRect(-w / 2, -h / 2, w, h, rad);
+    g.fill();
+    g.globalAlpha = 1;
+  };
+  const fibres = (n: number, cols: readonly string[], a: number): void => {
+    for (let k = 0; k < n; k++) {
+      const x = -w / 2 + r() * w;
+      const y = -h / 2 + 1 + r() * (h - 2);
+      g.strokeStyle = cols[k % cols.length]!;
+      g.globalAlpha = a * (0.6 + r() * 0.4);
+      g.lineWidth = 0.6;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x + 2 + r() * 4, y + (r() - 0.5) * 1.6);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+  };
+  const stitches = (col: string): void => {
+    g.strokeStyle = col;
+    g.lineWidth = 0.9;
+    g.globalAlpha = 0.7;
+    for (let x = -w / 2 + 4; x < w / 2 - 4; x += 6) {
+      g.beginPath();
+      g.moveTo(x, -h / 2 + 1.2);
+      g.lineTo(x + 3, -h / 2 + 1.2);
+      g.moveTo(x, h / 2 - 1.2);
+      g.lineTo(x + 3, h / 2 - 1.2);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+  };
+  if (id === Kit.Tuft || id === Kit.TuftEmpty) {
+    const R = 11;
+    const full = id === Kit.Tuft;
+    if (full) {
+      const core = g.createRadialGradient(-3, -3, 1, 0, 0, R);
+      core.addColorStop(0, '#fffaf0');
+      core.addColorStop(0.6, W.colHudTuft);
+      core.addColorStop(1, K.hudTuftShade);
+      g.fillStyle = core;
+      g.beginPath();
+      g.arc(0, 0, R - 3, 0, Math.PI * 2);
+      g.fill();
+    }
+    const la = F.lightAngle;
+    for (let k = 0; k < (full ? 120 : 70); k++) {
+      const a = r() * Math.PI * 2;
+      const r0 = R - 4 + r() * 2;
+      const r1 = R - 1 + r() * 3;
+      const lit = Math.cos(a - la);
+      g.strokeStyle = full ? (lit > 0.3 ? '#fffaf0' : lit > -0.4 ? W.colHudTuft : K.hudTuftShade) : W.colHudTuft;
+      g.globalAlpha = full ? 0.6 + r() * 0.4 : 0.2 + r() * 0.15;
+      g.lineWidth = 0.7;
+      g.beginPath();
+      g.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
+      g.lineTo(Math.cos(a + 0.12) * r1, Math.sin(a + 0.12) * r1);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+    if (!full) {
+      g.strokeStyle = W.colHudEmpty;
+      g.lineWidth = 1.2;
+      g.setLineDash([2, 2]);
+      g.beginPath();
+      g.arc(0, 0, R - 2, 0, Math.PI * 2);
+      g.stroke();
+      g.setLineDash([]);
+    }
+  } else if (id === Kit.GaugeBack || id === Kit.StaticBack || id === Kit.HeatBack) {
+    strip(K.hudFelt, 0.82, h / 2);
+    fibres(w, ['#3b3029', '#4a3d34'], 0.6);
+    stitches(id === Kit.HeatBack ? K.hudHeatThread : K.hudThread);
+  } else if (id === Kit.GaugeFill || id === Kit.StaticFill || id === Kit.HeatFill) {
+    const base = id === Kit.GaugeFill ? W.colHudDust : id === Kit.StaticFill ? CONFIG.stat.colBar : CONFIG.mu.colHeat;
+    const fg = g.createLinearGradient(0, -h / 2, 0, h / 2);
+    fg.addColorStop(0, '#fff8ea');
+    fg.addColorStop(0.3, base);
+    fg.addColorStop(1, K.hudFillShade);
+    g.fillStyle = fg;
+    g.fillRect(-w / 2, -h / 2, w, h);
+    g.fillStyle = base;
+    g.globalAlpha = 0.5;
+    g.fillRect(-w / 2, -h / 2 + 1, w, h - 2);
+    g.globalAlpha = 1;
+    fibres(w * 1.4, ['#fff8ea', base, K.hudFillShade], 0.55);
+  } else if (id === Kit.GaugeCrack) {
+    strip(K.hudTorn, 0.9, 0);
+    fibres(w, ['#1a120e', '#3a2c22'], 0.8);
+  } else if (id === Kit.CrackEdge) {
+    // The crack's line down the gauge (the Remnant's path), with frayed fibres either side.
+    const c = CONFIG.remnant.crackPath;
+    g.strokeStyle = CONFIG.remnant.colCrackLine;
+    g.lineWidth = CONFIG.remnant.crackLineW;
+    g.beginPath();
+    g.moveTo(c[0]!, -h / 2 + 2 + c[1]!);
+    for (let k = 2; k < c.length; k += 2) g.lineTo(c[k]!, -h / 2 + 2 + c[k + 1]!);
+    g.stroke();
+    fibres(8, [CONFIG.remnant.colCrackLine], 0.6);
+  } else if (id === Kit.Stitch || id === Kit.HeatMark) {
+    // A cross-stitch across the bar: a heal mark, or a phase floor on the Heat bar.
+    g.strokeStyle = id === Kit.Stitch ? K.hudThread : CONFIG.mu.colHeatFloor;
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.moveTo(-w / 2 + 0.5, -h / 2 + 1);
+    g.lineTo(w / 2 - 0.5, h / 2 - 1);
+    g.moveTo(w / 2 - 0.5, -h / 2 + 1);
+    g.lineTo(-w / 2 + 0.5, h / 2 - 1);
+    g.stroke();
+  }
+}
+
 // Batch 106: a plug head centred, w x h: moulded plastic lit from the upper left, a grip seam,
 // the cord's strain relief at the bottom.
 function bakePlugHead(g: Ctx2D, w: number, h: number): void {
@@ -4216,7 +4345,9 @@ export class FeltArt {
   bakeKit(): void {
     const S = F.artScale;
     const c = this.kitCell;
-    const rowW = 256;
+    // Rows are 256 px, or as wide as the widest cell (batch 108: the Heat bar).
+    let rowW = 256;
+    for (let id = 0; id < KIT_BOX.length; id++) if (KIT_BOX[id]![0] > rowW) rowW = KIT_BOX[id]![0];
     let x = 0;
     let y = 0;
     let rowH = 0;
@@ -4261,6 +4392,7 @@ export class FeltArt {
         else if (id >= Kit.SlabPile && id <= Kit.SlabWood) bakeSlab(g, c[id * 4 + 2]!, c[id * 4 + 3]!, id, r);
         else if (id === Kit.EdgeLit || id === Kit.EdgeShade) bakeEdge(g, c[id * 4 + 2]!, c[id * 4 + 3]!, id === Kit.EdgeLit);
         else if (id === Kit.Nest || id === Kit.NestLit) bakeNest(g, c[id * 4 + 2]!, c[id * 4 + 3]!, id === Kit.NestLit, r);
+        else if (id >= Kit.Tuft && id <= Kit.HeatMark) bakeHud(g, id, c[id * 4 + 2]!, c[id * 4 + 3]!, r);
         else if (id >= Kit.IconNeedle) bakeIcon(g, id);
         g.restore();
       }
@@ -4318,6 +4450,17 @@ export class FeltArt {
     const ew = w < 12 ? w / 2 : 6;
     calls += this.drawKitBox(ctx, Kit.EdgeLit, x, y, ew, h);
     return calls + this.drawKitBox(ctx, Kit.EdgeShade, x + w - ew, y, ew, h);
+  }
+
+  // Batch 108: part of kit cell id (sx, sy, sw, sh in the cell, game px) into a box. One drawImage.
+  drawKitPart(ctx: CanvasRenderingContext2D, id: number, sx: number, sy: number, sw: number, sh: number, x: number, y: number, w: number, h: number): number {
+    const a = this.kit;
+    if (a === null || sw <= 0 || w <= 0) return 0;
+    const c = this.kitCell;
+    const S = F.artScale;
+    const o = id * 4;
+    ctx.drawImage(a, (c[o]! + sx) * S, (c[o + 1]! + sy) * S, sw * S, sh * S, x, y, w, h);
+    return 1;
   }
 
   // Batch 104: the top h px of kit cell id, unstretched, its top-left at (x, y) (a hanging

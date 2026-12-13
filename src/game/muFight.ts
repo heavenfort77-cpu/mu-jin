@@ -16,6 +16,7 @@ import { Pool, type Pooled } from '../core/pool';
 import { cue, S } from '../core/sfx';
 import { HeatMap } from './heatMap';
 import { drawMuBody, MuLook } from './muArt';
+import { Kit, type FeltArt } from './felt';
 import { type Mite, type Mites } from './mites';
 import type { Player } from './player';
 import { GATE_OPEN_X, type RoomDef } from './rooms';
@@ -785,10 +786,18 @@ export class MuFight {
   }
 
   // Screen space: the Heat bar (only in this fight, GDD 4) with the phase floor marked.
-  drawHud(ctx: CanvasRenderingContext2D): number {
+  drawHud(ctx: CanvasRenderingContext2D, art: FeltArt | null = null): number {
     if (!this.on && !this.overheated) return 0;
     const w = U.barW;
     const x = (CONFIG.view.width - w) / 2;
+    // Batch 108: the felt Heat bar (strip, fill cropped to the heat, stitched phase floors).
+    if (CONFIG.felt.kit.hudOn && art !== null && art.kit !== null) {
+      const fw = (w * this.heat) / this.heatMax();
+      let calls = art.drawKitBox(ctx, Kit.HeatBack, x - 2, U.barY - 2, w + 4, U.barH + 4);
+      calls += art.drawKitPart(ctx, Kit.HeatFill, 0, 0, fw, U.barH, x, U.barY, fw, U.barH);
+      for (let i = 1; i < this.phases; i++) calls += art.drawKitBox(ctx, Kit.HeatMark, x + (w * i) / this.phases - 2, U.barY - 3, 4, U.barH + 6);
+      return calls;
+    }
     ctx.fillStyle = U.colHeatBack;
     ctx.fillRect(x, U.barY, w, U.barH);
     ctx.fillStyle = U.colHeat;

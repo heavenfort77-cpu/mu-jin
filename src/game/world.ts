@@ -1828,7 +1828,7 @@ export class World {
     calls += this.arena.drawCard(ctx);
     calls += this.gear.draw(ctx, p.weapon, touch);
     calls += this.drawStatic(ctx);
-    if (room.muGateX >= 0 && !this.ending.active()) calls += this.mu.drawHud(ctx);
+    if (room.muGateX >= 0 && !this.ending.active()) calls += this.mu.drawHud(ctx, this.art);
     calls += this.ending.drawScreen(ctx, touch);
     calls += this.doc.drawChapter(ctx);
     dsec[3]! += performance.now() - dt0;
@@ -2369,11 +2369,45 @@ export class World {
     return 3;
   }
 
+  // Batch 108: the felt HUD: lint tufts in their sockets (a tuft shrinks as its wisps go, as the
+  // box one did), the Dust gauge as a stitched felt strip whose fill and Remnant crack are
+  // cropped to their widths, cross-stitches for the heal marks.
+  private drawHudFelt(ctx: CanvasRenderingContext2D, art: FeltArt, tufts: number, per: number): number {
+    const p = this.player;
+    let calls = 0;
+    for (let i = 0; i < tufts; i++) {
+      const left = p.wisps - i * per;
+      const k = left >= per ? 1 : left <= 0 ? 0 : left / per;
+      const tx = 34 + i * 30;
+      calls += art.drawKit(ctx, Kit.TuftEmpty, tx, 32, 1);
+      if (k > 0) calls += art.drawKit(ctx, Kit.Tuft, tx, 32, Math.sqrt(k));
+    }
+    const gx = 22;
+    const gy = 54;
+    const gw = 150;
+    calls += art.drawKitBox(ctx, Kit.GaugeBack, gx - 2, gy - 2, gw + 4, 14);
+    const fw = (gw * p.dust) / P.dustMax;
+    calls += art.drawKitPart(ctx, Kit.GaugeFill, 0, 0, fw, 10, gx, gy, fw, 10);
+    if (p.dustCap < P.dustMax) {
+      const cx = gx + (gw * p.dustCap) / P.dustMax;
+      const cw = gx + gw - cx;
+      calls += art.drawKitPart(ctx, Kit.GaugeCrack, cx - gx, 0, cw, 10, cx, gy, cw, 10);
+      calls += art.drawKitBox(ctx, Kit.CrackEdge, cx - 4, gy - 2, 8, 14);
+    }
+    for (let k = 1; k < P.dustMax / P.healCost; k++) calls += art.drawKitBox(ctx, Kit.Stitch, gx + (gw * k * P.healCost) / P.dustMax - 2, gy - 2, 4, 14);
+    return calls;
+  }
+
   // The Static meter, from the moment Static Cling is owned (GDD 4: each HUD part appears
   // when it first matters).
   private drawStatic(ctx: CanvasRenderingContext2D): number {
     if (!this.player.cling) return 0;
     const ST = CONFIG.stat;
+    // Batch 108: felt strip and fill cropped to the charge.
+    if (CONFIG.felt.kit.hudOn && this.art !== null && this.art.kit !== null) {
+      const fw = (ST.barW * this.player.static) / ST.max;
+      return this.art.drawKitBox(ctx, Kit.StaticBack, ST.barX - 2, ST.barY - 2, ST.barW + 4, ST.barH + 4) + this.art.drawKitPart(ctx, Kit.StaticFill, 0, 0, fw, ST.barH, ST.barX, ST.barY, fw, ST.barH);
+    }
     ctx.fillStyle = ST.colBarBack;
     ctx.fillRect(ST.barX, ST.barY, ST.barW, ST.barH);
     ctx.fillStyle = ST.colBar;
@@ -2722,6 +2756,8 @@ export class World {
     const p = this.player;
     const per = P.wispsPerTuft;
     const tufts = P.maxWisps / per;
+    // Batch 108: the felt HUD (same places, sizes and readings) when the kit is baked.
+    if (CONFIG.felt.kit.hudOn && this.art !== null && this.art.kit !== null) return this.drawHudFelt(ctx, this.art, tufts, per);
     for (let i = 0; i < tufts; i++) {
       const left = p.wisps - i * per;
       const k = left >= per ? 1 : left <= 0 ? 0 : left / per;

@@ -2230,6 +2230,16 @@ export const CONFIG = {
       nestLint: ['#6e6258', '#a99c8c', '#e2d6c4'],
       nestHollow: '#3a3028',
       nestGlowRgb: '255,210,150',
+      // Batch 108: the HUD in felt (health tufts, Dust gauge, Static meter, Heat bar): same
+      // places, sizes and readings. Felt of the bars, thread, the fill's shade, torn felt (the
+      // Remnant's crack), the tuft's shade, the Heat bar's thread.
+      hudOn: true,
+      hudFelt: '#2a211c',
+      hudThread: '#d9c7a6',
+      hudFillShade: '#7a5a34',
+      hudTorn: '#140d0a',
+      hudTuftShade: '#a8987f',
+      hudHeatThread: '#e7a07c',
       // A soft glow under a thing lying on the floor (r,g,b), alpha.
       glowRgb: '255,226,170',
       glowAlpha: 0.35,
