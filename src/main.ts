@@ -781,6 +781,10 @@ let warmGpuDraws = 0;
 let warmGpuEntries = 0;
 let warmGpuCapped = false;
 let warmGpuFlushes = 0;
+// Batch 69i (measurement): ms from the rehearsal's start to its last entry (the rest of
+// warmGpuMs is the settle wait), and the settle wait's longest frame interval.
+let warmGpuRunMs = 0;
+let warmGpuSettleMaxMs = 0;
 // Batch 69h: the captions shown over the card during the settle wait (once).
 let rhCaptions = false;
 // Sounds the real player played during the rehearsal (must stay 0: it is silent).
@@ -829,7 +833,10 @@ function rehearse(): void {
     rhCaptions = true;
     ui.warmCaptions(WARM_CAPTION);
   }
-  if (rhLastT > 0) rhSettle = t - rhLastT <= CONFIG.perf.warmGpuSettleMs ? rhSettle + 1 : 0;
+  if (rhLastT > 0) {
+    rhSettle = t - rhLastT <= CONFIG.perf.warmGpuSettleMs ? rhSettle + 1 : 0;
+    if (t - rhLastT > warmGpuSettleMaxMs) warmGpuSettleMaxMs = t - rhLastT;
+  }
   rhLastT = t;
   if (rhSettle >= CONFIG.perf.warmGpuSettleFrames || capped) {
     ui.warmCaptions(null);
@@ -909,6 +916,7 @@ function rhFlush(): void {
 
 // Drop the rehearsal World and set back everything it shared with the game.
 function endRehearsal(): void {
+  warmGpuRunMs = performance.now() - rhT0;
   rh = null;
   rhSink = null;
   warmGpuSfx = sfx.played - rhSfx0;
@@ -1113,6 +1121,8 @@ const game = {
     warmGpuCapped,
     warmGpuSfx,
     warmGpuFlushes,
+    warmGpuRunMs,
+    warmGpuSettleMaxMs,
     warmGpuCaptions: rhCaptions,
     humLevel: sfx.humLevel,
     humWrites: sfx.humWrites,

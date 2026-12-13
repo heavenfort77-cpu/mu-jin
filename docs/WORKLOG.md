@@ -2104,3 +2104,11 @@ Owner, 21:43: "find the problem. don keep fucking guessing and what else not pla
 - 69h (game): during the settle wait, both caption styles (Mu, narrator) show over the loading card at
   2% opacity with every letter and mark the strings use, then hide before play. Counted, gated.
   Test of the idea: the trace's Mu round-1 +8.3 s task should be gone.
+- Run 128 (8209fbf, trace): Mu round-1 +8.3 s GPU task gone in all 3 runners (longest Mu r1 task 82, 9,
+  7 ms; was 370-471). Left: display backpressure (Present) 115-295 ms in both rounds and non-fight scenes;
+  one 209 ms raster task at prism entry (1 of 3 runners).
+- Run 129 (8209fbf, checks + perf): checks PASS. Pooled fps PASS all six. Non-boot long frames 0 / 1 / 0
+  (r1 warden on 79.3 ms, draw 79.0); runs 117, 118, 123 had 3, 3, 5. Rehearsal 17 entries, 744 draws,
+  744 flushes, captions shown, sounds 0, but capped at 8.0 s in all 3 (gate FAIL). Blank-page control
+  FAIL as always. Not done: the cap, and the r1 warden frame (not named).
+- 69i (measurement): rehearsal time and settle wait split (warmGpuRunMs, warmGpuSettleMaxMs), printed.

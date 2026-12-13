@@ -174,7 +174,7 @@ test('perf gate: real heaviest fights and stress, drawing on vs off at the same 
   console.log(`PERFRUN sound boot: ready=${s0.sfxReady} warmWait=${f(s0.warmWaitMs)}ms build=${f(s0.sfxBuildMs)}ms maxStep=${f(s0.sfxBuildMaxStepMs)}ms played=${s0.sfxPlayed} ctx=${s0.audioCtx} | end: ready=${s1.sfxReady} build=${f(s1.sfxBuildMs)}ms played=${s1.sfxPlayed} ctx=${s1.audioCtx}`);
   // Batch 57: proof the warm draw ran under the loading card, and what it cost there.
   console.log(`PERFRUN warm draw under the card: world=${f(s0.warmWorldMs)}ms coldOpen=${f(s0.warmColdMs)}ms text=${f(s0.warmTextMs)}ms`);
-  console.log(`PERFRUN gpu rehearsal under the card: entries=${s0.warmGpuEntries} steps=${s0.warmGpuSteps} draws=${s0.warmGpuDraws} flushes=${s0.warmGpuFlushes} captions=${s0.warmGpuCaptions} time=${f(s0.warmGpuMs)}ms capped=${s0.warmGpuCapped} sounds=${s0.warmGpuSfx}`);
+  console.log(`PERFRUN gpu rehearsal under the card: entries=${s0.warmGpuEntries} steps=${s0.warmGpuSteps} draws=${s0.warmGpuDraws} flushes=${s0.warmGpuFlushes} captions=${s0.warmGpuCaptions} time=${f(s0.warmGpuMs)}ms (rehearsal ${f(s0.warmGpuRunMs)}ms, settle longest frame ${f(s0.warmGpuSettleMaxMs)}ms) capped=${s0.warmGpuCapped} sounds=${s0.warmGpuSfx}`);
   for (const x of samples) {
     console.log(
       `PERFRUN r${x.round} ${x.scene} fps on=${f(x.fps)} off=${f(x.offFps)} ratio=${f(x.ratio)} pairs(off/on)=${x.pairs} p95=${f(x.p95)}ms worst=${f(x.worst)}ms long=${x.long} heap+=${f(x.heapGrowthMb)}MB calls=${x.calls} frames=${x.frames} sfx=${x.sfx} audio=${x.audio} ${x.proofLine}`,
