@@ -5,9 +5,8 @@ import { Gain } from '../../src/game/gains';
 import { MuMove } from '../../src/game/muFight';
 import { NL } from '../../src/game/narration';
 import { R7 } from '../../src/game/rooms';
+import { inMuFight as inFight, muFight3 as fight3, step } from './bots';
 
-const P = CONFIG.player;
-const GATE = R7.muGateX;
 import { World } from '../../src/game/world';
 
 // Batch 30: Mu's phase 3, Max Suction (GDD 9: the Compress phase, T1).
@@ -15,30 +14,6 @@ const U = CONFIG.mu;
 const C = CONFIG.coldOpen;
 const HZ = CONFIG.loop.stepHz;
 
-function step(w: World, inp: Input, held: number[] = [], moveX = 0) {
-  for (let a = 0; a < inp.held.length; a++) {
-    const h = held.includes(a) ? 1 : 0;
-    inp.pressed[a] = h === 1 && inp.held[a] === 0 ? 1 : 0;
-    inp.held[a] = h;
-  }
-  inp.moveX = moveX;
-  w.step(inp);
-}
-function inFight(compress = true) {
-  const w = new World();
-  w.gains.fill(0);
-  w.gear.setMask(0);
-  w.gains[Gain.Cling] = 1;
-  if (compress) w.gains[Gain.Compress] = 1;
-  w.applyGains();
-  w.applyLoadout();
-  w.enterAtNest(R7.id);
-  const lines: string[] = [];
-  w.onMuLine = (k) => lines.push(k);
-  const inp = new Input();
-  for (let i = 0; i < 400 && !w.mu.on; i++) step(w, inp, [], 1);
-  return { w, inp, lines };
-}
 // Phase 3 reached, Mu idle at mid-arena facing the dustball, the next move a Max Suction.
 function atSuction(w: World, inp: Input, gapPx: number) {
   const mu = w.mu;
@@ -78,59 +53,6 @@ function recCtx() {
     },
   });
   return { ctx: ctx as unknown as CanvasRenderingContext2D, rec };
-}
-
-// The batch 16 fight bot plus Max Suction: in front of a suction tell or pull it folds into
-// a pellet when close and runs when far, and unfolds once the pull ends.
-function fight3(w: World, inp: Input, maxS = 900) {
-  let t = 0;
-  let last = -99;
-  for (t = 0; t < HZ * maxS && w.mu.on && w.player.deaths === 0; t++) {
-    const p = w.player;
-    const mu = w.mu;
-    const dx = mu.x - p.x;
-    const ad = Math.abs(dx);
-    const toward = dx > 0 ? 1 : -1;
-    const held: number[] = [];
-    let mx = 0;
-    const sucking = mu.state === MuMove.SuckTell || mu.state === MuMove.Suck;
-    const inFront = (p.x - mu.x) * mu.dir > 0;
-    const open = mu.state === MuMove.Bump || mu.state === MuMove.Dock || mu.state === MuMove.Idle || mu.state === MuMove.Intro || mu.state === MuMove.Clog;
-    let mite = -1;
-    const ms = w.mites.pool.active;
-    for (let i = 0; i < w.mites.pool.count; i++) if (Math.abs(ms[i]!.x - p.x) < 60) mite = i;
-    if (sucking && inFront) {
-      if (p.compressed) held.push(A.Down);
-      else if (ad < C.muW / 2 + 230 && p.onGround) held.push(A.Down, A.Ability);
-      else mx = -toward;
-    } else if (p.compressed) {
-      if (t % 2 === 0) held.push(A.Jump);
-    } else if (mu.state === MuMove.Dash && Math.sign(-dx) === mu.dir && ad < 230) {
-      if (p.onGround) held.push(A.Jump);
-    } else if (mite >= 0 && t - last > 20) {
-      p.facing = ms[mite]!.x > p.x ? 1 : -1;
-      held.push(A.Slash);
-      last = t;
-    } else if (open && !(mu.state === MuMove.Idle && ad < C.muW / 2 + 60)) {
-      if (ad > C.muW / 2 + 30) mx = toward;
-      else if (t - last > 20) {
-        p.facing = toward;
-        held.push(A.Slash);
-        last = t;
-      }
-    } else if (ad < C.muW / 2 + 140) {
-      mx = -toward;
-      if (p.x < GATE + 70 || p.x > R7.w - 40) mx = toward;
-    }
-    if (!p.compressed && !p.onGround && p.vy < 0) held.push(A.Jump);
-    if (!sucking && p.wisps <= 10 && p.dust >= P.healCost && p.onGround && (mu.state === MuMove.Dock || ad > 320)) {
-      held.length = 0;
-      held.push(A.Heal);
-      mx = 0;
-    }
-    step(w, inp, held, mx);
-  }
-  return t;
 }
 
 describe('Mu phase 3: Max Suction (batch 30)', () => {

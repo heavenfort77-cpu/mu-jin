@@ -1,61 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../../src/config';
-import { A, Input } from '../../src/core/input';
+import { A } from '../../src/core/input';
 import { Gain } from '../../src/game/gains';
-import { DOOR_CRACK, DOOR_CRACK_CABLES, HUB, R4, R7, R8, RoomId, type RoomDef } from '../../src/game/rooms';
-import { World } from '../../src/game/world';
+import { HUB, R4, R7, R8, RoomId, type RoomDef } from '../../src/game/rooms';
+import { crackOf, idle, newWalk, pellet, r8Loop, rollTo, step, untilRoom } from './route';
 
 // Batch 28: cracks only a Compress pellet squeezes through (the crack route into R7; R4 ↔
 // R8), and R8 Laundry Pile with the Rogue set behind its gates. The bot cannot be hurt.
-const HZ = CONFIG.loop.stepHz;
+// The walking helpers and the R8 loop live in ./route (batch 32).
 const FL = HUB.floorY;
-let w: World;
-let inp: Input;
-function step(held: number[] = [], moveX = 0) {
-  for (let a = 0; a < inp.held.length; a++) {
-    const h = held.includes(a) ? 1 : 0;
-    inp.pressed[a] = h === 1 && inp.held[a] === 0 ? 1 : 0;
-    inp.held[a] = h;
-  }
-  inp.moveX = moveX;
-  w.player.iframes = 1e9;
-  w.step(inp);
-}
-function idle(n: number) {
-  for (let i = 0; i < n; i++) step();
-}
+let w: ReturnType<typeof newWalk>;
 function fresh(room: RoomDef, x: number, y = room.floorY): void {
-  w = new World();
-  inp = new Input();
+  w = newWalk();
   w.gains.fill(0);
   for (const g of [Gain.Cling, Gain.Compress, Gain.WardenDone]) w.gains[g] = 1;
   w.applyGains();
   w.enter(room, x, y);
   w.mites.pool.releaseAll();
   w.hairballs.pool.releaseAll();
-}
-function pellet() {
-  step([A.Down, A.Ability]);
-  step([A.Down]);
-  expect(w.player.compressed).toBe(true);
-}
-// Roll (as a pellet) or walk towards x until there, a room change, or max steps.
-function rollTo(x: number, max = HZ * 30) {
-  const room = w.room.id;
-  for (let i = 0; i < max && w.room.id === room; i++) {
-    const p = w.player;
-    if (Math.abs(p.x - x) <= 3) return;
-    step([], p.x < x ? 1 : -1);
-  }
-}
-function crackOf(room: RoomDef, to: number): number {
-  const d = room.doors;
-  for (let i = 0; i < d.length; i += 8) if (d[i + 4] === to && (d[i + 7] === DOOR_CRACK || d[i + 7] === DOOR_CRACK_CABLES)) return i;
-  return -1;
-}
-function untilRoom(id: number, max = HZ * 3) {
-  for (let i = 0; i < max && w.room.id !== id; i++) step();
-  idle(40);
 }
 
 describe('Cracks and R8 Laundry Pile (batch 28)', () => {
@@ -102,71 +64,7 @@ describe('Cracks and R8 Laundry Pile (batch 28)', () => {
     untilRoom(RoomId.R8);
     expect(w.room.id).toBe(RoomId.R8);
     expect(w.player.y).toBe(R8.floorY);
-    const it = R8.items;
-    // Unfolded he cannot reach the Cloak: the fold stops him at the tunnel's mouth.
-    w.mites.pool.releaseAll();
-    w.hairballs.pool.releaseAll();
-    rollTo(it[0]!, HZ * 4);
-    expect(w.gains[Gain.Cloak]).toBe(0);
-    // As a pellet he rolls in and takes it.
-    rollTo(480);
-    pellet();
-    rollTo(it[0]!);
-    expect(w.gains[Gain.Cloak]).toBe(1);
-    // Out the far side, unfold, on to the stack of folds.
-    rollTo(940);
-    step([A.Ability]);
-    idle(5);
-    expect(w.player.compressed).toBe(false);
-    // Climb: each fold from the one below with a running jump.
-    const s = R8.solids;
-    for (const f of [5, 6, 7]) {
-      const fx = s[f * 4]!;
-      const fy = s[f * 4 + 1]!;
-      rollTo(fx - 50);
-      for (let i = 0; i < 40 && !(w.player.onGround && w.player.y === fy); i++) step(i < 18 ? [A.Jump] : [], 1);
-      idle(5);
-      expect(w.player.y).toBe(fy);
-    }
-    rollTo(it[3]!);
-    expect(w.gains[Gain.Shaving]).toBe(1);
-    // Down to the web: jump, slam through it, take the Watch Gear in the sock pit, climb out.
-    rollTo(it[6]!);
-    for (let i = 0; i < HZ && !(w.player.onGround && w.player.y === R8.floorY); i++) step();
-    rollTo(it[6]!);
-    for (let i = 0; i < 12; i++) step([A.Jump]);
-    step([A.Down, A.Ability]);
-    for (let i = 0; i < HZ * 2 && !(w.player.onGround && w.player.y > R8.floorY); i++) step();
-    idle(10);
-    expect(w.gains[Gain.WatchGear]).toBe(1);
-    for (let i = 0; i < 30; i++) step(i < 18 ? [A.Jump] : [], 1);
-    idle(20);
-    expect(w.player.y).toBe(R8.floorY);
-    // The fold wall: unfolded he is stopped; as a pellet he passes under.
-    const wallX = s[8 * 4]!;
-    rollTo(wallX + 50, HZ * 6);
-    expect(w.player.x).toBeLessThan(wallX);
-    pellet();
-    rollTo(it[9]!);
-    expect(w.gains[Gain.Dryer]).toBe(1);
-    // Home: back under the wall, unfold, a running jump over the open pit, the tunnel as a
-    // pellet, into the crack to R4.
-    // (The tape snap past the wall may have reset him unfolded: fold again at the wall.)
-    rollTo(wallX + s[8 * 4 + 2]! + 20);
-    if (!w.player.compressed) pellet();
-    rollTo(wallX - 30);
-    step([A.Ability]);
-    idle(5);
-    const pitR = s[1 * 4]!;
-    rollTo(pitR + 6);
-    for (let i = 0; i < 90 && !(i > 5 && w.player.onGround); i++) step(i < 18 ? [A.Jump] : [], -1);
-    idle(5);
-    expect([w.player.y, w.player.x < s[0 * 4 + 2]!]).toEqual([R8.floorY, true]);
-    rollTo(s[4 * 4]! + s[4 * 4 + 2]! + 30);
-    pellet();
-    rollTo(R8.doors[0]! + 10, HZ * 60);
-    untilRoom(RoomId.R4);
-    expect(w.room.id).toBe(RoomId.R4);
+    r8Loop();
     expect(w.cracksUsed).toBe(2);
     // All four were worn in the 6 pockets on pickup: with the Pin, the full set.
     expect(w.gear.pocketsUsed()).toBe(CONFIG.rogue.pocketsT1);

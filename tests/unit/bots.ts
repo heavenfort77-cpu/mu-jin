@@ -1,0 +1,300 @@
+import { CONFIG } from '../../src/config';
+import { A, Input } from '../../src/core/input';
+import { Gain } from '../../src/game/gains';
+import { ITEM_CLOAK, ITEM_DRYER, ITEM_SHAVING, ITEM_SHELL, ITEM_WATCH } from '../../src/game/gear';
+import { MuMove } from '../../src/game/muFight';
+import { Weapon } from '../../src/game/player';
+import { R4, R7 } from '../../src/game/rooms';
+import { Mode, Role, WState, type Member } from '../../src/game/warden';
+import { World } from '../../src/game/world';
+
+// Batch 32: the fight bots shared by the boss tests and the T1 sweep (moved unchanged from
+// warden.test.ts and muPhase3.test.ts; the Mu bot gained a reaction delay and a heal switch,
+// both off by default so its old numbers hold).
+const P = CONFIG.player;
+const WD = CONFIG.warden;
+const CO = CONFIG.coldOpen;
+const HZ = CONFIG.loop.stepHz;
+const GATE = R7.muGateX;
+const GAP = Math.round(0.6 * HZ);
+const MIN_TELL = Math.round(0.4 * HZ);
+const NEED = [Math.round(WD.slamWindupS * HZ), Math.round(WD.lungeWindupS * HZ)];
+
+export function step(w: World, inp: Input, held: number[] = [], moveX = 0) {
+  for (let a = 0; a < inp.held.length; a++) {
+    const h = held.includes(a) ? 1 : 0;
+    inp.pressed[a] = h === 1 && inp.held[a] === 0 ? 1 : 0;
+    inp.held[a] = h;
+  }
+  inp.moveX = moveX;
+  w.step(inp);
+}
+
+export interface Skill {
+  // Steps before the bot reacts to a wind-up pose.
+  react: number;
+  heal: boolean;
+}
+export const EXPERT: Skill = { react: Math.round(0.15 * HZ), heal: false };
+export const AVERAGE: Skill = { react: Math.round(0.28 * HZ), heal: true };
+export const NOVICE: Skill = { react: Math.round(0.36 * HZ), heal: true };
+
+// Builds for the sweep. Each sets gains and worn items on a fresh world, then the weapon.
+export const Build = { Needle: 0, Knight: 1, Rogue: 2, Mix: 3 } as const;
+export const BUILD_NAMES = ['needle-only', 'knight', 'rogue', 'mix'] as const;
+export function wearBuild(w: World, b: number): void {
+  w.gear.setMask(0);
+  const g = w.gains;
+  if (b === Build.Knight || b === Build.Mix) for (const k of [Gain.Shield, Gain.Shell, Gain.Button, Gain.Penny, Gain.Paperclip]) g[k] = 1;
+  if (b === Build.Rogue || b === Build.Mix) for (const k of [Gain.Pin, Gain.Cloak, Gain.Shaving, Gain.WatchGear, Gain.Dryer]) g[k] = 1;
+  w.applyGains();
+  // Knight: the Shell and the Knight trinkets in item order while pockets last.
+  if (b === Build.Knight) for (let i = ITEM_SHELL; i < ITEM_CLOAK; i++) w.gear.autoWear(i);
+  if (b === Build.Rogue) for (const i of [ITEM_CLOAK, ITEM_SHAVING, ITEM_WATCH, ITEM_DRYER]) w.gear.autoWear(i);
+  // Mix: the Shell's armor with the Rogue's Shaving and Watch Gear and the Pin in hand.
+  if (b === Build.Mix) for (const i of [ITEM_SHELL, ITEM_SHAVING, ITEM_WATCH]) w.gear.autoWear(i);
+  const wp = b === Build.Knight ? Weapon.Shield : b === Build.Needle ? Weapon.Needle : Weapon.Pin;
+  w.player.weapon = wp;
+  w.applyLoadout();
+}
+
+// ---- The Warden (batch 20) ----
+
+export function inR4() {
+  const w = new World();
+  w.gains.fill(0);
+  w.applyGains();
+  w.enterAtNest(R4.id);
+  const inp = new Input();
+  return { w, inp };
+}
+
+// Batch 26: R4 has two screens before the arena; the fight tests start at its door with the
+// crawl's mites, hairball and tape cleared (the route test walks the whole room).
+export function walkIn(w: World, inp: Input) {
+  if (w.player.x < R4.wardenX - 200) w.player.place(R4.wardenX - 150, R4.floorY);
+  w.mites.pool.releaseAll();
+  w.hairballs.pool.releaseAll();
+  w.traps.count = 0;
+  for (let i = 0; i < 600 && !w.warden.fightOn; i++) step(w, inp, [], 1);
+}
+
+// Always-true rules, checked every step (GDD 6 fairness; decision 143).
+export class Monitor {
+  fails: string[] = [];
+  private winStart = [-1, -1, -1, -1];
+  private prevState = [0, 0, 0, 0];
+  private prevX = [0, 0, 0, 0];
+  private lastLiveEnd = -1e9;
+  private n = 0;
+  check(w: World) {
+    const wd = w.warden;
+    this.n++;
+    let live = 0;
+    let wind = 0;
+    for (let i = 0; i < 4; i++) {
+      const m = wd.members[i]!;
+      const was = this.prevState[i]!;
+      if (m.state === WState.Windup && was !== WState.Windup) {
+        this.winStart[i] = this.n;
+        if (wd.mode === Mode.Scatter && !(m.role === Role.Warden && wd.elroy())) this.fail('wind-up started in scatter');
+      }
+      if (m.state === WState.Live && was === WState.Windup) {
+        const len = this.n - this.winStart[i]!;
+        if (len < NEED[m.role === Role.Warden ? 0 : 1]! || len < MIN_TELL) this.fail(`tell ${len} steps`);
+        if (this.n - this.lastLiveEnd < GAP) this.fail(`gap ${this.n - this.lastLiveEnd} steps`);
+      }
+      if (was === WState.Live && m.state !== WState.Live) this.lastLiveEnd = this.n;
+      if (m.state === WState.Live) live++;
+      if (m.state === WState.Windup) wind++;
+      if (this.n > 1 && m.role === Role.Warden && m.state === WState.Move && was === WState.Move) {
+        if (Math.abs(m.x - this.prevX[i]!) > WD.wardenSpeed * 1.4 + 1e-6) this.fail('Warden over 1.4x speed');
+      }
+      this.prevState[i] = m.state;
+      this.prevX[i] = m.x;
+    }
+    if (live > 1) this.fail('two strikes live');
+    if (wind > 2) this.fail('three wind-ups');
+  }
+  private fail(s: string) {
+    if (this.fails.length < 5) this.fails.push(s);
+  }
+}
+
+// One step of the Warden bot's dodges: reacts to a pose after `react` steps. A lunge coming
+// its way: jump. A slat column over it: walk out (through the Warden if nearer).
+function wardenDodge(w: World, inp: Input, sk: Skill, held: number[]): number {
+  const wd = w.warden;
+  const p = w.player;
+  const r = P.coreR + 6;
+  let mx = 0;
+  let dodging = 0;
+  for (let i = 0; i < 4; i++) {
+    const m: Member = wd.members[i]!;
+    const seen = (m.state === WState.Windup && m.t >= sk.react) || m.state === WState.Live;
+    if (!seen) continue;
+    if (m.role === Role.Warden) {
+      const a = m.x + m.dir * WD.slamNearPx;
+      const b = m.x + m.dir * WD.slamFarPx;
+      const lo = Math.min(a, b) - r - 4;
+      const hi = Math.max(a, b) + r + 4;
+      if (p.x > lo && p.x < hi) {
+        const goLo = (p.x - lo <= hi - p.x && lo > wd.left) || hi >= wd.right;
+        mx = goLo ? -1 : 1;
+        dodging = 1;
+      }
+      continue;
+    }
+    const ahead = (p.x - m.x) * m.dir;
+    const left = m.state === WState.Live ? 0 : NEED[1]! - m.t;
+    const inReach = ahead > -WD.larvaW && ahead < WD.lungePx + WD.larvaW + 20;
+    if (inReach && underStub(p.x, p.y)) {
+      // Under a slat stub a jump would bump its head: walk out from under it first.
+      mx = ahead > 0 ? m.dir : -m.dir;
+      dodging = 1;
+    } else if (inReach && left <= 8 && p.onGround) {
+      // A held Jump must be let go for a step before it can press again.
+      if (inp.held[A.Jump] === 0) held.push(A.Jump);
+      dodging = 1;
+    }
+  }
+  return dodging === 0 ? 2 : mx;
+}
+function underStub(x: number, y: number): boolean {
+  if (y <= R4.floorY - 2) return false;
+  const s = R4.solids;
+  for (let k = 1; k < s.length; k += 4) {
+    if (s[k]! < R4.floorY && s[k]! > R4.floorY - WD.lungeHeadroomPx && Math.abs(x - (s[k - 1]! + s[k + 1]! / 2)) < s[k + 1]! / 2 + 14) return true;
+  }
+  return false;
+}
+
+// Needle bot (any weapon slashes the same way): dodges as above; otherwise it goes for the
+// Warden, slashes larvae in reach, and heals in scatter when low (average and novice).
+export function wardenFight(w: World, inp: Input, sk: Skill, mon: Monitor, maxS = 400) {
+  const wd = w.warden;
+  let lastSlash = -99;
+  let t = 0;
+  for (t = 0; t < HZ * maxS && !wd.done && w.player.deaths === 0; t++) {
+    const p = w.player;
+    const held: number[] = [];
+    let mx = wardenDodge(w, inp, sk, held);
+    const dodging = mx !== 2;
+    if (!dodging) mx = 0;
+    if (!p.onGround && p.vy < 0) held.push(A.Jump);
+    if (!dodging) {
+      const boss = wd.members[0]!;
+      const dx = boss.x - p.x;
+      let near = -1;
+      for (let i = 1; i < 4; i++) {
+        const m = wd.members[i]!;
+        if (m.state !== WState.Down && Math.abs(m.x - p.x) < 44) near = i;
+      }
+      const busy = boss.state === WState.Windup || boss.state === WState.Live;
+      const low = p.wisps <= 8 && p.dust >= P.healCost;
+      if (sk.heal && low && wd.mode === Mode.Scatter && !wd.elroy() && near < 0 && Math.abs(dx) > 150 && p.onGround) {
+        held.push(A.Heal);
+      } else if (near >= 0) {
+        p.facing = wd.members[near]!.x > p.x ? 1 : -1;
+        if (t - lastSlash > 18) {
+          held.push(A.Slash);
+          lastSlash = t;
+        }
+      } else if (!busy) {
+        mx = Math.abs(dx) > 34 ? Math.sign(dx) : 0;
+        if (Math.abs(dx) < 50 && t - lastSlash > 18) {
+          p.facing = dx > 0 ? 1 : -1;
+          held.push(A.Slash);
+          lastSlash = t;
+        }
+      } else if (boss.state === WState.Recover || boss.state === WState.Live) {
+        if (Math.abs(dx) < 50 && t - lastSlash > 18 && (p.x - boss.x) * boss.dir < 0) {
+          p.facing = dx > 0 ? 1 : -1;
+          held.push(A.Slash);
+          lastSlash = t;
+        }
+      }
+    }
+    step(w, inp, held, mx);
+    mon.check(w);
+  }
+  return { s: t / HZ, hits: w.player.hurts, died: w.player.deaths > 0, won: wd.done };
+}
+
+// ---- Mu, three phases (batch 30) ----
+
+// The Mu fight with the given gains (wall-jump always; Compress unless told not to).
+export function inMuFight(compress = true, build = -1) {
+  const w = new World();
+  w.gains.fill(0);
+  w.gear.setMask(0);
+  w.gains[Gain.Cling] = 1;
+  if (compress) w.gains[Gain.Compress] = 1;
+  if (build >= 0) {
+    w.gains[Gain.WardenDone] = 1;
+    wearBuild(w, build);
+  }
+  w.applyGains();
+  w.applyLoadout();
+  w.enterAtNest(R7.id);
+  const lines: string[] = [];
+  w.onMuLine = (k) => lines.push(k);
+  const inp = new Input();
+  for (let i = 0; i < 400 && !w.mu.on; i++) step(w, inp, [], 1);
+  return { w, inp, lines };
+}
+
+const MU_BOT: Skill = { react: 0, heal: true };
+// The batch 16 fight bot plus Max Suction: in front of a suction tell or pull it folds into
+// a pellet when close and runs when far, and unfolds once the pull ends. With a reaction
+// delay it notices the suction tell only `react` steps after it starts.
+export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT) {
+  let t = 0;
+  let last = -99;
+  for (t = 0; t < HZ * maxS && w.mu.on && w.player.deaths === 0; t++) {
+    const p = w.player;
+    const mu = w.mu;
+    const dx = mu.x - p.x;
+    const ad = Math.abs(dx);
+    const toward = dx > 0 ? 1 : -1;
+    const held: number[] = [];
+    let mx = 0;
+    const sucking = (mu.state === MuMove.SuckTell && mu.t >= sk.react) || mu.state === MuMove.Suck;
+    const inFront = (p.x - mu.x) * mu.dir > 0;
+    const open = mu.state === MuMove.Bump || mu.state === MuMove.Dock || mu.state === MuMove.Idle || mu.state === MuMove.Intro || mu.state === MuMove.Clog;
+    let mite = -1;
+    const ms = w.mites.pool.active;
+    for (let i = 0; i < w.mites.pool.count; i++) if (Math.abs(ms[i]!.x - p.x) < 60) mite = i;
+    if (sucking && inFront) {
+      if (p.compressed) held.push(A.Down);
+      else if (ad < CO.muW / 2 + 230 && p.onGround) held.push(A.Down, A.Ability);
+      else mx = -toward;
+    } else if (p.compressed) {
+      if (t % 2 === 0) held.push(A.Jump);
+    } else if (mu.state === MuMove.Dash && Math.sign(-dx) === mu.dir && ad < 230) {
+      if (p.onGround) held.push(A.Jump);
+    } else if (mite >= 0 && t - last > 20) {
+      p.facing = ms[mite]!.x > p.x ? 1 : -1;
+      held.push(A.Slash);
+      last = t;
+    } else if (open && !(mu.state === MuMove.Idle && ad < CO.muW / 2 + 60)) {
+      if (ad > CO.muW / 2 + 30) mx = toward;
+      else if (t - last > 20) {
+        p.facing = toward;
+        held.push(A.Slash);
+        last = t;
+      }
+    } else if (ad < CO.muW / 2 + 140) {
+      mx = -toward;
+      if (p.x < GATE + 70 || p.x > R7.w - 40) mx = toward;
+    }
+    if (!p.compressed && !p.onGround && p.vy < 0) held.push(A.Jump);
+    if (sk.heal && !sucking && p.wisps <= 10 && p.dust >= P.healCost && p.onGround && (mu.state === MuMove.Dock || ad > 320)) {
+      held.length = 0;
+      held.push(A.Heal);
+      mx = 0;
+    }
+    step(w, inp, held, mx);
+  }
+  return t;
+}

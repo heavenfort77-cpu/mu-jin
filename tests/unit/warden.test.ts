@@ -2,195 +2,20 @@ import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../../src/config';
 import { A, Input } from '../../src/core/input';
 import { R4 } from '../../src/game/rooms';
-import { Mode, Role, WState, type Member, type Target } from '../../src/game/warden';
+import { Mode, WState, type Member, type Target } from '../../src/game/warden';
 import { World } from '../../src/game/world';
 import { PState } from '../../src/game/player';
 import { cueGain, S } from '../../src/core/sfx';
 import { recordSfx } from './sfxRec';
+import { AVERAGE, EXPERT, inR4, Monitor, NOVICE, step, walkIn, wardenFight as fight, type Skill } from './bots';
 
 // Batch 20: R4's boss set after Pac-Man's ghosts (decision 143).
 const C = CONFIG.warden;
-const P = CONFIG.player;
 const HZ = CONFIG.loop.stepHz;
 const TILE = C.tilePx;
-// Expected fairness values, fixed here so a mutated CONFIG cannot move the bar.
-const GAP = Math.round(0.6 * HZ);
-const MIN_TELL = Math.round(0.4 * HZ);
-const NEED = [Math.round(C.slamWindupS * HZ), Math.round(C.lungeWindupS * HZ)];
-
-function step(w: World, inp: Input, held: number[] = [], moveX = 0) {
-  for (let a = 0; a < inp.held.length; a++) {
-    const h = held.includes(a) ? 1 : 0;
-    inp.pressed[a] = h === 1 && inp.held[a] === 0 ? 1 : 0;
-    inp.held[a] = h;
-  }
-  inp.moveX = moveX;
-  w.step(inp);
-}
-
-function inR4() {
-  const w = new World();
-  w.gains.fill(0);
-  w.applyGains();
-  w.enterAtNest(R4.id);
-  const inp = new Input();
-  return { w, inp };
-}
-
-// Batch 26: R4 has two screens before the arena; the fight tests start at its door with the
-// crawl's mites, hairball and tape cleared (the route test walks the whole room).
+// The fight bots and the fairness monitor live in ./bots (batch 32).
+// Batch 26: the arena starts two screens into R4.
 const OFF = R4.wardenX - 960;
-function walkIn(w: World, inp: Input) {
-  if (w.player.x < R4.wardenX - 200) w.player.place(R4.wardenX - 150, R4.floorY);
-  w.mites.pool.releaseAll();
-  w.hairballs.pool.releaseAll();
-  w.traps.count = 0;
-  for (let i = 0; i < 600 && !w.warden.fightOn; i++) step(w, inp, [], 1);
-}
-
-// Always-true rules, checked every step (GDD 6 fairness; decision 143).
-class Monitor {
-  fails: string[] = [];
-  private winStart = [-1, -1, -1, -1];
-  private prevState = [0, 0, 0, 0];
-  private prevX = [0, 0, 0, 0];
-  private lastLiveEnd = -1e9;
-  private n = 0;
-  check(w: World) {
-    const wd = w.warden;
-    this.n++;
-    let live = 0;
-    let wind = 0;
-    for (let i = 0; i < 4; i++) {
-      const m = wd.members[i]!;
-      const was = this.prevState[i]!;
-      if (m.state === WState.Windup && was !== WState.Windup) {
-        this.winStart[i] = this.n;
-        if (wd.mode === Mode.Scatter && !(m.role === Role.Warden && wd.elroy())) this.fail('wind-up started in scatter');
-      }
-      if (m.state === WState.Live && was === WState.Windup) {
-        const len = this.n - this.winStart[i]!;
-        if (len < NEED[m.role === Role.Warden ? 0 : 1]! || len < MIN_TELL) this.fail(`tell ${len} steps`);
-        if (this.n - this.lastLiveEnd < GAP) this.fail(`gap ${this.n - this.lastLiveEnd} steps`);
-      }
-      if (was === WState.Live && m.state !== WState.Live) this.lastLiveEnd = this.n;
-      if (m.state === WState.Live) live++;
-      if (m.state === WState.Windup) wind++;
-      if (this.n > 1 && m.role === Role.Warden && m.state === WState.Move && was === WState.Move) {
-        if (Math.abs(m.x - this.prevX[i]!) > C.wardenSpeed * 1.4 + 1e-6) this.fail('Warden over 1.4x speed');
-      }
-      this.prevState[i] = m.state;
-      this.prevX[i] = m.x;
-    }
-    if (live > 1) this.fail('two strikes live');
-    if (wind > 2) this.fail('three wind-ups');
-  }
-  private fail(s: string) {
-    if (this.fails.length < 5) this.fails.push(s);
-  }
-}
-
-interface Skill {
-  // Steps before the bot reacts to a wind-up pose.
-  react: number;
-  heal: boolean;
-}
-const EXPERT: Skill = { react: Math.round(0.15 * HZ), heal: false };
-const AVERAGE: Skill = { react: Math.round(0.28 * HZ), heal: true };
-const NOVICE: Skill = { react: Math.round(0.36 * HZ), heal: true };
-
-// Needle bot: reacts to a pose after `react` steps. A lunge coming its way: jump. A slat
-// column over it: walk out (through the Warden if nearer). Otherwise it goes for the
-// Warden, slashes larvae in reach, and heals in scatter when low (average and novice).
-function fight(w: World, inp: Input, sk: Skill, mon: Monitor, maxS = 400) {
-  const wd = w.warden;
-  let lastSlash = -99;
-  let t = 0;
-  const r = P.coreR + 6;
-  for (t = 0; t < HZ * maxS && !wd.done && w.player.deaths === 0; t++) {
-    const p = w.player;
-    const held: number[] = [];
-    let mx = 0;
-    let dodging = false;
-    for (let i = 0; i < 4; i++) {
-      const m: Member = wd.members[i]!;
-      const seen = (m.state === WState.Windup && m.t >= sk.react) || m.state === WState.Live;
-      if (!seen) continue;
-      if (m.role === Role.Warden) {
-        const a = m.x + m.dir * C.slamNearPx;
-        const b = m.x + m.dir * C.slamFarPx;
-        const lo = Math.min(a, b) - r - 4;
-        const hi = Math.max(a, b) + r + 4;
-        if (p.x > lo && p.x < hi) {
-          const toLo = p.x - lo;
-          const toHi = hi - p.x;
-          const goLo = (toLo <= toHi && lo > wd.left) || hi >= wd.right;
-          mx = goLo ? -1 : 1;
-          dodging = true;
-        }
-      } else {
-        const ahead = (p.x - m.x) * m.dir;
-        const left = m.state === WState.Live ? 0 : NEED[1]! - m.t;
-        const under = p.y > R4.floorY - 2 && R4.solids.some((v, k) => k % 4 === 1 && v < R4.floorY && v > R4.floorY - C.lungeHeadroomPx && Math.abs(p.x - (R4.solids[k - 1]! + R4.solids[k + 1]! / 2)) < R4.solids[k + 1]! / 2 + 14);
-        if (under && ahead > -C.larvaW && ahead < C.lungePx + C.larvaW + 20) {
-          // Under a slat stub a jump would bump its head: walk out from under it first.
-          mx = (p.x - m.x) * m.dir > 0 ? m.dir : -m.dir;
-          dodging = true;
-        } else if (ahead > -C.larvaW && ahead < C.lungePx + C.larvaW + 20 && left <= 8 && p.onGround) {
-          // A held Jump must be let go for a step before it can press again.
-          if (inp.held[A.Jump] === 0) held.push(A.Jump);
-          dodging = true;
-        }
-      }
-    }
-    if (!p.onGround && p.vy < 0) held.push(A.Jump);
-    if (!dodging) {
-      const boss = wd.members[0]!;
-      const dx = boss.x - p.x;
-      let near = -1;
-      for (let i = 1; i < 4; i++) {
-        const m = wd.members[i]!;
-        if (m.state !== WState.Down && Math.abs(m.x - p.x) < 44) near = i;
-      }
-      const busy = boss.state === WState.Windup || boss.state === WState.Live;
-      const low = p.wisps <= 8 && p.dust >= P.healCost;
-      if (sk.heal && low && wd.mode === Mode.Scatter && !wd.elroy() && near < 0 && Math.abs(dx) > 150 && p.onGround) {
-        held.push(A.Heal);
-      } else if (near >= 0) {
-        p.facing = wd.members[near]!.x > p.x ? 1 : -1;
-        if (t - lastSlash > 18) {
-          held.push(A.Slash);
-          lastSlash = t;
-        }
-      } else if (!busy) {
-        mx = Math.abs(dx) > 34 ? Math.sign(dx) : 0;
-        if (Math.abs(dx) < 50 && t - lastSlash > 18) {
-          p.facing = dx > 0 ? 1 : -1;
-          held.push(A.Slash);
-          lastSlash = t;
-        }
-      } else if (boss.state === WState.Recover || boss.state === WState.Live) {
-        if (Math.abs(dx) < 50 && t - lastSlash > 18 && (p.x - boss.x) * boss.dir < 0) {
-          p.facing = dx > 0 ? 1 : -1;
-          held.push(A.Slash);
-          lastSlash = t;
-        }
-      }
-    }
-    const hb = w.player.hurts;
-    if (process.env.WTRACE && t >= Number(process.env.WTRACE) * HZ - 30 && t <= Number(process.env.WTRACE) * HZ + 2) {
-      const f = wd.members[2]!;
-      console.log(`tr ${t} p=${p.x.toFixed(0)},${p.y.toFixed(1)} vy=${p.vy.toFixed(2)} g=${p.onGround} st=${p.state} held=${held.join(',')} mx=${mx} fl=${f.state}@${f.x.toFixed(0)} t${f.t} bossSt=${wd.members[0]!.state} t${wd.members[0]!.t}`);
-    }
-    step(w, inp, held, mx);
-    mon.check(w);
-    if (w.player.hurts !== hb && process.env.WDEBUG) {
-      const ms = wd.members.map((m) => `${m.role}:${m.state}@${m.x.toFixed(0)}d${m.dir}t${m.t}`).join(' ');
-      console.log(`hit t=${(t / HZ).toFixed(2)} p=${p.x.toFixed(0)},${p.y.toFixed(0)} g=${p.onGround} ${ms}`);
-    }
-  }
-  return { s: t / HZ, hits: w.player.hurts, died: w.player.deaths > 0, won: wd.done };
-}
 
 function target(x: number, facing: number): Target {
   return { x, y: R4.floorY, facing, onGround: true };
