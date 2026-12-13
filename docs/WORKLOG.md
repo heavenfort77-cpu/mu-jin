@@ -2393,3 +2393,14 @@ jump, wall-jump, drift). Gaps found and filled (presets are proposals in CONFIG.
   151); macOS Present/ApplyBackpressure::Metal GPU stalls 113-507 ms (no draws of ours in the
   40 ms before; also in the stress scene).
 - Local: npm run check PASS (unit 517); e2e 7/7 + narrator files and music 4/4.
+- Run 152 (eab46a4): checks PASS (unit 517, e2e 45/45). Sound bank built in play again (shard
+  2: 93.7 -> 328.1 ms) with no long step frames (run 150 had them). Runners capped again (blank
+  page 23.4-24.9 fps median); pooled on/off ratios 0.95-1.06 PASS. Shard 3: r1 mu draw 37.5 ms,
+  r1 warden draw 65.9 ms.
+- Trace run 153 (eab46a4): shards 1-2 no long frames. Shard 3's long frames ran 34-102 ms with
+  our thread on the CPU 0.1-1.1 ms (thread-cpu), stacks "(program)": the host took the thread,
+  not our code; the same shard's r1 mu step part 7 33.2 ms is one of them (+14771ms, 34.4 ms,
+  thread-cpu 1.1 ms). Present/ApplyBackpressure::Metal GPU stalls also hit the 4-call reference
+  scene (s2p1 r2 232.7 ms) with no draws of ours before them: the runner's display, not the
+  game. +0ms frames: CpuProfiler::StartProfiling (the trace tool).
+- Re-ran run 152's perf jobs for uncapped runners (fps still unjudged).
