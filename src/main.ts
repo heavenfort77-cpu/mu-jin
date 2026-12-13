@@ -265,13 +265,20 @@ let ftSoundMs = 0;
 let ftDrawMs = 0;
 // World frames drawn since the page loaded (1 = the first world draw).
 let worldDraws = 0;
+// Batch 57: heap at the frame's start (a drop by its end = a garbage collection inside it).
+let ftHeap0 = 0;
+function heapNow(): number {
+  const m = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory;
+  return m === undefined ? 0 : m.usedJSHeapSize;
+}
 
 perf.onLongFrame = (ms, codes, times, now) => {
   const recent: string[] = [];
   for (let i = 0; i < codes.length; i++) if (now - (times[i] ?? 0) < 200 && (codes[i] ?? 0) > 0) recent.push(String(codes[i]));
   console.warn(
     '[long-frame] ' + ms.toFixed(1) + 'ms after marks ' + recent.join(',') +
-      ' | steps=' + ftSteps + ' step=' + ftStepMs.toFixed(1) + 'ms (world=' + ftWorldMs.toFixed(1) + ' sound=' + ftSoundMs.toFixed(1) + ') draw=' + ftDrawMs.toFixed(1) + 'ms worldDraws=' + worldDraws,
+      ' | steps=' + ftSteps + ' step=' + ftStepMs.toFixed(1) + 'ms (world=' + ftWorldMs.toFixed(1) + ' sound=' + ftSoundMs.toFixed(1) + ') draw=' + ftDrawMs.toFixed(1) + 'ms worldDraws=' + worldDraws +
+      ' parts=' + Array.from(world.secMs, (x) => x.toFixed(1)).join('/') + ' heap=' + ((heapNow() - ftHeap0) / 1024).toFixed(0) + 'kB',
   );
 };
 
@@ -644,6 +651,10 @@ function frame(now: number): void {
     ftWorldMs = 0;
     ftSoundMs = 0;
     ftDrawMs = 0;
+    if (perfOn) {
+      world.secMs.fill(0);
+      ftHeap0 = heapNow();
+    }
     const drew = loop.frame(now, hooks);
     if (!drew) return;
     perf.end(performance.now());

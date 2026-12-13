@@ -123,6 +123,10 @@ export class World {
   onNarrate: ((key: StringKey) => void) | null = null;
   // Run stats for the ending screen (saved by main): steps played, deaths, any weapon but
   // the Needle used.
+  // Batch 57 (measurement): ms spent per part of step(), added up by the caller's frame and
+  // zeroed by it: 0 before play, 1 player, 2 enemies, 3 room fights, 4 Mu, 5 hits, 6 room
+  // things and pickups, 7 narration, 8 effects and camera. Read only by the long-frame log.
+  readonly secMs = new Float64Array(9);
   playSteps = 0;
   deathsTotal = 0;
   usedOther = false;
@@ -322,6 +326,9 @@ export class World {
 
   // @hot
   step(input: Input): void {
+    const sec = this.secMs;
+    let t = performance.now();
+    let u = t;
     setListener(this.player.x);
     this.doc.step();
     // A room's felt backdrop bakes one screen per step: under the fade, or (dev jumps) at once.
@@ -332,6 +339,9 @@ export class World {
     }
     if (this.doc.blocking()) return;
     const p = this.player;
+    u = performance.now();
+    sec[0]! += u - t;
+    t = u;
     this.playSteps++;
     this.stepShake();
     this.stepBursts();
@@ -350,6 +360,9 @@ export class World {
     if (p.slamLanded && p.landSolid >= 0) this.slamWeb(p.landSolid);
     if (p.state === PState.Hazard && p.stateT >= p.hazardSteps) p.finishHazard();
     if (p.state === PState.Dead && p.stateT >= p.deathSteps) this.startFade(this.nestRoom, this.nestRoom.nestX, true);
+    u = performance.now();
+    sec[1]! += u - t;
+    t = u;
     this.mites.step(this.room, p.x, p.y);
     this.fish.step(this.room, p.x, p.y);
     this.fleas.step(this.room, p.x, p.y);
@@ -357,13 +370,22 @@ export class World {
     this.stepGusts();
     this.hairballs.step(this.room, p.x, p.y);
     this.shakeMites();
+    u = performance.now();
+    sec[2]! += u - t;
+    t = u;
     if (p.state === PState.Play) {
       this.arena.step(this.room, this.hairballs, p.x, p.y);
       if (this.arena.lensOwned && !this.lensKnown) this.pickLens();
       this.den.step(this.room, this.hairballs, p.x, p.y);
       this.warden.step(this.room, p);
       this.prism.step(this.room, p.x);
+      u = performance.now();
+      sec[3]! += u - t;
+      t = u;
       this.stepMu();
+      u = performance.now();
+      sec[4]! += u - t;
+      t = u;
       this.fireShot();
       this.stepSun();
       this.slashHits();
@@ -374,6 +396,9 @@ export class World {
       this.prismLight();
       this.sightings();
       this.hazards();
+      u = performance.now();
+      sec[5]! += u - t;
+      t = u;
       this.traps.step(this.room, p);
       this.nest(input);
       this.doors(input);
@@ -389,6 +414,9 @@ export class World {
       this.chainArc();
       this.focusBeam();
       if (this.beamShowT > 0) this.beamShowT--;
+      u = performance.now();
+      sec[6]! += u - t;
+      t = u;
     }
     if (p.hurts !== this.seenHurts) {
       this.seenHurts = p.hurts;
@@ -400,11 +428,15 @@ export class World {
       this.leaveRemnant();
     }
     this.narrate(input);
+    u = performance.now();
+    sec[7]! += u - t;
+    t = u;
     this.bobT++;
     this.stepMotes();
     this.stepFlecks();
     this.stepBolts();
     this.cam.follow(p.x, p.y - 40, p.vx === 0 ? 0 : p.facing);
+    sec[8]! += performance.now() - t;
   }
 
   private stepFade(): void {
