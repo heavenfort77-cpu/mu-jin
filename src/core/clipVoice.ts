@@ -68,10 +68,13 @@ export class ClipVoice implements VoiceBackend {
     const ctx = this.audio.ctx;
     const bus = this.audio.voiceBus;
     const has = speaker === Speaker.Narrator && this.clips.has(key);
+    // Batch 32: every new line stops the last clip first. A clip whose line ended on game
+    // time while the audio clock lagged kept playing, and its late onended ended the next
+    // line too (the shared end callback): the new line's caption vanished.
+    this.stopClip();
     if (!has || ctx === null || bus === null || ctx.state !== 'running') {
       return this.fallback.speak(speaker, key, text, onEnd);
     }
-    this.stopClip();
     const buf = this.buffers.get(key);
     if (buf === undefined) {
       // Decode now and play when ready (a few ms); the queue waits on onEnd meanwhile.

@@ -160,3 +160,42 @@ describe('audio pack bytes (batch 23a)', () => {
     expect(Array.from(back)).toEqual(Array.from(src));
   });
 });
+
+// Batch 32: a clip still playing when its line ends on game time must not end the next line.
+describe('a late clip end never ends the next line (batch 32)', () => {
+  it('line A (clip) ends on time, line B on the fallback voice, then A ends: B stays', async () => {
+    const { ClipVoice } = await import('../../src/core/clipVoice');
+    const sources: { onended: (() => void) | null }[] = [];
+    const ctx = {
+      state: 'running',
+      currentTime: 0,
+      createBufferSource: () => {
+        const s = { buffer: null, onended: null as (() => void) | null, connect() {}, disconnect() {}, start() {}, stop() {} };
+        sources.push(s);
+        return s;
+      },
+    };
+    const audio = { ctx, voiceBus: {} };
+    const fb = new FakeVoice();
+    const keyA = 'test.narrator' as StringKey;
+    const clips = { size: 1, has: (k: string) => k === keyA, bytes: () => null };
+    const cv = new ClipVoice(audio as never, fb, clips as never);
+    (cv as unknown as { buffers: Map<string, unknown> }).buffers.set(keyA, { duration: 1 });
+    const caps = new Caps();
+    const q = new SpeechQueue(cv, caps);
+    q.say(Speaker.Narrator, keyA, 0);
+    q.update(0);
+    expect(q.currentKey).toBe(keyA);
+    // Game time runs past the clip's end + tail while the audio clock lags: A ends on time.
+    q.update(5);
+    expect(q.currentKey).toBe(null);
+    const keyB = 'mu.overheat' as StringKey;
+    q.say(Speaker.Narrator, keyB, 30);
+    q.update(30);
+    expect(q.currentKey).toBe(keyB);
+    // A's clip now ends late: B must not end with it.
+    sources[0]!.onended?.();
+    q.update(30.1);
+    expect(q.currentKey).toBe(keyB);
+  });
+});

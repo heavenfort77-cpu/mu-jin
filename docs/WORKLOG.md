@@ -1223,3 +1223,17 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
 - Not proven: that the cap caused run 86's 0 of 6 (it repeated on the same commit, while
   c121a45 passed twice). Measurement added in its own commit: the perf run logs the sound
   bank at boot and at the end (ready, warm wait, build ms, played, audio state).
+- CI run 87 (ba71f87): checks FAIL: e2e "a narrator line survives the pause menu"
+  (caption null while the menu is open; the same test failed once in run 75, cause not
+  found then); unit 318/318, e2e 30/31; perf skipped (it waits on checks).
+  - cause: ClipVoice.speak sent a line with no clip (the test line) straight to the
+    browser voice without stopping the last clip. A clip whose line had ended on game time
+    (clip + tail) while the audio clock lagged kept playing; its late onended called the
+    speech queue's one shared end callback and ended the new line: caption gone.
+  - removed by: every new line stops the last clip first (stopClip() before the fallback
+    path).
+  - proof: tests/unit/speech.test.ts "a late clip end never ends the next line (batch
+    32)". Mutation: the old clipVoice.ts fails it (expected null to be 'mu.overheat').
+  - Not proven: that this was run 87's (and run 75's) failure; the e2e run decides.
+  - Not covered: the browser voice reuses one utterance per speaker, so a late end event
+    from its last utterance could still end the next browser-voice line.
