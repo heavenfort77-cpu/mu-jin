@@ -1677,6 +1677,38 @@ export const CONFIG = {
       fgPx: 26,
       fg: '#0a0909',
     },
+    // Batch 74: R8 Laundry Pile, worn clothes at dust scale. Off = the box prototype.
+    laundry: {
+      on: true,
+      wallTop: '#0c0a0c',
+      wallBottom: '#1c1618',
+      // Far heaps: count per screen, cloth colours (muted denim, shirt, sock, grey tee), the
+      // shirt stripe, blur px, veil 0-1.
+      heaps: 7,
+      cloths: ['#2b3546', '#4a4038', '#5a2a2a', '#3c3b3e', '#2e3a33'],
+      stripe: 'rgba(190,170,140,0.35)',
+      farBlurPx: 6,
+      dimFar: 0.45,
+      // Window glow over the pile: x in the room, colour, strength.
+      glowX: 200,
+      glowRgb: '226,173,126',
+      glowAlpha: 0.18,
+      // The towel floor: base, loop tones, loops per screen, lit edge; the open pit.
+      towel: '#5b5148',
+      towelLight: '#8a7d70',
+      towelDark: '#3c342d',
+      loops: 900,
+      towelEdge: '#a89886',
+      pit: '#070506',
+      // Height of one folded garment in a stack, px; a ledge thinner than drapeBelowPx hangs a
+      // hem of drapePx under it.
+      layerPx: 26,
+      drapeBelowPx: 30,
+      drapePx: 26,
+      // Fold slabs, cycled per solid: [shadow, body, lit lip].
+      folds: [['#1f2a3a', '#33455e', '#6a83a3'], ['#3a302a', '#5a4a3e', '#9a8470'], ['#3a1c1c', '#5a2c2c', '#a45a50'], ['#2b2b2e', '#48484d', '#8a8a92']],
+      fg: '#070606',
+    },
     // Batch 73: R4 Under-Bed Abyss, darkness under the bed. Off = the box prototype.
     abyss: {
       on: true,

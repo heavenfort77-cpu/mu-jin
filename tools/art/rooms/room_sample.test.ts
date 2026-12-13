@@ -12,7 +12,7 @@ it('room sample', async () => {
   const { CONFIG } = await import('../../../src/config');
   const rooms = (await import('../../../src/game/rooms')) as any;
   const { BakeCache } = await import('../../../src/core/bake');
-  const { FeltArt, solidTones } = await import('../../../src/game/felt');
+  const { FeltArt, solidTones, bakesSolids, liveSolid } = await import('../../../src/game/felt');
   const { drawMuBody, MuLook } = await import('../../../src/game/muArt');
   const name = process.env.ROOM ?? 'R7';
   const room = rooms[name];
@@ -39,6 +39,7 @@ it('room sample', async () => {
     const so = room.solids;
     for (let k = 0; k < so.length; k += 4) {
       if (so[k + 1] >= L || so[k + 1] === 0) continue;
+      if (bakesSolids(room) && !liveSolid(room, k / 4)) continue;
       bctx.fillStyle = tones[0];
       bctx.fillRect(so[k], so[k + 1], so[k + 2], so[k + 3]);
       bctx.fillStyle = tones[1];

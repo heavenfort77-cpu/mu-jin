@@ -406,8 +406,23 @@ export function roomBake(room: RoomDef): RoomBake | null {
   if (deskArt(room)) return bakeDeskChunk;
   if (F.altar.on && room.id === RoomId.R7) return bakeAltarChunk;
   if (F.abyss.on && room.id === RoomId.R4) return bakeAbyssChunk;
+  if (F.laundry.on && room.id === RoomId.R8) return bakeLaundryChunk;
   return null;
 }
+
+// Batch 74: rooms whose bake draws their own fixed platforms and walls (the world then skips
+// them). Solids that move or change (gates, plugs, Mu's top, cobweb lids) are never baked.
+export function bakesSolids(room: RoomDef): boolean {
+  return F.laundry.on && room.id === RoomId.R8;
+}
+// @hot
+export function liveSolid(room: RoomDef, k: number): boolean {
+  if (k === room.gateSolid || k === room.plugSolid || k === room.muTopSolid) return true;
+  const w = room.webs;
+  for (let i = 0; i < w.length; i++) if (w[i] === k) return true;
+  return false;
+}
+// @hot-end
 
 // Batch 73: the tones for a felt room's own platforms (the box solids drawn over the bake):
 // fill and lit top. Carpet rooms keep F.solid / F.solidTop.
@@ -845,6 +860,123 @@ export function bakeDeskChunk(g: Ctx2D, room: RoomDef, i: number, W: number, H: 
     g.fill();
   }
   g.fillRect(0, H - 10, W, 10);
+}
+
+// R8 Laundry Pile (batch 74): a mountain of worn clothes at dust scale. Far heaps out of focus in
+// muted cloth colours (denim, a striped shirt, a red sock), a towel's terry loops as the floor,
+// and every fixed fold baked as cloth: a rounded top edge, a shadowed crease, weave dots.
+export function bakeLaundryChunk(g: Ctx2D, room: RoomDef, i: number, W: number, H: number): void {
+  const A = F.laundry;
+  const L = room.floorY;
+  const x0 = i * W;
+  const r = rng(F.seed + room.id * 101 + i * 7 + 17);
+  const wg = g.createLinearGradient(0, 0, 0, L);
+  wg.addColorStop(0, A.wallTop);
+  wg.addColorStop(1, A.wallBottom);
+  g.fillStyle = wg;
+  g.fillRect(0, 0, W, H);
+  // Far heaps: big soft mounds of cloth, out of focus, then veiled.
+  const blur = 'filter' in g;
+  if (blur) g.filter = `blur(${A.farBlurPx}px)`;
+  for (let k = 0; k < A.heaps; k++) {
+    const hx = r() * W;
+    const hy = L - 40 - r() * 160;
+    const col = A.cloths[Math.floor(r() * A.cloths.length)]!;
+    g.fillStyle = col;
+    g.beginPath();
+    g.ellipse(hx, hy + 120, 160 + r() * 140, 150 + r() * 90, (r() - 0.5) * 0.5, 0, Math.PI * 2);
+    g.fill();
+    // A stripe across a shirt heap.
+    if (r() < 0.35) {
+      g.fillStyle = A.stripe;
+      g.fillRect(hx - 160, hy + 40 + r() * 60, 320, 14);
+    }
+  }
+  if (blur) g.filter = 'none';
+  g.fillStyle = `rgba(10,8,10,${A.dimFar})`;
+  g.fillRect(0, 0, W, L);
+  // A warm glow from the window side, low over the pile.
+  const glow = g.createRadialGradient(-x0 + A.glowX, L - 260, 20, -x0 + A.glowX, L - 260, 700);
+  glow.addColorStop(0, `rgba(${A.glowRgb},${A.glowAlpha})`);
+  glow.addColorStop(1, `rgba(${A.glowRgb},0)`);
+  g.fillStyle = glow;
+  g.fillRect(0, 0, W, L);
+  // The floor: a towel's terry loops, following the floor solids.
+  floorSolids(g, room, x0, W, H, A.towel, A.pit);
+  g.save();
+  g.beginPath();
+  const s = room.solids;
+  for (let k = 0; k < s.length; k += 4) if (s[k + 1]! >= L) g.rect(s[k]! - x0, s[k + 1]!, s[k + 2]!, s[k + 3]!);
+  g.clip();
+  g.lineWidth = 1;
+  for (let k = 0; k < A.loops; k++) {
+    g.strokeStyle = r() < 0.5 ? A.towelLight : A.towelDark;
+    g.beginPath();
+    g.arc(r() * W, L + 3 + r() * (H - L - 6), 1.5 + r() * 2, Math.PI, 0);
+    g.stroke();
+  }
+  g.fillStyle = A.towelEdge;
+  g.fillRect(0, L, W, 2);
+  g.restore();
+  // The fixed folds and walls: stacked folded garments (each layer a rounded slab of its own
+  // cloth, a lit lip, a crease); a thin ledge is one garment whose hem drapes below it. The top
+  // surface sits exactly on the solid's top (where he stands); drapes only hang below.
+  for (let k = 0; k < s.length; k += 4) {
+    if (s[k + 1]! >= L || liveSolid(room, k / 4)) continue;
+    const a = s[k]! - x0;
+    const sw = s[k + 2]!;
+    if (a + sw < -40 || a > W + 40) continue;
+    const y = s[k + 1]!;
+    const sh = s[k + 3]!;
+    const layers = Math.max(1, Math.round(sh / A.layerPx));
+    const lh = sh / layers;
+    for (let n = layers - 1; n >= 0; n--) {
+      const col = A.folds[(k / 4 + n) % A.folds.length]!;
+      const ly = y + n * lh;
+      const off = n === 0 ? 0 : (r() - 0.5) * 10;
+      const gg = g.createLinearGradient(0, ly, 0, ly + lh);
+      gg.addColorStop(0, col[1]!);
+      gg.addColorStop(1, col[0]!);
+      g.fillStyle = gg;
+      g.beginPath();
+      g.roundRect(a - 4 + off, ly, sw + 8, lh + 2, Math.min(10, lh / 2));
+      g.fill();
+      g.fillStyle = col[2]!;
+      g.fillRect(a + 2 + off, ly, sw - 4, 2);
+      g.fillStyle = 'rgba(0,0,0,0.32)';
+      g.fillRect(a + 6 + off, ly + lh - 3, sw - 12, 2);
+      // Weave dots.
+      g.fillStyle = 'rgba(255,255,255,0.07)';
+      for (let d = 0; d < (sw * lh) / 70; d++) g.fillRect(a + off + r() * sw, ly + 3 + r() * Math.max(1, lh - 5), 1, 1);
+    }
+    if (sh < A.drapeBelowPx) {
+      // A hem hanging under a thin ledge: wavy lower edge and vertical wrinkles.
+      const col = A.folds[(k / 4) % A.folds.length]!;
+      const dh = A.drapePx;
+      g.fillStyle = col[0]!;
+      g.beginPath();
+      g.moveTo(a - 4, y + sh);
+      g.lineTo(a + sw + 4, y + sh);
+      for (let x = sw + 4; x >= -4; x -= 12) g.lineTo(a + x, y + sh + dh * (0.6 + 0.4 * Math.sin((x0 + a + x) * 0.21)));
+      g.closePath();
+      g.fill();
+      g.strokeStyle = 'rgba(0,0,0,0.35)';
+      g.lineWidth = 1.5;
+      g.beginPath();
+      for (let x = 10; x < sw; x += 22) {
+        g.moveTo(a + x, y + sh + 2);
+        g.lineTo(a + x + 3, y + sh + dh * 0.6);
+      }
+      g.stroke();
+    }
+  }
+  // Out-of-focus foreground: a dark sleeve edge.
+  g.fillStyle = A.fg;
+  for (let k = 0; k < 10; k++) {
+    g.beginPath();
+    g.ellipse(r() * W, H + 28, 40 + r() * 40, 36 + r() * 16, (r() - 0.5) * 0.4, 0, Math.PI * 2);
+    g.fill();
+  }
 }
 
 // Mu's body in body px (origin at the body box's top left, front to the left, wheels left to

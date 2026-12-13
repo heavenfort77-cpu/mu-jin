@@ -2150,3 +2150,10 @@ open items stay in the handoff.
   dusty floorboards with grey fuzz; floorSolids() keeps the cobweb pit open. Platforms (bed-slat stubs)
   take wood tones via solidTones(room). Room tool now draws the platforms too.
 - Contrast behind the dustball 100% on all 3 screens. Unit 477/477; e2e warden set PASS.
+
+## Batch 74 (2026-12-14, session 16): R8 Laundry Pile in felt
+- bakeLaundryChunk (CONFIG.felt.laundry, on): far heaps of worn clothes out of focus (muted denim, shirt
+  with a stripe, red sock), window glow, a towel's terry loops as the floor (pit kept open). Fixed folds
+  and walls are baked as stacked folded garments; thin ledges hang a hem below (never above the top).
+  bakesSolids()/liveSolid(): the world skips baked solids; gates, plugs, Mu's top and cobweb lids stay live.
+- Contrast behind the dustball 98.8-99.1%. Unit 477/477; e2e r8, rogue PASS.

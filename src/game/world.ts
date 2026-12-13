@@ -20,7 +20,7 @@ import { Den } from './den';
 import { Warden } from './warden';
 import { Prism } from './prism';
 import { Narration } from './narration';
-import { deskArt, FeltArt, solidTones } from './felt';
+import { bakesSolids, deskArt, FeltArt, liveSolid, solidTones } from './felt';
 import { Doc, Species } from './doc';
 import { Gain, GAIN_KEYS } from './gains';
 import { Gear, ITEM_BALLOON, ITEM_BATTERY, ITEM_CARDS, ITEM_CLOAK, ITEM_DRYER, ITEM_FOIL, ITEM_GLOWSTAR, ITEM_GOGGLES, ITEM_ROBE, ITEM_RUBBER, ITEM_SHAVING, ITEM_SPOON, ITEM_WATCH, itemOfGain, Way } from './gear';
@@ -1831,9 +1831,11 @@ export class World {
     const top = felt && deskArt(room) ? 1 : fy;
     const tones = solidTones(room);
     ctx.fillStyle = felt ? tones[0]! : W.colSolid;
-    for (let i = from; i < s.length; i += 4) if (i !== plug && !(felt && s[i + 1]! >= top)) ctx.fillRect(s[i]!, s[i + 1]!, s[i + 2]!, s[i + 3]!);
+    // Batch 74: a room whose bake draws its fixed solids keeps only the live ones here.
+    const baked = felt && bakesSolids(room);
+    for (let i = from; i < s.length; i += 4) if (i !== plug && !(felt && s[i + 1]! >= top) && !(baked && !liveSolid(room, i / 4))) ctx.fillRect(s[i]!, s[i + 1]!, s[i + 2]!, s[i + 3]!);
     ctx.fillStyle = felt ? tones[1]! : W.colSolidTop;
-    for (let i = from; i < s.length; i += 4) if (i !== plug && !(felt && s[i + 1]! >= top)) ctx.fillRect(s[i]!, s[i + 1]!, s[i + 2]!, 4);
+    for (let i = from; i < s.length; i += 4) if (i !== plug && !(felt && s[i + 1]! >= top) && !(baked && !liveSolid(room, i / 4))) ctx.fillRect(s[i]!, s[i + 1]!, s[i + 2]!, 4);
     calls += (s.length - from) / 2;
     calls += this.drawWebs(ctx, room);
     // Sticky-tape strips (decision 142: traps get rid of dust): a glossy strip on the floor
