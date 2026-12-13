@@ -1039,6 +1039,12 @@ const game = {
       roachSlams: world.roaches.slams,
       wardenFight: world.warden.fightOn,
       chapterOn: world.doc.blocking(),
+      // Batch 93: the ending's state, its sunbeam x, the player's x, Mu's fight, the felt atlas.
+      endState: world.ending.state,
+      endSunX: world.ending.sunX,
+      px: world.player.x,
+      muOn: world.mu.on,
+      endArt: world.art !== null && world.art.ending !== null,
       wardenStrikes: world.warden.strikes,
       pstate: world.player.state,
       wisps: world.player.wisps,
@@ -1217,6 +1223,8 @@ const game = {
   roachTest: () => enterRoachTest(),
   // Batch 45 (dev): Mu's Heat to the start of phase n (a running fight only).
   muToPhase: (n: number) => world.mu.toPhase(n),
+  // Batch 93: dev and tests: overheat a running Mu fight now (the ending starts as in play).
+  muOverheat: () => world.mu.overheatNow(),
   enterRoom: (id: number, x: number, y?: number) => {
     mode = 'game';
     world.enter(ROOMS[id]!, x, y);

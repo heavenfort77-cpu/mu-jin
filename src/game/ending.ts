@@ -7,12 +7,17 @@
 import { CONFIG, str, type StringKey } from '../config';
 import { A, type Input } from '../core/input';
 import { S, type SfxSink } from '../core/sfx';
+import { BROOM_PAD, EndCell, KIN_CELL, type FeltArt } from './felt';
 import type { Player } from './player';
 import type { RoomDef } from './rooms';
 
 const N = CONFIG.ending;
 const HZ = CONFIG.loop.stepHz;
 const FAMILY = 3;
+const FE = CONFIG.felt.ending;
+// Batch 93: who stands where, left to right (Ma, the Kid between them, Pa).
+const KIN = [EndCell.Ma, EndCell.Kid, EndCell.Pa] as const;
+const KIN_SY = [FE.ma.sy, FE.kid.sy, FE.pa.sy] as const;
 
 export const EndState = { Off: 0, Spill: 1, Prompt: 2, Light: 3, Steps: 4, Broom: 5, Fade: 6, Screen: 7 } as const;
 
@@ -31,6 +36,8 @@ export class Ending {
   private fromY = 0;
   broomX = 0;
   thuds = 0;
+  // Steps since the ending began (never reset; drives the motes).
+  clock = 0;
   // A narrator line to say (the world hands it on and clears it), or null.
   line: StringKey | null = null;
   // The ending screen's lines, built once when it opens (no strings per frame).
@@ -56,6 +63,7 @@ export class Ending {
   begin(room: RoomDef, muX: number): void {
     this.state = EndState.Spill;
     this.t = 0;
+    this.clock = 0;
     this.thuds = 0;
     this.sunX = room.muGateX + (room.w - room.muGateX) * N.sunAt;
     this.fromX = muX;
@@ -69,6 +77,7 @@ export class Ending {
   step(room: RoomDef, p: Player, input: Input, sfx: SfxSink): void {
     if (this.state === EndState.Off) return;
     this.t++;
+    this.clock++;
     const s = this.state;
     if (s === EndState.Spill) {
       // The family arcs out of the bin into the sunbeam.
@@ -130,14 +139,16 @@ export class Ending {
     this.t = 0;
   }
 
-  // World space: the sunbeam, the family, the broom.
-  draw(ctx: CanvasRenderingContext2D, room: RoomDef): number {
+  // World space: the sunbeam, the family, the broom; in felt when the atlas is baked
+  // (batch 93, CONFIG.felt.ending.on), else the box prototype.
+  draw(ctx: CanvasRenderingContext2D, room: RoomDef, art: FeltArt | null): number {
     if (this.state === EndState.Off || this.state === EndState.Screen) return 0;
+    if (art !== null && art.ending !== null) return this.drawFelt(ctx, room, art);
     ctx.fillStyle = N.colSun;
     ctx.fillRect(this.sunX - N.sunHalfW, 0, N.sunHalfW * 2, room.floorY);
     ctx.fillStyle = CONFIG.coldOpen.colFamily;
     ctx.beginPath();
-    const bob = this.state >= EndState.Light ? Math.sin(this.t * 0.1) * 2 : 0;
+    const bob = this.bob();
     for (let i = 0; i < FAMILY; i++) {
       const y = this.famY[i]! - CONFIG.coldOpen.familyR + bob;
       ctx.moveTo(this.famX[i]! + CONFIG.coldOpen.familyR, y);
@@ -151,6 +162,40 @@ export class Ending {
       ctx.fillStyle = N.colHandle;
       ctx.fillRect(this.broomX - N.handleW / 2, 0, N.handleW, room.floorY - N.broomH);
       calls += 2;
+    }
+    return calls;
+  }
+
+  private bob(): number {
+    return this.state >= EndState.Light ? Math.sin(this.t * 0.1) * 2 : 0;
+  }
+
+  private drawFelt(ctx: CanvasRenderingContext2D, room: RoomDef, art: FeltArt): number {
+    const fy = room.floorY;
+    const sw = N.sunHalfW * 2 * (1 + FE.sunSoft);
+    let calls = art.drawEnd(ctx, EndCell.Shaft, this.sunX - sw / 2, 0, sw, fy);
+    const pw = N.sunHalfW * 2 * FE.poolK;
+    calls += art.drawEnd(ctx, EndCell.Pool, this.sunX - pw / 2, fy - FE.poolH, pw, FE.poolH * 2);
+    // Motes rise through the beam, each on its own lane and phase; they wrap at the top.
+    const rise = (this.clock / HZ) * FE.moteRise;
+    const d = FE.moteR * 2;
+    for (let i = 0; i < FE.motes; i++) {
+      const lane = ((i * 0.618034) % 1) * 2 - 1;
+      const x = this.sunX + lane * N.sunHalfW * 0.85 + Math.sin(this.clock * 0.02 + i * 1.7) * FE.moteSway;
+      const y = fy - ((rise + (i * fy) / FE.motes) % fy);
+      calls += art.drawEnd(ctx, EndCell.Mote, x - d, y - d, d * 2, d * 2);
+    }
+    const bob = this.bob();
+    for (let i = 0; i < FAMILY; i++) {
+      const cy = this.famY[i]! - CONFIG.felt.coreR * KIN_SY[i]! + bob;
+      calls += art.drawEnd(ctx, KIN[i]!, this.famX[i]! - KIN_CELL / 2, cy - KIN_CELL / 2, KIN_CELL, KIN_CELL);
+    }
+    if (this.state === EndState.Broom) {
+      const hw = N.broomW + BROOM_PAD * 2;
+      const hh = N.broomH + BROOM_PAD * 2;
+      const top = fy - N.broomH - BROOM_PAD;
+      calls += art.drawEnd(ctx, EndCell.Handle, this.broomX - N.handleW / 2, 0, N.handleW, top + 14);
+      calls += art.drawEnd(ctx, EndCell.Broom, this.broomX - hw / 2, top, hw, hh);
     }
     return calls;
   }

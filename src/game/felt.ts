@@ -37,8 +37,18 @@ interface Stroke {
   inner: boolean;
 }
 
-function strokes(): Stroke[] {
-  const r = rng(F.seed);
+// A dustball palette: the hero's (CONFIG.felt.dust) or a family member's warm one.
+interface Palette {
+  readonly core: string;
+  readonly deep: string;
+  readonly mid: string;
+  readonly light: string;
+  readonly rim: string;
+  readonly felt: string;
+}
+
+function strokes(seed: number = F.seed): Stroke[] {
+  const r = rng(seed);
   const out: Stroke[] = [];
   for (let i = 0; i < F.strokesMax; i++) {
     const a = r() * Math.PI * 2;
@@ -56,8 +66,8 @@ function strokes(): Stroke[] {
 }
 
 // The approved dustball at health hp (1..20), centred at (cx, cy), in sprite units.
-function bakeDustball(g: Ctx2D, cx: number, cy: number, hp: number, list: Stroke[]): void {
-  const P = F.dust;
+// P is the palette (the hero's by default); eyes false leaves the eyes to the caller (the family).
+function bakeDustball(g: Ctx2D, cx: number, cy: number, hp: number, list: Stroke[], P: Palette = F.dust, eyes = true): void {
   const n = Math.round(F.strokesMin + ((F.strokesMax - F.strokesMin) * (hp - 1)) / 19);
   const alpha = F.strokeAlpha * (0.55 + (0.45 * hp) / 20);
   const la = F.lightAngle;
@@ -121,6 +131,7 @@ function bakeDustball(g: Ctx2D, cx: number, cy: number, hp: number, list: Stroke
     }
     g.globalAlpha = 1;
   }
+  if (!eyes) return;
   for (let k = -1; k <= 1; k += 2) {
     const ex = cx + k * 6 + 0.5;
     const ey = cy - 1;
@@ -2856,6 +2867,192 @@ function bakeMuBody(g: Ctx2D, list: Stroke[]): void {
   g.fillRect(tx + 2, -C.turretH * 0.72, tw - 4, C.turretH * 0.32);
 }
 
+// Batch 93: the ending's atlas cells, in order (see FeltArt.bakeEnding).
+export const EndCell = { Shaft: 0, Handle: 1, Broom: 2, Pool: 3, Mote: 4, Ma: 5, Pa: 6, Kid: 7 } as const;
+// A family member's cell, game px (room for the fluff and each one's feature).
+export const KIN_CELL = 60;
+export const BROOM_PAD = 8;
+
+// A family member (EndCell.Ma, Pa or Kid) centred at (0, 0), game px: the hero's felt and light
+// in the warm kin palette with its own strokes, proportions, eyes and one feature each, so the
+// three are distinct in the hero's style rather than recolours of him (studio rule).
+function bakeKin(g: Ctx2D, who: number, list: Stroke[]): void {
+  const E = F.ending;
+  const K = E.kin;
+  const M = who === EndCell.Ma ? E.ma : who === EndCell.Pa ? E.pa : E.kid;
+  g.save();
+  g.scale(M.sx, M.sy);
+  bakeDustball(g, 0, 0, 20, list, K, false);
+  g.restore();
+  const top = -F.fluffR * M.sy;
+  g.lineCap = 'round';
+  if (who === EndCell.Ma) {
+    // A loose curl on her crown, lit from the upper left.
+    g.strokeStyle = K.light;
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.moveTo(-1, top + 6);
+    g.bezierCurveTo(-6, top - 1, 4, top - 5, 3, top + 1);
+    g.bezierCurveTo(2, top + 4, -2, top + 2, 0, top);
+    g.stroke();
+    g.strokeStyle = K.rim;
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(-4, top + 2);
+    g.quadraticCurveTo(-3, top - 2, 1, top - 3);
+    g.stroke();
+  } else if (who === EndCell.Pa) {
+    // A heavy fringe hanging over his eyes.
+    for (let k = 0; k < 7; k++) {
+      const x0 = -9 + k * 3;
+      g.strokeStyle = k % 2 === 0 ? K.deep : K.mid;
+      g.lineWidth = 1.3;
+      g.beginPath();
+      g.moveTo(x0, -F.coreR * M.sy - 2);
+      g.quadraticCurveTo(x0 + 2, -5, x0 + 1 + (k - 3) * 0.6, -2.4);
+      g.stroke();
+    }
+  } else {
+    // Two tufts standing up off-centre, a child's cowlick.
+    g.strokeStyle = K.light;
+    g.lineWidth = 1.1;
+    for (let k = 0; k < 2; k++) {
+      g.beginPath();
+      g.moveTo(2 + k * 2, top + 4);
+      g.quadraticCurveTo(3 + k * 4, top - 2, 6 + k * 3, top - 4 + k);
+      g.stroke();
+    }
+  }
+  const ey = -0.6 * M.sy * 2;
+  for (let k = -1; k <= 1; k += 2) {
+    const ex = k * M.eyeGap * M.sx;
+    g.fillStyle = E.eye;
+    g.beginPath();
+    g.ellipse(ex, ey, M.eyeRx * M.sx * 1.2, M.eyeRy * M.sy * 1.2, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = F.glint;
+    g.beginPath();
+    g.arc(ex - M.eyeRx * M.sx * 0.35, ey - M.eyeRy * M.sy * 0.4, who === EndCell.Kid ? 0.9 : 0.6, 0, Math.PI * 2);
+    g.fill();
+    if (who === EndCell.Ma) {
+      // Content in the light: a lid over the top half of each eye.
+      g.fillStyle = E.lid;
+      g.beginPath();
+      g.ellipse(ex, ey - 0.4, M.eyeRx * M.sx * 1.35, M.eyeRy * M.sy * 0.75, 0, Math.PI, Math.PI * 2);
+      g.fill();
+    }
+  }
+}
+
+// The sunbeam shaft tile, w x h game px: soft edges, brighter lower down, faint ray streaks.
+function bakeShaft(g: Ctx2D, w: number, h: number, r: () => number): void {
+  const E = F.ending;
+  const hx = CONFIG.ending.sunHalfW;
+  const soft = hx * E.sunSoft;
+  const gx = g.createLinearGradient(0, 0, w, 0);
+  const a = E.sunAlpha;
+  gx.addColorStop(0, `rgba(${E.sunRgb},0)`);
+  gx.addColorStop(soft / w, `rgba(${E.sunRgb},${a * 0.55})`);
+  gx.addColorStop(0.5, `rgba(${E.sunRgb},${a})`);
+  gx.addColorStop(1 - soft / w, `rgba(${E.sunRgb},${a * 0.55})`);
+  gx.addColorStop(1, `rgba(${E.sunRgb},0)`);
+  g.fillStyle = gx;
+  g.fillRect(0, 0, w, h);
+  const gy = g.createLinearGradient(0, 0, 0, h);
+  gy.addColorStop(0, 'rgba(0,0,0,0.45)');
+  gy.addColorStop(1, 'rgba(0,0,0,0)');
+  g.globalCompositeOperation = 'destination-out';
+  g.fillStyle = gy;
+  g.fillRect(0, 0, w, h);
+  g.globalCompositeOperation = 'source-over';
+  for (let i = 0; i < E.rays; i++) {
+    const x = soft + r() * (w - soft * 2);
+    const rw = 4 + r() * 10;
+    const ra = 0.05 + r() * 0.08;
+    const gr = g.createLinearGradient(x - rw / 2, 0, x + rw / 2, 0);
+    gr.addColorStop(0, `rgba(${E.sunRgb},0)`);
+    gr.addColorStop(0.5, `rgba(${E.sunRgb},${ra})`);
+    gr.addColorStop(1, `rgba(${E.sunRgb},0)`);
+    g.fillStyle = gr;
+    g.fillRect(x - rw / 2, 0, rw, h);
+  }
+}
+
+// The broom head, w x h game px inside a pad: a fan of straws under a stitched band.
+function bakeBroom(g: Ctx2D, w: number, h: number, r: () => number): void {
+  const E = F.ending;
+  const p = BROOM_PAD;
+  const cx = p + w / 2;
+  const bandY = p + h * 0.16;
+  const topW = w * 0.5;
+  g.lineCap = 'round';
+  // Shadow side first, then the straws from back to front, lit from the left.
+  for (let i = 0; i < E.straws; i++) {
+    const u = r();
+    const x0 = cx + (u - 0.5) * topW;
+    const x1 = cx + (u - 0.5) * w * (0.92 + r() * 0.1);
+    const y1 = p + h * (0.9 + r() * 0.1);
+    const lit = 1 - u + (r() - 0.5) * 0.5;
+    g.strokeStyle = E.straw[lit > 0.75 ? 2 : lit > 0.35 ? 1 : 0]!;
+    g.lineWidth = 1 + r() * 1.2;
+    g.globalAlpha = 0.85;
+    g.beginPath();
+    g.moveTo(x0, bandY);
+    g.quadraticCurveTo((x0 + x1) / 2 + (r() - 0.5) * 6, (bandY + y1) / 2, x1, y1);
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+  // The bound top: a tapered cap of straw, then two red stitch rows.
+  g.fillStyle = E.straw[1]!;
+  g.beginPath();
+  g.moveTo(cx - topW * 0.35, p);
+  g.lineTo(cx + topW * 0.35, p);
+  g.lineTo(cx + topW / 2, bandY + 2);
+  g.lineTo(cx - topW / 2, bandY + 2);
+  g.closePath();
+  g.fill();
+  g.strokeStyle = E.band;
+  g.lineWidth = 3;
+  for (let k = 0; k < 2; k++) {
+    const y = p + 5 + k * 7;
+    const half = topW * (0.37 + k * 0.06);
+    g.beginPath();
+    g.moveTo(cx - half, y);
+    g.lineTo(cx + half, y);
+    g.stroke();
+  }
+  // Shade on the right, the far side from the light.
+  const sh = g.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0);
+  sh.addColorStop(0.55, 'rgba(0,0,0,0)');
+  sh.addColorStop(1, 'rgba(0,0,0,0.35)');
+  g.globalCompositeOperation = 'source-atop';
+  g.fillStyle = sh;
+  g.fillRect(p, p, w, h);
+  g.globalCompositeOperation = 'source-over';
+}
+
+// The handle tile, w x h game px: a round pole, lit on the left, with grain.
+function bakeHandle(g: Ctx2D, w: number, h: number, r: () => number): void {
+  const E = F.ending;
+  const gx = g.createLinearGradient(0, 0, w, 0);
+  gx.addColorStop(0, E.wood[0]!);
+  gx.addColorStop(0.3, E.wood[1]!);
+  gx.addColorStop(1, E.wood[0]!);
+  g.fillStyle = gx;
+  g.fillRect(0, 0, w, h);
+  g.strokeStyle = E.wood[0]!;
+  g.lineWidth = 1;
+  for (let i = 0; i < 5; i++) {
+    const x = 2 + r() * (w - 4);
+    g.globalAlpha = 0.35;
+    g.beginPath();
+    g.moveTo(x, 0);
+    g.lineTo(x + (r() - 0.5) * 2, h);
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+}
+
 export class FeltArt {
   // Sprite atlases (null until baked; the world draws box shapes until then).
   dust: Canvas2D | null = null;
@@ -2885,6 +3082,7 @@ export class FeltArt {
     if (F.critters.on) this.bakeCritters();
     if (F.bits.on) this.bakeBits();
     if (F.mu.on) this.bakeMu();
+    if (F.ending.on) this.bakeEnding();
     const c = this.dustCell;
     const k = F.dustK * F.artScale;
     this.dust = this.cache.add('felt.dust', c * 20, c, (g) => {
@@ -2923,6 +3121,94 @@ export class FeltArt {
       g.globalAlpha = 1;
     });
   }
+
+  // Batch 93: the ending as one atlas under the loading card: the sunbeam shaft tile, the
+  // broom handle tile (both stretched to the floor), the broom head, the floor pool, a mote
+  // and the three family members. Cell rects are game px: x, y, w, h.
+  ending: Canvas2D | null = null;
+  readonly endCell = new Float32Array(8 * 4);
+
+  bakeEnding(): void {
+    const E = F.ending;
+    const N = CONFIG.ending;
+    const S = F.artScale;
+    const c = this.endCell;
+    const set = (id: number, x: number, y: number, w: number, h: number): void => {
+      c[id * 4] = x;
+      c[id * 4 + 1] = y;
+      c[id * 4 + 2] = w;
+      c[id * 4 + 3] = h;
+    };
+    const shaftW = N.sunHalfW * 2 * (1 + E.sunSoft);
+    const poolW = N.sunHalfW * 2 * E.poolK;
+    const th = E.shaftTileH;
+    set(EndCell.Shaft, 0, 0, shaftW, th);
+    set(EndCell.Handle, shaftW + 2, 0, N.handleW, th);
+    const by = th + 2;
+    set(EndCell.Broom, 0, by, N.broomW + BROOM_PAD * 2, N.broomH + BROOM_PAD * 2);
+    const ry = by + N.broomH + BROOM_PAD * 2 + 2;
+    set(EndCell.Pool, 0, ry, poolW, E.poolH * 2);
+    set(EndCell.Mote, poolW + 2, ry, 8, 8);
+    for (let k = 0; k < 3; k++) set(EndCell.Ma + k, poolW + 12 + k * (KIN_CELL + 2), ry, KIN_CELL, KIN_CELL);
+    const w = Math.max(shaftW + N.handleW + 4, N.broomW + BROOM_PAD * 2, poolW + 12 + 3 * (KIN_CELL + 2));
+    const h = ry + Math.max(KIN_CELL, E.poolH * 2) + 2;
+    const kin = [strokes(F.seed + E.ma.seed), strokes(F.seed + E.pa.seed), strokes(F.seed + E.kid.seed)];
+    this.ending = this.cache.add('felt.ending', Math.ceil(w * S), Math.ceil(h * S), (g) => {
+      const r = rng(F.seed + 93);
+      g.scale(S, S);
+      g.save();
+      g.beginPath();
+      g.rect(0, 0, shaftW, th);
+      g.clip();
+      bakeShaft(g, shaftW, th, r);
+      g.restore();
+      g.save();
+      g.translate(c[EndCell.Handle * 4]!, 0);
+      bakeHandle(g, N.handleW, th, r);
+      g.restore();
+      g.save();
+      g.translate(0, by);
+      bakeBroom(g, N.broomW, N.broomH, r);
+      g.restore();
+      const pool = g.createRadialGradient(poolW / 2, ry + E.poolH, 1, poolW / 2, ry + E.poolH, poolW / 2);
+      pool.addColorStop(0, `rgba(${E.sunRgb},${E.poolAlpha})`);
+      pool.addColorStop(1, `rgba(${E.sunRgb},0)`);
+      g.save();
+      g.translate(0, ry + E.poolH);
+      g.scale(1, (E.poolH * 2) / poolW);
+      g.translate(0, -(ry + E.poolH));
+      g.fillStyle = pool;
+      g.fillRect(0, ry + E.poolH - poolW / 2, poolW, poolW);
+      g.restore();
+      const mx = poolW + 6;
+      const my = ry + 4;
+      const mote = g.createRadialGradient(mx, my, 0.2, mx, my, 4);
+      mote.addColorStop(0, 'rgba(255,240,210,0.95)');
+      mote.addColorStop(0.4, `rgba(${E.sunRgb},0.5)`);
+      mote.addColorStop(1, `rgba(${E.sunRgb},0)`);
+      g.fillStyle = mote;
+      g.fillRect(poolW + 2, ry, 8, 8);
+      for (let k = 0; k < 3; k++) {
+        g.save();
+        g.translate(c[(EndCell.Ma + k) * 4]! + KIN_CELL / 2, ry + KIN_CELL / 2);
+        bakeKin(g, EndCell.Ma + k, kin[k]!);
+        g.restore();
+      }
+    });
+  }
+
+  // @hot
+  // Ending cell id stretched into the box (x, y top-left, w x h room px). Returns draw calls.
+  drawEnd(ctx: CanvasRenderingContext2D, id: number, x: number, y: number, w: number, h: number): number {
+    const a = this.ending;
+    if (a === null) return 0;
+    const c = this.endCell;
+    const S = F.artScale;
+    const o = id * 4;
+    ctx.drawImage(a, c[o]! * S, c[o + 1]! * S, c[o + 2]! * S, c[o + 3]! * S, x, y, w, h);
+    return 1;
+  }
+  // @hot-end
 
   // Batch 70 (owner 2026-12-14: "do up all graphics and audio"): the hairball family as one
   // atlas, under the loading card. Row = kind (hairball, Elite, Matriarch), column = look

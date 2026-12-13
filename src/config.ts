@@ -2106,6 +2106,43 @@ export const CONFIG = {
       // Out-of-focus foreground at the bottom edge.
       fg: '#0e0907',
     },
+    // Batch 93: the ending in felt (sunbeam shaft, motes, floor pool, the family, the broom).
+    // One atlas under the loading card. Off = the box prototype. Values are studio proposals.
+    ending: {
+      on: true,
+      // The family's warm felt (the hero's strokes and light, a warmer palette).
+      kin: { core: '#4b3a2c', deep: '#6d5440', mid: '#8e7156', light: '#d6b88f', rim: '#ffe2b4', felt: '#7c6350' },
+      // Each member: draw scale x, y of the hero's sprite units; eye gap, eye rx, ry (sprite
+      // units); stroke seed offset. Ma: tall with a top curl. Pa: wide, heavy brow. Kid: small, big eyes.
+      ma: { sx: 0.56, sy: 0.62, eyeGap: 5.5, eyeRx: 2.8, eyeRy: 2.2, seed: 101 },
+      pa: { sx: 0.68, sy: 0.52, eyeGap: 7.5, eyeRx: 2.6, eyeRy: 3.0, seed: 202 },
+      kid: { sx: 0.4, sy: 0.4, eyeGap: 6, eyeRx: 4.2, eyeRy: 5.0, seed: 303 },
+      // Eye and lid colours.
+      eye: '#0a0706',
+      lid: '#5a4434',
+      // The sunbeam shaft: core colour (r,g,b), core alpha, edge softness (share of half-width),
+      // ray streaks across it, and the baked tile height (stretched to the floor), px.
+      sunRgb: '255,218,160',
+      sunAlpha: 0.3,
+      sunSoft: 0.45,
+      rays: 9,
+      shaftTileH: 128,
+      // The floor pool: half-width share of the beam, height px, alpha.
+      poolK: 1.5,
+      poolH: 22,
+      poolAlpha: 0.6,
+      // Motes drifting in the beam: count, radius px, rise speed px/s, sway px.
+      motes: 14,
+      moteR: 1.6,
+      moteRise: 9,
+      moteSway: 6,
+      // The broom: straw colours (dark, mid, light), straws baked, binding band colour, handle
+      // wood (dark, lit), drawn over the old box sizes (CONFIG.ending.broomW, broomH, handleW).
+      straw: ['#7a5a2e', '#a8823f', '#d9b56a'],
+      straws: 260,
+      band: '#7d2a1e',
+      wood: ['#4a3322', '#8a6440'],
+    },
     // Batch 72: Mu as approved 2026-12-05 (option A: sterile white, red scan on the turret
     // only), baked into the game's body box. Off = the box prototype.
     mu: {

@@ -1766,7 +1766,7 @@ export class World {
     calls += this.drawItems(ctx);
     calls += this.drawCaches(ctx);
     calls += this.mu.draw(ctx, room, alpha);
-    calls += this.ending.draw(ctx, room);
+    calls += this.ending.draw(ctx, room, this.art);
     calls += this.drawGlyphs(ctx, touch);
     calls += this.drawMites(ctx, alpha);
     calls += this.drawFish(ctx, alpha);

@@ -478,6 +478,11 @@ export class MuFight {
     this.addHeat(0);
   }
 
+  // Dev and tests (batch 93): full Heat now, a running fight only.
+  overheatNow(): void {
+    if (this.on && !this.overheated) this.addHeat(this.heatMax());
+  }
+
   private addHeat(h: number): void {
     this.heat += h;
     while (this.phase < this.phases && this.heat >= this.phase * this.heatPer) {

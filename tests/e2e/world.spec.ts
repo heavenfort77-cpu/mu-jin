@@ -467,3 +467,31 @@ test('r12: the wastebasket draws and runs without errors', async ({ page }) => {
   expect((await st(page)).world.room).toBe(11);
   noErrors(errors);
 });
+
+test('ending: an overheated Mu plays the felt ending to the broom and the screen without errors', async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors = await boot(page, '?tier=desktop&pr=1.25#mu3');
+  const g = () => (window as unknown as W).__game.state().world;
+  // Mu's fight starts when the dustball walks into the arena.
+  await page.keyboard.down('d');
+  await page.waitForFunction(() => (window as unknown as W).__game.state().world.muOn === true, null, { timeout: 60_000 });
+  await page.keyboard.up('d');
+  await page.evaluate(() => (window as unknown as W).__game.muOverheat());
+  // Spill (1), then the prompt (2).
+  await page.waitForFunction(() => (window as unknown as W).__game.state().world.endState === 2, null, { timeout: 60_000 });
+  expect((await page.evaluate(g)).endArt).toBe(true);
+  // Walk into the light, then Up: the one input. The footsteps and the broom follow, then the screen (7).
+  const w0 = await page.evaluate(g);
+  const key = w0.px < w0.endSunX ? 'd' : 'a';
+  await page.keyboard.down(key);
+  await page.waitForFunction((k) => { const w = (window as unknown as W).__game.state().world; return k === 'd' ? w.px >= w.endSunX - 20 : w.px <= w.endSunX + 20; }, key, { timeout: 30_000 });
+  await page.keyboard.up(key);
+  await waitSteps(page, 20);
+  await page.keyboard.press('w');
+  await page.waitForFunction(() => (window as unknown as W).__game.state().world.endState === 5, null, { timeout: 60_000 });
+  await waitSteps(page, 30);
+  await page.waitForFunction(() => (window as unknown as W).__game.state().world.endState === 7, null, { timeout: 60_000 });
+  // A thrown draw shows the error screen without a page error: check it too.
+  expect((await st(page)).errorShown).toBe(false);
+  noErrors(errors);
+});

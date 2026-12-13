@@ -103,3 +103,51 @@ describe('the ending (batch 17)', () => {
     expect(texts.some((s) => s.includes('Needle only') && s.includes('skipped'))).toBe(true);
   });
 });
+
+// Batch 93: the ending in felt. With the atlas baked, every piece is one atlas copy (shaft,
+// pool, the motes, three family members; the broom adds its handle and head); without it,
+// the box prototype draws.
+describe('ending in felt', () => {
+  function stubArt(baked: boolean) {
+    const ids: number[] = [];
+    const art = { ending: baked ? {} : null, drawEnd: (_c: unknown, id: number) => (ids.push(id), 1) };
+    return { art: art as unknown as import('../../src/game/felt').FeltArt, ids };
+  }
+  const fills = { n: 0 };
+  const ctx = new Proxy({} as Record<string, unknown>, {
+    get: (t, k) => (k === 'fillRect' || k === 'fill' ? () => fills.n++ : k in t ? t[k as string] : () => undefined),
+    set: (t, k, v) => ((t[k as string] = v), true),
+  }) as unknown as CanvasRenderingContext2D;
+
+  it('draws the shaft, pool, motes and family from the atlas; the broom adds two', async () => {
+    const { EndCell } = await import('../../src/game/felt');
+    const { w, inp } = overheated();
+    w.player.iframes = 1e9;
+    for (let i = 0; i < HZ * 4 && !w.ending.active(); i++) step(w, inp);
+    expect(w.ending.state).toBe(EndState.Spill);
+    const { art, ids } = stubArt(true);
+    fills.n = 0;
+    const calls = w.ending.draw(ctx, R7, art);
+    const M = CONFIG.felt.ending.motes;
+    expect(calls).toBe(2 + M + 3);
+    expect(fills.n).toBe(0);
+    expect(ids.filter((i) => i === EndCell.Mote).length).toBe(M);
+    expect([EndCell.Ma, EndCell.Kid, EndCell.Pa].every((k) => ids.includes(k))).toBe(true);
+    w.ending.state = EndState.Broom;
+    ids.length = 0;
+    expect(w.ending.draw(ctx, R7, art)).toBe(2 + M + 3 + 2);
+    expect(ids.slice(-2)).toEqual([EndCell.Handle, EndCell.Broom]);
+  });
+
+  it('falls back to the box prototype when the atlas is not baked', () => {
+    const { w, inp } = overheated();
+    w.player.iframes = 1e9;
+    for (let i = 0; i < HZ * 4 && !w.ending.active(); i++) step(w, inp);
+    const { art, ids } = stubArt(false);
+    fills.n = 0;
+    expect(w.ending.draw(ctx, R7, art)).toBe(2);
+    expect(w.ending.draw(ctx, R7, null)).toBe(2);
+    expect(ids.length).toBe(0);
+    expect(fills.n).toBe(4);
+  });
+});
