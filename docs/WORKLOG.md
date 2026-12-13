@@ -1734,3 +1734,9 @@ Sweeps (t2sweep.test.ts): one run per profile flipped between win and loss with 
 - Conclusion: for a practised runner the rush is doable (about 40-70%), not barely. The weak
   point is Mu's T0 moveset against a fixed-range pattern, which may also exist in the full
   game. Owner call on the fix (the handoff lists the options).
+- Run 97 (da3ddc2) perf: fps gates PASS (stress 0.99, mu 1.00, warden 1.08); p95 and heap PASS;
+  worst-frame FAIL: r1 mu 33.3 ms (r2 2.0, r3 1.9). The perf "mu" scene starts with no cords
+  cut since batch 53, so it now spawns Roach Sentinels in R7 (pace, heat 327). One long frame in
+  the first sample only points at a first use (guess, not proven). Next batch, before any other:
+  split perf scenes (full-game Mu, all cords cut; rush Mu, none cut), log frames over 25 ms with
+  the 200 ms of events before, name the cause, then fix.
