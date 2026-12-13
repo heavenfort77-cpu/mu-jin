@@ -20,7 +20,9 @@ const ALL_SCENES = ['reference', 'stress', 'mu', 'warden', 'mu4', 'rush', 'prism
 const SCENES = process.env.TRACE_SCENES ? process.env.TRACE_SCENES.split(',') : ALL_SCENES;
 const FIGHTS = new Set<string>(['mu', 'warden', 'mu4', 'rush', 'prism']);
 // Pages per job: each replays round 1 in a fresh page (the first play of each fight).
-const PAGES = Number(process.env.TRACE_PAGES ?? '2');
+const PAGES = Number(process.env.TRACE_PAGES ?? '1');
+// Batch 69c: round 2 in the same page is the control (each fight already played once).
+const ROUNDS = 2;
 
 type Frame = { functionName: string; url?: string; lineNumber?: number; columnNumber?: number };
 type PNode = { id: number; callFrame: Frame; parent?: number };
@@ -90,6 +92,7 @@ function stackOf(nodes: Map<number, PNode>, id: number, depth: number): string {
 
 // TRACE_LONG_MS: a lower bar for a local smoke run of this report only; CI uses 25.
 const LONG_MS = Number(process.env.TRACE_LONG_MS ?? '25');
+const GPU_WRAPPERS = new Set(['Scheduler::RunTask', 'GpuChannel::ExecuteDeferredRequest', 'RendererMainThread', 'CommandBuffer::Flush', 'CommandBufferStub::OnAsyncFlush', 'CommandBufferService:PutChanged', 'ThreadControllerImpl::RunTask', 'RunTask']);
 const WRAPPERS = new Set(['ThreadControllerImpl::RunTask', 'RunTask', 'FireAnimationFrame', 'TaskQueueManager::ProcessTaskFromWorkQueue', 'MessageLoop::RunTask']);
 
 async function untilGameTime(page: import('@playwright/test').Page, s: number): Promise<void> {
@@ -134,6 +137,8 @@ function report(tag: string, raw: Buffer): number {
   const long = frames.filter((e) => e.dur! >= LONG_MS * 1000);
   const t0 = frames.length > 0 ? frames[0]!.ts : 0;
   console.log(`TRACE ${tag} frames=${frames.length} long(>=${LONG_MS}ms)=${long.length} gpuThreadEvents=${gpu.length} profileSamples=${prof.samples.length} (events ${evs.length})`);
+  const gTasks = gpu.filter((e) => e.name === 'Scheduler::RunTask' || e.name === 'ThreadControllerImpl::RunTask').sort((a, b) => b.dur! - a.dur!).slice(0, 4);
+  console.log(`TRACE ${tag} longest gpu tasks: ${gTasks.map((e) => `${(e.dur! / 1000).toFixed(1)}ms@+${((e.ts - t0) / 1000).toFixed(0)}`).join(' ') || '-'}`);
   for (const f of long) {
     const end = f.ts + f.dur!;
     const inner = main.filter((e) => e !== f && e.ts >= f.ts && e.ts + e.dur! <= end && !WRAPPERS.has(e.name) && e.dur! >= 1000);
@@ -154,6 +159,14 @@ function report(tag: string, raw: Buffer): number {
       .map((e) => `${e.name}=${(e.dur! / 1000).toFixed(1)}`)
       .join(' ');
     const kinds = Object.entries(byKind).map(([k, v]) => `${k}=${v.toFixed(1)}`).join(' ');
+    // Batch 69c: what the GPU process did over this frame, by event name (self time not
+    // separated: nested names add up), wrappers left out.
+    const gIn = new Map<string, number>();
+    for (const e of gpu) {
+      if (e.ts + e.dur! <= f.ts || e.ts >= end || GPU_WRAPPERS.has(e.name) || e.dur! < 500) continue;
+      gIn.set(e.name, (gIn.get(e.name) ?? 0) + e.dur! / 1000);
+    }
+    const gTop = [...gIn.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => `${k}=${v.toFixed(1)}`).join(' ');
     const call = main.filter((e) => e.name === 'FunctionCall' && e.ts >= f.ts && e.ts + e.dur! <= end).sort((a, b) => b.dur! - a.dur!)[0];
     const cpu = call === undefined ? 'no FunctionCall' : `FunctionCall dur=${(call.dur! / 1000).toFixed(1)}ms thread-cpu=${call.tdur === undefined ? '?' : (call.tdur / 1000).toFixed(1) + 'ms'}`;
     const self = new Map<string, number>();
@@ -171,6 +184,7 @@ function report(tag: string, raw: Buffer): number {
     const topStack = [...stacks.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `[${k}] x${v}`).join(' ; ');
     console.log(`TRACE ${tag} long +${((f.ts - t0) / 1000).toFixed(0)}ms dur=${(f.dur! / 1000).toFixed(1)}ms | ${cpu} | ${kinds || 'no gc/compile/draw/audio >=1ms'} | main: ${top || '-'} | gpu: ${g || '-'}`);
     console.log(`TRACE ${tag} long +${((f.ts - t0) / 1000).toFixed(0)}ms samples=${ns} self: ${topSelf || '-'}`);
+    console.log(`TRACE ${tag} long +${((f.ts - t0) / 1000).toFixed(0)}ms gpu-inner: ${gTop || '-'}`);
     console.log(`TRACE ${tag} long +${((f.ts - t0) / 1000).toFixed(0)}ms stacks: ${topStack || '-'}`);
   }
   return long.length;
@@ -180,7 +194,7 @@ test('trace: the perf gate round 1 (every scene, settle and off/on pairs), fresh
   test.skip(process.env.PERF_TRACE !== '1', 'dispatch only');
   test.setTimeout(1_800_000);
   const shard = process.env.PERF_SHARD ?? '0';
-  const cats = ['devtools.timeline', 'v8', 'v8.execute', 'disabled-by-default-v8.gc', 'disabled-by-default-v8.compile', 'blink', 'gpu', 'webaudio', 'disabled-by-default-v8.cpu_profiler'];
+  const cats = ['devtools.timeline', 'v8', 'v8.execute', 'disabled-by-default-v8.gc', 'disabled-by-default-v8.compile', 'blink', 'gpu', 'webaudio', 'disabled-by-default-v8.cpu_profiler', 'disabled-by-default-skia.gpu', 'disabled-by-default-skia.shaders', 'gpu.angle', 'disabled-by-default-gpu.service'];
   let total = 0;
   for (let pg = 1; pg <= PAGES; pg++) {
     const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1 });
@@ -190,9 +204,14 @@ test('trace: the perf gate round 1 (every scene, settle and off/on pairs), fresh
       if (t.startsWith('[long-frame]')) console.log(`TRACE game-longframe ${label}: ${t.slice(13, 400)}`);
     });
     await boot(page, '?tier=desktop&pr=1.5&perf=1');
-    for (const sc of SCENES) {
+    for (let r = 1; r <= ROUNDS; r++) for (const sc of SCENES) {
       await browser.startTracing(page, { categories: cats });
-      label = `s${shard}p${pg} r1 ${sc} settle`;
+      // Run 121: starting the profiler is itself a ~32 ms frame (CpuProfiler::StartProfiling),
+      // so the scene switches 0.5 s of game time after tracing starts: frames before +500 ms
+      // belong to the previous scene and the profiler start, not to this entry.
+      label = `s${shard}p${pg} r${r} ${sc} (trace start, previous scene)`;
+      await untilGameTime(page, 0.5);
+      label = `s${shard}p${pg} r${r} ${sc} settle`;
       await page.evaluate((s) => {
         const g = (window as unknown as W).__game;
         g.perfDrawOff(false);
@@ -203,13 +222,13 @@ test('trace: the perf gate round 1 (every scene, settle and off/on pairs), fresh
       for (let i = 0; i < PAIRS; i++) {
         const order = i % 2 === 0 ? [true, false] : [false, true];
         for (const off of order) {
-          label = `s${shard}p${pg} r1 ${sc} ${off ? 'off' : 'on'}`;
+          label = `s${shard}p${pg} r${r} ${sc} ${off ? 'off' : 'on'}`;
           await page.evaluate((o) => (window as unknown as W).__game.perfDrawOff(o), off);
           await untilGameTime(page, HALF_S);
         }
       }
       await page.evaluate(() => (window as unknown as W).__game.perfDrawOff(false));
-      const n = report(`s${shard}p${pg} r1 ${sc}${FIGHTS.has(sc) ? '' : ' (not a fight)'}`, await browser.stopTracing());
+      const n = report(`s${shard}p${pg} r${r} ${sc}${FIGHTS.has(sc) ? '' : ' (not a fight)'}`, await browser.stopTracing());
       total += n;
     }
     await page.close();
