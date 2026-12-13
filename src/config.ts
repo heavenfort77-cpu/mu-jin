@@ -1584,9 +1584,10 @@ export const CONFIG = {
     // Solids in felt rooms (proposal: the box platforms take the carpet's dark tones).
     solid: '#2e1b18',
     solidTop: '#9a5d54',
-    // Batch 62 (owner, 2026-12-13, decision 153: "add in graphics"): sample for R6 Desktop
-    // Canyon, the desk at dust scale. Off until the owner approves the sample (rule 4).
-    deskArtOn: false,
+    // Batch 62 (owner, 2026-12-13, decision 153: "add in graphics"): R6 Desktop Canyon, the
+    // desk at dust scale. On since batch 65: the owner's "ok continue" (2026-12-13 17:54) after
+    // the sample was sent, read as approval (decision 154).
+    deskArtOn: true,
     desk: {
       // Wall behind the desk and the one warm window light (upper left).
       wallTop: '#1a1210',

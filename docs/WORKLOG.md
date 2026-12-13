@@ -1956,3 +1956,21 @@ Sweeps (t2sweep.test.ts): one run per profile flipped between win and loss with 
   60d, a line ends no sooner than CONFIG.speech.captionMinS (1.6 s, the existing shortest
   caption) / proof: unit test (a voice that ends at once keeps the caption 1.6 s; reverting
   fails it); e2e on the next run. Unit 476/476 (+1 skipped).
+
+## Batches 63-65 (2026-12-13, session 14, after the owner's "ok continue" at 17:54)
+- Run 111 (85a8f1d): checks PASS (unit 476/476, e2e 44). Perf: all five fps gates PASS (stress
+  1.03, mu 1.05, warden 1.02, mu4 1.02, rush 0.96); FAIL worst (r1 mu) and "no frame over 25 ms
+  after boot (1 logged)": "r1 mu on: 44.3ms after marks 4 | steps=1 step=44.1ms (world=0.1
+  sound=0.0) draw=0.2ms". 44 ms inside the step, outside world.step and sound. The code there
+  (perf bot, input latch, marks, hum, tell checks) was read: all small loops. Not named.
+- Batch 63 (measurement): the long-frame line splits the step into bot, world, post, sound and
+  rest (unaccounted), adds mark 7 (a narrator clip file arrived) and "clips=fetched/total".
+  If the next long frame shows rest ~ the whole step, the time is outside our functions
+  (a pause such as garbage collection), and mark 7 / the clip count tell whether the
+  background clip fetching (new in batch 60) is near it.
+- Batch 64 (measurement): the Prism fight in R6 is a perf scene ('prism', bot holds phase 2;
+  unit test: fight on, phase 2, no deaths over 30 s). Perf time limit 1200 s (seven scenes).
+- Batch 65: CONFIG.felt.deskArtOn true (decision 154: the owner's "ok continue" after the
+  sample, read as approval). Game frame rendered through world.draw in R6: desk backdrop,
+  HUD, nest and the silverfish boxes on top, no box shapes over the desk (47 calls).
+- Local: npm run check exit 0, unit 477/477 (+1 skipped), page 309.2 kB.
