@@ -1852,3 +1852,11 @@ Sweeps (t2sweep.test.ts): one run per profile flipped between win and loss with 
   expects warmTextMs > 0. Proof or refutation: run 105 (text= large and no settle frame =
   proven and removed; text= small and the frame still there = refuted, drawParts says where).
 - Local: npm run check exit 0, unit 469/469 (+1 skipped), page 6258.1 kB.
+- Run 105 (90c71e2): checks FAIL (unit 469/469; e2e 41 passed, 1 failed), perf skipped.
+  cause: "framework.spec.ts:122 a narrator line survives the pause menu: TimeoutError:
+  page.waitForFunction: Timeout 60000ms exceeded": the test's line waits behind the cold
+  open's own lines and the narrator gap; the same wait took 7.4 s (runs 103, 104) and 43.4 s
+  (run 101, before batches 56-58) / removed by: the wait's hang guard 60 s -> 180 s and a
+  300 s test limit; the condition (the caption is the test line) and every expect are
+  unchanged / proof: run 106. Not ruled out: batch 58 slowing the cold open's lines; run
+  106's duration for this test will show it.

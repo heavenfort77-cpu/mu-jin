@@ -120,6 +120,7 @@ test('captions: Mu line shows and clears; voice off still captions', async ({ pa
 
 // Decision 148: opening the pause menu holds a narrator line; it carries on after, not cut.
 test('a narrator line survives the pause menu', async ({ page }) => {
+  test.setTimeout(300_000);
   const errors = await boot(page);
   // A cold-open line may be speaking: offer the test line whenever the voice is free.
   await page.waitForFunction(() => {
@@ -127,7 +128,9 @@ test('a narrator line survives the pause menu', async ({ page }) => {
     const c = g.state().caption;
     if (c === null) g.say(1, 'test.narrator');
     return c === 'test.narrator';
-  }, null, { timeout: 60_000, polling: 250 });
+    // Hang guard only: the line waits for the cold open's own lines and the narrator gap
+    // (7.4 s, 7.4 s, 43.4 s, then over 60 s in CI runs 104, 103, 101, 105 on a slower runner).
+  }, null, { timeout: 180_000, polling: 250 });
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => (window as unknown as W).__game.state().menuOpen === true);
   await waitRaf(page, 30);
