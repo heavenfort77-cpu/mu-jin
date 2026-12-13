@@ -1974,3 +1974,7 @@ Sweeps (t2sweep.test.ts): one run per profile flipped between win and loss with 
   sample, read as approval). Game frame rendered through world.draw in R6: desk backdrop,
   HUD, nest and the silverfish boxes on top, no box shapes over the desk (47 calls).
 - Local: npm run check exit 0, unit 477/477 (+1 skipped), page 309.2 kB.
+- Run 112 (3b47871): checks FAIL before e2e: "the warm-air skip: played exactly ..." timed out
+  at vitest's default 5 s (5130 ms on the runner; 1.7 s locally; skip.test.ts took 5.6 s in
+  run 107, 6.9 s in run 111, 10.2 s here). No game logic changed since run 111. The test gets
+  the walked-route hang guard (ROUTE_TEST_LIMIT_MS, 60 s, as batch 53b); no assertion changed.

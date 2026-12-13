@@ -5,6 +5,9 @@ import { Gain } from '../../src/game/gains';
 import { HUB, HUB_UPPER_Y, RoomId } from '../../src/game/rooms';
 import { World } from '../../src/game/world';
 import { planSkip, playSkip, rng } from './skipRunner';
+// Run 112: the walked skip test took 5.1 s on a CI runner (1.7 s locally) against vitest's
+// default 5 s; it gets the walked-route tests' hang guard (batch 53b). No assertion changed.
+import { ROUTE_TEST_LIMIT_MS } from './route';
 
 // Batch 55 (owner, 2026-12-13: "not to let them reach mu in 4 room easily"; decision 151):
 // Mu's dock door needs both cables and all four power cords (the full game). The one way past
@@ -61,7 +64,7 @@ describe("the way to Mu (batch 55)", () => {
     for (const m of margin) expect(m).toBeGreaterThan(0);
     const r = playSkip(plan, 0, 0, null);
     expect(r).toEqual({ ok: true, hops: SK.cols - 1 });
-  });
+  }, ROUTE_TEST_LIMIT_MS);
 
   it('barely doable: success per attempt falls fast with timing error', () => {
     const { plan } = planSkip();
