@@ -855,6 +855,38 @@
   "spoken": "Beyond the glass lies another world. The dust have no word for it, and no plans to visit.",
   "take": "K"
  },
+ "n.f.r10.3": {
+  "pitch_spread_st": 3.87,
+  "seconds": 4.8,
+  "seed": 6,
+  "sig": "382f76066187",
+  "spoken": "Flies lie belly up along the sunny sill. It is the most peaceful cemetery in the house.",
+  "take": "K"
+ },
+ "n.f.r10.4": {
+  "pitch_spread_st": 3.79,
+  "seconds": 4.9,
+  "seed": 2,
+  "sig": "b8615958fcb0",
+  "spoken": "Light does not come here in patches. It comes in floods. Even the shade has to queue.",
+  "take": "K"
+ },
+ "n.f.r10.5": {
+  "pitch_spread_st": 3.56,
+  "seconds": 5.45,
+  "seed": 5,
+  "sig": "a642269b5a0a",
+  "spoken": "A draft slips under the frame. To a dust, weather. To the giants, a cheap window.",
+  "take": "K"
+ },
+ "n.f.r10.6": {
+  "pitch_spread_st": 3.46,
+  "seconds": 4.8,
+  "seed": 8,
+  "sig": "e5e5d310811b",
+  "spoken": "From here he can see the whole room. The room, as usual, does not look back.",
+  "take": "K"
+ },
  "n.f.r11.1": {
   "pitch_spread_st": 3.87,
   "seconds": 4.58,
@@ -871,6 +903,38 @@
   "spoken": "Everything here is brightly painted, and nothing has moved in years. A kingdom, perfectly kept.",
   "take": "K"
  },
+ "n.f.r11.3": {
+  "pitch_spread_st": 3.46,
+  "seconds": 5.21,
+  "seed": 2,
+  "sig": "885d50ff383e",
+  "spoken": "A plastic knight lies face down, sword still raised. He lost to nobody in particular.",
+  "take": "K"
+ },
+ "n.f.r11.4": {
+  "pitch_spread_st": 4.18,
+  "seconds": 5.11,
+  "seed": 6,
+  "sig": "3eb087e41831",
+  "spoken": "Static fleas nest in a forgotten bear. The bear has not objected to anything in years.",
+  "take": "K"
+ },
+ "n.f.r11.5": {
+  "pitch_spread_st": 2.56,
+  "seconds": 4.8,
+  "seed": 3,
+  "sig": "313252530e18",
+  "spoken": "The batteries died here long ago. The toys did not notice. Toys rarely do.",
+  "take": "K"
+ },
+ "n.f.r11.6": {
+  "pitch_spread_st": 4.04,
+  "seconds": 5.09,
+  "seed": 7,
+  "sig": "b036df6fbedb",
+  "spoken": "Each block bears a letter. In the right order, they would spell something. They never are.",
+  "take": "K"
+ },
  "n.f.r12.1": {
   "pitch_spread_st": 3.63,
   "seconds": 4.22,
@@ -885,6 +949,38 @@
   "seed": 5,
   "sig": "8413c8d10d47",
   "spoken": "In the bin, everything has already been thrown away. Which makes it, in a sense, safe.",
+  "take": "K"
+ },
+ "n.f.r12.3": {
+  "pitch_spread_st": 4.22,
+  "seconds": 6.29,
+  "seed": 2,
+  "sig": "7338f388859c",
+  "spoken": "Pencil shavings, a receipt, half a biscuit. The bin keeps a careful record of the giants' worst days.",
+  "take": "K"
+ },
+ "n.f.r12.4": {
+  "pitch_spread_st": 3.52,
+  "seconds": 5.23,
+  "seed": 1,
+  "sig": "30da28960d65",
+  "spoken": "The roaches here have survived everything the giants threw at them. Mostly, the giants threw this.",
+  "take": "K"
+ },
+ "n.f.r12.5": {
+  "pitch_spread_st": 3.35,
+  "seconds": 4.78,
+  "seed": 5,
+  "sig": "5fd479929846",
+  "spoken": "A crumpled letter, abandoned after one word. The bin is full of first words.",
+  "take": "K"
+ },
+ "n.f.r12.6": {
+  "pitch_spread_st": 3.4,
+  "seconds": 3.31,
+  "seed": 3,
+  "sig": "9cdefab9e824",
+  "spoken": "Nothing here is wanted. He walks through it like a lord.",
   "take": "K"
  },
  "n.f.r3.1": {
@@ -1015,6 +1111,38 @@
   "spoken": "Up here the air is dry and smells of paper. The dust find it inspiring, briefly.",
   "take": "K"
  },
+ "n.f.r5.3": {
+  "pitch_spread_st": 3.59,
+  "seconds": 5.11,
+  "seed": 5,
+  "sig": "4b3a0201c419",
+  "spoken": "The climb is measured in spines. He has scaled four novels and a dictionary, and read none.",
+  "take": "K"
+ },
+ "n.f.r5.4": {
+  "pitch_spread_st": 3.73,
+  "seconds": 4.58,
+  "seed": 2,
+  "sig": "3b6a3e6a49ad",
+  "spoken": "Silverfish graze the bindings here. They have eaten more literature than most critics.",
+  "take": "K"
+ },
+ "n.f.r5.5": {
+  "pitch_spread_st": 4.16,
+  "seconds": 5.06,
+  "seed": 8,
+  "sig": "ba841014b4ed",
+  "spoken": "From the upper shelves, the carpet plains look small. Nothing has looked small to him before.",
+  "take": "K"
+ },
+ "n.f.r5.6": {
+  "pitch_spread_st": 3.32,
+  "seconds": 4.61,
+  "seed": 7,
+  "sig": "4fd51c06dbb9",
+  "spoken": "Dust settles thickest on the books nobody opens. Up here, he is among family.",
+  "take": "K"
+ },
  "n.f.r6.1": {
   "pitch_spread_st": 3.77,
   "seconds": 5.04,
@@ -1029,6 +1157,38 @@
   "seed": 3,
   "sig": "fff14676bac9",
   "spoken": "The canyons were carved by giants putting things down and never picking them up.",
+  "take": "K"
+ },
+ "n.f.r6.3": {
+  "pitch_spread_st": 2.84,
+  "seconds": 4.66,
+  "seed": 6,
+  "sig": "8e9f2815c84b",
+  "spoken": "A paperclip, abandoned mid-task. The giants leave everything mid-task.",
+  "take": "K"
+ },
+ "n.f.r6.4": {
+  "pitch_spread_st": 3.99,
+  "seconds": 5.62,
+  "seed": 4,
+  "sig": "cc586fbc209a",
+  "spoken": "The canyon walls are stationery. Somewhere, a giant is looking for this pen. He will not find it.",
+  "take": "K"
+ },
+ "n.f.r6.5": {
+  "pitch_spread_st": 4.28,
+  "seconds": 5.3,
+  "seed": 1,
+  "sig": "ffcff89b8908",
+  "spoken": "In the afternoon heat, the silverfish keep to the shade. They were doing this before there were desks.",
+  "take": "K"
+ },
+ "n.f.r6.6": {
+  "pitch_spread_st": 4.09,
+  "seconds": 5.88,
+  "seed": 5,
+  "sig": "d9be3bce00e6",
+  "spoken": "One wrong drift, and down he goes. Dust do not die of falling. They just land, disappointed.",
   "take": "K"
  },
  "n.f.r7.1": {
@@ -1141,6 +1301,38 @@
   "seed": 7,
   "sig": "b7e9776ebaec",
   "spoken": "In the cable nest, the light is blue and brief. It arrives in sparks.",
+  "take": "K"
+ },
+ "n.f.r9.3": {
+  "pitch_spread_st": 3.57,
+  "seconds": 4.3,
+  "seed": 8,
+  "sig": "09e6e30b0b02",
+  "spoken": "The cables run everywhere and lead nowhere he can see. Like most infrastructure.",
+  "take": "K"
+ },
+ "n.f.r9.4": {
+  "pitch_spread_st": 3.4,
+  "seconds": 4.61,
+  "seed": 2,
+  "sig": "f359aedf53af",
+  "spoken": "A frayed end spits blue. The nest is alive, in the least comforting sense.",
+  "take": "K"
+ },
+ "n.f.r9.5": {
+  "pitch_spread_st": 3.27,
+  "seconds": 4.94,
+  "seed": 7,
+  "sig": "0cd5d6400ff7",
+  "spoken": "Static gathers here. His fluff stands on end, which, for a dust, is most of him.",
+  "take": "K"
+ },
+ "n.f.r9.6": {
+  "pitch_spread_st": 4.21,
+  "seconds": 5.62,
+  "seed": 6,
+  "sig": "2ad818c39f6a",
+  "spoken": "Somewhere in these vines, a charger has been warm for three years. No one remembers what it charges.",
   "take": "K"
  },
  "n.f.rest.1": {
@@ -1743,6 +1935,150 @@
   "spoken": "Wounded, and cornered by something many times his size. The textbook response is to give up.",
   "take": "K"
  },
+ "n.seq.fish.pay.1": {
+  "pitch_spread_st": 3.74,
+  "seconds": 4.66,
+  "seed": 8,
+  "sig": "5e6437d1f6b5",
+  "spoken": "The silverfish is gone. Three hundred million years, undone by a ball of fluff.",
+  "take": "K"
+ },
+ "n.seq.fish.pay.2": {
+  "pitch_spread_st": 3.45,
+  "seconds": 4.1,
+  "seed": 7,
+  "sig": "a1aea88d4e3d",
+  "spoken": "A flash of silver, then none. Even the ancient run out of luck.",
+  "take": "K"
+ },
+ "n.seq.fish.pay.3": {
+  "pitch_spread_st": 2.89,
+  "seconds": 3.43,
+  "seed": 7,
+  "sig": "1fd059836e52",
+  "spoken": "Down it goes. The bookshelf will have to find a new historian.",
+  "take": "K"
+ },
+ "n.seq.fish.setup.1": {
+  "pitch_spread_st": 3.69,
+  "seconds": 4.15,
+  "seed": 6,
+  "sig": "8f0960c894fb",
+  "spoken": "A silverfish, flat against the grain. It was old when the house was new.",
+  "take": "K"
+ },
+ "n.seq.fish.setup.2": {
+  "pitch_spread_st": 3.62,
+  "seconds": 5.42,
+  "seed": 2,
+  "sig": "0f5578ffaf02",
+  "spoken": "Ahead, a flicker of silver. The oldest thing in the room, and it moves as though it knows.",
+  "take": "K"
+ },
+ "n.seq.fish.setup.3": {
+  "pitch_spread_st": 4.02,
+  "seconds": 5.88,
+  "seed": 6,
+  "sig": "486ad297fb05",
+  "spoken": "A silverfish patrols the flat. It eats paper, glue and, given the chance, ambitions.",
+  "take": "K"
+ },
+ "n.seq.fish.tense.1": {
+  "pitch_spread_st": 3.69,
+  "seconds": 4.82,
+  "seed": 7,
+  "sig": "e11878d0b0af",
+  "spoken": "He closes in. Strike its face and the blow glances off. Its sides are softer.",
+  "take": "K"
+ },
+ "n.seq.fish.tense.2": {
+  "pitch_spread_st": 4.17,
+  "seconds": 5.83,
+  "seed": 2,
+  "sig": "8f74a077cdf7",
+  "spoken": "Closer. The silverfish turns to face him. That is, unfortunately, its best side.",
+  "take": "K"
+ },
+ "n.seq.fish.tense.3": {
+  "pitch_spread_st": 3.71,
+  "seconds": 4.25,
+  "seed": 4,
+  "sig": "7b86f63c026b",
+  "spoken": "It has noticed him. It has been noticing things for three hundred million years.",
+  "take": "K"
+ },
+ "n.seq.flea.pay.1": {
+  "pitch_spread_st": 3.77,
+  "seconds": 4.56,
+  "seed": 1,
+  "sig": "d1820f77fe4e",
+  "spoken": "The flea discharges one last time, into nothing. The air is calmer for it.",
+  "take": "K"
+ },
+ "n.seq.flea.pay.2": {
+  "pitch_spread_st": 3.94,
+  "seconds": 5.64,
+  "seed": 7,
+  "sig": "f6192cb79dda",
+  "spoken": "Grounded, at last. It was always going to end this way, for something so small and so charged.",
+  "take": "K"
+ },
+ "n.seq.flea.pay.3": {
+  "pitch_spread_st": 3.84,
+  "seconds": 3.96,
+  "seed": 5,
+  "sig": "df1628881ded",
+  "spoken": "And the crackling stops. Somewhere in the toy box, a bear relaxes.",
+  "take": "K"
+ },
+ "n.seq.flea.setup.1": {
+  "pitch_spread_st": 3.18,
+  "seconds": 5.26,
+  "seed": 7,
+  "sig": "6e66cd33ac85",
+  "spoken": "A static flea crouches in the dry air. Every hair on its legs is storing something unpleasant.",
+  "take": "K"
+ },
+ "n.seq.flea.setup.2": {
+  "pitch_spread_st": 4.65,
+  "seconds": 3.89,
+  "seed": 4,
+  "sig": "c6c293398b6b",
+  "spoken": "Fleas, here. Small, charged, and unwilling to discuss it.",
+  "take": "K"
+ },
+ "n.seq.flea.setup.3": {
+  "pitch_spread_st": 3.93,
+  "seconds": 5.21,
+  "seed": 4,
+  "sig": "8bb94a80476d",
+  "spoken": "Ahead, a static flea. It hunts by spark, which is quicker than hunting by chase.",
+  "take": "K"
+ },
+ "n.seq.flea.tense.1": {
+  "pitch_spread_st": 2.98,
+  "seconds": 5.78,
+  "seed": 7,
+  "sig": "359f413f442f",
+  "spoken": "He moves in. The flea tenses. Its orb comes back off the walls. Twice, if lucky.",
+  "take": "K"
+ },
+ "n.seq.flea.tense.2": {
+  "pitch_spread_st": 4.23,
+  "seconds": 4.9,
+  "seed": 7,
+  "sig": "db02db21b4dd",
+  "spoken": "Close now. The flea is charging. So, in a manner of speaking, is he.",
+  "take": "K"
+ },
+ "n.seq.flea.tense.3": {
+  "pitch_spread_st": 3.34,
+  "seconds": 5.52,
+  "seed": 5,
+  "sig": "2e62ded10ff3",
+  "spoken": "It has seen him. A flea does not run. It simply goes somewhere else, very quickly.",
+  "take": "K"
+ },
  "n.seq.hairball.pay.1": {
   "pitch_spread_st": 3.43,
   "seconds": 4.37,
@@ -2031,6 +2367,78 @@
   "spoken": "He has seen it. It has not seen him. Not yet.",
   "take": "K"
  },
+ "n.seq.prism.pay.1": {
+  "pitch_spread_st": 3.57,
+  "seconds": 5.11,
+  "seed": 7,
+  "sig": "81aac8e78f04",
+  "spoken": "He gathers himself in the shadow of a pen cap. Shade, on this desk, is a fortune.",
+  "take": "K"
+ },
+ "n.seq.prism.pay.2": {
+  "pitch_spread_st": 3.74,
+  "seconds": 4.99,
+  "seed": 4,
+  "sig": "5dd44bd0519c",
+  "spoken": "Mended, in the glare. The shard will have to try harder. It is not used to trying.",
+  "take": "K"
+ },
+ "n.seq.prism.pay.3": {
+  "pitch_spread_st": 2.8,
+  "seconds": 4.68,
+  "seed": 8,
+  "sig": "a9dd996ff2df",
+  "spoken": "Whole again. The light is cruel, but it is not quick. He is.",
+  "take": "K"
+ },
+ "n.seq.prism.setup.1": {
+  "pitch_spread_st": 3.87,
+  "seconds": 3.34,
+  "seed": 5,
+  "sig": "24d8742278fb",
+  "spoken": "The shard does not fight so much as aim. The sun does the rest.",
+  "take": "K"
+ },
+ "n.seq.prism.setup.2": {
+  "pitch_spread_st": 4.5,
+  "seconds": 4.32,
+  "seed": 7,
+  "sig": "725719395ad1",
+  "spoken": "Watch the light, not the glass. The glass only decides where the light goes.",
+  "take": "K"
+ },
+ "n.seq.prism.setup.3": {
+  "pitch_spread_st": 3.33,
+  "seconds": 5.06,
+  "seed": 3,
+  "sig": "fe60fb7380bf",
+  "spoken": "Pure light, guarding a desk. It has never been touched. It means to keep it that way.",
+  "take": "K"
+ },
+ "n.seq.prism.tense.1": {
+  "pitch_spread_st": 3.67,
+  "seconds": 5.5,
+  "seed": 1,
+  "sig": "fce13cf00226",
+  "spoken": "He is thinning in the glare. In sunlight, dust does not burn. It simply becomes less.",
+  "take": "K"
+ },
+ "n.seq.prism.tense.2": {
+  "pitch_spread_st": 3.72,
+  "seconds": 4.27,
+  "seed": 6,
+  "sig": "728804b6f4a8",
+  "spoken": "Frayed, and lit up like a target. Which, to be fair, he is.",
+  "take": "K"
+ },
+ "n.seq.prism.tense.3": {
+  "pitch_spread_st": 4.04,
+  "seconds": 3.02,
+  "seed": 4,
+  "sig": "0e82f085e828",
+  "spoken": "Low now. The shard turns, patient as noon.",
+  "take": "K"
+ },
  "n.seq.remnant.pay.1": {
   "pitch_spread_st": 3.91,
   "seconds": 4.37,
@@ -2101,6 +2509,78 @@
   "seed": 7,
   "sig": "c080a63b79cd",
   "spoken": "The remnant waits. So, possibly, does whatever put it there.",
+  "take": "K"
+ },
+ "n.seq.roach.pay.1": {
+  "pitch_spread_st": 3.55,
+  "seconds": 4.54,
+  "seed": 7,
+  "sig": "bafc7e0ac329",
+  "spoken": "The sentinel falls. The rubbish is, for the first time in years, unguarded.",
+  "take": "K"
+ },
+ "n.seq.roach.pay.2": {
+  "pitch_spread_st": 3.83,
+  "seconds": 4.2,
+  "seed": 5,
+  "sig": "9e7710cdd6ed",
+  "spoken": "Down, at last, on its back. Roaches hate that more than anything.",
+  "take": "K"
+ },
+ "n.seq.roach.pay.3": {
+  "pitch_spread_st": 3.75,
+  "seconds": 3.6,
+  "seed": 1,
+  "sig": "abc19700a3c6",
+  "spoken": "The roach is beaten. It will be furious about this, briefly.",
+  "take": "K"
+ },
+ "n.seq.roach.setup.1": {
+  "pitch_spread_st": 3.94,
+  "seconds": 4.66,
+  "seed": 3,
+  "sig": "e52049ee6ae5",
+  "spoken": "A roach stands guard over the rubbish. No one asked it to. It would not have listened.",
+  "take": "K"
+ },
+ "n.seq.roach.setup.2": {
+  "pitch_spread_st": 3.82,
+  "seconds": 5.04,
+  "seed": 1,
+  "sig": "eeee799a3ba6",
+  "spoken": "The sentinel. Armour at the front, appetite at the back, and very little in between.",
+  "take": "K"
+ },
+ "n.seq.roach.setup.3": {
+  "pitch_spread_st": 2.68,
+  "seconds": 4.68,
+  "seed": 8,
+  "sig": "6063ed843c79",
+  "spoken": "A roach in the bin. It has outlived three bins, and expects to outlive this one.",
+  "take": "K"
+ },
+ "n.seq.roach.tense.1": {
+  "pitch_spread_st": 3.33,
+  "seconds": 5.38,
+  "seed": 7,
+  "sig": "8c94131abb55",
+  "spoken": "He circles. The roach turns with him. Its face is armoured. Its back is not.",
+  "take": "K"
+ },
+ "n.seq.roach.tense.2": {
+  "pitch_spread_st": 3.2,
+  "seconds": 5.28,
+  "seed": 2,
+  "sig": "9a963a728cab",
+  "spoken": "Wings lifting. A roach that spreads its wings is not about to fly. It is making a point.",
+  "take": "K"
+ },
+ "n.seq.roach.tense.3": {
+  "pitch_spread_st": 4.3,
+  "seconds": 3.65,
+  "seed": 5,
+  "sig": "bc112b1333ac",
+  "spoken": "Close enough to smell it now. That is closer than anyone would choose.",
   "take": "K"
  },
  "n.seq.sun.pay.1": {
