@@ -34,7 +34,11 @@ it('kit sample', async () => {
     for (const [name, id] of ids) {
       const box = (art as any).kitCell as Float32Array;
       const bh = box[id * 4 + 3]!, bw = box[id * 4 + 2]!;
-      art.drawKit(ctx, id, x + bw / 2, fy - bh / 2, 1);
+      // The ring sits round the dustball's core.
+      if (name === 'Ring') {
+        art.drawDust(ctx, x + bw / 2, fy - 9, 20, 1, 1);
+        art.drawKit(ctx, id, x + bw / 2, fy - 9, 1);
+      } else art.drawKit(ctx, id, x + bw / 2, fy - bh / 2, 1);
       x += Math.max(bw, 50) + 20;
       if (tag === 'play') console.log(`KIT ${name} ${bw}x${bh}`);
     }
