@@ -309,3 +309,23 @@ describe('browser voice: a late end never ends the next line (batch 33)', () => 
     }
   });
 });
+
+// Run 110: a voice that ends a line at once (a speech engine that errors) must not flash the
+// caption: it stays at least captionMinS.
+describe('caption minimum when the voice ends at once (run 110)', () => {
+  it('stays up captionMinS, then clears', () => {
+    class Instant implements VoiceBackend {
+      available = true;
+      speak(_s: SpeakerId, _k: StringKey, _t: string, onEnd: () => void) { onEnd(); return 0; }
+      cancel() {}
+    }
+    const c = new Caps();
+    const q = new SpeechQueue(new Instant(), c);
+    q.say(Speaker.Narrator, 'test.narrator', 0);
+    q.update(0);
+    q.update(CONFIG.speech.captionMinS - 0.1);
+    expect(c.visible.has(Speaker.Narrator)).toBe(true);
+    q.update(CONFIG.speech.captionMinS + 0.01);
+    expect(c.visible.has(Speaker.Narrator)).toBe(false);
+  });
+});

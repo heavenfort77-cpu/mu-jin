@@ -1949,3 +1949,10 @@ Sweeps (t2sweep.test.ts): one run per profile flipped between win and loss with 
   never fetched again this session (its lines use the browser voice) / proof: unit test (the
   line and the background ask again, one load in total; removing the check fails it); e2e on
   the next run. Unit 475/475 (+1 skipped), page 308.4 kB.
+- Run 110 (e56ee87): checks FAIL in the same e2e test: the narrator caption was never seen.
+  cause: with the failed clip now going to the browser voice at once, the runner's speech
+  engine ended the utterance immediately and the queue ended the line the same step (the
+  caption flashed; true for any browser-voice line where speech errors) / removed by: batch
+  60d, a line ends no sooner than CONFIG.speech.captionMinS (1.6 s, the existing shortest
+  caption) / proof: unit test (a voice that ends at once keeps the caption 1.6 s; reverting
+  fails it); e2e on the next run. Unit 476/476 (+1 skipped).

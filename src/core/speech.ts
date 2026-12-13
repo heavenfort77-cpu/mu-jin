@@ -100,6 +100,8 @@ export class SpeechQueue {
   onLineStart: ((speaker: SpeakerId, key: StringKey) => void) | null = null;
   private endAt = 0;
   private ended = false;
+  // When the current line started (run 110: a voice that ends at once must not flash the caption).
+  private startAt = 0;
   private lastNarratorStart = -1e9;
   private readonly backend: VoiceBackend;
   private readonly captions: CaptionSink;
@@ -139,7 +141,7 @@ export class SpeechQueue {
   update(now: number): void {
     // A line plays to its end: Mu waits for the narrator and the narrator for Mu (decision 148).
     if (this.current !== -1) {
-      if (this.ended || now >= this.endAt) this.finish(false);
+      if ((this.ended && now - this.startAt >= CONFIG.speech.captionMinS) || now >= this.endAt) this.finish(false);
       else return;
     }
     const mk = this.mu.pop(now, CONFIG.speech.muStaleS);
@@ -162,6 +164,7 @@ export class SpeechQueue {
     this.current = sp;
     this.currentKey = key;
     this.ended = false;
+    this.startAt = now;
     this.spoken++;
     if (sp === Speaker.Narrator) this.lastNarratorStart = now;
     const est = captionSeconds(text);
