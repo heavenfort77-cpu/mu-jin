@@ -1716,6 +1716,32 @@ export const CONFIG = {
       // Out-of-focus foreground at the bottom edge.
       fg: '#0e0907',
     },
+    // Batch 72: Mu as approved 2026-12-05 (option A: sterile white, red scan on the turret
+    // only), baked into the game's body box. Off = the box prototype.
+    mu: {
+      on: true,
+      // Sprite padding around the body box, px.
+      padPx: 4,
+      body: '#e9ecef',
+      shade: '#aeb5bc',
+      top: '#f6f7f8',
+      seam: '#737b84',
+      bumper: '#2b2f34',
+      glass: 'rgba(30,36,44,0.82)',
+      glassGlint: 'rgba(255,255,255,0.45)',
+      lensDark: '#05070a',
+      spec: '#ffffff',
+      // The band round the turret where the scan slit runs.
+      turretBand: '#2b2f34',
+      cornerPx: 14,
+      // The dust-bin window's glow (measured mean #bc6f3e, core brighter) and its strength.
+      inner: '#ff8a3a',
+      innerAlpha: 0.75,
+      // The family inside the window: dustball scale.
+      familyK: 0.2,
+      // Overheated: tint strength of colMuHot over the body.
+      hotAlpha: 0.55,
+    },
     // Felt hairballs (batch 22 sample; batch 70 puts them in the game, owner 2026-12-14: "do up
     // all graphics and audio"). Off = the old flat ellipses.
     hairArtOn: true,

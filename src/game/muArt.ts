@@ -1,4 +1,4 @@
-// Mu's body, box prototype (shared by the cold open and the fight, so both show the same
+// Mu's body (batch 72: the approved white Mu as a baked sprite; box prototype when off), shared by the cold open and the fight, so both show the same
 // machine). Every tell is drawn on the body (decisions 137-139): the turret's red scan slit,
 // the front lens glowing red, the nose lifted on the rear wheel, the wheels' spokes, the
 // lens glint, and the side brush raised before a flick or an edge clean.
@@ -8,6 +8,19 @@ import { CONFIG } from '../config';
 const C = CONFIG.coldOpen;
 const T = CONFIG.tells;
 const M = CONFIG.mu;
+
+// Batch 72: the baked body sprite (FeltArt.bakeMu): canvas, cell size in sprite px, art scale.
+// Null = the box prototype.
+let muSprite: CanvasImageSource | null = null;
+let muCellW = 0;
+let muCellH = 0;
+let muScale = 1;
+export function setMuSprite(c: CanvasImageSource, w: number, h: number, scale: number): void {
+  muSprite = c;
+  muCellW = w;
+  muCellH = h;
+  muScale = scale;
+}
 
 // What the body shows this frame.
 export class MuLook {
@@ -44,10 +57,22 @@ export function drawMuBody(ctx: CanvasRenderingContext2D, x: number, floorY: num
   ctx.translate(pivot, floorY);
   ctx.rotate(-face * k.lift);
   ctx.translate(-pivot, -floorY);
-  ctx.fillStyle = k.hot > 0 ? C.colMuHot : C.colMu;
-  ctx.fillRect(bx - C.muW / 2, top, C.muW, C.muH);
-  ctx.fillStyle = C.colMuTurret;
-  ctx.fillRect(bx - C.turretHalfW, top - C.turretH, C.turretHalfW * 2, C.turretH);
+  if (muSprite !== null) {
+    // The approved body (front to the left in the sprite; mirrored when facing right).
+    const pad = CONFIG.felt.mu.padPx;
+    const dw = muCellW / muScale;
+    const dh = muCellH / muScale;
+    ctx.save();
+    ctx.translate(bx, 0);
+    if (face > 0) ctx.scale(-1, 1);
+    ctx.drawImage(muSprite, 0, k.hot > 0 ? muCellH : 0, muCellW, muCellH, -C.muW / 2 - pad, top - C.turretH - pad, dw, dh);
+    ctx.restore();
+  } else {
+    ctx.fillStyle = k.hot > 0 ? C.colMuHot : C.colMu;
+    ctx.fillRect(bx - C.muW / 2, top, C.muW, C.muH);
+    ctx.fillStyle = C.colMuTurret;
+    ctx.fillRect(bx - C.turretHalfW, top - C.turretH, C.turretHalfW * 2, C.turretH);
+  }
   let calls = 2 + drawWheels(ctx, bx, floorY, k.wheelA);
   const lensX = bx + face * (C.muW / 2 - C.lensInsetPx);
   const lensY = top + C.muH * 0.45;

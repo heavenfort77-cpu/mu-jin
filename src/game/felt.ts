@@ -7,6 +7,7 @@
 
 import { CONFIG } from '../config';
 import type { BakeCache, Canvas2D, Ctx2D } from '../core/bake';
+import { setMuSprite } from './muArt';
 import { RoomId, type RoomDef } from './rooms';
 
 const F = CONFIG.felt;
@@ -704,6 +705,132 @@ export function bakeDeskChunk(g: Ctx2D, room: RoomDef, i: number, W: number, H: 
   g.fillRect(0, H - 10, W, 10);
 }
 
+// Mu's body in body px (origin at the body box's top left, front to the left, wheels left to
+// the per-frame draw). The approved parts: lid with its one specular line, the dark bumper
+// low at the front, the stereo lens glass, the dust-bin window glowing with the family
+// inside, seams, the vent grille at the back, the LiDAR turret on top.
+function bakeMuBody(g: Ctx2D, list: Stroke[]): void {
+  const C = CONFIG.coldOpen;
+  const P = F.mu;
+  const W = C.muW;
+  const H = C.muH;
+  const body = g.createLinearGradient(0, 0, 0, H);
+  body.addColorStop(0, P.body);
+  body.addColorStop(1, P.shade);
+  g.fillStyle = body;
+  g.beginPath();
+  g.roundRect(0, 2, W, H - 2, P.cornerPx);
+  g.fill();
+  // The lid and its one hard specular line (the only sharp shine in the game).
+  g.fillStyle = P.top;
+  g.beginPath();
+  g.roundRect(6, 0, W - 10, 7, 3.5);
+  g.fill();
+  g.strokeStyle = P.spec;
+  g.lineWidth = 1;
+  g.globalAlpha = 0.9;
+  g.beginPath();
+  g.moveTo(10, 3.5);
+  g.lineTo(W - 14, 3.5);
+  g.stroke();
+  g.globalAlpha = 0.22;
+  g.fillStyle = P.spec;
+  g.fillRect(18, 9, W - 40, 3);
+  g.globalAlpha = 1;
+  // The flexible bumper, low across the front.
+  g.fillStyle = P.bumper;
+  g.beginPath();
+  g.moveTo(0, H * 0.55);
+  g.quadraticCurveTo(0, H, P.cornerPx, H);
+  g.lineTo(W * 0.32, H);
+  g.lineTo(W * 0.32, H - 7);
+  g.lineTo(9, H - 7);
+  g.quadraticCurveTo(5, H - 7, 5, H * 0.55);
+  g.closePath();
+  g.fill();
+  // Seams.
+  g.strokeStyle = P.seam;
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(W * 0.56, 12);
+  g.lineTo(W * 0.56, H);
+  g.moveTo(W * 0.72, 8);
+  g.lineTo(W * 0.72, H);
+  g.stroke();
+  // The stereo lens glass at the front (the front lens itself is drawn per frame: its tell).
+  g.fillStyle = P.glass;
+  g.beginPath();
+  g.roundRect(4, H * 0.3, 34, 15, 5);
+  g.fill();
+  g.fillStyle = P.lensDark;
+  g.beginPath();
+  g.arc(30, H * 0.3 + 7.5, 3.5, 0, Math.PI * 2);
+  g.fill();
+  // The dust-bin window: the family swept inside, lit by the motor's warm glow (imu).
+  const wx = W * 0.25;
+  const wy = H * 0.24;
+  const ww = W * 0.27;
+  const wh = H * 0.5;
+  g.fillStyle = P.glass;
+  g.beginPath();
+  g.roundRect(wx, wy, ww, wh, 6);
+  g.fill();
+  g.save();
+  g.beginPath();
+  g.roundRect(wx, wy, ww, wh, 6);
+  g.clip();
+  const inner = g.createRadialGradient(wx + ww / 2, wy + wh, 2, wx + ww / 2, wy + wh, ww * 0.7);
+  inner.addColorStop(0, P.inner);
+  inner.addColorStop(1, 'rgba(255,138,58,0)');
+  g.globalAlpha = P.innerAlpha;
+  g.fillStyle = inner;
+  g.fillRect(wx, wy, ww, wh);
+  g.globalAlpha = 1;
+  for (let k = 0; k < 3; k++) {
+    g.save();
+    g.translate(wx + ww * (0.22 + k * 0.28), wy + wh * (0.66 - (k % 2) * 0.1));
+    g.scale(P.familyK, P.familyK);
+    bakeDustball(g, 0, 0, 20, list);
+    g.restore();
+  }
+  g.restore();
+  g.strokeStyle = P.glassGlint;
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.moveTo(wx + 5, wy + 3);
+  g.lineTo(wx + 16, wy + 3);
+  g.stroke();
+  g.strokeStyle = P.seam;
+  g.lineWidth = 1;
+  g.beginPath();
+  g.roundRect(wx, wy, ww, wh, 6);
+  g.stroke();
+  // The vent grille at the back.
+  g.fillStyle = P.seam;
+  for (let k = 0; k < 5; k++) {
+    g.beginPath();
+    g.roundRect(W * 0.78, H * 0.3 + k * 4.5, W * 0.15, 2, 1);
+    g.fill();
+  }
+  // The LiDAR turret on top (its red scan slit is drawn per frame).
+  const tw = C.turretHalfW * 2;
+  const tx = W / 2 - C.turretHalfW;
+  const tg = g.createLinearGradient(tx, 0, tx + tw, 0);
+  tg.addColorStop(0, P.shade);
+  tg.addColorStop(0.4, P.body);
+  tg.addColorStop(1, P.shade);
+  g.fillStyle = tg;
+  g.beginPath();
+  g.roundRect(tx, -C.turretH, tw, C.turretH + 2, 5);
+  g.fill();
+  g.fillStyle = P.top;
+  g.beginPath();
+  g.roundRect(tx + 3, -C.turretH - 2, tw - 6, 5, 2.5);
+  g.fill();
+  g.fillStyle = P.turretBand;
+  g.fillRect(tx + 2, -C.turretH * 0.72, tw - 4, C.turretH * 0.32);
+}
+
 export class FeltArt {
   // Sprite atlases (null until baked; the world draws box shapes until then).
   dust: Canvas2D | null = null;
@@ -730,6 +857,7 @@ export class FeltArt {
   // crouch levels) and the documentary finish plate; the hairball family when switched on.
   bakeSprites(): void {
     if (F.hairArtOn) this.bakeHair();
+    if (F.mu.on) this.bakeMu();
     const c = this.dustCell;
     const k = F.dustK * F.artScale;
     this.dust = this.cache.add('felt.dust', c * 20, c, (g) => {
@@ -839,6 +967,38 @@ export class FeltArt {
     return 1;
   }
   // @hot-end
+
+  // Batch 72: Mu as approved (option A, 2026-12-05: sterile white, red scan on the turret
+  // only), fitted to the game's body box (muW x muH plus the turret). Row 0 at rest, row 1
+  // overheated. Front faces left; the fight mirrors it. Moving parts (wheels, scan slit,
+  // front lens, brush, intake) stay drawn per frame by muArt.ts.
+  mu: Canvas2D | null = null;
+  bakeMu(): void {
+    const C = CONFIG.coldOpen;
+    const P = F.mu;
+    const S = F.artScale;
+    const w = Math.ceil((C.muW + P.padPx * 2) * S);
+    const h = Math.ceil((C.muH + C.turretH + P.padPx * 2) * S);
+    this.mu = this.cache.add('felt.mu', w, h * 2, (g) => {
+      for (let row = 0; row < 2; row++) {
+        g.save();
+        g.translate(0, row * h);
+        g.scale(S, S);
+        g.translate(P.padPx, P.padPx + C.turretH);
+        bakeMuBody(g, this.list);
+        g.restore();
+        if (row === 1) {
+          g.save();
+          g.globalCompositeOperation = 'source-atop';
+          g.globalAlpha = P.hotAlpha;
+          g.fillStyle = C.colMuHot;
+          g.fillRect(0, h, w, h);
+          g.restore();
+        }
+      }
+    });
+    setMuSprite(this.mu, w, h, S);
+  }
 
   // A room starts baking on entry (carpet rooms; R6's desk when its sample is switched on).
   startRoom(room: RoomDef): void {

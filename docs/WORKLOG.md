@@ -2135,3 +2135,11 @@ open items stay in the handoff.
 - Contrast gate behind the dustball (tools/art/rooms/room_sample.test.ts): 100% both screens (84.2%
   before the reflection band lost its mid-greys). Unit 477/477; e2e mu3, mu4 PASS.
 - Found: the in-game Mu (muArt.ts) is still a box prototype, not the approved option A. Next batch.
+
+## Batch 72 (2026-12-14, session 16): the approved white Mu in the game
+- The in-game Mu was still the box prototype. FeltArt.bakeMu() bakes the approved option A (2026-12-05:
+  lid with one specular line, front bumper, stereo lens glass, dust-bin window glowing with the family
+  inside, seams, vent grille, LiDAR turret with its slit band) into the game's body box (muW 190 x muH 52
+  plus the turret), rows rest and overheated; muArt.drawMuBody draws it (mirrored facing right). Wheels,
+  scan slit, front lens, brush, intake stay per frame, so every tell is unchanged. CONFIG.felt.mu (on).
+- Unit 477/477; e2e cold open, mu3, mu4, perfFight PASS.
