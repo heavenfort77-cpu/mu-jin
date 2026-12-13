@@ -8,6 +8,10 @@ on:
         description: 'Batch 31: run only the blank-page drift control on macOS'
         type: boolean
         default: false
+      trace:
+        description: 'Batch 67: trace the main thread over the first and second Mu fight entry on macOS'
+        type: boolean
+        default: false
 # Let every check round finish (studio rule): no cancel-in-progress.
 concurrency:
   group: ci-${{ github.ref }}
@@ -86,3 +90,19 @@ jobs:
         run: |
           PERF_DRIFT=1 npx playwright test --project=perf tests/e2e/perf-drift.spec.ts 2>&1 | tee drift.log
           { echo '### drift (macOS)'; echo '```'; grep -hE '^DRIFT' drift.log || echo 'no drift lines'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+  trace:
+    if: ${{ inputs.trace }}
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run -s build
+      - run: npx playwright install chromium
+      - name: main-thread trace, Mu fight entries (measurement only, not a gate)
+        shell: bash
+        run: |
+          PERF_TRACE=1 npx playwright test --project=perf tests/e2e/perf-trace.spec.ts 2>&1 | tee trace.log
+          { echo '### trace (macOS)'; echo '```'; grep -hE '^TRACE' trace.log || echo 'no trace lines'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

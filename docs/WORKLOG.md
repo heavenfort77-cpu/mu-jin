@@ -1995,3 +1995,20 @@ Sweeps (t2sweep.test.ts): one run per profile flipped between win and loss with 
 - Removed by: pairs alternate order (off,on | on,off | off,on | on,off). Threshold 0.95,
   pooling and window lengths unchanged. Backup /tmp only (perf.spec_before_66.ts).
 - Commit 4359a6a. Proof: run 114.
+- Run 114 (4359a6a): checks PASS (unit 477/477, e2e 44). Perf: fps PASS in all six heavy
+  scenes (stress 1.07, mu 1.01, warden 0.99, mu4 1.04, rush 0.96, prism 1.09), p95, worst,
+  heap, fights 12/12, sounds 12/12, warm draw, GPU PASS. FAIL: "no frame over 25 ms after
+  boot" (3 logged, all r1 mu settle: 40.3 ms sound 9.4 + draw 17.7 with documentary layer
+  11.6; 28.8 ms bot 17.4 post 10.6; 40.5 ms world 39.1 with part 7 narration 22.4 and part 6
+  8.2, mark 5 speech). Blank-page control FAIL as always.
+- The long frames are not from batch 66: the old pair order logged first-fight-entry long
+  frames in runs 104 (r1 mu settle 143.8 ms), 106 (r1 warden settle 73.7 ms) and 111.
+
+## Batch 67 (2026-12-13, session 15): main-thread trace of the first Mu entry (measurement)
+- Can't be seen yet: what runs inside the long frame (our script, garbage collection,
+  compiling, audio decode, drawing). The time lands in a different part each frame, which a
+  per-function timer can't name.
+- tests/e2e/perf-trace.spec.ts (PERF_TRACE=1, dispatch input trace=true, own macOS job, not
+  a gate): reference 6 s, stress 6 s, then traces Mu entry 1 and, as the same-page control,
+  Mu entry 2 (8 s game time each). Prints frames >= 25 ms with gc/compile/draw/audio ms and
+  the top events inside. playwright.config: perf-trace joins the perf project. No game code.
