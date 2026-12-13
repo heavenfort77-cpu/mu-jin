@@ -12,7 +12,8 @@ it('room sample', async () => {
   const { CONFIG } = await import('../../../src/config');
   const rooms = (await import('../../../src/game/rooms')) as any;
   const { BakeCache } = await import('../../../src/core/bake');
-  const { FeltArt, solidTones, bakesSolids, liveSolid } = await import('../../../src/game/felt');
+  const { FeltArt, solidTones, bakesSolids, liveSolid, slabFor } = await import('../../../src/game/felt');
+  const { drawNest } = await import('../../../src/game/hubArt');
   const { drawMuBody, MuLook } = await import('../../../src/game/muArt');
   const name = process.env.ROOM ?? 'R7';
   const room = rooms[name];
@@ -40,11 +41,18 @@ it('room sample', async () => {
     for (let k = 0; k < so.length; k += 4) {
       if (so[k + 1] >= L || so[k + 1] === 0) continue;
       if (bakesSolids(room) && !liveSolid(room, k / 4)) continue;
+      // Batch 107: felt slabs as the world draws them (plug, Mu's top and open gates skipped).
+      if (CONFIG.felt.kit.slabOn) {
+        if (k === room.plugSolid * 4 || k === room.muTopSolid * 4 || so[k] < -9999) continue;
+        art.drawSlab(bctx, slabFor(room), so[k], so[k + 1], so[k + 2], so[k + 3]);
+        continue;
+      }
       bctx.fillStyle = tones[0];
       bctx.fillRect(so[k], so[k + 1], so[k + 2], so[k + 3]);
       bctx.fillStyle = tones[1];
       bctx.fillRect(so[k], so[k + 1], so[k + 2], 4);
     }
+    if (room.nestX >= 0) drawNest(bctx, room.nestX, L, process.env.NEST_LIT === '1', art);
     bctx.setTransform(1, 0, 0, 1, 0, 0);
     const out = createCanvas(V.width * S, V.height * S);
     const ctx = out.getContext('2d') as any;
