@@ -1910,3 +1910,36 @@ Sweeps (t2sweep.test.ts): one run per profile flipped between win and loss with 
   page 297.2 kB (was 6258.1), narrator 254 files 4456.6 kB, music 10 files 2723.3 kB.
   New e2e: tests/e2e/narratorFiles.spec.ts (each clip fetched once; a blocked clip retried
   once, the cold open plays on).
+- Run 108 (51a69a0): checks FAIL before e2e ran: "Module clips/narrator/index.json needs an
+  import attribute of type: json" (the new e2e spec imported the JSON). Fixed in 5e115c9: the
+  spec reads the index as a file. No game change.
+
+## Batch 61 (2026-12-13, session 14): T2/T3 narrator lines placed (decision 153)
+- Owner, 16:41: "place in the narration line". The six room first-visit lines (R5, R6, R9-R12)
+  are the owner's, locked 2026-12-12 (they waited in the script doc's "waiting for their
+  rooms" list); now wired. Proposals (P): the Prism's intro, phase 2 and shatter; first sight
+  of a silverfish, a flea, a roach; a bug death (astonished; new Cause.Bug for silverfish,
+  roach and flea bodies, was Cause.Mite); the cord lock at Mu's door, the first cord, all four
+  cords; tutorials for Draft Dash, the blink, the Chain arc, the Lens backflip and the Focus
+  beam (each repeats every 25 s until the move is used, as decision 150); the Robe's first soak
+  (astonished) and the Goggles' first ward; the warm-air duct ride; Mu's phase 4. Fill pools
+  for R5, R6, R9-R12 (two lines each); the Prism fight uses the boss pool.
+- 25 new event lines need a fourth said-mask: save key nar3 (old saves load it as 0).
+- 37 clips, Edwin take K (seeds 8, 32 kbps); 12 re-rendered after the room lines were set to
+  the locked wording. Narrator pack: 291 files, about 5.2 MB beside the page; page 308 kB.
+- Unit: 4 new tests (room lines and pools, the Prism and the dash tutorial, cords / bug death /
+  duct once, kit tutorials); mutation proof: removing the bug-death branch or the R9 pool map
+  fails them. The mask test now covers four masks (the save layout changed on purpose).
+
+## Batch 62 (2026-12-13, session 14): R6 desk art sample (switched off)
+- Owner, 16:41: "add in graphics". One Macro Felt sample at play size first (rule 4): R6
+  Desktop Canyon at dust scale (felt.ts bakeDeskChunk, CONFIG.felt.desk, deskArtOn false).
+  Wall and one warm window glow, far book spines out of focus (canvas blur where the browser
+  has it), a fallen pencil dimmed behind the lane, the desk's lit edge and grained face
+  following the floor solids, canyons in shadow, the ruler as a ticked plank, heat patches as
+  slanted shafts with motes, a pool and a glare line on the lacquer, a dark foreground.
+- Readability gate behind the dustball (share of background reaching 3:1 against the core or
+  the light fluff, min 90%): beside the heat patch 98.1%, on the ruler 100.0%. First try was
+  64.1% (mid-tone shaft and pencil behind him); fixed by fading the shaft at the desk line,
+  dimming the pencil band and brightening the pool.
+- Render: tools/art/desk/desk_sample.test.ts (@napi-rs/canvas, outside the checks).

@@ -1584,6 +1584,48 @@ export const CONFIG = {
     // Solids in felt rooms (proposal: the box platforms take the carpet's dark tones).
     solid: '#2e1b18',
     solidTop: '#9a5d54',
+    // Batch 62 (owner, 2026-12-13, decision 153: "add in graphics"): sample for R6 Desktop
+    // Canyon, the desk at dust scale. Off until the owner approves the sample (rule 4).
+    deskArtOn: false,
+    desk: {
+      // Wall behind the desk and the one warm window light (upper left).
+      wallTop: '#1a1210',
+      wallBottom: '#2e211c',
+      windowRgb: '226,173,126',
+      // Window glow strength at its centre, 0-1.
+      windowAlpha: 0.35,
+      // Far giants (book spines, a cup), out of focus: colours, blur px where the browser has it.
+      giants: ['#3a2a22', '#40302a', '#2f2b28', '#4a3428', '#35302c'],
+      giantBlurPx: 6,
+      // The fallen pencil lying behind the canyons, dimmed.
+      pencil: '#8a6a32',
+      pencilDark: '#5a4422',
+      // Darkening over the pencil toward the lane, 0-1, so it stays under 3:1 of his fluff.
+      backDim: 0.65,
+      // Shaft strength at the desk line, share of beamAlpha (the carpet uses 0.45).
+      beamFloorK: 0.1,
+      // The pool of light on the desk top under a heat patch.
+      poolAlpha: 0.75,
+      // Desk wood: the lit top edge, the face, the far side; grain strokes per screen.
+      woodTop: '#a0744f',
+      wood: '#7d583e',
+      woodDark: '#4a3222',
+      grain: 'rgba(40,24,14,0.45)',
+      grainLines: 140,
+      // The lit top band of the desk, px.
+      edgePx: 6,
+      // Canyon walls and floors (a miss only drops him, decision 142).
+      gap: '#140d0a',
+      // A raised plank (the ruler across the flat) and its tick marks.
+      ruler: '#b8a27a',
+      rulerTick: '#4a3a26',
+      // Heat patches (sunbeams on the desk): the glare on the lacquer.
+      glare: 'rgba(255,236,200,0.55)',
+      // Motes floating in the light shafts, per screen.
+      motes: 40,
+      // Out-of-focus foreground at the bottom edge.
+      fg: '#0e0907',
+    },
     // Proposal (batch 22 sample, waiting for the owner): felt hairballs. Off until approved.
     hairArtOn: false,
     hair: {

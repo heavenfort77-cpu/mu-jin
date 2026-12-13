@@ -7,7 +7,7 @@
 
 import { CONFIG } from '../config';
 import type { BakeCache, Canvas2D, Ctx2D } from '../core/bake';
-import type { RoomDef } from './rooms';
+import { RoomId, type RoomDef } from './rooms';
 
 const F = CONFIG.felt;
 const V = CONFIG.view;
@@ -389,6 +389,162 @@ function litAt(sb: Float32Array, x: number): number {
   return 0;
 }
 
+// Batch 62 (sample, CONFIG.felt.deskArtOn): R6 Desktop Canyon at dust scale. The wall and the
+// window glow, far giants out of focus, a fallen pencil behind the canyons, the desk's lit
+// top edge and wood face following the room's floor solids, heat patches as light shafts with
+// glare on the lacquer, motes in the light, a dark foreground. One screen (chunk i).
+// Batch 62: R6 gets the desk backdrop only with the sample switched on (CONFIG.felt.deskArtOn).
+export function deskArt(room: RoomDef): boolean {
+  return F.deskArtOn && room.id === RoomId.R6;
+}
+
+export function bakeDeskChunk(g: Ctx2D, room: RoomDef, i: number, W: number, H: number): void {
+  const D = F.desk;
+  const L = room.floorY;
+  const x0 = i * W;
+  const r = rng(F.seed + room.id * 101 + i * 7 + 5);
+  const wg = g.createLinearGradient(0, 0, 0, L);
+  wg.addColorStop(0, D.wallTop);
+  wg.addColorStop(1, D.wallBottom);
+  g.fillStyle = wg;
+  g.fillRect(0, 0, W, H);
+  // The window glow: one warm light from the upper left of the room (strongest on screen 0).
+  const wx = -x0 * 0.35 - 120;
+  const glow = g.createRadialGradient(wx, -60, 40, wx, -60, W * 0.9);
+  glow.addColorStop(0, `rgba(${D.windowRgb},${D.windowAlpha})`);
+  glow.addColorStop(1, `rgba(${D.windowRgb},0)`);
+  g.fillStyle = glow;
+  g.fillRect(0, 0, W, L);
+  // Far giants: tall spines and a cup running off the top, soft (depth of field).
+  const blur = 'filter' in g;
+  if (blur) g.filter = `blur(${D.giantBlurPx}px)`;
+  for (let k = 0; k < 9; k++) {
+    const x = r() * W;
+    const w = 50 + r() * 90;
+    const top = -40 + r() * 120;
+    g.fillStyle = D.giants[k % D.giants.length]!;
+    g.fillRect(x, top, w, L - 30 - top);
+    g.fillStyle = `rgba(${D.windowRgb},0.10)`;
+    g.fillRect(x, top, 4, L - 30 - top);
+  }
+  if (blur) g.filter = 'none';
+  g.fillStyle = 'rgba(14,9,7,0.35)';
+  g.fillRect(0, 0, W, L);
+  // A fallen pencil lying behind the canyons, dimmed.
+  const py = L - 46;
+  g.fillStyle = D.pencilDark;
+  g.fillRect(-20, py, W + 40, 34);
+  g.fillStyle = D.pencil;
+  g.fillRect(-20, py + 4, W + 40, 12);
+  g.fillStyle = 'rgba(0,0,0,0.18)';
+  for (let x = -20; x < W + 20; x += 120) g.fillRect(x, py, 2, 34);
+  // Dimmed into the background toward the lane, so it stays dark behind him (3:1 gate).
+  const dim = g.createLinearGradient(0, L - 110, 0, L - 50);
+  dim.addColorStop(0, 'rgba(14,9,7,0)');
+  dim.addColorStop(1, `rgba(14,9,7,${D.backDim})`);
+  g.fillStyle = dim;
+  g.fillRect(-20, L - 110, W + 40, 110);
+  // Heat patches: slanted shafts over their gameplay columns, a pool and glare on the desk.
+  const sb = room.sunbeams;
+  g.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < sb.length; k += 2) {
+    const a = sb[k]! - x0;
+    const b = a + sb[k + 1]!;
+    if (b < -F.beamLeanPx || a > W + F.beamLeanPx) continue;
+    const gr = g.createLinearGradient(0, 0, 0, L);
+    gr.addColorStop(0, `rgba(${F.beamRgb},${F.beamAlpha})`);
+    gr.addColorStop(0.7, `rgba(${F.beamRgb},${F.beamAlpha * 0.5})`);
+    gr.addColorStop(1, `rgba(${F.beamRgb},${F.beamAlpha * D.beamFloorK})`);
+    g.fillStyle = gr;
+    g.beginPath();
+    g.moveTo(a - F.beamLeanPx, 0);
+    g.lineTo(b - F.beamLeanPx * 0.4, 0);
+    g.lineTo(b, L);
+    g.lineTo(a, L);
+    g.closePath();
+    g.fill();
+    for (let m = 0; m < D.motes; m++) {
+      const t = r();
+      const y = r() * L;
+      const x = a - F.beamLeanPx * (1 - y / L) + t * (b - a);
+      g.fillStyle = `rgba(${F.beamRgb},${0.25 + r() * 0.4})`;
+      g.fillRect(x, y, 1.5, 1.5);
+    }
+  }
+  g.globalCompositeOperation = 'source-over';
+  // The desk: every solid that reaches the bottom is desk; its top edge lit, its face grained.
+  const so = room.solids;
+  for (let k = 0; k < so.length; k += 4) {
+    const sx = so[k]! - x0;
+    const sy = so[k + 1]!;
+    const sw = so[k + 2]!;
+    if (sx > W || sx + sw < 0 || sy === 0) continue;
+    if (sy + so[k + 3]! < H - 1) {
+      // A raised plank (the ruler): pale, with tick marks along its face.
+      const sh = so[k + 3]!;
+      g.fillStyle = D.ruler;
+      g.fillRect(sx, sy, sw, sh);
+      g.fillStyle = D.rulerTick;
+      for (let t = 6; t < sw; t += 10) g.fillRect(sx + t, sy + 2, 1, t % 50 === 6 ? sh - 4 : sh / 2);
+      g.fillStyle = 'rgba(14,9,7,0.55)';
+      g.fillRect(sx + 4, sy + sh, sw - 4, 6);
+      continue;
+    }
+    const deep = sy > L;
+    const face = g.createLinearGradient(0, sy, 0, H);
+    face.addColorStop(0, deep ? D.woodDark : D.wood);
+    face.addColorStop(1, D.woodDark);
+    g.fillStyle = face;
+    g.fillRect(sx, sy, sw, H - sy);
+    g.fillStyle = deep ? D.wood : D.woodTop;
+    g.fillRect(sx, sy, sw, D.edgePx);
+    if (deep) {
+      // A canyon: its walls in shadow, darkest at the bottom.
+      const cg = g.createLinearGradient(0, L, 0, sy);
+      cg.addColorStop(0, 'rgba(20,13,10,0.2)');
+      cg.addColorStop(1, D.gap);
+      g.fillStyle = cg;
+      g.fillRect(sx, L, sw, sy - L);
+      g.fillStyle = D.gap;
+      g.fillRect(sx, L, 10, sy - L);
+      g.fillRect(sx + sw - 10, L, 10, sy - L);
+      g.fillStyle = 'rgba(14,9,7,0.5)';
+      g.fillRect(sx, sy, sw, H - sy);
+    }
+  }
+  g.strokeStyle = D.grain;
+  g.lineWidth = 1;
+  for (let k = 0; k < D.grainLines; k++) {
+    const y = L + D.edgePx + 2 + r() * (H - L - 20);
+    const x = r() * W;
+    const len = 60 + r() * 220;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.bezierCurveTo(x + len * 0.3, y + (r() - 0.5) * 4, x + len * 0.7, y + (r() - 0.5) * 4, x + len, y + (r() - 0.5) * 3);
+    g.stroke();
+  }
+  // Heat patches on the desk top: the pool of light and a glare line on the lacquer.
+  for (let k = 0; k < sb.length; k += 2) {
+    const c = sb[k]! - x0 + sb[k + 1]! / 2;
+    if (c < -300 || c > W + 300) continue;
+    const pool = g.createRadialGradient(c, L + 4, 8, c, L + 4, 200);
+    pool.addColorStop(0, `rgba(${F.beamRgb},${D.poolAlpha})`);
+    pool.addColorStop(1, `rgba(${F.beamRgb},0)`);
+    g.fillStyle = pool;
+    g.fillRect(c - 220, L, 440, H - L);
+    g.fillStyle = D.glare;
+    g.fillRect(c - sb[k + 1]! / 2, L, sb[k + 1]!, 2);
+  }
+  // Foreground: the near edge of the desk, out of focus and darkest.
+  g.fillStyle = D.fg;
+  for (let k = 0; k < 10; k++) {
+    g.beginPath();
+    g.ellipse(r() * W, H + 26, 40 + r() * 50, 34 + r() * 20, (r() - 0.5) * 0.4, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.fillRect(0, H - 10, W, 10);
+}
+
 export class FeltArt {
   // Sprite atlases (null until baked; the world draws box shapes until then).
   dust: Canvas2D | null = null;
@@ -453,13 +609,13 @@ export class FeltArt {
     });
   }
 
-  // A room starts baking on entry (only carpet rooms have a felt backdrop so far).
+  // A room starts baking on entry (carpet rooms; R6's desk when its sample is switched on).
   startRoom(room: RoomDef): void {
     if (this.roomId === room.id) return;
     for (let i = 0; i < this.ids.length; i++) this.cache.release(this.ids[i]!);
     this.roomId = room.id;
     this.chunksDone = 0;
-    this.chunks = room.carpet ? Math.ceil(room.w / V.width) : 0;
+    this.chunks = room.carpet || deskArt(room) ? Math.ceil(room.w / V.width) : 0;
     this.ids = [];
     for (let i = 0; i < this.chunks; i++) this.ids.push(`felt.room.${room.id}.${i}`);
   }
@@ -469,7 +625,8 @@ export class FeltArt {
     if (this.roomId !== room.id) this.startRoom(room);
     if (this.chunksDone >= this.chunks) return true;
     const i = this.chunksDone;
-    this.cache.add(this.ids[i]!, V.width, V.height, (g, w, h) => this.bakeChunk(g, room, i, w, h));
+    const bake = deskArt(room) ? bakeDeskChunk : (g: Ctx2D, r: RoomDef, k: number, w: number, h: number) => this.bakeChunk(g, r, k, w, h);
+    this.cache.add(this.ids[i]!, V.width, V.height, (g, w, h) => bake(g, room, i, w, h));
     this.chunksDone++;
     this.bakeSteps++;
     return this.chunksDone >= this.chunks;
