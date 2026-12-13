@@ -2126,3 +2126,12 @@ open items stay in the handoff.
   turns with its travel. CONFIG.felt.hairArtOn true (off = the old ellipses). Tells stay poses (decision 137).
 - Render tool tools/art/hair/hair_sample.test.ts (R1 carpet, 1.5x, dustball for scale).
 - Local: unit 477/477; e2e hairball, elite arena, perfFight PASS.
+
+## Batch 71 (2026-12-14, session 16): R7 Baseboard Altar in felt
+- felt.ts roomBake(): one table for baked rooms other than carpet (R6 desk, R7 altar); FeltArt uses it.
+- bakeAltarChunk (CONFIG.felt.altar, on): dark painted baseboard with lit moulding, the giant wall outlet
+  above the dock out of focus with Mu's two cords, warm window light left and cold right, bumper scuffs,
+  the Spotless Void as pale tile with a hard dark reflection band, Mu's dock with its charge light.
+- Contrast gate behind the dustball (tools/art/rooms/room_sample.test.ts): 100% both screens (84.2%
+  before the reflection band lost its mid-greys). Unit 477/477; e2e mu3, mu4 PASS.
+- Found: the in-game Mu (muArt.ts) is still a box prototype, not the approved option A. Next batch.

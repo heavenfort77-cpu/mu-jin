@@ -398,6 +398,165 @@ export function deskArt(room: RoomDef): boolean {
   return F.deskArtOn && room.id === RoomId.R6;
 }
 
+// Batch 71: rooms with a baked felt backdrop other than the carpet rooms: the bake for each,
+// or null (box prototype). One screen per call.
+type RoomBake = (g: Ctx2D, room: RoomDef, i: number, W: number, H: number) => void;
+export function roomBake(room: RoomDef): RoomBake | null {
+  if (deskArt(room)) return bakeDeskChunk;
+  if (F.altar.on && room.id === RoomId.R7) return bakeAltarChunk;
+  return null;
+}
+
+// R7 Baseboard Altar (batch 71): Mu's room, the Spotless Void. The baseboard towers as a dark
+// painted giant with a lit moulding; the floor is sterile pale tile with no dust on it; Mu's
+// dock at the far right; the window's warm light from the left fades into the machine's cold.
+export function bakeAltarChunk(g: Ctx2D, room: RoomDef, i: number, W: number, H: number): void {
+  const A = F.altar;
+  const L = room.floorY;
+  const x0 = i * W;
+  const r = rng(F.seed + room.id * 101 + i * 7 + 9);
+  // Wall above the baseboard.
+  const wg = g.createLinearGradient(0, 0, 0, L);
+  wg.addColorStop(0, A.wallTop);
+  wg.addColorStop(1, A.wallBottom);
+  g.fillStyle = wg;
+  g.fillRect(0, 0, W, H);
+  const top = L - A.boardPx;
+  // The altar: a giant wall outlet above the dock, out of focus, its two cords running down
+  // behind the board to Mu's dock (the power that lets Mu run).
+  const ox = room.w - A.outletFromRightPx - x0;
+  if (ox > -A.outletW && ox < W + A.outletW) {
+    const blur = 'filter' in g;
+    if (blur) g.filter = `blur(${A.outletBlurPx}px)`;
+    const oy = top - A.outletH - A.outletAbovePx;
+    g.fillStyle = A.outlet;
+    g.beginPath();
+    g.roundRect(ox - A.outletW / 2, oy, A.outletW, A.outletH, 18);
+    g.fill();
+    g.fillStyle = A.outletShade;
+    g.fillRect(ox + A.outletW / 2 - 14, oy + 10, 10, A.outletH - 20);
+    for (let k = 0; k < 2; k++) {
+      const sy = oy + A.outletH * (0.3 + k * 0.4);
+      g.fillStyle = A.socket;
+      g.beginPath();
+      g.roundRect(ox - 40, sy - 26, 80, 52, 14);
+      g.fill();
+      // A plug in each socket, its cord falling to the board.
+      g.fillStyle = A.plug;
+      g.fillRect(ox - 28, sy - 20, 56, 40);
+      g.strokeStyle = A.cord;
+      g.lineWidth = A.cordPx;
+      g.beginPath();
+      g.moveTo(ox - 10 + k * 20, sy + 20);
+      g.bezierCurveTo(ox - 30 + k * 60, top - 20, ox + 40 + k * 40, top - 10, ox + 60 + k * 30, top + 4);
+      g.stroke();
+    }
+    if (blur) g.filter = 'none';
+  }
+  // The baseboard: a giant plank whose face runs from the moulding down to the floor.
+  const face = g.createLinearGradient(0, top, 0, L);
+  face.addColorStop(0, A.board);
+  face.addColorStop(1, A.boardDark);
+  g.fillStyle = face;
+  g.fillRect(0, top, W, A.boardPx);
+  // Paint grain: long faint strokes along the plank.
+  g.lineWidth = 1;
+  for (let k = 0; k < A.grainLines; k++) {
+    const y = top + A.mouldPx + r() * (A.boardPx - A.mouldPx);
+    const x = r() * W;
+    g.strokeStyle = r() < 0.5 ? A.grainLight : A.grainDark;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + 40 + r() * 160, y + (r() - 0.5) * 2);
+    g.stroke();
+  }
+  // The moulding: a rounded bead along the top, lit from above, and its shadow.
+  const mg = g.createLinearGradient(0, top - A.mouldPx, 0, top + A.mouldPx);
+  mg.addColorStop(0, A.mouldLight);
+  mg.addColorStop(0.45, A.mould);
+  mg.addColorStop(1, A.boardDark);
+  g.fillStyle = mg;
+  g.fillRect(0, top - A.mouldPx, W, A.mouldPx * 2);
+  g.fillStyle = A.mouldEdge;
+  g.fillRect(0, top - A.mouldPx, W, 2);
+  // The window's warm light, strongest at the room's left end; the machine's cold at the right.
+  const roomW = room.w;
+  const warm = g.createLinearGradient(-x0, 0, roomW - x0, 0);
+  warm.addColorStop(0, `rgba(${A.warmRgb},${A.warmAlpha})`);
+  warm.addColorStop(0.55, `rgba(${A.warmRgb},0)`);
+  warm.addColorStop(0.7, `rgba(${A.coldRgb},0)`);
+  warm.addColorStop(1, `rgba(${A.coldRgb},${A.coldAlpha})`);
+  g.globalCompositeOperation = 'lighter';
+  g.fillStyle = warm;
+  g.fillRect(0, 0, W, L);
+  g.globalCompositeOperation = 'source-over';
+  // Scuffs on the paint where Mu's bumper has hit the board, low along the right half.
+  g.fillStyle = A.scuff;
+  for (let k = 0; k < A.scuffs; k++) {
+    const x = x0 + r() * W;
+    if (x < roomW * 0.4) continue;
+    g.beginPath();
+    g.ellipse(x - x0, L - 18 - r() * 30, 12 + r() * 30, 2 + r() * 3, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+  // The Spotless Void: sterile pale tile, a hard reflection of the board, grout lines.
+  g.fillStyle = A.tile;
+  g.fillRect(0, L, W, H - L);
+  // The board's reflection in the gloss: a hard dark band, no mid-tones (mid-greys fail the
+  // contrast gate against both the core and the light fluff).
+  g.fillStyle = A.tileRefl;
+  g.fillRect(0, L, W, A.reflPx);
+  const tg = g.createLinearGradient(0, L + A.reflPx, 0, H);
+  tg.addColorStop(0, A.tile);
+  tg.addColorStop(1, A.tileFront);
+  g.fillStyle = tg;
+  g.fillRect(0, L + A.reflPx, W, H - L - A.reflPx);
+  g.strokeStyle = A.grout;
+  g.lineWidth = 1;
+  g.beginPath();
+  for (let gx = A.tilePx - (x0 % A.tilePx); gx < W; gx += A.tilePx) {
+    g.moveTo(gx, L);
+    g.lineTo(gx - (H - L) * A.tileLean, H);
+  }
+  for (let gy = L + A.tileRowPx; gy < H; gy += A.tileRowPx) {
+    g.moveTo(0, gy);
+    g.lineTo(W, gy);
+  }
+  g.stroke();
+  // The specular line along the tile's front edge (the only hard shine, like Mu's).
+  g.fillStyle = A.tileShine;
+  g.fillRect(0, L, W, 1);
+  // Mu's dock at the far right: a low dark slab, two contacts, a green charge light.
+  const dx = (room.dockX >= 0 ? room.dockX : -9999) - x0;
+  if (dx > -A.dockW && dx < W + A.dockW) {
+    const bx = dx + CONFIG.coldOpen.muW / 2 - 10;
+    g.fillStyle = A.dock;
+    g.beginPath();
+    g.moveTo(bx, L);
+    g.lineTo(bx, L - A.dockH + 14);
+    g.quadraticCurveTo(bx, L - A.dockH, bx + 14, L - A.dockH);
+    g.lineTo(bx + A.dockW, L - A.dockH);
+    g.lineTo(bx + A.dockW, L);
+    g.closePath();
+    g.fill();
+    g.fillStyle = A.dockEdge;
+    g.fillRect(bx + 14, L - A.dockH, A.dockW - 14, 2);
+    g.fillStyle = A.contact;
+    g.fillRect(bx - 3, L - 22, 5, 9);
+    g.fillRect(bx - 3, L - 40, 5, 9);
+    g.fillStyle = A.led;
+    g.beginPath();
+    g.arc(bx + 26, L - A.dockH + 16, 3, 0, Math.PI * 2);
+    g.fill();
+  }
+  // Out-of-focus foreground: one soft dark band (nothing grows on the Void).
+  const fgG = g.createLinearGradient(0, H - A.fgPx, 0, H);
+  fgG.addColorStop(0, 'rgba(10,9,9,0)');
+  fgG.addColorStop(1, A.fg);
+  g.fillStyle = fgG;
+  g.fillRect(0, H - A.fgPx, W, A.fgPx);
+}
+
 export function bakeDeskChunk(g: Ctx2D, room: RoomDef, i: number, W: number, H: number): void {
   const D = F.desk;
   const L = room.floorY;
@@ -687,7 +846,7 @@ export class FeltArt {
     for (let i = 0; i < this.ids.length; i++) this.cache.release(this.ids[i]!);
     this.roomId = room.id;
     this.chunksDone = 0;
-    this.chunks = room.carpet || deskArt(room) ? Math.ceil(room.w / V.width) : 0;
+    this.chunks = room.carpet || roomBake(room) !== null ? Math.ceil(room.w / V.width) : 0;
     this.ids = [];
     for (let i = 0; i < this.chunks; i++) this.ids.push(`felt.room.${room.id}.${i}`);
   }
@@ -697,7 +856,7 @@ export class FeltArt {
     if (this.roomId !== room.id) this.startRoom(room);
     if (this.chunksDone >= this.chunks) return true;
     const i = this.chunksDone;
-    const bake = deskArt(room) ? bakeDeskChunk : (g: Ctx2D, r: RoomDef, k: number, w: number, h: number) => this.bakeChunk(g, r, k, w, h);
+    const bake = roomBake(room) ?? ((g: Ctx2D, r: RoomDef, k: number, w: number, h: number) => this.bakeChunk(g, r, k, w, h));
     this.cache.add(this.ids[i]!, V.width, V.height, (g, w, h) => bake(g, room, i, w, h));
     this.chunksDone++;
     this.bakeSteps++;

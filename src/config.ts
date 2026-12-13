@@ -1612,6 +1612,71 @@ export const CONFIG = {
     // desk at dust scale. On since batch 65: the owner's "ok continue" (2026-12-13 17:54) after
     // the sample was sent, read as approval (decision 154).
     deskArtOn: true,
+    // Batch 71 (owner 2026-12-14: "do up all graphics and audio"): R7 Baseboard Altar, Mu's room,
+    // the Spotless Void. Off = the box prototype.
+    altar: {
+      on: true,
+      // Wall above the baseboard, top and bottom.
+      wallTop: '#0f0c0b',
+      wallBottom: '#1d1714',
+      // The baseboard's height above the floor, px, and its painted face (in shadow, so the
+      // dustball's light fluff and white Mu both read against it).
+      boardPx: 250,
+      board: '#3a322c',
+      boardDark: '#241e1a',
+      // Paint grain strokes per screen and their tones.
+      grainLines: 90,
+      grainLight: 'rgba(120,104,88,0.18)',
+      grainDark: 'rgba(10,8,6,0.35)',
+      // The moulding along the top: bead height px, tones, the lit edge line.
+      mouldPx: 14,
+      mould: '#5a4e43',
+      mouldLight: '#8a7966',
+      mouldEdge: '#c9b79c',
+      // The window's warm light from the room's left end and the machine's cold at the right.
+      warmRgb: '226,173,126',
+      warmAlpha: 0.16,
+      coldRgb: '150,180,200',
+      coldAlpha: 0.10,
+      // Bumper scuffs on the paint, per screen (right half of the room only).
+      scuffs: 10,
+      scuff: 'rgba(12,10,9,0.55)',
+      // The Spotless Void: tile tone, its hard reflection of the board, grout, tile size px,
+      // grout lean, the front-edge shine.
+      tile: '#b9bfc4',
+      tileRefl: '#2a2622',
+      reflPx: 10,
+      grout: 'rgba(90,98,106,0.6)',
+      tilePx: 120,
+      tileRowPx: 24,
+      tileLean: 0.6,
+      tileShine: '#f4f6f8',
+      // The wall outlet above the dock (the altar): distance of its centre from the room's
+      // right end, size, gap above the moulding, blur px; tones; the two cords.
+      outletFromRightPx: 300,
+      outletW: 210,
+      outletH: 250,
+      outletAbovePx: 40,
+      outletBlurPx: 3,
+      outlet: '#4a4339',
+      outletShade: 'rgba(0,0,0,0.25)',
+      socket: '#1b1714',
+      plug: '#2c2a28',
+      cord: '#151515',
+      cordPx: 9,
+      // The tile toward the front edge (lighter, nearer the lens).
+      tileFront: '#cfd4d8',
+      // Mu's dock: size px and tones; the charge light.
+      dockW: 70,
+      dockH: 64,
+      dock: '#1c1f23',
+      dockEdge: '#4a5058',
+      contact: '#c9a24a',
+      led: '#5cff8a',
+      // Out-of-focus foreground band at the bottom edge, px and colour.
+      fgPx: 26,
+      fg: '#0a0909',
+    },
     desk: {
       // Wall behind the desk and the one warm window light (upper left).
       wallTop: '#1a1210',
