@@ -2213,6 +2213,11 @@ export const CONFIG = {
       innerAlpha: 0.75,
       // The family inside the window: dustball scale.
       familyK: 0.2,
+      // Batch 103 (2026-12-14): the window shows the warm family (Ma, Kid, Pa, the ending's
+      // felt) instead of three grey hero dustballs. Off = the approved 2026-12-05 look.
+      binKinOn: true,
+      // Their feet line in the window, share of its height from the top.
+      kinFloorK: 0.8,
       // Overheated: tint strength of colMuHot over the body.
       hotAlpha: 0.55,
     },

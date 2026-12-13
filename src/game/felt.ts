@@ -2745,7 +2745,9 @@ for (let i = 0; i < ITEM_GAINS.length; i++) ITEM_CELL[ITEM_GAINS[i]!] = i;
 // the per-frame draw). The approved parts: lid with its one specular line, the dark bumper
 // low at the front, the stereo lens glass, the dust-bin window glowing with the family
 // inside, seams, the vent grille at the back, the LiDAR turret on top.
-function bakeMuBody(g: Ctx2D, list: Stroke[]): void {
+// kin: batch 103, the warm family's stroke lists in window order (Ma, Kid, Pa); null = the old
+// three grey hero dustballs (CONFIG.felt.mu.binKinOn off).
+function bakeMuBody(g: Ctx2D, list: Stroke[], kin: Stroke[][] | null = null): void {
   const C = CONFIG.coldOpen;
   const P = F.mu;
   const W = C.muW;
@@ -2824,9 +2826,19 @@ function bakeMuBody(g: Ctx2D, list: Stroke[]): void {
   g.globalAlpha = 1;
   for (let k = 0; k < 3; k++) {
     g.save();
-    g.translate(wx + ww * (0.22 + k * 0.28), wy + wh * (0.66 - (k % 2) * 0.1));
-    g.scale(P.familyK, P.familyK);
-    bakeDustball(g, 0, 0, 20, list);
+    if (kin !== null) {
+      // The family the ending spills out, at the hero's window scale, feet on one line.
+      const who = BIN_KIN[k]!;
+      const M = who === EndCell.Ma ? F.ending.ma : who === EndCell.Pa ? F.ending.pa : F.ending.kid;
+      const kk = P.familyK / F.dustK;
+      g.translate(wx + ww * (0.22 + k * 0.28), wy + wh * P.kinFloorK - F.coreR * M.sy * kk);
+      g.scale(kk, kk);
+      bakeKin(g, who, kin[k]!);
+    } else {
+      g.translate(wx + ww * (0.22 + k * 0.28), wy + wh * (0.66 - (k % 2) * 0.1));
+      g.scale(P.familyK, P.familyK);
+      bakeDustball(g, 0, 0, 20, list);
+    }
     g.restore();
   }
   g.restore();
@@ -3185,6 +3197,8 @@ function bakeGrille(g: Ctx2D, w: number, h: number): void {
 export const EndCell = { Shaft: 0, Handle: 1, Broom: 2, Pool: 3, Mote: 4, Ma: 5, Pa: 6, Kid: 7 } as const;
 // A family member's cell, game px (room for the fluff and each one's feature).
 export const KIN_CELL = 60;
+// Batch 103: the family in Mu's bin window, left to right as in the nest.
+const BIN_KIN = [EndCell.Ma, EndCell.Kid, EndCell.Pa] as const;
 export const BROOM_PAD = 8;
 
 // A family member (EndCell.Ma, Pa or Kid) centred at (0, 0), game px: the hero's felt and light
@@ -3895,13 +3909,15 @@ export class FeltArt {
     const S = F.artScale;
     const w = Math.ceil((C.muW + P.padPx * 2) * S);
     const h = Math.ceil((C.muH + C.turretH + P.padPx * 2) * S);
+    const E = F.ending;
+    const kin = P.binKinOn ? [strokes(F.seed + E.ma.seed), strokes(F.seed + E.kid.seed), strokes(F.seed + E.pa.seed)] : null;
     this.mu = this.cache.add('felt.mu', w, h * 2, (g) => {
       for (let row = 0; row < 2; row++) {
         g.save();
         g.translate(0, row * h);
         g.scale(S, S);
         g.translate(P.padPx, P.padPx + C.turretH);
-        bakeMuBody(g, this.list);
+        bakeMuBody(g, this.list, kin);
         g.restore();
         if (row === 1) {
           g.save();
