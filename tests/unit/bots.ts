@@ -264,6 +264,29 @@ export function cutCords(w: World, n: number): void {
 }
 
 const MU_BOT: Skill = { react: 0, heal: true };
+// Batch 53: the Mu bot's strategy knobs (the defaults are the bot as it was), so a search can
+// play it the way a speedrunner tunes one strategy (tests/unit/runner.test.ts).
+export interface Strat {
+  // Jump Mu's dash when it is this close, px.
+  dashJumpPx: number;
+  // Walk in until this far off Mu's side before slashing, px.
+  closePx: number;
+  // Steps between slashes at Mu, at mites, at sentinels.
+  slashGap: number;
+  mobGap: number;
+  roachGap: number;
+  // Back off when Mu is not open and this close to its side, px.
+  keepPx: number;
+  // Heal at or under this many wisps, when Mu docks or is this far, px.
+  healWisps: number;
+  healFarPx: number;
+  // The Lens's standing range off Mu's side, px; extra keep-away from a rearing sentinel, px.
+  lensRange: number;
+  roachExtra: number;
+  // Slash mites in reach (0: ignore them; they are the only Dust, and swallowed ones cool Mu).
+  mites: number;
+}
+export const STRAT0: Strat = { dashJumpPx: 230, closePx: 30, slashGap: 20, mobGap: 20, roachGap: 14, keepPx: 140, healWisps: 10, healFarPx: 320, lensRange: 200, roachExtra: 40, mites: 1 };
 // The batch 16 fight bot plus Max Suction: in front of a suction tell or pull it folds into
 // a pellet when close and runs when far, and unfolds once the pull ends. With a reaction
 // delay it notices the suction tell only `react` steps after it starts.
@@ -279,8 +302,6 @@ const SPAWN_LEAD = 6;
 const LEAVE_PX = 50;
 // Batch 51: keep this far from a sentinel's face while it rears or slams, px.
 const ROACH_KEEP = CONFIG.roach.halfW + CONFIG.roach.slamPx + 40;
-// The Lens fights Mu from range (batch 46): this far off its side, px.
-const LENS_RANGE = 200;
 // Batch 53, the rush (no Draft Dash, no Compress): GDD 9's other answers. Spot Clean: run to
 // the wall on its own side of Mu and climb it by wall-jumps (Static Cling), staying above the
 // rings (CONFIG.mu.spotH) until they are gone. Max Suction in front and close: jump onto Mu's
@@ -300,7 +321,7 @@ function ringNear(w: World, x: number): number {
   return best;
 }
 
-export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT) {
+export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT, st: Strat = STRAT0) {
   let t = 0;
   let last = -99;
   let ring = 0;
@@ -335,7 +356,7 @@ export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT) {
     }
     const rFacing = rr >= 0 && (p.x - ra[rr]!.x) * ra[rr]!.dir > 0;
     const rState = rr >= 0 ? ra[rr]!.state : -1;
-    const roachDanger = rr >= 0 && rFacing && Math.abs(rdx) < ROACH_KEEP && (rState === RState.Tell || rState === RState.Slam);
+    const roachDanger = rr >= 0 && rFacing && Math.abs(rdx) < ROACH_KEEP - 40 + st.roachExtra && (rState === RState.Tell || rState === RState.Slam);
     const roachOpen = rr >= 0 && Math.abs(rdx) < CONFIG.roach.halfW + 30 && (!rFacing || rState === RState.Rest || rState === RState.Stagger);
     const rd = ringNear(w, p.x);
     ringSeen = rd < 1e9 ? ringSeen + 1 : 0;
@@ -406,42 +427,42 @@ export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT) {
       else mx = -toward;
     } else if (p.compressed) {
       if (t % 2 === 0) held.push(A.Jump);
-    } else if (mu.state === MuMove.Dash && mu.t >= sk.react && Math.sign(-dx) === mu.dir && ad < 230) {
+    } else if (mu.state === MuMove.Dash && mu.t >= sk.react && Math.sign(-dx) === mu.dir && ad < st.dashJumpPx) {
       // Batch 53: the dash is seen `react` steps after it starts (it was flat before).
       if (p.onGround) held.push(A.Jump);
     } else if (roachDanger) {
       // Batch 51: a sentinel rearing up or slamming at him: out of its reach.
       mx = rdx > 0 ? -1 : 1;
-    } else if (roachOpen && t - last > 14) {
+    } else if (roachOpen && t - last > st.roachGap) {
       p.facing = rdx > 0 ? 1 : -1;
       held.push(A.Slash);
       last = t;
-    } else if (mite >= 0 && t - last > 20) {
+    } else if (st.mites === 1 && mite >= 0 && t - last > st.mobGap) {
       p.facing = ms[mite]!.x > p.x ? 1 : -1;
       held.push(A.Slash);
       last = t;
     } else if (p.weapon === Weapon.Lens && open) {
-      // Batch 46: the Lens shoots from range: hold LENS_RANGE off its side and fire.
-      if (ad > CO.muW / 2 + LENS_RANGE + 40) mx = toward;
-      else if (ad < CO.muW / 2 + LENS_RANGE - 40 && p.x > GATE + 70 && p.x < R7.w - 40) mx = -toward;
-      else if (t - last > 20) {
+      // Batch 46: the Lens shoots from range: hold st.lensRange off its side and fire.
+      if (ad > CO.muW / 2 + st.lensRange + 40) mx = toward;
+      else if (ad < CO.muW / 2 + st.lensRange - 40 && p.x > GATE + 70 && p.x < R7.w - 40) mx = -toward;
+      else if (t - last > st.slashGap) {
         p.facing = toward;
         held.push(A.Slash);
         last = t;
       }
     } else if (open && !(mu.state === MuMove.Idle && ad < CO.muW / 2 + 60)) {
-      if (ad > CO.muW / 2 + 30) mx = toward;
-      else if (t - last > 20) {
+      if (ad > CO.muW / 2 + st.closePx) mx = toward;
+      else if (t - last > st.slashGap) {
         p.facing = toward;
         held.push(A.Slash);
         last = t;
       }
-    } else if (ad < CO.muW / 2 + 140) {
+    } else if (ad < CO.muW / 2 + st.keepPx) {
       mx = -toward;
       if (p.x < GATE + 70 || p.x > R7.w - 40) mx = toward;
     }
     if (ring === 0 && !p.compressed && !p.onGround && p.vy < 0) held.push(A.Jump);
-    if (ring === 0 && sk.heal && !sucking && p.wisps <= 10 && p.dust >= P.healCost && p.onGround && (mu.state === MuMove.Dock || ad > 320)) {
+    if (ring === 0 && sk.heal && !sucking && p.wisps <= st.healWisps && p.dust >= P.healCost && p.onGround && (mu.state === MuMove.Dock || ad > st.healFarPx)) {
       held.length = 0;
       held.push(A.Heal);
       mx = 0;

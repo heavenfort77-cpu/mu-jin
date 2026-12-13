@@ -1712,3 +1712,25 @@ Sweeps (t2sweep.test.ts): one run per profile flipped between win and loss with 
 - Run 96 (852a221): checks FAIL, 1 of 466: a rush sweep test passed the default 5 s time limit
   on the CI runner (the file takes about 5 s locally). Cause: rush.test.ts's sweeps had no time
   limit of their own / removed by: SWEEP_MS (180 s) on the two sweep tests / proof: next run.
+- Run 97 (da3ddc2): checks PASS (unit 466/466, e2e 42/42); perf running when written.
+
+## Batch 53c (2026-12-13): is the rush's 8.9% valid? A speedrunner search says no
+- Owner (14:08): "look online search for speed runner on how they break the record. use bot to
+  stimulate, does your 16 of 180 rush attempts (8.9%) valid".
+- Runners exploit boss AI, tune one strategy over many attempts and pick the loadout. The
+  8.9% came from one fixed bot strategy, so it measured that strategy, not the rush.
+- Tool (test change only, game untouched): the Mu bot's numbers became strategy knobs
+  (bots.ts Strat; STRAT0 = the old values, every baseline unchanged: rush, t1sweep, t2sweep,
+  muPhase4 pass). tests/unit/runner.test.ts (RUNNER=1, skipped otherwise): random search over
+  the knobs at expert reaction with heals, scored on 20 starts, the best 3 replayed on 60 fresh
+  starts they were not chosen on.
+- Results, rush (no cords), fresh starts: default strategy Needle 1/60, Knight 6/60, Lens
+  0/60. 48 strategies per build: Knight best 17/60, Lens best 26/60. 150 strategies: Knight
+  best 44/60 (73%), Lens best 27/60, Needle best 7/60.
+- The Lens pattern (stand about 125 px off Mu's side, shoot, jump the dash from about 310 px)
+  wins with 1-2 hits taken in about 190 s; its losses come in the first 20 s. More Heat
+  (cordHeatK 0.75) or more sentinels (cordRoachMax 5) left it at 23-27/60: Mu cannot touch
+  that pattern, so length and adds do not matter. Knight's best fell to 7-13/60 with more Heat.
+- Conclusion: for a practised runner the rush is doable (about 40-70%), not barely. The weak
+  point is Mu's T0 moveset against a fixed-range pattern, which may also exist in the full
+  game. Owner call on the fix (the handoff lists the options).
