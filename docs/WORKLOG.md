@@ -2251,3 +2251,19 @@ jump, wall-jump, drift). Gaps found and filled (presets are proposals in CONFIG.
 - Local: npm run check PASS (unit 495 passed, 1 skipped; music pack 17 files 4.77 MB); e2e music,
   narrator clips, prism, r5 r6, r9, r10, r11, r12 10/10 PASS. Review file for the owner's ears:
   "Mu-jin_music_seams_T2T3.mp3" (8 s either side of each seam, table order).
+
+## Batch 93 (2026-12-14, session 18): the ending in felt
+- src/game/felt.ts: bakeDustball takes an optional palette and eyes switch (hero atlas hash
+  aad500d6c49f before and after); bakeKin draws Ma (tall, crown curl, content lids), the Kid (small,
+  big eyes, cowlick) and Pa (wide, heavy fringe) from the hero's felt with their own strokes in a
+  warm palette; one atlas 'felt.ending' (shaft tile, handle tile, broom head, floor pool, mote,
+  three family cells) under the loading card; FeltArt.drawEnd copies one cell per call.
+- src/game/ending.ts: draw(ctx, room, art) draws the felt ending when baked (shaft, pool, 14 motes
+  rising, the family, handle and head in the broom beat; 19-21 calls), else the box prototype.
+  CONFIG.felt.ending (on, palette, sizes; studio proposals).
+- Hooks: muOverheat(); state().world gains endState, endSunX, px, muOn, endArt.
+- Tests: unit 'ending in felt' (atlas path and fallback); e2e 'ending' plays #mu3 to the screen
+  through the broom beat and fails on the error screen (mutation: a throw in the broom beat is
+  caught). Local: npm run check PASS (unit 497, 1 skipped); e2e ending, cold open, mu3 3/3 PASS.
+- Tool (own commit): tools/art/ending writes ending_spill/light/steps/broom.png at 1.5x and
+  ending_family_3x.png.
