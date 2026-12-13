@@ -199,7 +199,7 @@ describe('narrator clips as files (batch 60)', () => {
     expect(fb.spoken).toEqual([]);
   });
 
-  it('a blocked clip file: retried on its line, then the line goes to the fallback voice', async () => {
+  it('a blocked clip file goes to the fallback voice and is never fetched again', async () => {
     const { ClipVoice } = await import('../../src/core/clipVoice');
     const r = rig(new Set(['n.f.x']));
     const fb = new FakeVoice();
@@ -209,6 +209,14 @@ describe('narrator clips as files (batch 60)', () => {
     expect(fb.spoken).toEqual(['x text']);
     expect(cv.fetchFailed).toBe(1);
     expect(cv.clipsPlayed).toBe(0);
+    // Run 109: a failed clip is not fetched again, by the line or the background.
+    const n = r.loads.length;
+    cv.speak(Speaker.Narrator, 'n.f.x' as StringKey, 'x text', () => undefined);
+    cv.prepare();
+    await sleep(5 * CONFIG.speech.clipTrickleGapMs + 50);
+    expect(r.loads.filter((k) => k === 'n.f.x').length).toBe(1);
+    expect(r.loads.length).toBeGreaterThan(n);
+    expect(fb.spoken).toEqual(['x text', 'x text']);
   });
 
   it('a line cut while its clip is still loading never plays late', async () => {

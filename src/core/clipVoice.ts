@@ -23,6 +23,9 @@ export class ClipVoice implements VoiceBackend {
   // Compressed MP3 bytes by key (decision 153: files beside the page, fetched, not inlined).
   private readonly raw = new Map<string, ArrayBuffer>();
   private readonly loading = new Map<string, Promise<ArrayBuffer>>();
+  // Clips whose fetch and retry both failed: never asked for again (run 109: a blocked clip
+  // was fetched 6 times, by the boot, the background and its line).
+  private readonly failed = new Set<string>();
   private trickleAt = 0;
   private src: AudioBufferSourceNode | null = null;
   // Bumped on every stop, so a decode that finishes after its line was cut never plays.
@@ -76,10 +79,11 @@ export class ClipVoice implements VoiceBackend {
     void Promise.allSettled(boot).then(this.trickleNext);
   }
 
-  // Fetched once per key; a failed fetch is not kept, so the line's own turn tries again.
+  // Fetched once per key (with the pack's one retry); a key that failed stays on the fallback.
   private fetchBytes(key: string): Promise<ArrayBuffer> {
     const have = this.raw.get(key);
     if (have !== undefined) return Promise.resolve(have);
+    if (this.failed.has(key)) return Promise.reject(new Error('clip unavailable: ' + key));
     const running = this.loading.get(key);
     if (running !== undefined) return running;
     const p = this.clips.load(key).then(
@@ -91,6 +95,7 @@ export class ClipVoice implements VoiceBackend {
       },
       (e: unknown) => {
         this.loading.delete(key);
+        this.failed.add(key);
         this.fetchFailed++;
         throw e;
       },
@@ -103,7 +108,7 @@ export class ClipVoice implements VoiceBackend {
   private trickle(): void {
     while (this.trickleAt < this.keys.length) {
       const key = this.keys[this.trickleAt++]!;
-      if (this.raw.has(key) || !this.clips.has(key)) continue;
+      if (this.raw.has(key) || this.failed.has(key) || !this.clips.has(key)) continue;
       void this.fetchBytes(key)
         .catch(() => undefined)
         .then(() => setTimeout(this.trickleNext, CONFIG.speech.clipTrickleGapMs));

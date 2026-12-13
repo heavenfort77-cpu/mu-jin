@@ -1943,3 +1943,9 @@ Sweeps (t2sweep.test.ts): one run per profile flipped between win and loss with 
   64.1% (mid-tone shaft and pencil behind him); fixed by fading the shaft at the desk line,
   dimming the pencil band and brightening the pool.
 - Render: tools/art/desk/desk_sample.test.ts (@napi-rs/canvas, outside the checks).
+- Run 109 (473352f): checks FAIL in one e2e test: a blocked clip was fetched 6 times (the
+  boot, the background fetch and its line each tried it with a retry); the test expects 2.
+  cause: fetchBytes kept no record of a failed key / removed by: batch 60c, a failed key is
+  never fetched again this session (its lines use the browser voice) / proof: unit test (the
+  line and the background ask again, one load in total; removing the check fails it); e2e on
+  the next run. Unit 475/475 (+1 skipped), page 308.4 kB.
