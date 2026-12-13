@@ -1828,3 +1828,27 @@ Sweeps (t2sweep.test.ts): one run per profile flipped between win and loss with 
   noise (run 89's same-commit rerun moved the failing scene) or the Warden scene.
 - Local: npm run check exit 0, unit 469/469 (+1 skipped), page 6257.4 kB. Browser checks
   for the boot change run on CI (run 104).
+
+## Run 104 read; batch 58 (2026-12-13): canvas fonts drawn once under the loading card
+- Run 104 (ec39920): checks PASS (unit 469/469, e2e 42 passed). Perf PASS: p95, worst, heap,
+  fps (stress 1.01, mu 0.97, warden 1.04, mu4 1.02, rush 1.00), fights 9 of 9, sounds 9 of
+  9, warm draw ran, GPU. FAIL: "no frame over 25 ms after boot, settle windows included
+  (1 logged)" and the blank-page control. Long frame B (33-36 ms in world.step) did not
+  recur; still not named.
+- Batch 57 did not remove long frame A: "PERFRUN warm draw under the card: world=8.00ms
+  coldOpen=0.20ms", then "r1 mu settle: 143.8ms after marks 200,4 | steps=3 step=4.2ms
+  draw=139.6ms worldDraws=2". The cause named in batch 57 ("the first world draw") was
+  wrong: the Hub's warm draw cost 8 ms and the cost stayed on the first frame in Mu's room.
+  The warm draw stays (it is proven to run and costs 8 ms), but it is not the fix.
+- Candidate cause, by elimination, not yet proven: the first canvas text of the page. Mu's
+  room is the first place the perf run shows documentary text (room stamp / card); the Hub
+  warm draw shows none; the Warden's room, entered after it, logged nothing; neither R7 nor
+  R4 has a baked backdrop (carpet: false). The fonts name "Liberation Sans/Serif" first,
+  which the Mac runner does not have (falls back to Arial / Georgia).
+- Batch 58a (measurement): long-frame line adds drawParts= room / finish layer /
+  documentary text / HUD and cards.
+- Batch 58: warmDraw() draws one line in each of the 12 canvas fonts under the card;
+  "text=" ms added to the PERFRUN warm draw line and to the warm gate; framework.spec
+  expects warmTextMs > 0. Proof or refutation: run 105 (text= large and no settle frame =
+  proven and removed; text= small and the frame still there = refuted, drawParts says where).
+- Local: npm run check exit 0, unit 469/469 (+1 skipped), page 6258.1 kB.

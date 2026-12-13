@@ -15,6 +15,7 @@ import { DomAudioPack, FetchAudioPack } from './core/audioPack';
 import { ClipVoice } from './core/clipVoice';
 import { cueFor, cuesForRoom, Music, type MusicState } from './core/music';
 import { MUSIC_LOOPS } from './script/musicLoops';
+import { HINT_FONT } from './game/hints';
 import { FeltArt } from './game/felt';
 import { humFor, setCueSink, Sfx } from './core/sfx';
 import { A, Input } from './core/input';
@@ -723,6 +724,24 @@ function warm(): void {
 // Play's own first frame draws over this one.
 let warmWorldMs = 0;
 let warmColdMs = 0;
+let warmTextMs = 0;
+// Every font a canvas text call uses (doc.ts, hints.ts, ending.ts, gear.ts, arena.ts), and a
+// line with the letters, digits and marks the game's strings use.
+const WARM_FONTS: readonly string[] = [
+  HINT_FONT,
+  CONFIG.doc.stampFont,
+  CONFIG.doc.chapNum,
+  CONFIG.doc.chapTitle,
+  CONFIG.doc.chapSub,
+  CONFIG.doc.cardTitle,
+  CONFIG.doc.cardLatin,
+  CONFIG.doc.cardNote,
+  CONFIG.ending.promptFont,
+  CONFIG.ending.titleFont,
+  CONFIG.knight.panelFont,
+  CONFIG.eliteArena.cardFont,
+];
+const WARM_TEXT = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 .,:;!?\'"()-/+%';
 function warmDraw(): void {
   if (!CONFIG.perf.warmDraw) return;
   bakeRoomNow();
@@ -731,7 +750,19 @@ function warmDraw(): void {
   worldDraws++;
   const t1 = performance.now();
   coldOpen.draw(view.ctx, 0, view.backingScale, input.touchUi);
-  warmColdMs = performance.now() - t1;
+  const t2 = performance.now();
+  // Batch 58: every canvas font drawn once here. The warm world draw above shows no text
+  // (Hub, no stamp or card up), and run 104's first frame in Mu's room still drew for
+  // 139.6 ms (worldDraws=2) while the Warden's room, entered after it, logged nothing.
+  const g = view.ctx;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.fillStyle = CONFIG.doc.cardText;
+  for (let i = 0; i < WARM_FONTS.length; i++) {
+    g.font = WARM_FONTS[i]!;
+    g.fillText(WARM_TEXT, 8, 24 + i * 4);
+  }
+  warmTextMs = performance.now() - t2;
+  warmColdMs = t2 - t1;
   warmWorldMs = t1 - t0;
 }
 
@@ -867,6 +898,7 @@ const game = {
     warmWaitMs,
     warmWorldMs,
     warmColdMs,
+    warmTextMs,
     humLevel: sfx.humLevel,
     humWrites: sfx.humWrites,
     rogue: { stepThroughs: world.player.stepThroughs, flurries: world.player.flurries, evades: world.player.evades, crits: world.crits, pockets: world.gear.pockets, worn: world.gear.mask(), pinX: world.pinX, abilityOn: input.abilityVisible },

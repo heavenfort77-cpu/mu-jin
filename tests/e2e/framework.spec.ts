@@ -223,6 +223,7 @@ test('cold open plays to the imu line, then Continue skips it', async ({ page })
   // Batch 57: the world and the cold open were drawn once under the loading card.
   expect(v.warmWorldMs).toBeGreaterThan(0);
   expect(v.warmColdMs).toBeGreaterThan(0);
+  expect(v.warmTextMs).toBeGreaterThan(0);
   expect(v.sfxPlayed).toBeGreaterThanOrEqual(11);
   expect(v.humWrites).toBeGreaterThan(2);
   expect(v.humWrites).toBeLessThan(400);
