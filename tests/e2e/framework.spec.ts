@@ -208,9 +208,20 @@ test.describe('phone', () => {
   });
 });
 
+// Batch 69d: with the GPU rehearsal on, so a new player and a returning player both start
+// from a game the rehearsal's own World never touched.
+const WARM_URL = '?tier=desktop&pr=1.25&warmgpu=1';
 test('cold open plays to the imu line, then Continue skips it', async ({ page }) => {
   test.setTimeout(180_000);
-  const errors = await boot(page);
+  const errors = await boot(page, WARM_URL);
+  const r = await st(page);
+  expect(r.warmGpuEntries).toBeGreaterThan(0);
+  expect(r.warmGpuDraws).toBeGreaterThan(0);
+  expect(r.warmGpuSfx).toBe(0);
+  expect(r.scene).toBe('game');
+  expect(await page.evaluate(() => (window as unknown as W).__game.plugsMatchGains())).toBe(true);
+  expect((await page.evaluate(() => (window as unknown as W).__game.gains())).every((g) => g === 0)).toBe(true);
+  console.log(`GPU rehearsal: entries ${r.warmGpuEntries} steps ${r.warmGpuSteps} draws ${r.warmGpuDraws} ${r.warmGpuMs.toFixed(0)} ms capped=${r.warmGpuCapped}`);
   await page.waitForFunction(() => (window as unknown as W).__game.state().cold.phase === 10, null, { timeout: 150_000 });
   await expect(page.locator('.caption.narrator')).toHaveText(/Imu/);
   // Batch 6: the world takes over in the same room after the imu line.
@@ -233,7 +244,7 @@ test('cold open plays to the imu line, then Continue skips it', async ({ page })
   console.log(`SFX build ${v.sfxBuildMs.toFixed(1)} ms (max step ${v.sfxBuildMaxStepMs.toFixed(1)}), warm wait ${v.warmWaitMs.toFixed(0)} ms, played ${v.sfxPlayed}, hum writes ${v.humWrites}`);
   expect(await page.evaluate(() => (window as unknown as W).__game.flags())).toMatchObject({ coldOpenDone: 1 });
   await page.reload();
-  await boot(page);
+  await boot(page, WARM_URL);
   const s = await st(page);
   expect(s.cold.phase).toBe(10);
   expect(s.cold.swallowed).toBe(3);

@@ -2040,3 +2040,34 @@ Sweeps (t2sweep.test.ts): one run per profile flipped between win and loss with 
   1.00, mu 1.02, warden 1.01, mu4 0.96, rush 1.01, prism 1.01); FAIL worst (r1 mu4) and
   long frames 2: r1 mu4 on 33.7 ms (draw 33.1, mark 3 mite); r1 prism settle 63.5 ms (sound
   24.6, world 14.3, draw 24.3, mark 200). First-fight-entry long frames again; not named.
+
+## Batch 69 (2026-12-13, session 16): first-fight-entry hitch named and fixed (GPU pipelines)
+Owner, 21:43: "find the problem. don keep fucking guessing and what else not place in start placing in".
+- 69a (948fbaf, measurement): the trace job replays the perf gate's own round 1 (same URL, scene order,
+  settle, 4 alternating off/on pairs) on 3 macOS runners. Run 119: 5 long frames; inside each, one
+  FunctionCall (our rAF callback) for the whole frame, no GC, compile, canvas or GPU event of 1 ms or more.
+- 69b (73468a0, 81073cb, measurement): thread CPU time and V8 profiler samples per long frame; trace build
+  unminified. Run 120 crashed in the report (profiler pseudo-nodes have no url), fixed and smoke-run locally.
+  Run 121: long frames got 0.2 of 1.2 ms, 11.9 of 74.7 ms, 20.5 of 64 ms of main-thread CPU while the GPU
+  process ran 46, 74 and 635 ms tasks flushing our page's canvas commands.
+- 69c (10c754c, measurement): GPU process breakdown per long frame, longest GPU tasks per scene, round 2 in
+  the same page as the control, scene switch 0.5 s after the profiler start (its start is a ~30 ms frame).
+  Run 122, longest GPU task, round 1 vs round 2: prism 867/1133/1154 vs 28/38/48 ms; mu 372/417/448 vs
+  12/14/18 ms; warden 336/390 (one shard 8.7) vs at most 23 ms. Inside: Skia Graphite
+  TaskList::prepareResources, createGraphicsPipeline 508.7 ms, SkSL::ToWGSL 394.3 ms (s2 prism).
+  Main thread in those frames: thread CPU 11.2 of 81.2 ms and 3.4 of 393.4 ms.
+- Cause: the first time each kind of drawing appears in a page, the GPU process builds its shader
+  pipelines (0.3-1.2 s on the Mac runners); our main thread waits on the GPU, so the long frame lands in
+  whichever part of ours touches the canvas next (why the cost moved between draw, sound, hits, narration).
+  At fight entry (room felt bake) and mid-fight when a new attack first shows (Mu ~9-10 s, Warden ~10-17 s).
+  The batch-67 candidate (first use of our code: JS compile) is ruled out by runs 119-122.
+- 69d (game): CONFIG.perf.warmGpu. Under the loading card, after the sound/clip warm, a throwaway World
+  (silent sinks, the shared FeltArt) plays each perf fight set (mu, mu4, rush, warden, prism) 20 s with the
+  perf bot, then stands 2 s in each of the 12 rooms, drawing on the game canvas every 10 steps; then the
+  card waits for 10 frames in a row at 25 ms or less; cap 8 s. Shared state set back: cue sink, input,
+  perf bot, room plugs (World.syncPlugs, split out of applyGains). Gates and room gates reset on entry
+  (arena, den, mu, prism spawn). URL warmgpu=0 switches it off; e2e boots pass it (helpers.withWarm)
+  except the cold-open journey test, which now runs with it on (new player and Continue). Perf gate adds
+  "gpu rehearsal ran in full" (17 entries, draws counted, silent, not capped).
+  Local (software GPU, 2 cores): 17 entries, 7440 steps, 744 draws, 5701 ms; cold-open test and the five
+  fight-set e2e tests pass. Real-GPU loading time: unknown until the CI run.

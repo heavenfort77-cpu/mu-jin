@@ -55,6 +55,30 @@ export const CONFIG = {
     // Batch 57: draw the world and the cold open once under the loading card (first-draw
     // cost, 156.6 ms in CI run 103, moved off the first frame of play). Off = as before.
     warmDraw: true,
+    // Batch 69d (runs 119-122): the first play of each fight in a page waited 0.3-1.2 s on the
+    // GPU building its shader pipelines (Skia Graphite createGraphicsPipeline, SkSL to WGSL);
+    // round 2 of the same fights: 12-48 ms. Under the loading card a throwaway World plays
+    // each perf fight set with the perf bot, silent, drawn on the game canvas, then every
+    // room; the card then waits for the GPU to settle. Off = as before. URL warmgpu=0 = off.
+    warmGpu: true,
+    // Game seconds each fight set is rehearsed (run 122: the Warden's late pipelines first
+    // came about 17 s into the fight, Mu's about 9-10 s in).
+    warmGpuFightS: 20,
+    // Game seconds each room is rehearsed (no bot: its enemies act, the dustball stands).
+    warmGpuRoomS: 2,
+    // Where the dustball stands in a room with no nest (room px from the left).
+    warmGpuRoomX: 120,
+    // Logic steps run per frame of the rehearsal.
+    warmGpuStepsPerFrame: 60,
+    // Logic steps between two rehearsal draws.
+    warmGpuDrawEvery: 10,
+    // The card then waits for this many drawn frames in a row...
+    warmGpuSettleFrames: 10,
+    // ...each this many ms or less after the one before (the GPU has caught up)...
+    warmGpuSettleMs: 25,
+    // ...capped: rehearsal and settle together end after this many seconds (a slow phone
+    // GPU still reaches play; what was not rehearsed then compiles in play, as before).
+    warmGpuCapS: 8,
   },
 
   camera: {

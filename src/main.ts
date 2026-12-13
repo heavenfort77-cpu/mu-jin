@@ -5,7 +5,7 @@ import { CONFIG, str, type StringKey } from './config';
 import { TestArena, type SceneName } from './arena/testArena';
 import { PerfBot, PerfFight } from './game/perfBot';
 import { ColdOpen } from './game/coldOpen';
-import { COMPRESS_TEST, ROGUE_TEST, DASH_TEST, MAGE_TEST, FLEA_TEST, ROACH_TEST, RoomId, ROOMS } from './game/rooms';
+import { COMPRESS_TEST, GATE_OPEN_X, ROGUE_TEST, DASH_TEST, MAGE_TEST, FLEA_TEST, ROACH_TEST, RoomId, ROOMS } from './game/rooms';
 import { Gain, GAIN_KEYS } from './game/gains';
 import { World } from './game/world';
 import { Weapon } from './game/player';
@@ -18,7 +18,7 @@ import { MUSIC_LOOPS } from './script/musicLoops';
 import NARRATOR_KEYS from '../clips/narrator/index.json';
 import { HINT_FONT } from './game/hints';
 import { FeltArt } from './game/felt';
-import { humFor, setCueSink, Sfx } from './core/sfx';
+import { humFor, setCueSink, Sfx, silentSfx } from './core/sfx';
 import { A, Input } from './core/input';
 import { FixedLoop } from './core/loop';
 import { PerfMeter, perfRequested } from './core/perf';
@@ -28,7 +28,8 @@ import { Ui } from './core/ui';
 import { View, type Rung } from './core/view';
 import './style.css';
 
-type Phase = 'tap' | 'calibrate' | 'warm' | 'play';
+// 'gpu' (batch 69d): the GPU rehearsal under the loading card, after 'warm'.
+type Phase = 'tap' | 'calibrate' | 'warm' | 'gpu' | 'play';
 
 const params = new URLSearchParams(location.search);
 const root = document.getElementById('app') as HTMLElement;
@@ -328,7 +329,7 @@ function setMenu(on: boolean): void {
 
 function checkOrientation(): void {
   rotateBlock = touch && view.portrait;
-  if (phase === 'play' || phase === 'calibrate' || phase === 'warm') ui.showCard(rotateBlock ? str('boot.turnPhone') : phase === 'play' ? null : str('boot.loading'), false);
+  if (phase === 'play' || phase === 'calibrate' || phase === 'warm' || phase === 'gpu') ui.showCard(rotateBlock ? str('boot.turnPhone') : phase === 'play' ? null : str('boot.loading'), false);
   syncPause();
 }
 
@@ -343,9 +344,9 @@ function rebake(): void {
 }
 
 // The current room's felt backdrop, all at once, before play shows (no bake mid-play).
-function bakeRoomNow(): void {
-  if (world.art === null) return;
-  for (let i = 0; i < 8 && !world.art.bakeStep(world.room); i++);
+function bakeRoomNow(w: World = world): void {
+  if (w.art === null) return;
+  for (let i = 0; i < 8 && !w.art.bakeStep(w.room); i++);
 }
 
 function startCalibration(): void {
@@ -416,70 +417,70 @@ function startPlay(): void {
 // The Compress test room with Compress owned (dev; also a test hook).
 // #mu3 (batch 30): R7's nest with every T1 gain, so the Mu fight has three phases.
 // cords (batch 53): the full-game fight has all four of Mu's power cords cut.
-function enterMu3(dash = false, cords = true): void {
-  coldOpen.skip();
+function enterMu3(dash = false, cords = true, w: World = world): void {
+  if (w === world) coldOpen.skip();
   // Start from no gains or gear: perfFight re-enters these sets in turn (batch 31; a
   // WardenDone left from #mu3 kept the Warden crumbled, CI run 81).
-  world.gains.fill(0);
-  world.gear.setMask(0);
-  world.arena.setProgress(true, true, true);
-  for (const g of [Gain.CableA, Gain.Cling, Gain.Shield, Gain.MatriarchDone, Gain.Compress, Gain.WardenDone, Gain.Pin]) world.gains[g] = 1;
-  if (dash) world.gains[Gain.Dash] = 1;
-  if (cords) for (const g of [Gain.CordR4, Gain.CordR6, Gain.CordR9, Gain.CordR12]) world.gains[g] = 1;
-  world.applyGains();
-  world.player.weapon = 0;
-  world.applyLoadout();
-  world.enterAtNest(RoomId.R7);
-  bakeRoomNow();
-  inWorld = true;
+  w.gains.fill(0);
+  w.gear.setMask(0);
+  w.arena.setProgress(true, true, true);
+  for (const g of [Gain.CableA, Gain.Cling, Gain.Shield, Gain.MatriarchDone, Gain.Compress, Gain.WardenDone, Gain.Pin]) w.gains[g] = 1;
+  if (dash) w.gains[Gain.Dash] = 1;
+  if (cords) for (const g of [Gain.CordR4, Gain.CordR6, Gain.CordR9, Gain.CordR12]) w.gains[g] = 1;
+  w.applyGains();
+  w.player.weapon = 0;
+  w.applyLoadout();
+  w.enterAtNest(RoomId.R7);
+  bakeRoomNow(w);
+  if (w === world) inWorld = true;
 }
 
 // Batch 54: the rush's Mu for the perf run: the T0 kit (wall-jump, Thimble Shield), no cords.
-function enterRush(): void {
-  coldOpen.skip();
-  world.gains.fill(0);
-  world.gear.setMask(0);
-  world.arena.setProgress(true, true, true);
-  for (const g of [Gain.CableA, Gain.Cling, Gain.Shield, Gain.MatriarchDone]) world.gains[g] = 1;
-  world.applyGains();
-  world.player.weapon = 0;
-  world.applyLoadout();
-  world.enterAtNest(RoomId.R7);
-  bakeRoomNow();
-  inWorld = true;
+function enterRush(w: World = world): void {
+  if (w === world) coldOpen.skip();
+  w.gains.fill(0);
+  w.gear.setMask(0);
+  w.arena.setProgress(true, true, true);
+  for (const g of [Gain.CableA, Gain.Cling, Gain.Shield, Gain.MatriarchDone]) w.gains[g] = 1;
+  w.applyGains();
+  w.player.weapon = 0;
+  w.applyLoadout();
+  w.enterAtNest(RoomId.R7);
+  bakeRoomNow(w);
+  if (w === world) inWorld = true;
 }
 
 // #warden (batch 20): R4's nest with the T0 gains.
-function enterWardenSet(): void {
-  coldOpen.skip();
+function enterWardenSet(w: World = world): void {
+  if (w === world) coldOpen.skip();
   // Start from no gains or gear: perfFight re-enters these sets in turn (batch 31; a
   // WardenDone left from #mu3 kept the Warden crumbled, CI run 81).
-  world.gains.fill(0);
-  world.gear.setMask(0);
-  world.arena.setProgress(true, true, true);
-  for (const g of [Gain.CableA, Gain.Cling, Gain.Shield, Gain.MatriarchDone]) world.gains[g] = 1;
-  world.applyGains();
-  world.player.weapon = 0;
-  world.applyLoadout();
-  world.enterAtNest(RoomId.R4);
-  bakeRoomNow();
-  inWorld = true;
+  w.gains.fill(0);
+  w.gear.setMask(0);
+  w.arena.setProgress(true, true, true);
+  for (const g of [Gain.CableA, Gain.Cling, Gain.Shield, Gain.MatriarchDone]) w.gains[g] = 1;
+  w.applyGains();
+  w.player.weapon = 0;
+  w.applyLoadout();
+  w.enterAtNest(RoomId.R4);
+  bakeRoomNow(w);
+  if (w === world) inWorld = true;
 }
 
 // Batch 64 (perf): the Prism's arena in R6 with the T0 kit; the fight starts on entry.
-function enterPrismSet(): void {
-  coldOpen.skip();
-  world.gains.fill(0);
-  world.gear.setMask(0);
-  world.arena.setProgress(true, true, true);
-  for (const g of [Gain.CableA, Gain.Cling, Gain.Shield, Gain.MatriarchDone]) world.gains[g] = 1;
-  world.applyGains();
-  world.player.weapon = 0;
-  world.applyLoadout();
+function enterPrismSet(w: World = world): void {
+  if (w === world) coldOpen.skip();
+  w.gains.fill(0);
+  w.gear.setMask(0);
+  w.arena.setProgress(true, true, true);
+  for (const g of [Gain.CableA, Gain.Cling, Gain.Shield, Gain.MatriarchDone]) w.gains[g] = 1;
+  w.applyGains();
+  w.player.weapon = 0;
+  w.applyLoadout();
   const r6 = ROOMS[RoomId.R6]!;
-  world.enter(r6, (r6.prismX ?? 0) + CONFIG.prism.startInPx + 80);
-  bakeRoomNow();
-  inWorld = true;
+  w.enter(r6, (r6.prismX ?? 0) + CONFIG.prism.startInPx + 80);
+  bakeRoomNow(w);
+  if (w === world) inWorld = true;
 }
 
 function enterCompressTest(): void {
@@ -702,6 +703,7 @@ function frame(now: number): void {
     perf.end(performance.now());
     if (phase === 'calibrate') calibrate();
     else if (phase === 'warm') warm();
+    else if (phase === 'gpu') rehearse();
     else {
       // Batch 32: a capped warm-up left the sound bank unbuilt for good; the rest builds
       // in play, a slice per frame, until done.
@@ -753,9 +755,142 @@ function warm(): void {
   const capped = performance.now() - warmStart > CONFIG.audio.warmCapS * 1000;
   if ((built && voice.pending === 0) || capped) {
     warmWaitMs = performance.now() - warmStart;
+    startRehearsal();
+  }
+}
+
+// Batch 69d: the GPU rehearsal (CONFIG.perf.warmGpu). Runs 119-122 traced the first play of
+// each fight in a page: the GPU process built shader pipelines for 0.3-1.2 s (round 2 of the
+// same fights: 12-48 ms) and the main thread waited on it, so a long frame landed in
+// whichever part of ours touched the canvas next. Here a throwaway World plays each perf
+// fight set with the perf bot, then stands in every room, drawn on the game canvas under the
+// card, with sounds cued to a silent sink; the card then waits for the GPU to settle. The
+// game's own World is never touched; the shared room plugs are set back from its gains.
+const RH_SETS = 5;
+let rh: World | null = null;
+// Rehearsal entry: 0-4 the fight sets (mu, mu4, rush, warden, prism), then the rooms.
+let rhIdx = -1;
+// Logic steps left in the current entry.
+let rhLeft = 0;
+let rhT0 = 0;
+let rhLastT = 0;
+let rhSettle = 0;
+let warmGpuMs = 0;
+let warmGpuSteps = 0;
+let warmGpuDraws = 0;
+let warmGpuEntries = 0;
+let warmGpuCapped = false;
+// Sounds the real player played during the rehearsal (must stay 0: it is silent).
+let warmGpuSfx = 0;
+let rhSfx0 = 0;
+const warmGpuOn = CONFIG.perf.warmGpu && params.get('warmgpu') !== '0';
+
+function startRehearsal(): void {
+  phase = 'gpu';
+  rhT0 = performance.now();
+  rhIdx = -1;
+  rhLeft = 0;
+  rhLastT = 0;
+  rhSettle = 0;
+  if (!warmGpuOn || world.art === null) {
+    warmDraw();
+    startPlay();
+    return;
+  }
+  rhSfx0 = sfx.played;
+  rh = new World(silentSfx);
+  rh.art = world.art;
+  rh.doc.on = true;
+  setCueSink(silentSfx);
+}
+
+function rehearse(): void {
+  const t = performance.now();
+  const capped = t - rhT0 > CONFIG.perf.warmGpuCapS * 1000;
+  if (rh !== null && !capped) {
+    try {
+      if (rhLeft > 0 || rhNext(rh)) rhRun(rh);
+      else endRehearsal();
+    } catch (e) {
+      // Loud for the tests (a console error fails them); the player still reaches play.
+      console.error('[gpu-rehearsal] ' + (e instanceof Error ? e.message : String(e)));
+      endRehearsal();
+    }
+    return;
+  }
+  if (rh !== null) {
+    warmGpuCapped = true;
+    endRehearsal();
+  }
+  if (rhLastT > 0) rhSettle = t - rhLastT <= CONFIG.perf.warmGpuSettleMs ? rhSettle + 1 : 0;
+  rhLastT = t;
+  if (rhSettle >= CONFIG.perf.warmGpuSettleFrames || capped) {
+    if (capped) warmGpuCapped = true;
+    warmGpuMs = t - rhT0;
     warmDraw();
     startPlay();
   }
+}
+
+function rhNext(w: World): boolean {
+  rhIdx++;
+  const rooms = CONFIG.perf.warmGpuRoomS > 0 ? ROOMS.length : 0;
+  if (rhIdx >= RH_SETS + rooms) return false;
+  warmGpuEntries++;
+  if (rhIdx < RH_SETS) {
+    if (rhIdx === 0) enterMu3(false, true, w);
+    else if (rhIdx === 1) enterMu3(true, true, w);
+    else if (rhIdx === 2) enterRush(w);
+    else if (rhIdx === 3) {
+      enterWardenSet(w);
+      const r4 = ROOMS[RoomId.R4]!;
+      w.player.place(r4.wardenX + CONFIG.warden.startInPx + 60, r4.floorY);
+    } else enterPrismSet(w);
+    perfBot.start(rhIdx === 3 ? PerfFight.Warden : rhIdx === 4 ? PerfFight.Prism : PerfFight.Mu);
+    rhLeft = Math.round(CONFIG.perf.warmGpuFightS * CONFIG.loop.stepHz);
+    return true;
+  }
+  const room = ROOMS[rhIdx - RH_SETS]!;
+  perfBot.stop(input);
+  w.gains.fill(0);
+  w.gear.setMask(0);
+  w.arena.setProgress(false, false, false);
+  w.applyGains();
+  w.player.weapon = 0;
+  w.applyLoadout();
+  w.enter(room, room.nestX >= 0 ? room.nestX : CONFIG.perf.warmGpuRoomX);
+  bakeRoomNow(w);
+  rhLeft = Math.round(CONFIG.perf.warmGpuRoomS * CONFIG.loop.stepHz);
+  return true;
+}
+
+function rhRun(w: World): void {
+  const dt = 1 / CONFIG.loop.stepHz;
+  const n = Math.min(rhLeft, CONFIG.perf.warmGpuStepsPerFrame);
+  for (let i = 0; i < n; i++) {
+    perfBot.drive(w, input);
+    input.latch(dt);
+    w.step(input);
+    warmGpuSteps++;
+    if ((i + 1) % CONFIG.perf.warmGpuDrawEvery === 0) {
+      w.draw(view.ctx, 1, view.backingScale, input.touchUi);
+      warmGpuDraws++;
+    }
+  }
+  rhLeft -= n;
+}
+
+// Drop the rehearsal World and set back everything it shared with the game.
+function endRehearsal(): void {
+  rh = null;
+  warmGpuSfx = sfx.played - rhSfx0;
+  perfBot.stop(input);
+  input.releaseAll();
+  input.clearPresses();
+  setCueSink(sfx);
+  world.syncPlugs();
+  rhLastT = 0;
+  rhSettle = 0;
 }
 
 // Batch 57: the first world draw and the first cold-open draw happen here, under the loading
@@ -941,6 +1076,12 @@ const game = {
     warmWorldMs,
     warmColdMs,
     warmTextMs,
+    warmGpuMs,
+    warmGpuSteps,
+    warmGpuDraws,
+    warmGpuEntries,
+    warmGpuCapped,
+    warmGpuSfx,
     humLevel: sfx.humLevel,
     humWrites: sfx.humWrites,
     rogue: { stepThroughs: world.player.stepThroughs, flurries: world.player.flurries, evades: world.player.evades, crits: world.crits, pockets: world.gear.pockets, worn: world.gear.mask(), pinX: world.pinX, abilityOn: input.abilityVisible },
@@ -1041,6 +1182,8 @@ const game = {
   // dev: set a permanent gain by index (gains.ts), as if earned.
   setGain: (id: number) => world.gain(id),
   gains: () => Array.from(world.gains),
+  // Batch 69d: every room's plug matches the game's gains (the rehearsal's World opened them).
+  plugsMatchGains: () => ROOMS.every((r) => r.plugSolid < 0 || r.solids[r.plugSolid * 4] === (world.gains[r.plugGain] === 1 ? GATE_OPEN_X : r.plugX)),
   // dev: set health and Dust for the loop tests.
   setWisps: (n: number) => {
     world.player.wisps = n;

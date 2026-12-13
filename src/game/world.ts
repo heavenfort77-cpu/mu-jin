@@ -300,6 +300,12 @@ export class World {
     // Pockets reach 6 in T1 (GDD 6), once the Warden crumbles (studio assumption).
     this.gear.pockets = this.gains[Gain.WardenDone] === 1 ? CONFIG.rogue.pocketsT1 : CONFIG.knight.pockets;
     this.den.setProgress(this.gains[Gain.MatriarchDone] === 1, this.gains[Gain.Shield] === 1);
+    this.syncPlugs();
+  }
+
+  // The plugs live in the shared room data (ROOMS): set them from this world's gains.
+  // Batch 69d: main calls this after the GPU rehearsal's own World has opened them.
+  syncPlugs(): void {
     for (let r = 0; r < ROOMS.length; r++) {
       const room = ROOMS[r]!;
       if (room.plugSolid < 0) continue;
