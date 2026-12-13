@@ -213,6 +213,10 @@ export class World {
   // Called when Mu sweeps the Remnant on a nest rest, so main can voice it (decision 111).
   onSweep: (() => void) | null = null;
   hairballKills = 0;
+  // Batch 95: kills per T2/T3 kind (the narrator's sequences pay off on these).
+  fishKills = 0;
+  fleaKills = 0;
+  roachKills = 0;
   strandsCut = 0;
   // Permanent gains beyond the Elite's (gains.ts); main saves each through onGain.
   readonly gains = new Uint8Array(GAIN_KEYS.length);
@@ -624,6 +628,7 @@ export class World {
       for (let k = 0; k < nn; k++) {
         if (!this.fish.hurt(f, this.player.x)) continue;
         this.killed(fx, fy, SF.motes);
+        this.fishKills++;
         break;
       }
       if (bolt) return true;
@@ -654,6 +659,7 @@ export class World {
       for (let k = 0; k < nn; k++) {
         if (!this.roaches.hurt(r, this.player.x)) continue;
         this.killed(rx, ry, RO.motes);
+        this.roachKills++;
         break;
       }
       if (bolt) return true;
@@ -695,6 +701,7 @@ export class World {
       for (let k = 0; k < nn; k++) {
         if (!this.fleas.hurt(f, this.player.x)) continue;
         this.killed(fx, fy, FL.motes);
+        this.fleaKills++;
         break;
       }
       if (bolt) return true;

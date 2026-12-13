@@ -549,4 +549,85 @@ describe('narrator for T2 and T3 (batch 61)', () => {
     expect(keys()).toContain('n.tut.flip');
     expect(keys()).toContain('n.tut.beam');
   });
+
+});
+
+// Batch 95: the T2/T3 creatures' sequences and the Prism's own fight sequence.
+describe('narrator: the later half (batch 95)', () => {
+  const keysOf = (said: { key: StringKey }[], name: string) => said.map((s) => s.key).filter((k) => k.startsWith(`n.seq.${name}.`));
+  const stepOf = (k: string) => k.split('.')[3];
+  const quiet = (w: World) => {
+    const p = w.player;
+    p.used[0] = 1;
+    p.used[1] = 1;
+    p.used[5] = 1;
+    p.finishers = 1;
+  };
+
+  it('every T2/T3 room fill pool has at least six lines', () => {
+    for (const tag of ['r5', 'r6', 'r9', 'r10', 'r11', 'r12']) expect(POOLS.flat().filter((k) => k.startsWith(`n.f.${tag}.`)).length, tag).toBeGreaterThanOrEqual(6);
+  });
+
+  it('silverfish, flea and roach: in sight, then close, then a kill of that kind; setup, tension, payoff', async () => {
+    const R = await import('../../src/game/rooms');
+    type K = 'fish' | 'flea' | 'roach';
+    const cases: [K, typeof R8, number, number][] = [
+      ['fish', R.R6, N.seqFishSeePx - 40, N.seqFishClosePx - 40],
+      ['flea', R.R11, N.seqFleaSeePx - 40, N.seqFleaClosePx - 40],
+      ['roach', R.R12, N.seqRoachSeePx - 40, N.seqRoachClosePx - 40],
+    ];
+    for (const [name, room, far, near] of cases) {
+      const { w, said, step } = rig(room, 200);
+      quiet(w);
+      w.kills = 5;
+      w.mites.pool.releaseAll();
+      w.fish.pool.releaseAll();
+      w.fleas.pool.releaseAll();
+      w.roaches.pool.releaseAll();
+      const pool = name === 'fish' ? w.fish.pool : name === 'flea' ? w.fleas.pool : w.roaches.pool;
+      const o = pool.acquire() as { x: number; y: number } | null;
+      expect(o, name).not.toBeNull();
+      const pin = (dx: number) => { o!.x = w.player.x + dx; o!.y = w.player.y; };
+      const run = (dx: number, want: number) => {
+        for (let i = 0; i < HZ * 40 && keysOf(said, name).length < want; i++) { w.player.iframes = 1e9; if (dx !== 0) pin(dx); step(); }
+      };
+      run(far, 1);
+      run(near, 2);
+      pool.releaseAll();
+      if (name === 'fish') w.fishKills++;
+      else if (name === 'flea') w.fleaKills++;
+      else w.roachKills++;
+      run(0, 3);
+      expect(keysOf(said, name).map(stepOf), name).toEqual(['setup', 'tense', 'pay']);
+    }
+  });
+
+  it('a kill of another kind does not pay off the silverfish sequence', async () => {
+    const R = await import('../../src/game/rooms');
+    const { w, said, step } = rig(R.R6, 200);
+    quiet(w);
+    w.fish.pool.releaseAll();
+    const o = w.fish.pool.acquire()!;
+    for (let i = 0; i < HZ * 40 && keysOf(said, 'fish').length < 1; i++) { w.player.iframes = 1e9; o.x = w.player.x + N.seqFishSeePx - 40; o.y = w.player.y; step(); }
+    w.fish.pool.releaseAll();
+    w.kills++;
+    w.roachKills++;
+    for (let i = 0; i < HZ * 15; i++) step();
+    expect(keysOf(said, 'fish').map(stepOf)).toEqual(['setup']);
+  });
+
+  it('the Prism has its own sequence (setup, tension when low, payoff on a heal); the beast one stays quiet', () => {
+    const { w, said, step } = rig(HUB, 300);
+    quiet(w);
+    w.prism.fightOn = true;
+    const run = (want: number) => { for (let i = 0; i < HZ * 60 && keysOf(said, 'prism').length < want; i++) { w.player.iframes = 1e9; w.player.wisps = Math.min(w.player.wisps, want >= 2 ? 6 : 20); step(); } };
+    run(1);
+    w.player.wisps = 6;
+    w.player.dust = 0;
+    run(2);
+    w.player.heals++;
+    run(3);
+    expect(keysOf(said, 'prism').map(stepOf)).toEqual(['setup', 'tense', 'pay']);
+    expect(keysOf(said, 'beast')).toEqual([]);
+  });
 });

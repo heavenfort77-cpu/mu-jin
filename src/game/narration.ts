@@ -157,7 +157,8 @@ export const LINES: readonly NLine[] = [
 // Documentary sequences (decision 146): setup, tension, payoff, tied to play. Three variants
 // per step, used in turn. Index: SEQ_MITE, SEQ_HAIR, SEQ_SUN; step 0 setup, 1 tension, 2 payoff.
 // Batch 37: boss fights (beast: Elite, Matriarch, Warden; machine: Mu), the heal, the Remnant.
-export const SEQ_NAMES = ['mite', 'hairball', 'sun', 'beast', 'machine', 'heal', 'remnant'] as const;
+// Batch 95: the silverfish, flea, roach and the Prism's own fight (the Prism left beast).
+export const SEQ_NAMES = ['mite', 'hairball', 'sun', 'beast', 'machine', 'heal', 'remnant', 'fish', 'flea', 'roach', 'prism'] as const;
 const SEQ_MITE = 0;
 const SEQ_HAIR = 1;
 const SEQ_SUN = 2;
@@ -165,6 +166,10 @@ const SEQ_BEAST = 3;
 const SEQ_MACHINE = 4;
 const SEQ_HEAL = 5;
 const SEQ_REMNANT = 6;
+const SEQ_FISH = 7;
+const SEQ_FLEA = 8;
+const SEQ_ROACH = 9;
+const SEQ_PRISM = 10;
 const STEP_NAMES = ['setup', 'tense', 'pay'] as const;
 export const SEQ_LINES: readonly (readonly (readonly StringKey[])[])[] = SEQ_NAMES.map((s) =>
   STEP_NAMES.map((st) => [1, 2, 3].map((i) => `n.seq.${s}.${st}.${i}` as StringKey)),
@@ -244,6 +249,7 @@ export class Narration {
   // Batch 37: steps each boss fight kind has run (beast, machine).
   private beastT = 0;
   private machineT = 0;
+  private prismT = 0;
   seqOut = 0;
   private nearMite = 1e9;
   private nearHair = 1e9;
@@ -463,13 +469,19 @@ export class Narration {
       if (this.sunT > 0 && !quiet && this.t >= this.seqCoolUntil[SEQ_SUN]!) this.seqAsk(SEQ_SUN, 0);
     } else if (this.sunT === 0) this.seqAsk(SEQ_SUN, 2);
     else if (st === 1 && this.sunT >= N.seqSunTenseS * HZ && !quiet) this.seqAsk(SEQ_SUN, 1);
-    const beast = w.arena.fightOn || w.den.fightOn || w.warden.fightOn || w.prism.fightOn;
+    this.seqNear(SEQ_FISH, this.nearFish, N.seqFishSeePx, N.seqFishClosePx, w.fishKills, quiet);
+    this.seqNear(SEQ_FLEA, this.nearFlea, N.seqFleaSeePx, N.seqFleaClosePx, w.fleaKills, quiet);
+    this.seqNear(SEQ_ROACH, this.nearRoach, N.seqRoachSeePx, N.seqRoachClosePx, w.roachKills, quiet);
+    const beast = w.arena.fightOn || w.den.fightOn || w.warden.fightOn;
     const machine = w.mu.on && !w.mu.overheated;
+    const prism = w.prism.fightOn;
     this.beastT = beast ? this.beastT + 1 : 0;
     this.machineT = machine ? this.machineT + 1 : 0;
+    this.prismT = prism ? this.prismT + 1 : 0;
     this.seqFight(SEQ_BEAST, this.beastT, p.heals, p.wisps, quiet);
     this.seqFight(SEQ_MACHINE, this.machineT, p.heals, p.wisps, quiet);
-    this.seqHeal(w, beast || machine, quiet);
+    this.seqFight(SEQ_PRISM, this.prismT, p.heals, p.wisps, quiet);
+    this.seqHeal(w, beast || machine || prism, quiet);
     this.seqRemnant(w, quiet);
   }
 
