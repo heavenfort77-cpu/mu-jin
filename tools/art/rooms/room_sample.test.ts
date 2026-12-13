@@ -50,7 +50,19 @@ it('room sample', async () => {
     const ctx = out.getContext('2d') as any;
     ctx.scale(S, S);
     ctx.drawImage(bg, 0, 0);
-    const dx = 300;
+    // Batch 79: the dustball stands where he can stand: the first x from 300 whose box is
+    // clear of every solid above the floor (he is never inside one).
+    const R0 = Math.round(CONFIG.felt.fluffR * CONFIG.felt.dustK);
+    let dx = 300;
+    const hit = (x: number) => {
+      for (let k = 0; k < so.length; k += 4) {
+        if (so[k + 1] >= L) continue;
+        const a = so[k] - cx, b = a + so[k + 2], t = so[k + 1], u = t + so[k + 3];
+        if (x + R0 > a && x - R0 < b && L - 9 + R0 > t && L - 9 - R0 < u) return true;
+      }
+      return false;
+    };
+    while (hit(dx) && dx < V.width - R0) dx += 10;
     art.drawDust(ctx, dx, L - 9, 20, 1, 1);
     if (room.dockX >= 0 && room.dockX >= cx && room.dockX < cx + V.width) drawMuBody(ctx, room.dockX - cx, L, new MuLook());
     else if (room.muGateX >= 0) drawMuBody(ctx, 640, L, Object.assign(new MuLook(), { slit: true }));
@@ -66,6 +78,6 @@ it('room sample', async () => {
       n++;
       if (ratio(l, core) >= 3 || ratio(l, light) >= 3) ok++;
     }
-    console.log(`ROOMSAMPLE ${name} screen ${sc}: contrast behind dustball ${((100 * ok) / n).toFixed(1)}% (gate 90%)`);
+    console.log(`ROOMSAMPLE ${name} screen ${sc} (dustball x ${dx}): contrast behind dustball ${((100 * ok) / n).toFixed(1)}% (gate 90%)`);
   }
 });
