@@ -668,7 +668,7 @@ function draw(alpha: number): void {
     perf.drawCalls = world.draw(view.ctx, alpha, view.backingScale, input.touchUi);
     worldDraws++;
   } else if (mode === 'game' && phase === 'play') {
-    perf.drawCalls = coldOpen.draw(view.ctx, alpha, view.backingScale, input.touchUi);
+    perf.drawCalls = coldOpen.draw(view.ctx, alpha, view.backingScale, input.touchUi, world.art);
   } else {
     arena.draw(view.ctx, alpha, view.backingScale);
     perf.drawCalls = arena.drawCalls;
@@ -963,7 +963,7 @@ function warmDraw(): void {
   world.draw(view.ctx, 0, view.backingScale, input.touchUi);
   worldDraws++;
   const t1 = performance.now();
-  coldOpen.draw(view.ctx, 0, view.backingScale, input.touchUi);
+  coldOpen.draw(view.ctx, 0, view.backingScale, input.touchUi, world.art);
   const t2 = performance.now();
   // Batch 58: every canvas font drawn once here. The warm world draw above shows no text
   // (Hub, no stamp or card up), and run 104's first frame in Mu's room still drew for
@@ -1102,6 +1102,8 @@ const game = {
       dodges: coldOpen.dodges,
       bumps: coldOpen.bumps,
       swallowed: coldOpen.swallowed,
+      // Batch 102: the felt family and dustball can draw (switch on, sprites baked).
+      felt: CONFIG.felt.coldOpenOn && world.art !== null && world.art.ending !== null && world.art.dust !== null,
     },
     rung: view.rung,
     pixelRatio: view.pixelRatio(),

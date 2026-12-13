@@ -461,8 +461,9 @@ export const CONFIG = {
     // screen, so the family is always in view (owner 2026-12-12: "most would miss it if they
     // don't follow Mu").
     stageScreensX: 1,
-    // Dustball start x, px: beside the family (who sit in the hub's nest at 207-253).
-    dustStartX: 290,
+    // Dustball start x, px: beside the family (who sit in the hub's nest at 202-258).
+    // Batch 102: 290 -> 300 so the felt hero (radius ~19) clears Pa (~21).
+    dustStartX: 300,
     // Where Mu stops after rolling in, as a fraction of the stage width.
     muStopFrac: 0.7,
     // Floor height from the bottom of the room, in px.
@@ -477,8 +478,11 @@ export const CONFIG = {
     dustR: 14,
     // Family members' radius, px.
     familyR: 10,
+    // The dustball's felt sprite health level in the cold open (20 = full, as the world starts).
+    dustWisps: 20,
     // Space between family members in the lint nest, px (they sit centred on it).
-    familySpacePx: 23,
+    // Batch 102: 23 -> 28 for the wider felt family (Ma, Kid, Pa huddle, slight overlap).
+    familySpacePx: 28,
     // Mu body width, px (prototype; MU_SCALE 2 art later).
     muW: 190,
     // Mu turret half-width and height, px (box prototype).
@@ -2106,6 +2110,9 @@ export const CONFIG = {
       // Out-of-focus foreground at the bottom edge.
       fg: '#0e0907',
     },
+    // Batch 102 (2026-12-14): the cold open's family (the ending's warm felt Ma, Kid, Pa) and
+    // dustball (the hero sprite) in felt. Off = the circle prototype. Mu follows felt.mu.on.
+    coldOpenOn: true,
     // Batches 97+: the last box shapes in felt, one atlas (felt.kit) under the loading card,
     // one switch per piece (off = the box prototype). Values are studio proposals.
     kit: {

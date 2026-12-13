@@ -3,7 +3,7 @@
 // 137) and dashes at the dustball twice, the second time where the player's dodges taught it
 // to aim; then it swallows the family and
 // leaves. Playable but cannot be lost. The narrator frames it; the imu line closes it.
-// BOX-AND-SHAPE PROTOTYPE (studio rule 1): shapes only, art after the owner approves the beats.
+// Batch 102: the family and the dustball in felt (CONFIG.felt.coldOpenOn); Mu is the approved sprite.
 
 import { CONFIG, str } from '../config';
 import { Camera } from '../core/camera';
@@ -15,6 +15,7 @@ import { drawPlate, HINT_FONT } from './hints';
 import { drawHubBack, drawNest } from './hubArt';
 import { HUB } from './rooms';
 import { drawMuBody, MuLook } from './muArt';
+import { EndCell, KIN_CELL, type FeltArt } from './felt';
 import { newPose, P_DX, P_FLASH, P_LIFT, restPose, TellKind, tellPose } from './tells';
 
 const T = CONFIG.tells;
@@ -36,6 +37,10 @@ export type PhaseId = (typeof Phase)[keyof typeof Phase];
 
 const C = CONFIG.coldOpen;
 const FAMILY = 3;
+// Batch 102: the family in warm felt (the ending's sprites), in nest order.
+const KIN = [EndCell.Ma, EndCell.Kid, EndCell.Pa] as const;
+const FE = CONFIG.felt.ending;
+const KIN_SY = [FE.ma.sy, FE.kid.sy, FE.pa.sy] as const;
 
 export class ColdOpen {
   readonly roomW = CONFIG.view.width * C.roomScreensX;
@@ -368,7 +373,7 @@ export class ColdOpen {
     return this.muX > -C.muW && this.muX < this.stageW + C.muW;
   }
 
-  draw(ctx: CanvasRenderingContext2D, alpha: number, scale: number, touch = false): number {
+  draw(ctx: CanvasRenderingContext2D, alpha: number, scale: number, touch = false, art: FeltArt | null = null): number {
     const V = CONFIG.view;
     let calls = 0;
     const cx = Math.round(this.cam.viewX(alpha) * scale) / scale;
@@ -379,11 +384,19 @@ export class ColdOpen {
     calls += drawHubBack(ctx, this.floorY, this.roomW, this.roomH, false);
     calls += drawNest(ctx, HUB.nestX, this.floorY, false);
     const a = alpha;
+    // Batch 102: felt sprites when baked and switched on (CONFIG.felt.coldOpenOn); else shapes.
+    const felt = CONFIG.felt.coldOpenOn && art !== null;
+    const kin = felt && art.ending !== null;
     ctx.fillStyle = C.colFamily;
     for (let i = 0; i < FAMILY; i++) {
       if (this.swallowed === FAMILY && this.phase !== Phase.Swallow) break;
       const fx = this.famPX[i]! + (this.famX[i]! - this.famPX[i]!) * a;
       const fy = this.famPY[i]! + (this.famY[i]! - this.famPY[i]!) * a;
+      if (kin) {
+        const ky = fy - CONFIG.felt.coreR * KIN_SY[i]!;
+        calls += art.drawEnd(ctx, KIN[i]!, fx - KIN_CELL / 2, ky - KIN_CELL / 2, KIN_CELL, KIN_CELL);
+        continue;
+      }
       ctx.beginPath();
       ctx.arc(fx, fy - C.familyR, C.familyR, 0, Math.PI * 2);
       ctx.fill();
@@ -391,11 +404,18 @@ export class ColdOpen {
     }
     const mx = this.muPX + (this.muX - this.muPX) * a;
     if (mx - C.muW / 2 < this.roomW) calls += this.drawMu(ctx, mx);
-    ctx.fillStyle = C.colDust;
-    ctx.beginPath();
-    ctx.arc(this.px + (this.x - this.px) * a, this.py + (this.y - this.py) * a - C.dustR, C.dustR, 0, Math.PI * 2);
-    ctx.fill();
-    calls++;
+    const dx = this.px + (this.x - this.px) * a;
+    const dy = this.py + (this.y - this.py) * a;
+    if (felt && art.dust !== null) {
+      // The same sprite and centre the world draws (full health), so the hand-off is seamless.
+      calls += art.drawDust(ctx, dx, dy - CONFIG.player.bodyH / 2, C.dustWisps, 1, 1);
+    } else {
+      ctx.fillStyle = C.colDust;
+      ctx.beginPath();
+      ctx.arc(dx, dy - C.dustR, C.dustR, 0, Math.PI * 2);
+      ctx.fill();
+      calls++;
+    }
     // Move and jump hints above the dustball, after the fade-in, until each is used.
     if (this.total >= C.fadeInS && (!this.moved || !this.jumped)) {
       ctx.font = HINT_FONT;

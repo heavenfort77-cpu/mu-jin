@@ -228,6 +228,9 @@ test('cold open plays to the imu line, then Continue skips it', async ({ page })
   console.log(`GPU rehearsal: entries ${r.warmGpuEntries} steps ${r.warmGpuSteps} draws ${r.warmGpuDraws} ${r.warmGpuMs.toFixed(0)} ms capped=${r.warmGpuCapped}`);
   await page.waitForFunction(() => (window as unknown as W).__game.state().cold.phase === 10, null, { timeout: 150_000 });
   await expect(page.locator('.caption.narrator')).toHaveText(/Imu/);
+  // Batch 102: the cold open drew its felt family and dustball without a thrown draw.
+  expect((await st(page)).cold.felt).toBe(true);
+  expect((await st(page)).errorShown).toBe(false);
   // Batch 6: the world takes over in the same room after the imu line.
   expect((await st(page)).scene).toBe('world');
   // Recorded narrator clips (decision 118): all decoded, every narrator line played as a clip.
