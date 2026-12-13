@@ -8,7 +8,9 @@ const C = CONFIG.coldOpen;
 
 // @hot
 // cableBCut: the right plug (cord toward R1, cable B) hangs loose once cable B is cut.
-export function drawHubBack(ctx: CanvasRenderingContext2D, floorY: number, roomW: number, roomH: number, cableBCut: boolean): number {
+// cordsCut (batch 53): a bit per power cord (R4, R6, R9, R12); four plugs along the door's top
+// edge, cords running up, each one dropping when its cord is cut.
+export function drawHubBack(ctx: CanvasRenderingContext2D, floorY: number, roomW: number, roomH: number, cableBCut: boolean, cordsCut = 0): number {
   ctx.fillStyle = C.colWarm;
   ctx.fillRect(40, floorY - 330, 380, 330);
   ctx.fillStyle = C.colRadiator;
@@ -27,7 +29,15 @@ export function drawHubBack(ctx: CanvasRenderingContext2D, floorY: number, roomW
   ctx.fillStyle = C.colPlug;
   ctx.fillRect(dx - 8, dy + 24, 16, 16);
   ctx.fillRect(dx + 142, dy + 64 + (cableBCut ? C.plugDropPx : 0), 16, 16);
-  return 19;
+  for (let i = 0; i < 4; i++) {
+    const px = dx + 22 + i * 32;
+    const cut = ((cordsCut >> i) & 1) === 1;
+    ctx.fillStyle = C.colCord;
+    ctx.fillRect(px + 4, 0, 3, cut ? dy - 40 : dy - 10);
+    ctx.fillStyle = C.colPlug;
+    ctx.fillRect(px, dy - 14 + (cut ? C.plugDropPx : 0), 12, 12);
+  }
+  return 27;
 }
 // The lint nest (decision 133): a low bowl of fluff with a hollow. The family sleeps in the
 // hub's nest in the cold open; the dustball rests, saves and respawns at nests after it.

@@ -1157,6 +1157,38 @@ export const CONFIG = {
     // attempts) fall from 47 with none to 30 with one and 28 with two (batch 51).
     roachOn: false,
     roachMax: 2,
+    // Batch 53, Mu's power cords (owner, 2026-12-13: "i want full game"; the four-room rush
+    // "should be a difficulty barely doable so that people play full game"). Modelled on
+    // Breath of the Wild, where each freed Divine Beast takes 1/8 of Calamity Ganon's health
+    // and the unfreed ones' bosses join the fight. Four cords (R4, R6, R9, R12) feed Mu's
+    // dock; each one cut weakens Mu. All four cut = the full-game fight, the values above
+    // unchanged. Proposals, tuned by the rush sweep (tests/unit/rush.test.ts).
+    // Switch: the cords scale Mu (false: no cords, as before batch 53).
+    cordsOn: true,
+    // Mu runs all four modes whatever he owns (false: one per ability owned plus one, GDD 9).
+    // Off: with all four and no Compress or Draft Dash, bots won 1 of 90 attempts even with
+    // every cord cut (batch 53 probe), so the rush's Mu keeps the modes he can answer.
+    allModes: false,
+    // Heat per phase grows by this fraction of heatPerPhase per uncut cord (none cut = 2x).
+    cordHeatK: 0.5,
+    // Each uncut cord adds this to the time between dock pauses (the heal windows), s.
+    cordDockS: 4,
+    // Each uncut cord speeds Mu up by this fraction: its dash and drive, its rests and its
+    // tells (none cut = 1.4x, the fairness cap). Tells never drop under cordTellMinS, s.
+    cordPaceK: 0.1,
+    cordTellMinS: 0.4,
+    // With at least this many cords uncut, Mu's dash and edge brush are heavy hits (8 wisps,
+    // GDD 4's heavy class) and its grit standard (4).
+    cordHeavyAt: 3,
+    // Each uncut cord takes this fraction off the Dust he gains in the fight (Mu's intake at
+    // full power swallows the dust knocked loose): none cut = 0.2x, so few heals.
+    cordDustK: 0.25,
+    // R12's cord uncut: Roach Sentinels come out of the dock on each dock pause (roachOn:
+    // from phase 4, for all).
+    cordRoach: true,
+    // ... from this phase, at most this many alive at once.
+    cordRoachPhase: 1,
+    cordRoachMax: 3,
     // A ring is grit: a projectile hit (the Goggles' ward takes one), this many wisps.
     spotWisps: 3,
     // In phase 4 every fourth move (moves 2, 6, 10...) is a Spot Clean.

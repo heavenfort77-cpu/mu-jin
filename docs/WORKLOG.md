@@ -1669,3 +1669,43 @@ Sweeps (t2sweep.test.ts): one run per profile flipped between win and loss with 
   PASS, stress 1.04 PASS, Warden 0.93 FAIL (code untouched since batch 31), runner-cap control
   FAIL as always. The 0.93 moves between scenes on unchanged code (runs 89, 93, 94): owner call.
 - Local: npm run check exit 0, unit 458/458, page 6252.3 kB.
+
+## Batch 53 (2026-12-13): Mu's power cords, the full game as the way
+- Owner (13:44-13:47): "i want full game"; "4 room should be at a difficulty high that low% can
+  do it. refer to any game that have this sort of mechanism to skip"; "it should be a
+  difficulty barely doable so that people play full game". Before this, a player could reach
+  Mu after 4 of 12 rooms (hub, R1, R3, R7), and Mu was easiest that way (2 phases).
+- Reference: Breath of the Wild. Calamity Ganon has 8,000 HP; each freed Divine Beast takes
+  1/8 (4,000 with all four), and the unfreed beasts' bosses join the fight. Super Metroid's
+  low% runs are the speedrun culture this targets.
+- Built (all proposals, CONFIG.mu.cord*): four cords feed Mu's dock, in R4 (arena end, past the
+  Warden), R6 (past the Prism, before the drop home), R9 (before the bin slot), R12 (between
+  the sentinels). A slash cuts one (gains CordR4-CordR12, ids 37-40, appended). Mu's door in the
+  hub shows four more plugs that drop when cut. Each uncut cord: Heat per phase +50%; dock
+  pauses +4 s apart; Mu's pace +10% (dash, drive, rests, tells; 1.4x cap with none cut, tells
+  never under 0.4 s); Dust gained in the fight -25% (none cut: no Dust, so no heals). Three or
+  more uncut: the dash and edge brush are heavy hits (8 wisps), grit standard (4). R12's cord
+  uncut: Roach Sentinels come out on each dock pause from phase 1, up to 3. All four cut is the
+  full-game fight exactly as before (proof below).
+- Rejected while tuning (rush probe, T0 kit, 0 cords): Mu in all four modes whatever he owns
+  (CONFIG.mu.allModes, kept off): with no Compress or Draft Dash bots won 1 of 90 even with
+  every cord cut (25-minute stalls in phase 4). Heat alone (2x-3.75x): bots healed through
+  12-18 minute fights and still won 60-90%; length is not difficulty.
+- Bot changes (tests/unit/bots.ts): the rush's answers (Spot Clean: climb the wall on its side
+  by wall-jumps and hold above the rings; Max Suction: onto Mu's top when close); and Mu's dash
+  is seen `react` steps after it starts (it was flat across skills, so expert, average and
+  novice gave identical results). Re-measured baselines: T2 mu4 54 of 90 (was 47); T1 mu3
+  Needle-only average and novice now lose 5 of 5 (time out). Same numbers with
+  CONFIG.mu.cordsOn false, so these moved with the bot, not the game.
+- tests/unit/rush.test.ts: T0 kit (Needle, Knight, Lens) x 3 skills x 20 starts against Mu with
+  no cords cut: 16 of 180 wins (Needle 1/1/1, Knight 1/6/6, Lens 0/0/0), tells at least
+  0.43 s; the same kit with all four cut 155 of 180. Knight average/novice beating the expert
+  is a bot artifact (open). Ramp, T0 kit (probe): 1 cut 25-60%, 2-3 cut 50-100%.
+- The expert skip (no wall-jump; decision 95 gives Mu 1 phase) against no cords: Needle bots
+  won 19 of 60 (probe), easier than the rush's 2-phase fight. Owner call: keep the skip's
+  1-phase reward, or give it the rush's fight.
+- Full game: the T3 walker cuts all four on its route (R9's cord moved before the slot so the
+  way to R12 passes it); t3run asserts it. Walker 960.2 s (Mu 72.0 s).
+- Old saves: a save from before batch 53 has no cords cut, so its Mu fight is the rush's until
+  the player cuts them (every cord stays reachable).
+- Local: npm run check exit 0, unit 466/466, page 6254.5 kB.

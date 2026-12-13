@@ -57,6 +57,8 @@ describe('T3 end to end (batch 52)', () => {
     hubCrackToMu();
     look();
     expect(w.mu.phases).toBe(4);
+    // Batch 53: the full game cuts all four of Mu's power cords on the way.
+    expect(w.cordsUncut()).toBe(0);
     w.player.iframes = 1e9;
     R.t += muFight3(w, R.inp, 900, { react: AVERAGE.react, heal: true });
     expect(w.mu.overheated).toBe(true);

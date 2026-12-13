@@ -27,7 +27,7 @@ import { Gear, ITEM_BALLOON, ITEM_BATTERY, ITEM_CARDS, ITEM_CLOAK, ITEM_DRYER, I
 import { EndState, Ending } from './ending';
 import { MuFight, MuMove } from './muFight';
 import { Traps } from './traps';
-import { doorAt, doorOpen, drawFeatures, hitCableA, hitPlug } from './roomFeatures';
+import { doorAt, doorOpen, drawFeatures, hitCableA, hitCord, hitPlug } from './roomFeatures';
 import { GATE_OPEN_X, HUB, isCrack, R7, ROOMS, type RoomDef } from './rooms';
 import { newPose, P_DX, P_DY, P_FLASH, P_SX, P_SY, restPose, TellKind, tellPose } from './tells';
 
@@ -257,7 +257,8 @@ export class World {
     // A Prism shattered with the Wire not yet taken: it still lies where it fell (batch 42).
     this.wireX = room.prismX !== undefined && this.gains[Gain.PrismDone] === 1 && this.gains[Gain.Wire] === 0 ? this.prism.x : -1;
     this.pinX = room.wardenX >= 0 && this.gains[Gain.WardenDone] === 1 && this.gains[Gain.Pin] === 0 ? room.wardenX + CONFIG.rogue.pinInPx : -1;
-    this.mu.reset(room, this.muPhases(), this.muSuckPhase(), this.muSpotPhase());
+    this.mu.reset(room, this.muPhases(), this.muSuckPhase(), this.muSpotPhase(), this.cordsUncut());
+    this.player.dustK = 1;
     this.traps.spawn(room);
     this.motes.releaseAll();
     this.flecks.releaseAll();
@@ -435,6 +436,12 @@ export class World {
     if (this.gains[Gain.CableA] === 0 && hitCableA(this.room, b)) {
       this.gain(Gain.CableA);
       this.fleckBurst(this.room.cableAX, this.room.cableAY - CONFIG.eliteArena.plugY);
+      this.sfx.play(S.feltPuff);
+    }
+    const cg = this.room.cordGain;
+    if (cg !== undefined && this.gains[cg] === 0 && hitCord(this.room, b)) {
+      this.gain(cg);
+      this.fleckBurst(this.room.cordX!, this.room.cordY! - CONFIG.eliteArena.plugY);
       this.sfx.play(S.feltPuff);
     }
     if (hitPlug(this.room, b, p.y)) {
@@ -984,7 +991,7 @@ export class World {
     this.den.spawn(this.room, this.hairballs);
     this.warden.spawn(this.room);
     this.prism.spawn(this.room);
-    this.mu.reset(this.room, this.muPhases(), this.muSuckPhase(), this.muSpotPhase());
+    this.mu.reset(this.room, this.muPhases(), this.muSuckPhase(), this.muSpotPhase(), this.cordsUncut());
     if (this.onRest !== null) this.onRest(this.room.id);
   }
 
@@ -1043,17 +1050,54 @@ export class World {
 
   // Phases: one per ability owned plus one (T0: 2 with wall-jump; 1 after the skip; T1:
   // Compress adds Max Suction as the last).
+  // One phase per ability owned plus one (decision 28); CONFIG.mu.allModes (batch 53, off):
+  // all four whatever he owns.
   private muPhases(): number {
+    if (U_MU.allModes) return 4;
     return 1 + (this.gains[Gain.Cling] === 1 ? 1 : 0) + (this.gains[Gain.Compress] === 1 ? 1 : 0) + (this.gains[Gain.Dash] === 1 ? 1 : 0);
   }
 
   private muSuckPhase(): number {
+    if (U_MU.allModes) return 3;
     return this.gains[Gain.Compress] === 1 ? 1 + (this.gains[Gain.Cling] === 1 ? 1 : 0) + 1 : 99;
   }
 
   // Batch 45: Draft Dash owned adds the last phase, Purge Overdrive / Spot Clean (GDD 9).
   private muSpotPhase(): number {
+    if (U_MU.allModes) return 4;
     return this.gains[Gain.Dash] === 1 ? this.muPhases() : 99;
+  }
+
+  // Batch 53: which cords are cut, a bit per cord (R4, R6, R9, R12), for the door's plugs.
+  private cordsCutMask(): number {
+    const g = this.gains;
+    return g[Gain.CordR4]! | (g[Gain.CordR6]! << 1) | (g[Gain.CordR9]! << 2) | (g[Gain.CordR12]! << 3);
+  }
+
+  // Batch 53: Mu's power cords still uncut (0 with the switch off).
+  cordsUncut(): number {
+    if (!U_MU.cordsOn) return 0;
+    const g = this.gains;
+    return 4 - g[Gain.CordR4]! - g[Gain.CordR6]! - g[Gain.CordR9]! - g[Gain.CordR12]!;
+  }
+
+  // Batch 53: Roach Sentinels in the Mu fight: for everyone (roachOn), or while R12's cord
+  // is uncut (cordRoach, the cords' Breath of the Wild rule).
+  private muRoaches(): boolean {
+    return U_MU.roachOn || (U_MU.cordsOn && U_MU.cordRoach && this.gains[Gain.CordR12] === 0);
+  }
+
+  // Sentinels alive at once: roachMax, or cordRoachMax with R12's cord uncut (batch 53).
+  private roachCap(): number {
+    return U_MU.roachOn ? U_MU.roachMax : U_MU.cordRoachMax;
+  }
+
+  // The phase sentinels start in: Spot Clean's (roachOn, batch 51); with R12's cord uncut,
+  // CONFIG.mu.cordRoachPhase (batch 53).
+  private roachPhase(): number {
+    const mu = this.mu;
+    if (U_MU.roachOn) return mu.spotPhase;
+    return U_MU.cordRoachPhase;
   }
 
   // The Mu fight: starts past the gate (the skip is logged when he came without wall-jump);
@@ -1067,6 +1111,7 @@ export class World {
       if (this.gains[Gain.Cling] === 0) this.gain(Gain.Skip);
       mu.start(room, this.habitKey());
     }
+    p.dustK = mu.on ? mu.dustK : 1;
     const top = room.floorY - CONFIG.coldOpen.muH;
     const riding = p.onGround && Math.abs(p.y - top) < 1 && Math.abs(p.x - mu.x) < CONFIG.coldOpen.muW / 2 + P.bodyHalfW;
     mu.step(room, p, this.mites);
@@ -1078,7 +1123,7 @@ export class World {
       mu.line = null;
     }
     // Batch 51: from phase 4 a dock pause sends a Roach Sentinel out beside the dock.
-    if (U_MU.roachOn && mu.on && mu.phase >= mu.spotPhase && mu.state === MuMove.Dock && mu.t === 1 && this.roaches.pool.count < U_MU.roachMax) {
+    if (mu.on && mu.phase >= this.roachPhase() && mu.state === MuMove.Dock && mu.t === 1 && this.roaches.pool.count < this.roachCap() && this.muRoaches()) {
       const side = p.x < mu.x ? -1 : 1;
       if (this.roaches.spawnAt(mu.x + side * (CONFIG.coldOpen.muW / 2 + RO.halfW + 8), room.floorY, side) !== null) {
         mu.sentinels++;
@@ -1110,7 +1155,7 @@ export class World {
     if (g >= 0) {
       const o = mu.grit.active[g]!;
       mu.grit.release(o);
-      if (!this.blocked(o.x - p.x)) p.shotHit(CONFIG.mu.gritWisps, o.x);
+      if (!this.blocked(o.x - p.x)) p.shotHit(this.mu.gritW, o.x);
     }
     if (mu.overheated && this.gains[Gain.MuDone] === 0) this.gain(Gain.MuDone);
     if (mu.overheated && !mu.on && !this.endingBegun) {
@@ -1646,11 +1691,11 @@ export class World {
     ctx.fillStyle = room.hubArt ? CONFIG.coldOpen.colBack : W.colCarpetBack;
     ctx.fillRect(cx, cy, V.width, V.height);
     calls++;
-    if (room.hubArt) calls += drawHubBack(ctx, room.floorY, room.w, room.h, this.arena.cableCut);
+    if (room.hubArt) calls += drawHubBack(ctx, room.floorY, room.w, room.h, this.arena.cableCut, this.cordsCutMask());
     const felt = this.art !== null && this.art.roomReady(room);
     if (felt) calls += this.art!.drawRoom(ctx, room, cx);
     calls += this.drawRoom(ctx, felt);
-    calls += drawFeatures(ctx, room, this.bobT, this.gains[Gain.CableA] === 1, this.arena.cableCut, this.nearDoor);
+    calls += drawFeatures(ctx, room, this.bobT, this.gains[Gain.CableA] === 1, this.arena.cableCut, this.nearDoor, room.cordGain !== undefined && this.gains[room.cordGain] === 1);
     calls += this.traps.draw(ctx, room);
     calls += this.arena.draw(ctx, room);
     calls += this.den.draw(ctx, room);

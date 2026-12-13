@@ -11,7 +11,6 @@ import { MuMove } from './muFight';
 import type { World } from './world';
 
 const P = CONFIG.player;
-const MU = CONFIG.mu;
 const CO = CONFIG.coldOpen;
 const WD = CONFIG.warden;
 
@@ -49,8 +48,8 @@ export class PerfBot {
     if (this.kind === PerfFight.Mu) {
       const mu = w.mu;
       if (mu.on) {
-        if (mu.phase < mu.phases && mu.heat < (mu.phases - 1) * MU.heatPerPhase - 1) mu.heat = (mu.phases - 1) * MU.heatPerPhase - 1;
-        if (mu.phase === mu.phases && mu.heat > mu.heatMax() - MU.heatPerPhase * 0.5) mu.heat = mu.floor() + 1;
+        if (mu.phase < mu.phases && mu.heat < (mu.phases - 1) * mu.heatPer - 1) mu.heat = (mu.phases - 1) * mu.heatPer - 1;
+        if (mu.phase === mu.phases && mu.heat > mu.heatMax() - mu.heatPer * 0.5) mu.heat = mu.floor() + 1;
         tx = mu.x;
         reach = CO.muW / 2 + 30;
         const inFront = (p.x - mu.x) * mu.dir > 0;

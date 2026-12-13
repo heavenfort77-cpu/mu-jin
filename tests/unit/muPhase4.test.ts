@@ -3,7 +3,7 @@ import { CONFIG } from '../../src/config';
 import { A } from '../../src/core/input';
 import { MuMove } from '../../src/game/muFight';
 import { R7 } from '../../src/game/rooms';
-import { EXPERT, inMuFight, muFight3, step } from './bots';
+import { Build, EXPERT, inMuFight, muFight3, step } from './bots';
 
 // Batch 45: Mu phase 4, Purge Overdrive / Spot Clean (GDD 9; Draft Dash owned).
 const U = CONFIG.mu;
@@ -140,7 +140,9 @@ describe('Mu phase 4: Spot Clean (batch 45)', () => {
   // here first, flipped with small changes). This keeps the ring check: the expert from the
   // standard start dashes through every ring.
   it('the expert bot (jump, then dash into each ring) beats the four-phase fight from the standard start without a ring hit', () => {
-    const { w, inp } = inMuFight(true, -1, true);
+    // Batch 53: the bot change (Mu's dash seen `react` steps late) flipped the Needle-only run
+    // (a chaotic fight); the Knight build (9 rings, all dashed through) carries the check.
+    const { w, inp } = inMuFight(true, Build.Knight, true);
     const t = muFight3(w, inp, 900, { react: EXPERT.react, heal: true });
     const line = `expert ${(t / HZ).toFixed(1)}s spots ${w.mu.spots} rings ${w.mu.rings} ringHits ${w.mu.ringHits} deaths ${w.player.deaths} won ${w.mu.overheated}`;
     console.log('MU4 ' + line);

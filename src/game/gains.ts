@@ -51,6 +51,12 @@ export const Gain = {
   CacheR11: 35,
   // Batch 50 (T3): R12's Dust cache.
   CacheR12: 36,
+  // Batch 53: Mu's four power cords (owner, 2026-12-13: the full game is the way, the
+  // four-room rush barely doable). Each one cut weakens Mu (CONFIG.mu.cord*).
+  CordR4: 37,
+  CordR6: 38,
+  CordR9: 39,
+  CordR12: 40,
 } as const;
 export type GainId = (typeof Gain)[keyof typeof Gain];
 
@@ -93,4 +99,8 @@ export const GAIN_KEYS: readonly string[] = [
   'foil',
   'cacheR11',
   'cacheR12',
+  'cordR4',
+  'cordR6',
+  'cordR9',
+  'cordR12',
 ];

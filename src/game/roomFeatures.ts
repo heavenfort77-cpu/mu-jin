@@ -48,7 +48,22 @@ export function hitCableA(room: RoomDef, b: Float32Array): boolean {
   return overlaps(b, room.cableAX - F.cableHalfW, 0, F.cableHalfW * 2, room.cableAY);
 }
 
-export function drawFeatures(ctx: CanvasRenderingContext2D, room: RoomDef, t: number, cableACut: boolean, cableBCut: boolean, nearDoor: number): number {
+// Batch 53: one of Mu's power cords, hung like cable A.
+export function hitCord(room: RoomDef, b: Float32Array): boolean {
+  if (room.cordX === undefined) return false;
+  return overlaps(b, room.cordX - F.cableHalfW, 0, F.cableHalfW * 2, room.cordY!);
+}
+
+function drawCable(ctx: CanvasRenderingContext2D, cx: number, cy: number, cut: boolean): void {
+  const x = cx - F.cableHalfW / 2;
+  if (!cut) ctx.fillRect(x, 0, F.cableHalfW, cy);
+  else {
+    ctx.fillRect(x, 0, F.cableHalfW, cy * F.cutTopK);
+    ctx.fillRect(x, cy - F.cutStubPx, F.cableHalfW, F.cutStubPx);
+  }
+}
+
+export function drawFeatures(ctx: CanvasRenderingContext2D, room: RoomDef, t: number, cableACut: boolean, cableBCut: boolean, nearDoor: number, cordCut = false): number {
   let calls = 0;
   const u = room.updrafts;
   if (u.length > 0) {
@@ -90,12 +105,12 @@ export function drawFeatures(ctx: CanvasRenderingContext2D, room: RoomDef, t: nu
   }
   if (room.cableAX >= 0) {
     ctx.fillStyle = F.colCable;
-    const x = room.cableAX - F.cableHalfW / 2;
-    if (!cableACut) ctx.fillRect(x, 0, F.cableHalfW, room.cableAY);
-    else {
-      ctx.fillRect(x, 0, F.cableHalfW, room.cableAY * F.cutTopK);
-      ctx.fillRect(x, room.cableAY - F.cutStubPx, F.cableHalfW, F.cutStubPx);
-    }
+    drawCable(ctx, room.cableAX, room.cableAY, cableACut);
+    calls++;
+  }
+  if (room.cordX !== undefined) {
+    ctx.fillStyle = F.colCable;
+    drawCable(ctx, room.cordX, room.cordY!, cordCut);
     calls++;
   }
   if (room.plugSolid >= 0) {

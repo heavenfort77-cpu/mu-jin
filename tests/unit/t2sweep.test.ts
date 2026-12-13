@@ -72,13 +72,16 @@ const PRISM_WINS: Record<string, number[]> = {
   rogue: [5, 5, 5],
   mix: [5, 5, 5],
 };
+// Batch 53: re-measured after the bot began seeing Mu's dash `react` steps late (it was flat
+// across skills): 54 of 90 (was 47). Identical with CONFIG.mu.cordsOn false, so a bot change;
+// the full-game fight (all four cords cut) is the batch 46 fight.
 const MU4_WINS: Record<string, number[]> = {
-  'needle-only': [2, 1, 0],
-  knight: [2, 2, 3],
-  rogue: [4, 3, 3],
-  mix: [4, 4, 3],
-  mage: [3, 3, 3],
-  archer: [2, 3, 2],
+  'needle-only': [2, 1, 1],
+  knight: [5, 3, 4],
+  rogue: [4, 3, 2],
+  mix: [4, 2, 3],
+  mage: [5, 5, 4],
+  archer: [3, 2, 1],
 };
 const out: string[] = [];
 

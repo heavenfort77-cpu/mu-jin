@@ -24,11 +24,14 @@ function step(w: World, inp: Input, held: number[] = [], moveX = 0) {
   inp.moveX = moveX;
   w.step(inp);
 }
+// Batch 53: all four power cords cut, so these tests keep the base fight (the cords' scaling
+// is tested in rush.test.ts).
 function inFight(cling = true) {
   const w = new World();
   w.gains.fill(0);
   w.gear.setMask(0);
   if (cling) w.gains[Gain.Cling] = 1;
+  for (const g of [Gain.CordR4, Gain.CordR6, Gain.CordR9, Gain.CordR12]) w.gains[g] = 1;
   w.applyGains();
   w.applyLoadout();
   w.enterAtNest(R7.id);

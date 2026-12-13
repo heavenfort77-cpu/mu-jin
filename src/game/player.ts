@@ -146,6 +146,8 @@ export class Player {
   slams = 0;
   wallSide = 0;
   clinging = false;
+  // Batch 53: Dust gained is scaled by this (Mu's uncut cords swallow it; 1 elsewhere).
+  dustK = 1;
   wallJumpT = 0;
   wallJumpDir = 0;
   wallJumps = 0;
@@ -925,7 +927,7 @@ export class Player {
   // A needle hit landed: Dust, and recoil on a side slash. A down slash does not bounce
   // (decision 129).
   onSlashHit(): void {
-    this.dust = Math.min(this.dustCap, this.dust + P.dustPerHit);
+    this.dust = Math.min(this.dustCap, this.dust + P.dustPerHit * this.dustK);
     // Draft Dash (GDD 7 proposal): a melee hit in the air gives the dash back.
     if (!this.onGround && CONFIG.dash.resetOnHit) this.airDashSpent = false;
     if (this.slashDir === SlashDir.Side) {
@@ -943,11 +945,11 @@ export class Player {
 
   // A Lens bolt landed: projectile Dust (GDD 4).
   onBoltHit(): void {
-    this.dust = Math.min(this.dustCap, this.dust + CONFIG.lens.dustPerHit);
+    this.dust = Math.min(this.dustCap, this.dust + CONFIG.lens.dustPerHit * this.dustK);
   }
 
   addMote(): void {
-    this.dust = Math.min(this.dustCap, this.dust + P.dustPerMote);
+    this.dust = Math.min(this.dustCap, this.dust + P.dustPerMote * this.dustK);
   }
 
   // Enemy hit, in the GDD 4 resolve order: i-frames, then evasion (the Tissue Cloak: every

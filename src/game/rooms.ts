@@ -36,6 +36,11 @@ export interface RoomDef {
   fleas?: Float32Array;
   // Batch 48: Roach Sentinels' start x on the floor.
   roaches?: Float32Array;
+  // Batch 53: one of Mu's power cords, hanging from the ceiling to y at x (a slash cuts it),
+  // and the gain that records the cut. Absent: no cord.
+  cordX?: number;
+  cordY?: number;
+  cordGain?: number;
   // Tangled Hairballs' start x on the floor (batch 8b).
   hairballs: Float32Array;
   // Sunbeams as x, width pairs (floor to ceiling): drain Dust, charge the Lens's pips.
@@ -414,6 +419,10 @@ const R4_PIT_W = 120;
 const R4_PIT_D = 50;
 export const R4: RoomDef = {
   id: RoomId.R4,
+  // Batch 53: Mu's power cord here (proposal: past the Warden, arena end).
+  cordX: R4W - 100,
+  cordY: FLOOR,
+  cordGain: Gain.CordR4,
   w: R4W,
   h: H,
   floorY: FLOOR,
@@ -610,6 +619,10 @@ const R6_EXIT_X = R6W - 180;
 export const R6: RoomDef = {
   ...R8,
   id: RoomId.R6,
+  // Batch 53: Mu's power cord here (proposal: past the Prism, before the drop home).
+  cordX: R6W - 150,
+  cordY: FLOOR,
+  cordGain: Gain.CordR6,
   w: R6W,
   solids: Float32Array.of(
     0, FLOOR, 700, H - FLOOR,
@@ -671,6 +684,10 @@ export const R9_GAPS = Float32Array.of(860, 1420, 1640, 2200);
 export const R9: RoomDef = {
   ...R8,
   id: RoomId.R9,
+  // Batch 53: Mu's power cord here (proposal: before the bin slot, on the way to R12).
+  cordX: R9_SLOT_X - 180,
+  cordY: FLOOR,
+  cordGain: Gain.CordR9,
   w: R9W,
   solids: Float32Array.of(
     0, FLOOR, R9W, H - FLOOR,
@@ -806,6 +823,10 @@ export const R12_FOLD_X = R12W - 300;
 export const R12: RoomDef = {
   ...R8,
   id: RoomId.R12,
+  // Batch 53: Mu's power cord here (proposal: between the two sentinels).
+  cordX: 1400,
+  cordY: FLOOR,
+  cordGain: Gain.CordR12,
   w: R12W,
   solids: Float32Array.of(
     0, FLOOR, R12W, H - FLOOR,

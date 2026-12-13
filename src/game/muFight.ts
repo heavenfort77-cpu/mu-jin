@@ -94,6 +94,17 @@ export class MuFight {
   readonly ringX = new Float32Array(U.spotWaves * 2);
   // Batch 51: Roach Sentinels sent out (the world spawns them on a dock pause in phase 4).
   sentinels = 0;
+  // Batch 53: power cords still uncut this fight (0-4); Heat per phase scales with them.
+  uncut = 0;
+  heatPer: number = U.heatPerPhase;
+  pace = 1;
+  // Batch 53: the fight's Dust gain factor (the world hands it to the player while Mu is on).
+  dustK = 1;
+  // Batch 53: the dash and edge brush's wisps, and the grit's (heavier with cords uncut).
+  dashW: number = U.dashWisps;
+  gritW: number = U.gritWisps;
+  private dashTell1Steps = steps(U.dashTellS);
+  private dashTell2Steps = steps(U.dashTellS2);
   overheated = false;
   // Steps since the last dock pause; moves started (for the Edge Clean turn).
   sinceDock = 0;
@@ -148,12 +159,12 @@ export class MuFight {
   private readonly pose = newPose();
   private readonly look = new MuLook();
   private readonly introSteps = steps(U.introS);
-  private readonly restSteps = steps(U.restS);
+  private restSteps = steps(U.restS);
   private readonly bumpSteps = steps(U.bumpS);
-  private readonly flickSteps = steps(U.flickTellS);
-  private readonly edgeTellSteps = steps(U.edgeTellS);
+  private flickSteps = steps(U.flickTellS);
+  private edgeTellSteps = steps(U.edgeTellS);
   private readonly edgeSteps = steps(U.edgeS);
-  private readonly dockEvery = steps(U.dockEveryS);
+  private dockEvery = steps(U.dockEveryS);
   private readonly dockStay = steps(U.dockStayS);
   private readonly miteEvery = steps(U.miteEveryS);
   private readonly overheatSteps = steps(U.overheatS);
@@ -172,21 +183,43 @@ export class MuFight {
   }
 
   heatMax(): number {
-    return U.heatPerPhase * this.phases;
+    return this.heatPer * this.phases;
   }
 
   // The phase floor: Heat never vents below the line of the phase reached (decision 55).
   floor(): number {
-    return (this.phase - 1) * U.heatPerPhase;
+    return (this.phase - 1) * this.heatPer;
   }
 
   dashTellSteps(): number {
-    return steps(this.phase >= 2 ? U.dashTellS2 : U.dashTellS);
+    return this.phase >= 2 ? this.dashTell2Steps : this.dashTell1Steps;
+  }
+
+  // Batch 53: Mu's pace with `uncut` cords (1 with all cut): faster moves and rests, shorter
+  // tells, never under cordTellMinS.
+  private setPace(uncut: number): void {
+    const k = 1 + U.cordPaceK * uncut;
+    const tell = (s: number): number => Math.max(steps(U.cordTellMinS), steps(s / k));
+    this.pace = k;
+    this.dustK = Math.max(0, 1 - U.cordDustK * uncut);
+    const heavy = uncut >= U.cordHeavyAt;
+    this.dashW = heavy ? U.dashWisps * 2 : U.dashWisps;
+    this.gritW = heavy ? U.gritWisps * 2 : U.gritWisps;
+    this.restSteps = steps(U.restS / k);
+    this.flickSteps = tell(U.flickTellS);
+    this.edgeTellSteps = tell(U.edgeTellS);
+    this.dashTell1Steps = tell(U.dashTellS);
+    this.dashTell2Steps = tell(U.dashTellS2);
   }
 
   // Room entry, a nest rest, a death: Mu back at its dock, gate open, memory wiped (53).
-  // suckPhase: the phase Max Suction joins (99 none).
-  reset(room: RoomDef, phases: number, suckPhase = 99, spotPhase = 99): void {
+  // suckPhase: the phase Max Suction joins (99 none). uncut: power cords still uncut (batch
+  // 53): each adds cordHeatK to the Heat per phase and cordDockS between dock pauses.
+  reset(room: RoomDef, phases: number, suckPhase = 99, spotPhase = 99, uncut = 0): void {
+    this.uncut = uncut;
+    this.heatPer = U.heatPerPhase * (1 + U.cordHeatK * uncut);
+    this.dockEvery = steps(U.dockEveryS + U.cordDockS * uncut);
+    this.setPace(uncut);
     this.on = false;
     this.state = MuMove.Off;
     this.t = 0;
@@ -252,7 +285,7 @@ export class MuFight {
     } else if (s === MuMove.DashTell) {
       if (this.t >= this.dashTellSteps()) this.endTell(MuMove.Dash);
     } else if (s === MuMove.Dash) {
-      if (this.drive(this.target, U.dashSpeed)) {
+      if (this.drive(this.target, U.dashSpeed * this.pace)) {
         if (Math.abs(p.x - this.x) > U.fooledPx) {
           this.fooled++;
           this.line = 'mu.recalc';
@@ -268,13 +301,13 @@ export class MuFight {
       }
     } else if (s === MuMove.EdgeDrive) {
       const wallX = this.edgeSide > 0 ? room.w - C.muW / 2 : room.muGateX + CONFIG.eliteArena.gateW + C.muW / 2;
-      if (this.drive(wallX, U.driveSpeed)) this.go(MuMove.EdgeTell);
+      if (this.drive(wallX, U.driveSpeed * this.pace)) this.go(MuMove.EdgeTell);
     } else if (s === MuMove.EdgeTell) {
       if (this.t >= this.edgeTellSteps) this.endTell(MuMove.Edge);
     } else if (s === MuMove.Edge) {
       if (this.t >= this.edgeSteps) this.go(MuMove.Idle);
     } else if (s === MuMove.Dock) {
-      if (this.drive(room.dockX, U.driveSpeed)) {
+      if (this.drive(room.dockX, U.driveSpeed * this.pace)) {
         if (this.t >= this.dockStay) {
           this.sinceDock = 0;
           this.go(MuMove.Idle);
@@ -441,13 +474,13 @@ export class MuFight {
   // Dev and tests: Heat to just past the start of phase n (a running fight only).
   toPhase(n: number): void {
     if (!this.on || n < 1 || n > this.phases) return;
-    this.heat = Math.max(this.heat, (n - 1) * U.heatPerPhase + 1);
+    this.heat = Math.max(this.heat, (n - 1) * this.heatPer + 1);
     this.addHeat(0);
   }
 
   private addHeat(h: number): void {
     this.heat += h;
-    while (this.phase < this.phases && this.heat >= this.phase * U.heatPerPhase) {
+    while (this.phase < this.phases && this.heat >= this.phase * this.heatPer) {
       this.phase++;
       this.line = this.phase === this.spotPhase ? 'mu.spot' : this.phase === this.suckPhase ? 'mu.maxSuction' : 'mu.edge';
     }
@@ -471,7 +504,7 @@ export class MuFight {
     if (this.state === MuMove.Edge) {
       const wallX = this.edgeSide > 0 ? this.x + C.muW / 2 : this.x - C.muW / 2;
       const inX = this.edgeSide > 0 ? p.x > wallX - U.edgeReachPx : p.x < wallX + U.edgeReachPx;
-      if (inX && p.y > this.edgeY - U.edgeBandUp && p.y < this.edgeY + U.edgeBandDown && p.y < floorY - C.muH) return U.dashWisps;
+      if (inX && p.y > this.edgeY - U.edgeBandUp && p.y < this.edgeY + U.edgeBandDown && p.y < floorY - C.muH) return this.dashW;
     }
     const top = floorY - C.muH;
     // Spot Clean: the spinning top throws him (only after its tell) when his feet touch it, not
@@ -489,7 +522,7 @@ export class MuFight {
     if (cy + P.coreR < top) return 0;
     if (this.state !== MuMove.Dash) return 0;
     if (U.dashFrontOnly && (p.x - this.x) * this.dir < 0) return 0;
-    return U.dashWisps;
+    return this.dashW;
   }
 
   // Overlapping the body from the side (not on top): the x to push him out to, or NaN.

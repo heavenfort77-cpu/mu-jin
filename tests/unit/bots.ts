@@ -234,11 +234,13 @@ export function wardenFight(w: World, inp: Input, sk: Skill, mon: Monitor, maxS 
 // ---- Mu, three phases (batch 30) ----
 
 // The Mu fight with the given gains (wall-jump always; Compress unless told not to).
-export function inMuFight(compress = true, build = -1, dash = false) {
+// Batch 53: `cords` power cords cut (default all four: the full-game fight, unchanged).
+export function inMuFight(compress = true, build = -1, dash = false, cords = 4) {
   const w = new World();
   w.gains.fill(0);
   w.gear.setMask(0);
   w.gains[Gain.Cling] = 1;
+  cutCords(w, cords);
   if (compress) w.gains[Gain.Compress] = 1;
   if (dash) w.gains[Gain.Dash] = 1;
   if (build >= 0) {
@@ -253,6 +255,12 @@ export function inMuFight(compress = true, build = -1, dash = false) {
   const inp = new Input();
   for (let i = 0; i < 400 && !w.mu.on; i++) step(w, inp, [], 1);
   return { w, inp, lines };
+}
+
+// Batch 53: cut the first n of Mu's power cords (R4, R6, R9, R12 order).
+export function cutCords(w: World, n: number): void {
+  const c = [Gain.CordR4, Gain.CordR6, Gain.CordR9, Gain.CordR12];
+  for (let i = 0; i < 4; i++) w.gains[c[i]!] = i < n ? 1 : 0;
 }
 
 const MU_BOT: Skill = { react: 0, heal: true };
@@ -273,6 +281,12 @@ const LEAVE_PX = 50;
 const ROACH_KEEP = CONFIG.roach.halfW + CONFIG.roach.slamPx + 40;
 // The Lens fights Mu from range (batch 46): this far off its side, px.
 const LENS_RANGE = 200;
+// Batch 53, the rush (no Draft Dash, no Compress): GDD 9's other answers. Spot Clean: run to
+// the wall on its own side of Mu and climb it by wall-jumps (Static Cling), staying above the
+// rings (CONFIG.mu.spotH) until they are gone. Max Suction in front and close: jump onto Mu's
+// top (no pull there); farther: run. WALL_JUMP_PX: jump for the wall from this far off it.
+const WALL_JUMP_PX = 70;
+const ON_TOP_PX = 120;
 
 function ringNear(w: World, x: number): number {
   const r = w.mu.ringX;
@@ -291,6 +305,9 @@ export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT) {
   let last = -99;
   let ring = 0;
   let ringSeen = 0;
+  let wallDir = 0;
+  const noDash = w.gains[Gain.Dash] !== 1;
+  const noFold = w.gains[Gain.Compress] !== 1;
   for (t = 0; t < HZ * maxS && w.mu.on && w.player.deaths === 0; t++) {
     const p = w.player;
     const mu = w.mu;
@@ -328,6 +345,20 @@ export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT) {
     const U = CONFIG.mu;
     const gap = Math.round(U.spotGapS * HZ);
     const leaving = (mu.state === MuMove.SpotTell && mu.t >= Math.round(U.spotTellS * HZ) - SPAWN_LEAD) || (mu.spotFlare() && gap - (mu.t % gap) <= SPAWN_LEAD);
+    const spotSeen = (mu.state === MuMove.SpotTell && mu.t >= sk.react) || mu.state === MuMove.Spot;
+    if (noDash && (spotSeen || (wallDir !== 0 && rd < 1e9))) {
+      // The rush's Spot Clean answer: the wall on his side of Mu, climbed and held.
+      if (wallDir === 0) wallDir = p.x < mu.x ? -1 : 1;
+      const wallX = wallDir < 0 ? GATE + CONFIG.eliteArena.gateW : R7.w;
+      const off = Math.abs(wallX - p.x);
+      mx = wallDir;
+      if (p.onGround && off < WALL_JUMP_PX && inp.held[A.Jump] === 0) held.push(A.Jump);
+      else if (!p.onGround && p.vy < 0 && inp.held[A.Jump] === 1) held.push(A.Jump);
+      else if (!p.onGround && p.wallSide !== 0 && inp.held[A.Jump] === 0) held.push(A.Jump);
+      step(w, inp, held, mx);
+      continue;
+    }
+    wallDir = 0;
     if (ring === 0 && leaving && ad < CO.muW / 2 + LEAVE_PX && p.onGround && !p.compressed) {
       held.push(A.Jump);
       ring = 4;
@@ -363,13 +394,20 @@ export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT) {
       // caught close as one leaves, the jump above clears it while it is still low.
       if (ad < CO.muW / 2 + 170) mx = -toward;
       if (p.x < GATE + 40 || p.x > R7.w - 40) mx = 0;
+    } else if (sucking && inFront && noFold) {
+      // The rush's Max Suction answer: onto its top when close, else run.
+      if (ad < CO.muW / 2 + ON_TOP_PX) {
+        mx = toward;
+        if (p.onGround) held.push(A.Jump);
+      } else mx = -toward;
     } else if (sucking && inFront) {
       if (p.compressed) held.push(A.Down);
       else if (ad < CO.muW / 2 + 230 && p.onGround) held.push(A.Down, A.Ability);
       else mx = -toward;
     } else if (p.compressed) {
       if (t % 2 === 0) held.push(A.Jump);
-    } else if (mu.state === MuMove.Dash && Math.sign(-dx) === mu.dir && ad < 230) {
+    } else if (mu.state === MuMove.Dash && mu.t >= sk.react && Math.sign(-dx) === mu.dir && ad < 230) {
+      // Batch 53: the dash is seen `react` steps after it starts (it was flat before).
       if (p.onGround) held.push(A.Jump);
     } else if (roachDanger) {
       // Batch 51: a sentinel rearing up or slamming at him: out of its reach.

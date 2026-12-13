@@ -78,8 +78,12 @@ describe('T1 bot sweep (batch 32)', () => {
         log(r);
         expect(r.minTell).toBeGreaterThanOrEqual(0.4);
         // Baseline (batch 32): every build at every level overheats the three-phase Mu on
-        // its first try.
-        expect([r.won, r.tries]).toEqual([true, 1]);
+        // its first try. Batch 53: the bot now sees Mu's dash `react` steps late (it was
+        // flat across skills); the Needle-only average and novice bots then run out of time
+        // in all 5 tries. Same numbers with CONFIG.mu.cordsOn false (a bot change, not a
+        // game change).
+        const lose = b === Build.Needle && sk !== EXPERT;
+        expect([r.won, r.tries]).toEqual(lose ? [false, 5] : [true, 1]);
       });
     }
   }
