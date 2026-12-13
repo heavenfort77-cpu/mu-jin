@@ -702,6 +702,50 @@ export const CONFIG = {
     tellBackPx: 5,
   },
 
+  // Batch 47 (T3): the Static Flea (GDD 8, ranged). Values are proposals.
+  flea: {
+    // Body half-width and height, px; needle hits to kill.
+    halfW: 8,
+    h: 10,
+    hp: 2,
+    // Notices him within this many px across and up or down.
+    noticeX: 360,
+    noticeY: 160,
+    // Closer than this it hops back before shooting: px, hop speed across and up, gravity.
+    keepPx: 130,
+    hopVx: 3,
+    hopVy: -5,
+    grav: 0.4,
+    // The tell (crouches, its legs glow), s (fairness: at least 0.4 s); rest after a shot, s.
+    tellS: 0.5,
+    restS: 1.4,
+    staggerS: 0.25,
+    knockVx: 4,
+    // Touching it: a chip hit, wisps; Dust motes it drops.
+    contactWisps: 2,
+    motes: 2,
+    pool: 10,
+    // The orb: speed across, px per step (its distance times orbAimK, between orbSpeed and
+    // orbSpeedMax), launch speed up, gravity, bounce kept, bounces before it fades, life s,
+    // radius px, wisps (a projectile hit; the Goggles' ward takes one).
+    orbSpeed: 2.5,
+    orbSpeedMax: 5,
+    orbAimK: 0.012,
+    orbVy: -5,
+    orbGrav: 0.25,
+    orbBounceK: 0.7,
+    orbBounces: 3,
+    orbLifeS: 3.5,
+    orbR: 6,
+    orbWisps: 3,
+    orbPool: 12,
+    // Tell pose: body height factor; colours.
+    tellSy: 0.6,
+    colFlea: '#5d4f6e',
+    colGlow: '#9fd8ff',
+    colOrb: '#cfefff',
+  },
+
   // Batch 8b: the Tangled Hairball (GDD 8, T0 bruiser). Values are proposals.
   hairball: {
     // Ball radius, px (the body box is 2r wide and 2r tall).

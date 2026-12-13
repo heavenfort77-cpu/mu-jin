@@ -32,6 +32,8 @@ export interface RoomDef {
   mites: Float32Array;
   // Batch 39: Silverfish spawn x on the floor (T2 rooms; absent elsewhere).
   silverfish?: Float32Array;
+  // Batch 47: Static Fleas, (x, y) pairs (each sits on the solid top at y).
+  fleas?: Float32Array;
   // Tangled Hairballs' start x on the floor (batch 8b).
   hairballs: Float32Array;
   // Sunbeams as x, width pairs (floor to ceiling): drain Dust, charge the Lens's pips.
@@ -864,4 +866,16 @@ export const MAGE_TEST: RoomDef = {
   hairballs: Float32Array.of(),
   silverfish: Float32Array.of(1650),
   items: Float32Array.of(380, FLOOR, Gain.Robe, 480, FLOOR, Gain.Battery, 580, FLOOR, Gain.Balloon, 680, FLOOR, Gain.Rubber),
+};
+
+// Batch 47: the Static Flea test room (dev #flea, id 105): three fleas on the floor, no other
+// enemies or items.
+export const FLEA_TEST: RoomDef = {
+  ...ROGUE_TEST,
+  id: 105 as RoomIdT,
+  mites: Float32Array.of(),
+  hairballs: Float32Array.of(),
+  silverfish: Float32Array.of(),
+  fleas: Float32Array.of(900, FLOOR, 1300, FLOOR, 1700, FLOOR),
+  items: Float32Array.of(),
 };

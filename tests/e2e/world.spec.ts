@@ -425,3 +425,13 @@ test('mu4: the dev link gives a four-phase fight; a Spot Clean plays and draws w
   await waitSteps(page, 120);
   noErrors(errors);
 });
+
+// Batch 47: #flea, the Static Flea test room: fleas tell, shoot and draw their orbs.
+test('flea: the test room plays; fleas shoot their orbs without errors', async ({ page }) => {
+  const errors = await boot(page);
+  await page.evaluate(() => (window as unknown as W).__game.fleaTest());
+  await page.waitForFunction(() => (window as unknown as W).__game.state().world.fleaShots > 0, null, { timeout: 60_000, polling: 250 });
+  await waitSteps(page, 120);
+  expect((await st(page)).world.room).toBe(105);
+  noErrors(errors);
+});

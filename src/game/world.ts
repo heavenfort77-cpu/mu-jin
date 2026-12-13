@@ -13,6 +13,7 @@ import { Arena } from './arena';
 import { BState, Hairballs, Kind, KINDS, type Strand } from './hairballs';
 import { Mites, MState, type Mite } from './mites';
 import { FState, Silverfish } from './silverfish';
+import { Fleas, LState } from './flea';
 import { Cause, Player, PState, SlashDir, Weapon } from './player';
 import { Den } from './den';
 import { Warden } from './warden';
@@ -41,6 +42,7 @@ function restoreWebs(room: RoomDef): void {
 const P = CONFIG.player;
 const M = CONFIG.mite;
 const SF = CONFIG.silverfish;
+const FL = CONFIG.flea;
 const RM = CONFIG.remnant;
 const B = CONFIG.hairball;
 const E = CONFIG.elite;
@@ -83,6 +85,8 @@ export class World {
   readonly mites = new Mites();
   // Batch 39: Silverfish (T2).
   readonly fish = new Silverfish();
+  // Batch 47: Static Fleas and their spark orbs (T3).
+  readonly fleas = new Fleas();
   readonly hairballs = new Hairballs();
   readonly arena = new Arena();
   readonly den = new Den();
@@ -238,6 +242,7 @@ export class World {
     this.cam.setRoom(room.w, room.h);
     this.mites.spawnRoom(room);
     this.fish.spawnRoom(room);
+    this.fleas.spawnRoom(room);
     this.hairballs.spawnRoom(room);
     this.arena.spawn(room, this.hairballs);
     this.den.spawn(room, this.hairballs);
@@ -338,6 +343,7 @@ export class World {
     if (p.state === PState.Dead && p.stateT >= p.deathSteps) this.startFade(this.nestRoom, this.nestRoom.nestX, true);
     this.mites.step(this.room, p.x, p.y);
     this.fish.step(this.room, p.x, p.y);
+    this.fleas.step(this.room, p.x, p.y);
     this.hairballs.step(this.room, p.x, p.y);
     this.shakeMites();
     if (p.state === PState.Play) {
@@ -451,6 +457,7 @@ export class World {
     if (this.prismHits(b, id, n, bolt) && bolt) return true;
     if (this.miteHits(b, id, n, bolt) && bolt) return true;
     if (this.fishHits(b, id, n, bolt) && bolt) return true;
+    if (this.fleaHits(b, id, n, bolt) && bolt) return true;
     if (this.hairballHits(b, id, n, bolt) && bolt) return true;
     // The needle and bolts cut strands in the air.
     const st = this.hairballs.strands.active;
@@ -560,6 +567,40 @@ export class World {
         this.killed(fx, fy, SF.motes);
         break;
       }
+      if (bolt) return true;
+    }
+    return false;
+  }
+
+  // Batch 47: a Static Flea takes every hit (no armour); a slash or a bolt pops its orbs.
+  private fleaHits(b: Float32Array, id: number, n: number, bolt: boolean): boolean {
+    const a = this.fleas.pool.active;
+    for (let i = this.fleas.pool.count - 1; i >= 0; i--) {
+      const f = a[i]!;
+      if (f.hitBy === id) continue;
+      if (f.x + FL.halfW < b[0]! || f.x - FL.halfW > b[0]! + b[2]!) continue;
+      if (f.y < b[1]! || f.y - FL.h > b[1]! + b[3]!) continue;
+      f.hitBy = id;
+      const nn = this.critN(n, bolt, f.x, f.dir);
+      this.fleckBurst(f.x, f.y - FL.h / 2);
+      this.paid(bolt, nn, f.x, f.y - FL.h / 2);
+      const fx = f.x;
+      const fy = f.y;
+      for (let k = 0; k < nn; k++) {
+        if (!this.fleas.hurt(f, this.player.x)) continue;
+        this.killed(fx, fy, FL.motes);
+        break;
+      }
+      if (bolt) return true;
+    }
+    const o = this.fleas.orbs.active;
+    for (let i = this.fleas.orbs.count - 1; i >= 0; i--) {
+      const q = o[i]!;
+      if (q.x + FL.orbR < b[0]! || q.x - FL.orbR > b[0]! + b[2]!) continue;
+      // q.y is its bottom (where it bounces); its centre is orbR above.
+      if (q.y < b[1]! || q.y - 2 * FL.orbR > b[1]! + b[3]!) continue;
+      this.fleas.pop(q);
+      this.sfx.play(S.wardTick);
       if (bolt) return true;
     }
     return false;
@@ -759,6 +800,29 @@ export class World {
       p.hurt(f.state === FState.Lunge ? SF.lungeWisps : SF.contactWisps, f.x);
       return;
     }
+    const la = this.fleas.pool.active;
+    for (let i = 0; i < this.fleas.pool.count; i++) {
+      const f = la[i]!;
+      if (f.state === LState.Stagger) continue;
+      if (p.x + r < f.x - FL.halfW || p.x - r > f.x + FL.halfW) continue;
+      if (cy + r < f.y - FL.h || cy - r > f.y) continue;
+      p.cause = Cause.Mite;
+      p.hurt(FL.contactWisps, f.x);
+      return;
+    }
+    // A spark orb reaching his core: a projectile hit; the orb is spent either way.
+    const oa = this.fleas.orbs.active;
+    for (let i = this.fleas.orbs.count - 1; i >= 0; i--) {
+      const o = oa[i]!;
+      const dx = o.x - p.x;
+      const dy = o.y - FL.orbR - cy;
+      const rr = r + FL.orbR;
+      if (dx * dx + dy * dy > rr * rr) continue;
+      this.fleas.orbs.release(o);
+      p.cause = Cause.Spark;
+      if (!this.blocked(o.x - p.x)) p.shotHit(FL.orbWisps, o.x);
+      return;
+    }
     const hb = this.hairballs.pool.active;
     for (let i = 0; i < this.hairballs.pool.count; i++) {
       const o = hb[i]!;
@@ -841,6 +905,7 @@ export class World {
     this.nestRoom = this.room;
     this.mites.spawnRoom(this.room);
     this.fish.spawnRoom(this.room);
+    this.fleas.spawnRoom(this.room);
     this.hairballs.spawnRoom(this.room);
     this.arena.spawn(this.room, this.hairballs);
     this.den.spawn(this.room, this.hairballs);
@@ -1516,6 +1581,7 @@ export class World {
     calls += this.drawGlyphs(ctx, touch);
     calls += this.drawMites(ctx, alpha);
     calls += this.drawFish(ctx, alpha);
+    calls += this.drawFleas(ctx, alpha);
     calls += this.drawHairballs(ctx, alpha);
     calls += this.drawBits(ctx, alpha);
     calls += this.drawRemnant(ctx);
@@ -1653,6 +1719,47 @@ export class World {
       ctx.fillRect(f.dir > 0 ? x + dx + w / 6 : x + dx - w / 2, f.y - h, w / 3, h);
     }
     return n;
+  }
+
+  // Batch 47: Static Fleas, box prototype. The tell is a pose on its body: it crouches and
+  // its legs glow brighter through the tell, then one short flash (decision 137). Orbs are
+  // the attack itself.
+  private drawFleas(ctx: CanvasRenderingContext2D, alpha: number): number {
+    const a = this.fleas.pool.active;
+    const n = this.fleas.pool.count;
+    const flashS = CONFIG.tells.flashS;
+    const tellSteps = this.fleas.tellSteps;
+    for (let i = 0; i < n; i++) {
+      const f = a[i]!;
+      const x = f.px + (f.x - f.px) * alpha;
+      const y = f.py + (f.y - f.py) * alpha;
+      const tell = f.state === LState.Tell;
+      const h = FL.h * (tell ? FL.tellSy : 1);
+      const flash = tell && f.t >= tellSteps - Math.round(flashS * HZ);
+      ctx.fillStyle = flash ? W.colMiteFlash : FL.colFlea;
+      ctx.fillRect(x - FL.halfW, y - h, FL.halfW * 2, h);
+      if (tell) {
+        ctx.globalAlpha = Math.min(1, 0.3 + f.t / tellSteps);
+        ctx.fillStyle = FL.colGlow;
+        ctx.fillRect(x - FL.halfW - 2, y - 3, FL.halfW * 2 + 4, 3);
+        ctx.globalAlpha = 1;
+      }
+    }
+    const o = this.fleas.orbs.active;
+    const m = this.fleas.orbs.count;
+    if (m > 0) {
+      ctx.fillStyle = FL.colOrb;
+      ctx.beginPath();
+      for (let i = 0; i < m; i++) {
+        const q = o[i]!;
+        const qx = q.px + (q.x - q.px) * alpha;
+        const qy = q.py + (q.y - q.py) * alpha;
+        ctx.moveTo(qx + FL.orbR, qy - FL.orbR);
+        ctx.arc(qx, qy - FL.orbR, FL.orbR, 0, Math.PI * 2);
+      }
+      ctx.fill();
+    }
+    return n + (m > 0 ? 1 : 0);
   }
 
   private drawMites(ctx: CanvasRenderingContext2D, alpha: number): number {

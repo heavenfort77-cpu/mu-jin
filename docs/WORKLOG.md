@@ -1559,3 +1559,20 @@ Sweeps (t2sweep.test.ts): one run per profile flipped between win and loss with 
   pooled (r1 0.86, r2 0.95, r3 0.99); Warden 0.99, stress 0.99; p95, worst, heap, fights,
   sounds PASS; runner-cap control FAIL as always. Not explained; the fps-gate owner call.
 - Local: npm run check exit 0, unit 418/418.
+
+## Batch 47 (2026-12-13, T3): the Static Flea
+- src/game/flea.ts (CONFIG.flea, proposals): sits; in sight (360 across, 160 up or down) it
+  faces him; closer than 130 px it hops back first. Tell 0.5 s on its body (crouches, a glow
+  band at its legs brightening, a flash at the end; tellSmall cue). Then a spark orb in an
+  arc toward him (speed by distance, 2.5-5 px/step), bouncing up to 3 times along floors,
+  turning at walls, fading after 3.5 s; 3 wisps, a projectile hit (Goggles' ward, Cause
+  Spark). A slash or a bolt pops an orb. 2 needle hits kill a flea (no armour); touching
+  it is a chip hit (2). Pools: 10 fleas, 12 orbs. Rest 1.4 s after a shot.
+- RoomDef.fleas (x, y pairs). Dev: #flea test room (id 105, three fleas), hook fleaTest(),
+  state().world fleas / fleaShots / orbsPopped. The narrator's tell-quiet flag includes it.
+- Not yet: the Chain arc does not reach fleas; fleas placed in T3 rooms (batches 49-50).
+- tests/unit/flea.test.ts (8): tell at least 0.4 s; hop back; orb bounces then fades; an orb
+  hits a standing player for 3, a slash pops it; bots clear three fleas: expert 7.4 s,
+  average 7.5 s, novice 7.6 s, 0 hits, 3 shots, all popped; mutation (0.2 s tell) caught.
+  e2e "flea" (CI).
+- Local: npm run check exit 0, unit 426/426, page 6244.3 kB.
