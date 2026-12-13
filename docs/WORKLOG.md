@@ -2012,3 +2012,10 @@ Sweeps (t2sweep.test.ts): one run per profile flipped between win and loss with 
   a gate): reference 6 s, stress 6 s, then traces Mu entry 1 and, as the same-page control,
   Mu entry 2 (8 s game time each). Prints frames >= 25 ms with gc/compile/draw/audio ms and
   the top events inside. playwright.config: perf-trace joins the perf project. No game code.
+- Run 115 (152516b, dispatch trace=true; game code as 113/114): checks PASS (477/477, e2e 44).
+  Trace: one page, Mu entry 1 frames 241, long 0, gc 8.1 ms, compile 18.0 ms; entry 2 frames
+  246, long 0, gc 12.3 ms, compile 7.5 ms. Not reproduced. Perf: long-frame gate PASS (0
+  logged); fps PASS mu 1.02, warden 0.98, mu4 1.08, rush 1.01, prism 1.00; FAIL stress 0.93
+  (r1 0.93, r2 0.88: on below off in all 8 pairs of both orders, so not drift; r3 1.01).
+  Stress read 1.04 (run 113) and 1.07 (run 114) on the same code.
+- Batch 67b: the trace job traces 6 fresh pages (the long frame comes in some runs only).

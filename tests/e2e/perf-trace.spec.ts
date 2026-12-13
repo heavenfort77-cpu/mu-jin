@@ -67,30 +67,38 @@ function report(tag: string, raw: Buffer): void {
   }
 }
 
-test('trace: first and second Mu fight entry, main thread', async ({ page, browser }) => {
+// Run 115: one page, no long frame in either entry; the long frame comes in some runs only
+// (runs 104, 106, 111, 114), so each job traces PAGES fresh pages.
+const PAGES = 6;
+
+test('trace: first and second Mu fight entry, main thread, fresh pages', async ({ browser }) => {
   test.skip(process.env.PERF_TRACE !== '1', 'dispatch only');
-  test.setTimeout(900_000);
-  let label = 'boot';
-  page.on('console', (m) => {
-    const t = m.text();
-    if (t.startsWith('[long-frame]')) console.log(`TRACE game-longframe ${label}: ${t.slice(13, 240)}`);
-  });
-  await boot(page, '?tier=desktop&pr=1.5&perf=1');
-  // As the perf run's round 1 before Mu: the reference room, then the stress arena.
-  for (const s of ['reference', 'stress'] as const) {
-    label = s;
-    await page.evaluate((x) => (window as unknown as W).__game.setScene(x), s);
-    await untilGameTime(page, 6);
-  }
+  test.setTimeout(1_200_000);
   const cats = ['devtools.timeline', 'v8', 'v8.execute', 'disabled-by-default-v8.gc', 'disabled-by-default-v8.compile', 'blink', 'webaudio'];
-  for (const entry of [1, 2]) {
-    label = `mu entry ${entry}`;
-    await browser.startTracing(page, { categories: cats });
-    await page.evaluate(() => (window as unknown as W).__game.perfFight('mu'));
-    await untilGameTime(page, ENTRY_S);
-    report(`e${entry}`, await browser.stopTracing());
-    label = 'stress between';
-    await page.evaluate(() => (window as unknown as W).__game.setScene('stress'));
-    await untilGameTime(page, 6);
+  for (let pg = 1; pg <= PAGES; pg++) {
+    const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1 });
+    let label = `p${pg} boot`;
+    page.on('console', (m) => {
+      const t = m.text();
+      if (t.startsWith('[long-frame]')) console.log(`TRACE game-longframe ${label}: ${t.slice(13, 240)}`);
+    });
+    await boot(page, '?tier=desktop&pr=1.5&perf=1');
+    // As the perf run's round 1 before Mu: the reference room, then the stress arena.
+    for (const s of ['reference', 'stress'] as const) {
+      label = `p${pg} ${s}`;
+      await page.evaluate((x) => (window as unknown as W).__game.setScene(x), s);
+      await untilGameTime(page, 6);
+    }
+    for (const entry of [1, 2]) {
+      label = `p${pg} mu entry ${entry}`;
+      await browser.startTracing(page, { categories: cats });
+      await page.evaluate(() => (window as unknown as W).__game.perfFight('mu'));
+      await untilGameTime(page, ENTRY_S);
+      report(`p${pg} e${entry}`, await browser.stopTracing());
+      label = `p${pg} stress between`;
+      await page.evaluate(() => (window as unknown as W).__game.setScene('stress'));
+      await untilGameTime(page, 6);
+    }
+    await page.close();
   }
 });
