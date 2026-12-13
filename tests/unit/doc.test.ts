@@ -4,7 +4,8 @@ import { BakeCache } from '../../src/core/bake';
 import { Input } from '../../src/core/input';
 import { Doc, Species } from '../../src/game/doc';
 import { FeltArt, Kit } from '../../src/game/felt';
-import { R1 } from '../../src/game/rooms';
+import { R1, ROOMS } from '../../src/game/rooms';
+import { drawFeatures } from '../../src/game/roomFeatures';
 import { World } from '../../src/game/world';
 
 // Batch 22: the documentary layer and Macro Felt in the game.
@@ -196,6 +197,38 @@ describe('kit atlas (batches 97+)', () => {
         expect(art.drawKitBox(c, id, 100, 100, 20, 10)).toBe(1);
       }
       expect(StubCanvas.calls.filter((k) => k === 'drawImage').length).toBe(Object.values(Kit).length * 2);
+    } finally {
+      g.OffscreenCanvas = old;
+    }
+  });
+
+  // Batch 104: doors, cables, cords and the plug draw from the kit (no box fills), cut or not.
+  it('room features draw in felt in every room, cut and uncut', () => {
+    const g = globalThis as unknown as { OffscreenCanvas?: unknown };
+    const old = g.OffscreenCanvas;
+    g.OffscreenCanvas = StubCanvas;
+    try {
+      const art = new FeltArt(new BakeCache());
+      art.bakeSprites();
+      const c = new StubCanvas(1, 1).getContext() as unknown as CanvasRenderingContext2D;
+      let rooms = 0;
+      for (const room of ROOMS) {
+        for (const cut of [false, true]) {
+          StubCanvas.calls = [];
+          const n = drawFeatures(c, room, 0, cut, cut, -1, cut, true, art);
+          let want = 0;
+          const d = room.doors;
+          for (let i = 0; i < d.length; i += 8) if (d[i + 7] === 0 || !room.hubArt) want += d[i + 7] === 3 || d[i + 7] === 4 ? 0 : 1;
+          if (room.cableAX >= 0) want += cut ? 4 : 1;
+          if (room.cordX !== undefined) want += cut ? 4 : 1;
+          if (room.plugSolid >= 0) want++;
+          if (room.vent !== undefined) want++;
+          expect(StubCanvas.calls.filter((k) => k === 'drawImage').length).toBe(want);
+          expect(n).toBeGreaterThanOrEqual(want);
+          if (want > 0) rooms++;
+        }
+      }
+      expect(rooms).toBeGreaterThan(10);
     } finally {
       g.OffscreenCanvas = old;
     }

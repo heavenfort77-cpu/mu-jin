@@ -2149,6 +2149,26 @@ export const CONFIG = {
       grilleOn: true,
       grilleGlowRgb: '255,170,110',
       grilleGlowAlpha: 0.28,
+      // Batch 104: room features in felt, one switch each. Doorways: a burrow mouth inset by
+      // doorInsetPx for its frayed rim (fibre count, felt dark/mid/lit), a warm floor light
+      // (r,g,b) and alpha at its foot. The Up arrow over an open door is unchanged.
+      doorOn: true,
+      doorInsetPx: 4,
+      doorFibres: 260,
+      // Share of the upper-left fibres that catch the light.
+      doorLitShare: 0.3,
+      doorFelt: ['#2a1f19', '#5a4636', '#a08468'],
+      doorGlowRgb: '255,190,130',
+      doorGlowAlpha: 0.16,
+      // Cable A and Mu's power cords: a felt-wrapped jacket (dark, mid, lit), a twist every
+      // cableTwistPx; cut cables keep their lengths (CONFIG.features) with frayed copper ends.
+      cableOn: true,
+      cableJacket: ['#4a423a', '#8a7f72', '#c4b8a6'],
+      cableTwistPx: 5,
+      // The hub's shortcut plug: moulded plastic (dark, mid, lit) and brass prongs (dark, mid, lit).
+      plugOn: true,
+      plugBody: ['#7d7266', '#b8ac9c', '#ece4d6'],
+      brass: ['#7a5a22', '#c9a24a', '#f3dc92'],
       // A soft glow under a thing lying on the floor (r,g,b), alpha.
       glowRgb: '255,226,170',
       glowAlpha: 0.35,

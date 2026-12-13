@@ -3,7 +3,7 @@
 // the state (gains); these are the checks and the drawing, free of allocations.
 
 import { CONFIG } from '../config';
-import { Kit, type FeltArt } from './felt';
+import { CABLE_CELL_W, Kit, type FeltArt } from './felt';
 import { DOOR_CABLES, DOOR_CRACK, DOOR_CRACK_CABLES, DOOR_OPEN, GATE_OPEN_X, isCrack, type RoomDef } from './rooms';
 
 const F = CONFIG.features;
@@ -56,14 +56,29 @@ export function hitCord(room: RoomDef, b: Float32Array): boolean {
   return overlaps(b, room.cordX - F.cableHalfW, 0, F.cableHalfW * 2, room.cordY!);
 }
 
-function drawCable(ctx: CanvasRenderingContext2D, cx: number, cy: number, cut: boolean): void {
+// A hanging cable from the ceiling to cy; cut leaves cutTopK of it hanging and a stub on the
+// floor. Felt (batch 104: cropped jacket and frayed ends) when the kit is baked, else boxes.
+function drawCable(ctx: CanvasRenderingContext2D, cx: number, cy: number, cut: boolean, art: FeltArt | null): number {
+  if (CONFIG.felt.kit.cableOn && art !== null && art.kit !== null) {
+    const x = cx - CABLE_CELL_W / 2;
+    if (!cut) return art.drawKitTop(ctx, Kit.Cable, x, 0, cy);
+    const top = cy * F.cutTopK;
+    let n = art.drawKitTop(ctx, Kit.Cable, x, 0, top - FRAY / 2);
+    n += art.drawKit(ctx, Kit.FrayDown, cx, top, 1);
+    n += art.drawKitTop(ctx, Kit.Cable, x, cy - F.cutStubPx + FRAY / 2, F.cutStubPx - FRAY / 2);
+    return n + art.drawKit(ctx, Kit.FrayUp, cx, cy - F.cutStubPx + FRAY / 2, 1);
+  }
+  ctx.fillStyle = F.colCable;
   const x = cx - F.cableHalfW / 2;
   if (!cut) ctx.fillRect(x, 0, F.cableHalfW, cy);
   else {
     ctx.fillRect(x, 0, F.cableHalfW, cy * F.cutTopK);
     ctx.fillRect(x, cy - F.cutStubPx, F.cableHalfW, F.cutStubPx);
   }
+  return 1;
 }
+// The frayed end cell's height, px (half of it overlaps the jacket).
+const FRAY = 12;
 
 export function drawFeatures(ctx: CanvasRenderingContext2D, room: RoomDef, t: number, cableACut: boolean, cableBCut: boolean, nearDoor: number, cordCut = false, cords = true, art: FeltArt | null = null): number {
   let calls = 0;
@@ -89,6 +104,10 @@ export function drawFeatures(ctx: CanvasRenderingContext2D, room: RoomDef, t: nu
       continue;
     }
     if (room.hubArt && d[i + 7]! !== DOOR_OPEN) continue;
+    if (CONFIG.felt.kit.doorOn && art !== null && art.kit !== null) {
+      calls += art.drawKitBox(ctx, Kit.Door, d[i]!, d[i + 1]!, d[i + 2]!, d[i + 3]!);
+      continue;
+    }
     ctx.fillStyle = F.colDoorway;
     ctx.fillRect(d[i]!, d[i + 1]!, d[i + 2]!, d[i + 3]!);
     calls++;
@@ -105,11 +124,7 @@ export function drawFeatures(ctx: CanvasRenderingContext2D, room: RoomDef, t: nu
     ctx.fill();
     calls++;
   }
-  if (room.cableAX >= 0) {
-    ctx.fillStyle = F.colCable;
-    drawCable(ctx, room.cableAX, room.cableAY, cableACut);
-    calls++;
-  }
+  if (room.cableAX >= 0) calls += drawCable(ctx, room.cableAX, room.cableAY, cableACut, art);
   if (room.vent !== undefined) {
     // The duct grille: felt when the kit atlas is baked (batch 101), else a dark slot with
     // three bars (box prototype).
@@ -124,15 +139,13 @@ export function drawFeatures(ctx: CanvasRenderingContext2D, room: RoomDef, t: nu
       calls += 4;
     }
   }
-  if (room.cordX !== undefined) {
-    ctx.fillStyle = F.colCable;
-    drawCable(ctx, room.cordX, room.cordY!, cordCut);
-    calls++;
-  }
+  if (room.cordX !== undefined) calls += drawCable(ctx, room.cordX, room.cordY!, cordCut, art);
   if (room.plugSolid >= 0) {
     const s = room.solids;
     const i = room.plugSolid * 4;
-    if (s[i]! !== GATE_OPEN_X) {
+    if (s[i]! !== GATE_OPEN_X && CONFIG.felt.kit.plugOn && art !== null && art.kit !== null) {
+      calls += art.drawKitBox(ctx, Kit.Plug, s[i]!, s[i + 1]!, s[i + 2]!, s[i + 3]!);
+    } else if (s[i]! !== GATE_OPEN_X) {
       ctx.fillStyle = F.colPlug;
       ctx.fillRect(s[i]!, s[i + 1]!, s[i + 2]!, s[i + 3]!);
       calls++;

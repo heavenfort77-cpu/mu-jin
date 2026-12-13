@@ -2884,8 +2884,11 @@ export const Kit = {
   Pin: 0, Wire: 1, Ring: 2, Web: 3,
   SparkStub: 4, SparkTip: 5, SparkTipTell: 6, VentFrame: 7, VentLouvre: 8, SnapFlat: 9, SnapEnd: 10,
   Grille: 11,
+  Door: 12, Cable: 13, FrayDown: 14, FrayUp: 15, Plug: 16,
 } as const;
 const TRP = CONFIG.traps;
+// Batch 104: the cable cell's width, px (the drawn cable is CONFIG.features.cableHalfW wide, plus fuzz).
+export const CABLE_CELL_W = 10;
 // The ring's radius: the barrier's old line (player core + 7).
 const RING_R = CONFIG.player.coreR + 7;
 const KIT_BOX: readonly (readonly [number, number])[] = [
@@ -2894,6 +2897,9 @@ const KIT_BOX: readonly (readonly [number, number])[] = [
   [TRP.sparkHalfW * 2 - 10, 5], [10, 6], [10, 6], [TRP.ventHalfW * 2, TRP.ventH], [TRP.ventHalfW * 2, TRP.ventH], [TRP.snapHalfW * 2 - 8, 4], [10, 4],
   // The duct grille, the hub's slot (rooms.ts skipVent: w x h/2).
   [CONFIG.skip.ventHalfW * 2, CONFIG.skip.ventH * 0.5],
+  // Batch 104: a doorway (stretched to each door), a hanging cable the view's height (cropped to
+  // each cable's length), its frayed cut ends (down, up), the hub's shortcut plug (60 x 20).
+  [64, 84], [CABLE_CELL_W, CONFIG.view.height], [12, 12], [12, 12], [60, 20],
 ];
 
 // A soft warm glow under a thing on the floor, centred at (0, 0), half-width hw.
@@ -3191,6 +3197,227 @@ function bakeGrille(g: Ctx2D, w: number, h: number): void {
     g.fillStyle = bar;
     g.fillRect(x - 1.5, -h / 2 + 1, 3, h - 2);
   }
+}
+
+// Batch 104: a doorway centred, w x h: a dark burrow mouth (arched top, inset so the rim's
+// fibres fit the cell), deeper toward the top, a faint warm floor light at its foot, and a
+// frayed felt rim lit from the upper left. Stretched to each door's rect.
+function bakeDoor(g: Ctx2D, w: number, h: number, r: () => number): void {
+  const K = F.kit;
+  const i = K.doorInsetPx;
+  const x0 = -w / 2 + i;
+  const x1 = w / 2 - i;
+  const y0 = -h / 2 + i;
+  const y1 = h / 2;
+  const ar = (x1 - x0) * 0.42;
+  const mouth = (): void => {
+    g.beginPath();
+    g.moveTo(x0, y1);
+    g.lineTo(x0, y0 + ar);
+    g.quadraticCurveTo(x0, y0, x0 + ar, y0);
+    g.lineTo(x1 - ar, y0);
+    g.quadraticCurveTo(x1, y0, x1, y0 + ar);
+    g.lineTo(x1, y1);
+    g.closePath();
+  };
+  g.fillStyle = CONFIG.features.colDoorway;
+  mouth();
+  g.fill();
+  const deep = g.createLinearGradient(0, y0, 0, y1);
+  deep.addColorStop(0, 'rgba(0,0,0,0.55)');
+  deep.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = deep;
+  mouth();
+  g.fill();
+  const lit = g.createRadialGradient(0, y1, 1, 0, y1, (x1 - x0) * 0.75);
+  lit.addColorStop(0, `rgba(${K.doorGlowRgb},${K.doorGlowAlpha})`);
+  lit.addColorStop(1, `rgba(${K.doorGlowRgb},0)`);
+  g.fillStyle = lit;
+  mouth();
+  g.fill();
+  // The rim: a soft felt band along the edge, then short curled fibres across it, a few lit on
+  // the upper left, most in the felt's mid and dark.
+  const D = K.doorFelt;
+  g.strokeStyle = D[0]!;
+  g.globalAlpha = 0.85;
+  g.lineWidth = i * 1.4;
+  mouth();
+  g.stroke();
+  g.strokeStyle = D[1]!;
+  g.globalAlpha = 0.45;
+  g.lineWidth = i * 0.7;
+  mouth();
+  g.stroke();
+  g.globalAlpha = 1;
+  const per = 2 * (y1 - y0 - ar) + (x1 - x0 - 2 * ar) + Math.PI * ar;
+  g.lineCap = 'round';
+  for (let k = 0; k < K.doorFibres; k++) {
+    let d = r() * per;
+    let x: number;
+    let y: number;
+    let nx: number;
+    let ny: number;
+    const side = y1 - y0 - ar;
+    if (d < side) {
+      x = x0;
+      y = y1 - d;
+      nx = -1;
+      ny = 0;
+    } else if ((d -= side) < (Math.PI * ar) / 2) {
+      const a = Math.PI + d / ar;
+      x = x0 + ar + Math.cos(a) * ar;
+      y = y0 + ar + Math.sin(a) * ar;
+      nx = Math.cos(a);
+      ny = Math.sin(a);
+    } else if ((d -= (Math.PI * ar) / 2) < x1 - x0 - 2 * ar) {
+      x = x0 + ar + d;
+      y = y0;
+      nx = 0;
+      ny = -1;
+    } else if ((d -= x1 - x0 - 2 * ar) < (Math.PI * ar) / 2) {
+      const a = Math.PI * 1.5 + d / ar;
+      x = x1 - ar + Math.cos(a) * ar;
+      y = y0 + ar + Math.sin(a) * ar;
+      nx = Math.cos(a);
+      ny = Math.sin(a);
+    } else {
+      x = x1;
+      y = y0 + ar + (d - (Math.PI * ar) / 2);
+      nx = 1;
+      ny = 0;
+    }
+    const light = -nx * 0.6 - ny * 0.8;
+    const len = 1.5 + r() * r() * (i + 2);
+    const t = (r() - 0.5) * 1.6;
+    const lit = light > 0.3 && r() < K.doorLitShare;
+    g.strokeStyle = lit ? D[2]! : r() < 0.55 ? D[1]! : D[0]!;
+    g.globalAlpha = lit ? 0.7 : 0.45 + r() * 0.4;
+    g.lineWidth = 0.4 + r() * 0.6;
+    const ex = x + (nx - ny * t) * len;
+    const ey = y + (ny + nx * t) * len;
+    g.beginPath();
+    g.moveTo(x - nx * len * 0.7, y - ny * len * 0.7);
+    g.quadraticCurveTo(x + ny * t * 2, y - nx * t * 2, ex, ey);
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+}
+
+// Batch 104: a hanging cable, centred, w x h (top at -h/2): a felt-wrapped jacket lit from the
+// left, a twist every few px, a little fuzz. Cropped from the top to each cable's length.
+function bakeCable(g: Ctx2D, w: number, h: number, r: () => number): void {
+  const K = F.kit;
+  const C = K.cableJacket;
+  const cw = CONFIG.features.cableHalfW;
+  const jacket = g.createLinearGradient(-cw / 2, 0, cw / 2, 0);
+  jacket.addColorStop(0, C[1]!);
+  jacket.addColorStop(0.3, C[2]!);
+  jacket.addColorStop(1, C[0]!);
+  g.fillStyle = jacket;
+  g.fillRect(-cw / 2, -h / 2, cw, h);
+  g.strokeStyle = C[0]!;
+  g.lineWidth = 0.8;
+  g.globalAlpha = 0.6;
+  for (let y = -h / 2; y < h / 2; y += K.cableTwistPx) {
+    g.beginPath();
+    g.moveTo(-cw / 2, y);
+    g.lineTo(cw / 2, y + K.cableTwistPx * 0.6);
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+  g.lineCap = 'round';
+  for (let k = 0; k < ((h / 6) | 0); k++) {
+    const y = -h / 2 + r() * h;
+    const sd = r() < 0.5 ? -1 : 1;
+    g.strokeStyle = sd < 0 ? C[2]! : C[1]!;
+    g.globalAlpha = 0.5;
+    g.lineWidth = 0.5;
+    g.beginPath();
+    g.moveTo((sd * cw) / 2, y);
+    g.lineTo(sd * (cw / 2 + 0.8 + r() * (w / 2 - cw / 2 - 1)), y + (r() - 0.5) * 3);
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+}
+
+// Batch 104: a cut cable's frayed end centred, w x h, the jacket at the top and copper strands
+// splaying down (up: flipped, the floor stub's end).
+function bakeFray(g: Ctx2D, w: number, h: number, up: boolean, r: () => number): void {
+  const K = F.kit;
+  const C = K.cableJacket;
+  const cw = CONFIG.features.cableHalfW;
+  g.save();
+  if (up) g.scale(1, -1);
+  g.fillStyle = C[1]!;
+  g.fillRect(-cw / 2, -h / 2, cw, h * 0.3);
+  g.fillStyle = C[0]!;
+  g.fillRect(-cw / 2, -h / 2 + h * 0.3 - 1, cw, 1.2);
+  g.lineCap = 'round';
+  const Q = K.copper;
+  for (let k = 0; k < 9; k++) {
+    const x = -cw / 2 + 0.8 + (k / 8) * (cw - 1.6);
+    g.strokeStyle = Q[k % 3]!;
+    g.lineWidth = 0.7;
+    g.beginPath();
+    g.moveTo(x, -h / 2 + h * 0.3);
+    g.quadraticCurveTo(x + (r() - 0.5) * 3, 0, x * 1.6 + (r() - 0.5) * 3, h / 2 - 1 - r() * 2);
+    g.stroke();
+  }
+  g.restore();
+}
+
+// Batch 104: the hub's shortcut plug lying in the floor, centred, w x h: a moulded plastic
+// body (lit from the upper left), grip ridges, two brass prongs, felt dust on its top.
+function bakePlug(g: Ctx2D, w: number, h: number, r: () => number): void {
+  const K = F.kit;
+  const P = K.plugBody;
+  const bw = w - 12;
+  const x0 = -w / 2;
+  const body = g.createLinearGradient(0, -h / 2, 0, h / 2);
+  body.addColorStop(0, P[2]!);
+  body.addColorStop(0.45, P[1]!);
+  body.addColorStop(1, P[0]!);
+  g.fillStyle = body;
+  g.beginPath();
+  g.roundRect(x0, -h / 2, bw, h, 5);
+  g.fill();
+  g.strokeStyle = P[0]!;
+  g.lineWidth = 1;
+  for (let k = 0; k < 5; k++) {
+    const x = x0 + 6 + k * 3.5;
+    g.beginPath();
+    g.moveTo(x, -h / 2 + 4);
+    g.lineTo(x, h / 2 - 4);
+    g.stroke();
+  }
+  // The face where the prongs leave the body.
+  g.fillStyle = P[0]!;
+  g.fillRect(x0 + bw - 3, -h / 2 + 2, 3, h - 4);
+  const B = K.brass;
+  for (let k = 0; k < 2; k++) {
+    const y = (k === 0 ? -1 : 1) * h * 0.22;
+    const pr = g.createLinearGradient(0, y - 2, 0, y + 2);
+    pr.addColorStop(0, B[2]!);
+    pr.addColorStop(1, B[0]!);
+    g.fillStyle = pr;
+    g.fillRect(x0 + bw, y - 1.8, 11, 3.6);
+    g.fillStyle = B[1]!;
+    g.fillRect(x0 + bw + 6, y - 0.6, 2, 1.2);
+  }
+  // Dust settled on its top edge (the room's felt).
+  g.lineCap = 'round';
+  const D = K.doorFelt;
+  for (let k = 0; k < 22; k++) {
+    const x = x0 + 2 + r() * (bw - 4);
+    g.strokeStyle = D[1 + (k % 2)]!;
+    g.globalAlpha = 0.6;
+    g.lineWidth = 0.6;
+    g.beginPath();
+    g.moveTo(x, -h / 2 + 0.6);
+    g.lineTo(x + (r() - 0.5) * 4, -h / 2 + 0.6 - r() * 1.4);
+    g.stroke();
+  }
+  g.globalAlpha = 1;
 }
 
 // Batch 93: the ending's atlas cells, in order (see FeltArt.bakeEnding).
@@ -3495,6 +3722,10 @@ export class FeltArt {
         else if (id === Kit.VentLouvre) bakeVentLouvre(g, c[id * 4 + 2]!, c[id * 4 + 3]!);
         else if (id === Kit.SnapFlat || id === Kit.SnapEnd) bakeSnapTape(g, c[id * 4 + 2]!, c[id * 4 + 3]!, r);
         else if (id === Kit.Grille) bakeGrille(g, c[id * 4 + 2]!, c[id * 4 + 3]!);
+        else if (id === Kit.Door) bakeDoor(g, c[id * 4 + 2]!, c[id * 4 + 3]!, r);
+        else if (id === Kit.Cable) bakeCable(g, c[id * 4 + 2]!, c[id * 4 + 3]!, r);
+        else if (id === Kit.FrayDown || id === Kit.FrayUp) bakeFray(g, c[id * 4 + 2]!, c[id * 4 + 3]!, id === Kit.FrayUp, r);
+        else if (id === Kit.Plug) bakePlug(g, c[id * 4 + 2]!, c[id * 4 + 3]!, r);
         g.restore();
       }
     });
@@ -3522,6 +3753,19 @@ export class FeltArt {
     const S = F.artScale;
     const o = id * 4;
     ctx.drawImage(a, c[o]! * S, c[o + 1]! * S, c[o + 2]! * S, c[o + 3]! * S, x, y, w, h);
+    return 1;
+  }
+
+  // Batch 104: the top h px of kit cell id, unstretched, its top-left at (x, y) (a hanging
+  // cable cropped to its length). Returns draw calls.
+  drawKitTop(ctx: CanvasRenderingContext2D, id: number, x: number, y: number, h: number): number {
+    const a = this.kit;
+    if (a === null || h <= 0) return 0;
+    const c = this.kitCell;
+    const S = F.artScale;
+    const o = id * 4;
+    const hh = h < c[o + 3]! ? h : c[o + 3]!;
+    ctx.drawImage(a, c[o]! * S, c[o + 1]! * S, c[o + 2]! * S, hh * S, x, y, c[o + 2]!, hh);
     return 1;
   }
   // @hot-end
