@@ -153,6 +153,10 @@ export const CONFIG = {
     humGlideS: 0.25,
     // Most real seconds the loading card waits for sounds and clips before play starts.
     warmCapS: 3,
+    // Batch 32: sound-bank build time per frame, ms: under the loading card, and in play
+    // when the card's cap ran out first (before, the bank then never finished: silence).
+    sfxWarmBudgetMs: 12,
+    sfxPlayBudgetMs: 4,
   },
 
   // Clump Compress (batch 24; GDD 7: the Mothball Warden's gain). Down + Ability: a pellet on

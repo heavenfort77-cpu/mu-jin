@@ -151,6 +151,15 @@ export class Sfx implements SfxSink {
     return this.track(t0, true);
   }
 
+  // Batch 32: build steps until done or `budgetMs` of this call is spent; at least one
+  // step, so a slow frame rate never stalls the bank.
+  buildFor(budgetMs: number): boolean {
+    const t0 = performance.now();
+    let done = this.buildStep();
+    while (!done && performance.now() - t0 < budgetMs) done = this.buildStep();
+    return done;
+  }
+
   private track(t0: number, done: boolean): boolean {
     const ms = performance.now() - t0;
     this.buildMs += ms;

@@ -80,6 +80,8 @@ let perfDrawOff = false;
 let phase: Phase = 'tap';
 let warmStart = 0;
 let warmWaitMs = 0;
+// Batch 32: the sound bank is fully built (checked each frame until true).
+let sfxBuilt = false;
 // 'game' runs the cold open and hub; 'arena' is the harness (?scene=reference|stress|arena).
 const sceneParam = params.get('scene');
 let mode: 'game' | 'arena' = sceneParam === 'reference' || sceneParam === 'stress' || sceneParam === 'arena' ? 'arena' : 'game';
@@ -495,10 +497,15 @@ function frame(now: number): void {
     perf.end(performance.now());
     if (phase === 'calibrate') calibrate();
     else if (phase === 'warm') warm();
-    else if (perfOn && now - lastPerfLine >= CONFIG.perf.lineRefreshMs) {
-      lastPerfLine = now;
-      perf.sampleHeap();
-      ui.setPerf(perf.line(), perf.pass());
+    else {
+      // Batch 32: a capped warm-up left the sound bank unbuilt for good; the rest builds
+      // in play, a slice per frame, until done.
+      if (!sfxBuilt) sfxBuilt = sfx.buildFor(CONFIG.audio.sfxPlayBudgetMs);
+      if (perfOn && now - lastPerfLine >= CONFIG.perf.lineRefreshMs) {
+        lastPerfLine = now;
+        perf.sampleHeap();
+        ui.setPerf(perf.line(), perf.pass());
+      }
     }
   } catch (e) {
     ui.showError(e instanceof Error ? e.message : String(e));
@@ -536,7 +543,8 @@ function startWarm(): void {
 }
 
 function warm(): void {
-  const built = sfx.buildStep();
+  const built = sfx.buildFor(CONFIG.audio.sfxWarmBudgetMs);
+  sfxBuilt = built;
   const capped = performance.now() - warmStart > CONFIG.audio.warmCapS * 1000;
   if ((built && voice.pending === 0) || capped) {
     warmWaitMs = performance.now() - warmStart;

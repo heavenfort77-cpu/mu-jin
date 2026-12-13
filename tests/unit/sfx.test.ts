@@ -7,7 +7,8 @@ import { Input } from '../../src/core/input';
 import { MState } from '../../src/game/mites';
 import { R1 } from '../../src/game/rooms';
 import { World } from '../../src/game/world';
-import { cueGain, RepeatGate, S, setListener } from '../../src/core/sfx';
+import { cueGain, RepeatGate, S, setListener, Sfx } from '../../src/core/sfx';
+import type { Audio } from '../../src/core/audio';
 import { recordSfx } from './sfxRec';
 
 const SR = 16000;
@@ -89,5 +90,34 @@ describe('batch 25: enemy sounds are placed and gated', () => {
     expect(g.allow(S.feltStep, 0)).toBe(true);
     expect(g.allow(S.feltStep, CONFIG.audio.sfxMinGapS / 2)).toBe(false);
     expect(g.allow(S.feltStep, CONFIG.audio.sfxMinGapS)).toBe(true);
+  });
+});
+
+// Batch 32: the bank builds in time slices and always finishes. CI run 86: on a 13-28 fps
+// runner the one-preset-per-frame build outlasted the 3 s warm cap and never resumed.
+describe('sound bank build (batch 32)', () => {
+  function fakeAudio(): Audio {
+    const node = () => ({ gain: { value: 0, setValueAtTime() {} }, connect() {} });
+    const ctx = {
+      sampleRate: 8000,
+      currentTime: 0,
+      state: 'running',
+      createBuffer: () => ({ copyToChannel() {} }),
+      createGain: node,
+      createBufferSource: () => ({ buffer: null, loop: false, connect() {}, start() {} }),
+    };
+    return { ctx, sfxBus: node() } as unknown as Audio;
+  }
+  it('a zero budget still builds one preset per call; the bank is ready after them all', () => {
+    const sfx = new Sfx(fakeAudio());
+    let calls = 0;
+    while (!sfx.buildFor(0) && calls < 500) calls++;
+    expect(sfx.ready).toBe(true);
+    expect(calls).toBe(SFX_NAMES.length);
+  });
+  it('a large budget builds the whole bank in one call', () => {
+    const sfx = new Sfx(fakeAudio());
+    expect(sfx.buildFor(1e9)).toBe(true);
+    expect(sfx.ready).toBe(true);
   });
 });
