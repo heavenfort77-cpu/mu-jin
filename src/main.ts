@@ -5,7 +5,7 @@ import { CONFIG, str, type StringKey } from './config';
 import { TestArena, type SceneName } from './arena/testArena';
 import { PerfBot, PerfFight } from './game/perfBot';
 import { ColdOpen } from './game/coldOpen';
-import { COMPRESS_TEST, GATE_OPEN_X, ROGUE_TEST, DASH_TEST, MAGE_TEST, FLEA_TEST, ROACH_TEST, RoomId, ROOMS } from './game/rooms';
+import { COMPRESS_TEST, GATE_OPEN_X, ROGUE_TEST, DASH_TEST, MAGE_TEST, FLEA_TEST, ROACH_TEST, HUB, RoomId, ROOMS } from './game/rooms';
 import { Gain, GAIN_KEYS } from './game/gains';
 import { World } from './game/world';
 import { Weapon } from './game/player';
@@ -340,6 +340,9 @@ function rebake(): void {
     world.doc.on = true;
     world.art = new FeltArt(arena.bake);
     world.art.bakeSprites();
+    // Batch 106: the hub bakes now too, so the cold open shows it in felt.
+    world.art.startRoom(world.room);
+    bakeRoomNow();
   }
 }
 
@@ -1104,6 +1107,8 @@ const game = {
       swallowed: coldOpen.swallowed,
       // Batch 102: the felt family and dustball can draw (switch on, sprites baked).
       felt: CONFIG.felt.coldOpenOn && world.art !== null && world.art.ending !== null && world.art.dust !== null,
+      // Batch 106: the hub is baked in felt (the cold open and the world draw it).
+      hubFelt: world.art !== null && world.art.roomReady(HUB),
     },
     rung: view.rung,
     pixelRatio: view.pixelRatio(),

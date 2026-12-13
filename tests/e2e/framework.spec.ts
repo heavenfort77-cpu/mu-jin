@@ -230,6 +230,7 @@ test('cold open plays to the imu line, then Continue skips it', async ({ page })
   await expect(page.locator('.caption.narrator')).toHaveText(/Imu/);
   // Batch 102: the cold open drew its felt family and dustball without a thrown draw.
   expect((await st(page)).cold.felt).toBe(true);
+  expect((await st(page)).cold.hubFelt).toBe(true);
   expect((await st(page)).errorShown).toBe(false);
   // Batch 6: the world takes over in the same room after the imu line.
   expect((await st(page)).scene).toBe('world');

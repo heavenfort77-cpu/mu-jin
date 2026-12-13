@@ -424,6 +424,7 @@ export function roomBake(room: RoomDef): RoomBake | null {
   if (F.sill.on && room.id === RoomId.R10) return bakeSillChunk;
   if (F.toy.on && room.id === RoomId.R11) return bakeToyChunk;
   if (F.bin.on && room.id === RoomId.R12) return bakeBinChunk;
+  if (F.hub.on && room.id === RoomId.Hub) return bakeHubChunk;
   return null;
 }
 
@@ -438,6 +439,7 @@ export function bakesSolids(room: RoomDef): boolean {
   if (id === RoomId.R10) return F.sill.on;
   if (id === RoomId.R11) return F.toy.on;
   if (id === RoomId.R12) return F.bin.on;
+  if (id === RoomId.Hub) return F.hub.on;
   return false;
 }
 // @hot
@@ -1427,6 +1429,211 @@ export function bakeSillChunk(g: Ctx2D, room: RoomDef, i: number, W: number, H: 
     }
   });
   foreground(g, x0, W, H, A.fg, F.seed + 7500);
+}
+
+// The hub (batch 106): home ground, by the radiator. Warm wallpaper and a skirting board, the
+// cast-iron radiator in its own glow, worn floorboards with lint, the tabletop on its leg, the
+// wall stub by the Den's climb, and Mu's dock bay on the upper floor with its fixed cord. The
+// plugs and power cords that drop when cut are drawn each frame (hubArt.ts drawHubLive).
+export function bakeHubChunk(g: Ctx2D, room: RoomDef, i: number, W: number, H: number): void {
+  const A = F.hub;
+  const C = CONFIG.coldOpen;
+  const L = room.floorY;
+  const x0 = i * W;
+  wallFill(g, W, H, L, A.wallTop, A.wallBottom);
+  g.fillStyle = A.stripe;
+  for (let sx = A.stripePx - (x0 % A.stripePx); sx < W; sx += A.stripePx) g.fillRect(sx, 0, 2, L);
+  // The radiator's glow on the wall and floor.
+  const rx = 70 + 145 - x0;
+  const glow = g.createRadialGradient(rx, L - 220, 20, rx, L - 220, A.glowR);
+  glow.addColorStop(0, `rgba(${A.glowRgb},${A.glowAlpha})`);
+  glow.addColorStop(1, `rgba(${A.glowRgb},0)`);
+  g.fillStyle = glow;
+  g.fillRect(0, 0, W, L - A.skirtPx);
+  // The wall darkens toward the floor so the dustball reads against it (contrast gate).
+  const low = g.createLinearGradient(0, L - 140, 0, L);
+  low.addColorStop(0, 'rgba(10,6,4,0)');
+  low.addColorStop(1, `rgba(10,6,4,${A.lowShade})`);
+  g.fillStyle = low;
+  g.fillRect(0, L - 140, W, 140);
+  // Skirting board along the floor (the gap at the Den's climb is the wall stub's).
+  slab(g, 0, L - A.skirtPx, W, A.skirtPx, A.skirt, 0);
+  // Floorboards.
+  const r = rng(F.seed + 10600 + i * 13);
+  floorSolids(g, room, x0, W, H, A.board[1]!, '#0c0907');
+  clipFloor(g, room, x0);
+  for (let px = -(x0 % A.plankPx); px < W; px += A.plankPx) {
+    const bg = g.createLinearGradient(0, L, 0, H);
+    bg.addColorStop(0, A.board[2]!);
+    bg.addColorStop(0.15, A.board[1]!);
+    bg.addColorStop(1, A.board[0]!);
+    g.fillStyle = bg;
+    g.fillRect(px, L, A.plankPx, H - L);
+    g.fillStyle = A.seam;
+    g.fillRect(px, L, 2, H - L);
+    g.strokeStyle = 'rgba(20,12,8,0.35)';
+    g.lineWidth = 1;
+    for (let k = 0; k < 3; k++) {
+      const gy = L + 10 + r() * (H - L - 16);
+      g.beginPath();
+      g.moveTo(px + 4, gy);
+      g.bezierCurveTo(px + 50, gy - 2 + r() * 4, px + 100, gy + r() * 4 - 2, px + A.plankPx - 4, gy);
+      g.stroke();
+    }
+  }
+  const pool = g.createRadialGradient(rx, L + 10, 10, rx, L + 10, A.glowR * 0.8);
+  pool.addColorStop(0, `rgba(${A.glowRgb},${A.glowAlpha * 0.9})`);
+  pool.addColorStop(1, `rgba(${A.glowRgb},0)`);
+  g.fillStyle = pool;
+  g.fillRect(0, L, W, H - L);
+  g.lineCap = 'round';
+  eachSlot(x0, W, Math.max(8, (W / A.lint) | 0), 20, F.seed + 10610, (q, x) => {
+    const lx = x + q() * 20;
+    const ly = L + 4 + q() * (H - L - 8);
+    for (let k = 0; k < 6; k++) {
+      g.strokeStyle = k % 2 === 0 ? 'rgba(200,184,160,0.35)' : 'rgba(120,104,88,0.4)';
+      g.lineWidth = 0.7;
+      g.beginPath();
+      g.moveTo(lx, ly);
+      g.lineTo(lx + (q() - 0.5) * 8, ly + (q() - 0.5) * 4);
+      g.stroke();
+    }
+  });
+  g.restore();
+  g.fillStyle = 'rgba(0,0,0,0.35)';
+  g.fillRect(0, L, W, 3);
+  // The radiator (the room's second solid): nine cast-iron fins on two header pipes, feet,
+  // a valve on the right with its pipe to the floor. Lit from the upper left.
+  const s = room.solids;
+  const ra = s[4]! - x0;
+  const ry = s[5]!;
+  const rh = s[7]!;
+  if (ra < W + 40 && ra + s[6]! > -40) {
+    const I = A.iron;
+    const pipe = (y: number): void => {
+      const pg = g.createLinearGradient(0, y - 6, 0, y + 6);
+      pg.addColorStop(0, I[2]!);
+      pg.addColorStop(1, I[0]!);
+      g.fillStyle = pg;
+      g.fillRect(ra - 4, y - 6, s[6]! + 8, 12);
+    };
+    g.fillStyle = 'rgba(0,0,0,0.35)';
+    g.fillRect(ra + 8, ry + 8, s[6]!, rh);
+    pipe(ry + 18);
+    pipe(ry + rh - 18);
+    for (let k = 0; k < 9; k++) {
+      const fx = ra + k * 32;
+      const fg = g.createLinearGradient(fx, 0, fx + 22, 0);
+      fg.addColorStop(0, I[1]!);
+      fg.addColorStop(0.3, I[2]!);
+      fg.addColorStop(1, I[0]!);
+      g.fillStyle = fg;
+      g.beginPath();
+      g.roundRect(fx, ry, 22, rh, 9);
+      g.fill();
+      g.strokeStyle = 'rgba(0,0,0,0.3)';
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(fx + 11, ry + 30);
+      g.lineTo(fx + 11, ry + rh - 30);
+      g.stroke();
+      g.fillStyle = 'rgba(40,30,24,0.5)';
+      for (let d = 0; d < 4; d++) g.fillRect(fx + 3 + r() * 14, ry + 20 + r() * (rh - 40), 2, 1.5);
+    }
+    for (const fx of [ra, ra + 256]) {
+      const lg = g.createLinearGradient(fx, 0, fx + 10, 0);
+      lg.addColorStop(0, I[2]!);
+      lg.addColorStop(1, I[0]!);
+      g.fillStyle = lg;
+      g.fillRect(fx + 2, ry + rh, 8, L - ry - rh);
+      g.fillRect(fx - 2, L - 5, 16, 5);
+    }
+    g.fillStyle = I[0]!;
+    g.fillRect(ra + s[6]! + 4, ry + rh - 24, 10, L - (ry + rh - 24));
+    g.fillStyle = '#7d2a1e';
+    g.beginPath();
+    g.arc(ra + s[6]! + 9, ry + rh - 30, 7, 0, Math.PI * 2);
+    g.fill();
+  }
+  // Mu's dock bay (the art's door at roomW - 220): a dark bay in a steel frame, standby light.
+  const dx = room.w - 220 - x0;
+  const dy = L - 360;
+  if (dx < W + 20 && dx + 150 > -20) {
+    const D = A.dock;
+    // An arched bay cut into the wall: steel trim, a dark tunnel, charging contacts on the sill.
+    const arch = (inset: number): void => {
+      const x1 = dx + inset;
+      const x2 = dx + 150 - inset;
+      const top = dy + inset;
+      const rr = 40 - inset;
+      g.beginPath();
+      g.moveTo(x1, dy + 110);
+      g.lineTo(x1, top + rr);
+      g.quadraticCurveTo(x1, top, x1 + rr, top);
+      g.lineTo(x2 - rr, top);
+      g.quadraticCurveTo(x2, top, x2, top + rr);
+      g.lineTo(x2, dy + 110);
+      g.closePath();
+    };
+    const trim = g.createLinearGradient(dx, dy, dx + 150, dy + 110);
+    trim.addColorStop(0, D[2]!);
+    trim.addColorStop(0.5, D[1]!);
+    trim.addColorStop(1, D[0]!);
+    g.fillStyle = trim;
+    arch(-6);
+    g.fill();
+    const bay = g.createLinearGradient(0, dy, 0, dy + 110);
+    bay.addColorStop(0, '#040405');
+    bay.addColorStop(1, C.colDoor);
+    g.fillStyle = bay;
+    arch(0);
+    g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.05)';
+    g.fillRect(dx + 20, dy + 96, 110, 6);
+    for (const cx of [dx + 52, dx + 88]) {
+      const bc = g.createLinearGradient(0, dy + 102, 0, dy + 110);
+      bc.addColorStop(0, '#f3dc92');
+      bc.addColorStop(1, '#7a5a22');
+      g.fillStyle = bc;
+      g.fillRect(cx, dy + 102, 10, 8);
+    }
+    g.fillStyle = D[0]!;
+    g.fillRect(dx - 6, dy + 108, 162, 4);
+    const led = g.createRadialGradient(dx + 75, dy - 14, 0, dx + 75, dy - 14, 6);
+    led.addColorStop(0, `rgba(${A.dockLedRgb},0.95)`);
+    led.addColorStop(1, `rgba(${A.dockLedRgb},0)`);
+    g.fillStyle = led;
+    g.fillRect(dx + 68, dy - 21, 14, 14);
+    // The fixed cord along the wall to the left of the bay (its plug is drawn live).
+    g.fillStyle = A.plugHead[0]!;
+    g.fillRect(dx - 160, dy + 29, 160, 4);
+    g.fillStyle = A.plugHead[1]!;
+    g.fillRect(dx - 160, dy + 29, 160, 1.5);
+    // The right cord toward R1 (cable B), from the bay's edge.
+    g.fillStyle = A.plugHead[0]!;
+    g.fillRect(dx + 150, dy + 69, 60, 4);
+    g.fillStyle = A.plugHead[1]!;
+    g.fillRect(dx + 150, dy + 69, 60, 1.5);
+  }
+  // The tabletop, its leg, the wall stub by the Den's climb.
+  eachFixed(room, A.kinds, x0, W, (a, y, w, h, _k, kind) => {
+    if (kind === 't') {
+      slab(g, a, y, w, h, A.table, 3);
+      g.fillStyle = 'rgba(0,0,0,0.3)';
+      g.fillRect(a + 2, y + h, w - 4, 5);
+    } else if (kind === 'l') {
+      const lg = g.createLinearGradient(a, 0, a + w, 0);
+      lg.addColorStop(0, A.table[1]!);
+      lg.addColorStop(0.35, A.table[2]!);
+      lg.addColorStop(1, A.table[0]!);
+      g.fillStyle = lg;
+      g.fillRect(a, y, w, h);
+      g.fillStyle = A.table[0]!;
+      g.fillRect(a - 2, y + h - 10, w + 4, 10);
+    } else if (kind === 'w') {
+      slab(g, a, y, w, h, A.skirt, 2);
+    }
+  });
 }
 
 // R11 Toy Box (batch 78): inside the lid, a kingdom perfectly kept. Plywood walls in gloom, the
@@ -2886,6 +3093,7 @@ export const Kit = {
   Grille: 11,
   Door: 12, Cable: 13, FrayDown: 14, FrayUp: 15, Plug: 16,
   IconNeedle: 17, IconLens: 18, IconShield: 19, IconPin: 20, IconWire: 21,
+  PlugHead: 22,
 } as const;
 // Batch 105: the HUD weapon icon cell, px (drawn at 1x, centred on the HUD's icon spot).
 export const ICON_CELL = 32;
@@ -2905,6 +3113,8 @@ const KIT_BOX: readonly (readonly [number, number])[] = [
   [64, 84], [CABLE_CELL_W, CONFIG.view.height], [12, 12], [12, 12], [60, 20],
   // Batch 105: the HUD weapon icons (Needle, Lens, Thimble Shield, Safety Pin, Copper Wire).
   [32, 32], [32, 32], [32, 32], [32, 32], [32, 32],
+  // Batch 106: a plug head (the hub's cable and power-cord plugs), stretched to 16 or 12 px.
+  [16, 16],
 ];
 
 // A soft warm glow under a thing on the floor, centred at (0, 0), half-width hw.
@@ -3425,6 +3635,26 @@ function bakePlug(g: Ctx2D, w: number, h: number, r: () => number): void {
   g.globalAlpha = 1;
 }
 
+// Batch 106: a plug head centred, w x h: moulded plastic lit from the upper left, a grip seam,
+// the cord's strain relief at the bottom.
+function bakePlugHead(g: Ctx2D, w: number, h: number): void {
+  const P = F.hub.plugHead;
+  const body = g.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2);
+  body.addColorStop(0, P[2]!);
+  body.addColorStop(0.5, P[1]!);
+  body.addColorStop(1, P[0]!);
+  g.fillStyle = body;
+  g.beginPath();
+  g.roundRect(-w / 2 + 1, -h / 2 + 1, w - 2, h - 4, 3);
+  g.fill();
+  g.strokeStyle = 'rgba(0,0,0,0.35)';
+  g.lineWidth = 0.8;
+  g.stroke();
+  g.fillStyle = P[0]!;
+  g.fillRect(-w / 2 + 4, -1, w - 8, 1);
+  g.fillRect(-2, h / 2 - 3, 4, 3);
+}
+
 // Batch 105: a HUD weapon icon centred in its 32 x 32 cell: a soft dark felt patch behind it so
 // it reads over any room, then the object lit from the upper left with a 1 px dark edge.
 function bakeIcon(g: Ctx2D, id: number): void {
@@ -3850,6 +4080,7 @@ export class FeltArt {
         else if (id === Kit.Cable) bakeCable(g, c[id * 4 + 2]!, c[id * 4 + 3]!, r);
         else if (id === Kit.FrayDown || id === Kit.FrayUp) bakeFray(g, c[id * 4 + 2]!, c[id * 4 + 3]!, id === Kit.FrayUp, r);
         else if (id === Kit.Plug) bakePlug(g, c[id * 4 + 2]!, c[id * 4 + 3]!, r);
+        else if (id === Kit.PlugHead) bakePlugHead(g, c[id * 4 + 2]!, c[id * 4 + 3]!);
         else if (id >= Kit.IconNeedle) bakeIcon(g, id);
         g.restore();
       }
@@ -3883,14 +4114,15 @@ export class FeltArt {
 
   // Batch 104: the top h px of kit cell id, unstretched, its top-left at (x, y) (a hanging
   // cable cropped to its length). Returns draw calls.
-  drawKitTop(ctx: CanvasRenderingContext2D, id: number, x: number, y: number, h: number): number {
+  // w: drawn width (default the cell's own; batch 106: the hub's thinner power cords).
+  drawKitTop(ctx: CanvasRenderingContext2D, id: number, x: number, y: number, h: number, w = 0): number {
     const a = this.kit;
     if (a === null || h <= 0) return 0;
     const c = this.kitCell;
     const S = F.artScale;
     const o = id * 4;
     const hh = h < c[o + 3]! ? h : c[o + 3]!;
-    ctx.drawImage(a, c[o]! * S, c[o + 1]! * S, c[o + 2]! * S, hh * S, x, y, c[o + 2]!, hh);
+    ctx.drawImage(a, c[o]! * S, c[o + 1]! * S, c[o + 2]! * S, hh * S, x, y, w > 0 ? w : c[o + 2]!, hh);
     return 1;
   }
   // @hot-end

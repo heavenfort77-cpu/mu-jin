@@ -1990,6 +1990,42 @@ export const CONFIG = {
       fg: '#040302',
     },
     // Batch 79: R12 Wastebasket, inside the bin. Off = the box prototype.
+    // Batch 106 (owner 2026-12-14: "settle all box shape"): the hub in felt, baked per screen
+    // under the loading card: warm wallpaper and skirting, the cast-iron radiator and its glow,
+    // floorboards with lint, the tabletop and its leg, Mu's dock bay, the fixed cords. The plugs
+    // and power cords that move when cut draw from the kit each frame. Off = the box backdrop.
+    hub: {
+      on: true,
+      // Solids: f floor, r radiator (drawn by the art), t tabletop, P the plug (live), l table leg, w wall.
+      kinds: 'frtPtlw',
+      wallTop: '#231a15',
+      wallBottom: '#3a2b21',
+      // Wallpaper stripes: colour, spacing px.
+      stripe: 'rgba(255,214,170,0.035)',
+      stripePx: 46,
+      // Skirting board: height px, wood (dark, mid, lit).
+      skirtPx: 26,
+      skirt: ['#1d140f', '#3b2a1f', '#6e5240'],
+      // Shade over the wall's lowest 140 px (the dustball's backdrop), alpha.
+      lowShade: 0.55,
+      // The radiator's warm glow (r,g,b), alpha, radius px; cast iron paint (dark, mid, lit).
+      glowRgb: '255,180,110',
+      glowAlpha: 0.28,
+      glowR: 330,
+      iron: ['#4f4943', '#948b80', '#d8cfc2'],
+      // Floorboards: plank width px, wood (dark, mid, lit), seam colour, lint tufts per screen.
+      plankPx: 150,
+      board: ['#3a2c22', '#5b4434', '#7d5f47'],
+      seam: 'rgba(12,8,6,0.75)',
+      lint: 34,
+      // The tabletop and leg: varnished wood (dark, mid, lit).
+      table: ['#3b2618', '#6e4a30', '#a77a52'],
+      // Mu's dock bay: frame metal (dark, mid, lit), standby light (r,g,b).
+      dock: ['#24272b', '#5a6068', '#a7aeb6'],
+      dockLedRgb: '255,170,80',
+      // The hub's plug heads (kit cell): plastic (dark, mid, lit).
+      plugHead: ['#8d8579', '#cfc7ba', '#f3eee6'],
+    },
     bin: {
       on: true,
       // Solids: f floor, p paper ball, c paper column, l cardboard ledge, h hanging letter.

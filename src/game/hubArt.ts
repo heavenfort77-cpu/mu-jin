@@ -3,6 +3,7 @@
 // right with its two cable plugs and cords (decisions 89, 98).
 
 import { CONFIG } from '../config';
+import { Kit, type FeltArt } from './felt';
 
 const C = CONFIG.coldOpen;
 
@@ -39,6 +40,26 @@ export function drawHubBack(ctx: CanvasRenderingContext2D, floorY: number, roomW
   }
   return 27;
 }
+// Batch 106: the felt hub's moving parts over its bake: the two cable plugs at Mu's dock bay
+// (the right one drops once cable B is cut) and the four power cords from the ceiling with their
+// plugs (each cord shortens with a frayed end and its plug drops when cut). Same rects as the
+// box backdrop above.
+export function drawHubLive(ctx: CanvasRenderingContext2D, art: FeltArt, floorY: number, roomW: number, cableBCut: boolean, cordsCut = 0): number {
+  const dx = roomW - 220;
+  const dy = floorY - 360;
+  let calls = art.drawKitBox(ctx, Kit.PlugHead, dx - 8, dy + 24, 16, 16);
+  calls += art.drawKitBox(ctx, Kit.PlugHead, dx + 142, dy + 64 + (cableBCut ? C.plugDropPx : 0), 16, 16);
+  for (let i = 0; i < 4; i++) {
+    const px = dx + 22 + i * 32;
+    const cut = ((cordsCut >> i) & 1) === 1;
+    const len = cut ? dy - 40 : dy - 10;
+    calls += art.drawKitTop(ctx, Kit.Cable, px + 2.5, 0, len, 6);
+    if (cut) calls += art.drawKitBox(ctx, Kit.FrayDown, px + 1.5, len - 6, 8, 10);
+    calls += art.drawKitBox(ctx, Kit.PlugHead, px, dy - 14 + (cut ? C.plugDropPx : 0), 12, 12);
+  }
+  return calls;
+}
+
 // The lint nest (decision 133): a low bowl of fluff with a hollow. The family sleeps in the
 // hub's nest in the cold open; the dustball rests, saves and respawns at nests after it.
 export function drawNest(ctx: CanvasRenderingContext2D, nx: number, fy: number, lit: boolean): number {

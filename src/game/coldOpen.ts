@@ -12,7 +12,7 @@ import { S, silentSfx, type SfxSink } from '../core/sfx';
 import { Speaker, type SpeechQueue } from '../core/speech';
 import { HeatMap } from './heatMap';
 import { drawPlate, HINT_FONT } from './hints';
-import { drawHubBack, drawNest } from './hubArt';
+import { drawHubBack, drawHubLive, drawNest } from './hubArt';
 import { HUB } from './rooms';
 import { drawMuBody, MuLook } from './muArt';
 import { EndCell, KIN_CELL, type FeltArt } from './felt';
@@ -381,7 +381,9 @@ export class ColdOpen {
     ctx.setTransform(scale, 0, 0, scale, -cx * scale, -cy * scale);
     ctx.fillStyle = C.colBack;
     ctx.fillRect(cx, cy, V.width, V.height);
-    calls += drawHubBack(ctx, this.floorY, this.roomW, this.roomH, false);
+    // Batch 106: the felt hub (the world's own bake) when it is ready, else the box backdrop.
+    if (art !== null && art.roomReady(HUB)) calls += art.drawRoom(ctx, HUB, cx) + drawHubLive(ctx, art, this.floorY, this.roomW, false);
+    else calls += drawHubBack(ctx, this.floorY, this.roomW, this.roomH, false);
     calls += drawNest(ctx, HUB.nestX, this.floorY, false);
     const a = alpha;
     // Batch 102: felt sprites when baked and switched on (CONFIG.felt.coldOpenOn); else shapes.

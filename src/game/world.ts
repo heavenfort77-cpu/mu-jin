@@ -8,7 +8,7 @@ import { Camera } from '../core/camera';
 import { A, type Input } from '../core/input';
 import { Pool, type Pooled } from '../core/pool';
 import { cueSfx, S, setListener, type SfxSink } from '../core/sfx';
-import { drawHubBack, drawNest } from './hubArt';
+import { drawHubBack, drawHubLive, drawNest } from './hubArt';
 import { Arena } from './arena';
 import { BState, Hairballs, Kind, KINDS, type Strand } from './hairballs';
 import { Mites, MState, type Mite } from './mites';
@@ -1783,9 +1783,11 @@ export class World {
     ctx.fillStyle = room.hubArt ? CONFIG.coldOpen.colBack : W.colCarpetBack;
     ctx.fillRect(cx, cy, V.width, V.height);
     calls++;
-    if (room.hubArt) calls += drawHubBack(ctx, room.floorY, room.w, room.h, this.arena.cableCut, this.cordsCutMask());
     const felt = this.art !== null && this.art.roomReady(room);
+    // Batch 106: the felt hub replaces the box backdrop when baked (its moving plugs drawn live).
+    if (room.hubArt && !felt) calls += drawHubBack(ctx, room.floorY, room.w, room.h, this.arena.cableCut, this.cordsCutMask());
     if (felt) calls += this.art!.drawRoom(ctx, room, cx);
+    if (room.hubArt && felt) calls += drawHubLive(ctx, this.art!, room.floorY, room.w, this.arena.cableCut, this.cordsCutMask());
     calls += this.drawRoom(ctx, felt);
     calls += drawFeatures(ctx, room, this.bobT, this.gains[Gain.CableA] === 1, this.arena.cableCut, this.nearDoor, room.cordGain !== undefined && this.gains[room.cordGain] === 1, this.cordsDoorOpen(), this.art);
     calls += this.traps.draw(ctx, room, this.art);
