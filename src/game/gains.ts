@@ -49,6 +49,8 @@ export const Gain = {
   Foil: 34,
   // Batch 49 (T3): R11's Dust cache.
   CacheR11: 35,
+  // Batch 50 (T3): R12's Dust cache.
+  CacheR12: 36,
 } as const;
 export type GainId = (typeof Gain)[keyof typeof Gain];
 
@@ -90,4 +92,5 @@ export const GAIN_KEYS: readonly string[] = [
   'glowstar',
   'foil',
   'cacheR11',
+  'cacheR12',
 ];

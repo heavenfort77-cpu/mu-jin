@@ -1616,3 +1616,16 @@ Sweeps (t2sweep.test.ts): one run per profile flipped between win and loss with 
   R6 and R10). GDD 7's "last set pieces" for R11 has nothing left to hold; owner call.
 - tests/unit/toybox.test.ts (4); e2e "r11" (CI).
 - Local: npm run check exit 0, unit 439/439, page 6251.0 kB.
+
+## Batch 50 (2026-12-13, T3): R12 Wastebasket
+- R9: a slot in the floor near its far end (R9_SLOT_X = R9W - 340, a crack): a pellet drops
+  through (R9 → R12, GDD 7). Proof (wastebasket.test.ts): Up does nothing; a pellet drops in
+  and lands on the paper.
+- R12 Wastebasket (id 11, 2 screens, proposal): crumpled paper balls a jump high; two Roach
+  Sentinels and two mites on the floor; a heavy paper fold at the far end hangs to CRACK_H
+  above the floor with the room's Dust cache under it (new gain CacheR12, 36), a pellet's
+  only; standing he cannot pass it. Out by a crumpled column hanging 50 px off the floor,
+  140 px from the wall: a wall-jump chimney to a ledge on its top and a door over the rim
+  back to R9 beside the slot. Nest at 640. Doc chapter XI, music 'underbed' (proposals).
+- tests/unit/wastebasket.test.ts (4); e2e "r12" (CI).
+- Local: npm run check exit 0, unit 443/443.

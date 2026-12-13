@@ -456,3 +456,14 @@ test('r11: the toy box draws and runs without errors', async ({ page }) => {
   expect((await st(page)).world.room).toBe(10);
   noErrors(errors);
 });
+
+// Batch 50: R12 Wastebasket (paper, roaches, the fold, the chimney) draws and runs.
+test('r12: the wastebasket draws and runs without errors', async ({ page }) => {
+  const errors = await boot(page);
+  await page.evaluate(() => (window as unknown as W).__game.dashTest());
+  await waitSteps(page, 10);
+  await page.evaluate(() => (window as unknown as W).__game.enterRoom(11, 700));
+  await waitSteps(page, 180);
+  expect((await st(page)).world.room).toBe(11);
+  noErrors(errors);
+});

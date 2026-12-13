@@ -231,13 +231,13 @@ export const CONFIG = {
     // Each room's cue ('' = silence: R7 waits with Mu's hum until the fight).
     // R5 and R6 (batch 40, proposals): the den's quiet climb, the thicket's open country; R9
     // (batch 43) the dark under-bed cue.
-    roomCues: ['home', 'thicket', 'den', '', 'underbed', 'home', 'den', 'thicket', 'underbed', 'home', 'tangle'] as readonly string[],
+    roomCues: ['home', 'thicket', 'den', '', 'underbed', 'home', 'den', 'thicket', 'underbed', 'home', 'tangle', 'underbed'] as readonly string[],
     // A room's cue while danger lasts ('' = no change).
-    dangerCues: ['', 'tangle', '', '', '', 'tangle', '', 'tangle', 'tangle', '', 'tangle'] as readonly string[],
+    dangerCues: ['', 'tangle', '', '', '', 'tangle', '', 'tangle', 'tangle', '', 'tangle', 'tangle'] as readonly string[],
     // Seconds danger lasts after the last attack tell on screen.
     dangerHoldS: 8,
     // Cues decoded when a room is entered.
-    preloadByRoom: [['home'], ['thicket', 'tangle', 'boss'], ['den', 'boss'], ['mu', 'ending'], ['underbed', 'boss'], ['home', 'tangle'], ['den'], ['thicket', 'tangle', 'boss'], ['underbed', 'tangle'], ['home'], ['tangle']] as readonly (readonly string[])[],
+    preloadByRoom: [['home'], ['thicket', 'tangle', 'boss'], ['den', 'boss'], ['mu', 'ending'], ['underbed', 'boss'], ['home', 'tangle'], ['den'], ['thicket', 'tangle', 'boss'], ['underbed', 'tangle'], ['home'], ['tangle'], ['underbed', 'tangle']] as readonly (readonly string[])[],
     // Cold open, ending, Mu fight, Warden fight, hairball fights (Elite and Matriarch).
     coldOpenCue: 'theme',
     endingCue: 'ending',
@@ -2265,6 +2265,7 @@ export const STRINGS = {
   'doc.stamp.8': 'THE CABLE NEST  ·  BEHIND THE DESK, HUMMING',
   'doc.stamp.9': 'THE WINDOW SILL  ·  THE EDGE OF THE KNOWN WORLD',
   'doc.stamp.10': 'THE TOY BOX  ·  WHERE PLAY WENT TO SLEEP',
+  'doc.stamp.11': 'THE WASTEBASKET  ·  THINGS THROWN AWAY',
   'doc.chap.num.1': 'CHAPTER  I',
   'doc.chap.title.1': 'The Carpet Thicket',
   'doc.chap.sub.1': 'In which the dust goes looking for its family.',
@@ -2296,6 +2297,9 @@ export const STRINGS = {
   'doc.chap.num.10': 'CHAPTER  X',
   'doc.chap.title.10': 'The Toy Box',
   'doc.chap.sub.10': 'In which the dust finds a kingdom nobody plays in any more.',
+  'doc.chap.num.11': 'CHAPTER  XI',
+  'doc.chap.title.11': 'The Wastebasket',
+  'doc.chap.sub.11': 'In which the dust meets everything else that was not wanted.',
   'doc.scale': '1 mm',
   'doc.card.title.0': 'DUST MITE',
   'doc.card.latin.0': 'Acarus pulvereus',

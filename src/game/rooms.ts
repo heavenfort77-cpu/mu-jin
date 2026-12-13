@@ -8,7 +8,7 @@ import { CONFIG } from '../config';
 import type { StringKey } from '../config';
 import { Gain } from './gains';
 
-export const RoomId = { Hub: 0, R1: 1, R3: 2, R7: 3, R4: 4, R8: 5, R5: 6, R6: 7, R9: 8, R10: 9, R11: 10 } as const;
+export const RoomId = { Hub: 0, R1: 1, R3: 2, R7: 3, R4: 4, R8: 5, R5: 6, R6: 7, R9: 8, R10: 9, R11: 10, R12: 11 } as const;
 export type RoomIdT = (typeof RoomId)[keyof typeof RoomId];
 
 export interface Glyph {
@@ -662,6 +662,10 @@ export const R6: RoomDef = {
 // second, the Rubber Band on the floor at the far end (the Mage set, GDD 7). A nest by the
 // door. R9 → R12 by a Compress drop into the bin comes in T3.
 const R9W = W * 3;
+// Batch 50: the slot in R9's floor where the wastebasket's lip shows (R9 → R12, Compress).
+export const R9_SLOT_X = R9W - 340;
+// Where he drops into R12 (from high up; he falls onto the paper).
+export const R12_DROP_X = 900;
 export const R9_HIGH_Y = 270;
 export const R9_GAPS = Float32Array.of(860, 1420, 1640, 2200);
 export const R9: RoomDef = {
@@ -689,6 +693,8 @@ export const R9: RoomDef = {
   doors: Float32Array.of(
     // Back to R6's flat behind the desk.
     50, FLOOR - 70, 50, 70, RoomId.R6, 1015, FLOOR, DOOR_OPEN,
+    // Batch 50: the slot over the wastebasket: a pellet drops through (R9 → R12, GDD 7).
+    R9_SLOT_X, FLOOR - CRACK_H, CRACK_W, CRACK_H, RoomId.R12, R12_DROP_X, 60, DOOR_CRACK,
   ),
   webs: Int16Array.of(),
   items: Float32Array.of(
@@ -787,7 +793,51 @@ export const R11: RoomDef = {
   traps: Float32Array.of(),
 };
 
-export const ROOMS: readonly RoomDef[] = [HUB, R1, R3, R7, R4, R8, R5, R6, R9, R10, R11];
+// Batch 50 (T3): R12 Wastebasket, 2 screens. Box prototype. Dropped into from the slot in R9's
+// floor (Compress). Crumpled paper underfoot; things thrown away. Two Roach Sentinels patrol
+// the floor among mites. At the far end a heavy paper fold hangs to CRACK_H above the floor:
+// the room's Dust cache lies under it, for a pellet. Out by the basket's side: a crumpled
+// column hangs 50 px off the floor, 140 px from the wall, a wall-jump chimney to a ledge on
+// its top, where a door leads over the rim back to R9.
+const R12W = W * 2;
+export const R12_LEDGE_Y = 130;
+export const R12_COL_X = 140;
+export const R12_FOLD_X = R12W - 300;
+export const R12: RoomDef = {
+  ...R8,
+  id: RoomId.R12,
+  w: R12W,
+  solids: Float32Array.of(
+    0, FLOOR, R12W, H - FLOOR,
+    // Crumpled paper balls, a jump high.
+    420, FLOOR - 60, 130, 60,
+    1180, FLOOR - 70, 140, 70,
+    // The column by the wall (hangs 50 px off the floor) and the ledge on its top.
+    R12_COL_X, R12_LEDGE_Y + 12, 20, FLOOR - 50 - R12_LEDGE_Y - 12,
+    R12_COL_X, R12_LEDGE_Y, 240, 12,
+    // The heavy paper fold at the far end, ceiling to CRACK_H above the floor.
+    R12_FOLD_X, 0, 240, FLOOR - CRACK_H,
+  ),
+  hazards: Float32Array.of(),
+  mites: Float32Array.of(700, 1500),
+  hairballs: Float32Array.of(),
+  silverfish: Float32Array.of(),
+  roaches: Float32Array.of(1000, 1600),
+  sunbeams: Float32Array.of(),
+  nestX: 640,
+  exitL: -1,
+  exitR: -1,
+  doors: Float32Array.of(
+    // Over the rim, back to R9 beside the slot.
+    R12_COL_X + 160, R12_LEDGE_Y - 70, 50, 70, RoomId.R9, R9_SLOT_X - 80, FLOOR, DOOR_OPEN,
+  ),
+  webs: Int16Array.of(),
+  items: Float32Array.of(),
+  caches: Float32Array.of(R12_FOLD_X + 120, FLOOR, Gain.CacheR12),
+  traps: Float32Array.of(),
+};
+
+export const ROOMS: readonly RoomDef[] = [HUB, R1, R3, R7, R4, R8, R5, R6, R9, R10, R11, R12];
 
 // Compress test room (batch 24, dev only: ?room=compress or #compress, never saved). Id 101 is
 // outside the real rooms and has no stamp or chapter card. Left to right: a hairball to
