@@ -12,6 +12,7 @@ import { drawHubBack, drawNest } from './hubArt';
 import { Arena } from './arena';
 import { BState, Hairballs, Kind, KINDS, type Strand } from './hairballs';
 import { Mites, MState, type Mite } from './mites';
+import { FState, Silverfish } from './silverfish';
 import { Cause, Player, PState, SlashDir, Weapon } from './player';
 import { Den } from './den';
 import { Warden } from './warden';
@@ -38,6 +39,7 @@ function restoreWebs(room: RoomDef): void {
 }
 const P = CONFIG.player;
 const M = CONFIG.mite;
+const SF = CONFIG.silverfish;
 const RM = CONFIG.remnant;
 const B = CONFIG.hairball;
 const E = CONFIG.elite;
@@ -76,6 +78,8 @@ function resetBit(b: Bit): void {
 export class World {
   readonly player: Player;
   readonly mites = new Mites();
+  // Batch 39: Silverfish (T2).
+  readonly fish = new Silverfish();
   readonly hairballs = new Hairballs();
   readonly arena = new Arena();
   readonly den = new Den();
@@ -213,6 +217,7 @@ export class World {
     restoreWebs(room);
     this.cam.setRoom(room.w, room.h);
     this.mites.spawnRoom(room);
+    this.fish.spawnRoom(room);
     this.hairballs.spawnRoom(room);
     this.arena.spawn(room, this.hairballs);
     this.den.spawn(room, this.hairballs);
@@ -308,6 +313,7 @@ export class World {
     if (p.state === PState.Hazard && p.stateT >= p.hazardSteps) p.finishHazard();
     if (p.state === PState.Dead && p.stateT >= p.deathSteps) this.startFade(this.nestRoom, this.nestRoom.nestX, true);
     this.mites.step(this.room, p.x, p.y);
+    this.fish.step(this.room, p.x, p.y);
     this.hairballs.step(this.room, p.x, p.y);
     this.shakeMites();
     if (p.state === PState.Play) {
@@ -412,6 +418,7 @@ export class World {
     }
     if (this.wardenHits(b, id, n, bolt) && bolt) return true;
     if (this.miteHits(b, id, n, bolt) && bolt) return true;
+    if (this.fishHits(b, id, n, bolt) && bolt) return true;
     if (this.hairballHits(b, id, n, bolt) && bolt) return true;
     // The needle and bolts cut strands in the air.
     const st = this.hairballs.strands.active;
@@ -489,6 +496,36 @@ export class World {
       for (let k = 0; k < nn; k++) {
         if (!this.mites.hit(m, this.player.x)) continue;
         this.killed(mx, my);
+        break;
+      }
+      if (bolt) return true;
+    }
+    return false;
+  }
+
+  // Batch 39: a Silverfish's armoured head shrugs off hits from the front unless it is
+  // resting after a lunge (a puff, no Dust); from behind they land.
+  private fishHits(b: Float32Array, id: number, n: number, bolt: boolean): boolean {
+    const a = this.fish.pool.active;
+    for (let i = this.fish.pool.count - 1; i >= 0; i--) {
+      const f = a[i]!;
+      if (f.hitBy === id) continue;
+      if (f.x + SF.halfW < b[0]! || f.x - SF.halfW > b[0]! + b[2]!) continue;
+      if (f.y < b[1]! || f.y - SF.h > b[1]! + b[3]!) continue;
+      f.hitBy = id;
+      if (!this.fish.lands(f, this.player.x)) {
+        this.sfx.play(S.feltPuff);
+        if (bolt) return true;
+        continue;
+      }
+      const nn = this.critN(n, bolt, f.x, f.dir);
+      this.fleckBurst(f.x, f.y - SF.h / 2);
+      this.paid(bolt, nn, f.x, f.y - SF.h / 2);
+      const fx = f.x;
+      const fy = f.y;
+      for (let k = 0; k < nn; k++) {
+        if (!this.fish.hurt(f, this.player.x)) continue;
+        this.killed(fx, fy, SF.motes);
         break;
       }
       if (bolt) return true;
@@ -620,10 +657,10 @@ export class World {
     this.dropMotes(x, y - r, B.motes);
   }
 
-  private killed(x: number, y: number): void {
+  private killed(x: number, y: number, motes: number = M.motes): void {
     this.kills++;
     this.sfx.play(S.popKill);
-    this.dropMotes(x, y, M.motes);
+    this.dropMotes(x, y, motes);
   }
 
   private dropMotes(x: number, y: number, n: number): void {
@@ -653,6 +690,16 @@ export class World {
       if (cy + r < m.y - M.h || cy - r > m.y) continue;
       p.cause = Cause.Mite;
       p.hurt(M.contactWisps, m.x);
+      return;
+    }
+    const fa = this.fish.pool.active;
+    for (let i = 0; i < this.fish.pool.count; i++) {
+      const f = fa[i]!;
+      if (f.state === FState.Stagger) continue;
+      if (p.x + r < f.x - SF.halfW || p.x - r > f.x + SF.halfW) continue;
+      if (cy + r < f.y - SF.h || cy - r > f.y) continue;
+      p.cause = Cause.Mite;
+      p.hurt(f.state === FState.Lunge ? SF.lungeWisps : SF.contactWisps, f.x);
       return;
     }
     const hb = this.hairballs.pool.active;
@@ -736,6 +783,7 @@ export class World {
     if (this.remnantRoom >= 0) this.sweepRemnant();
     this.nestRoom = this.room;
     this.mites.spawnRoom(this.room);
+    this.fish.spawnRoom(this.room);
     this.hairballs.spawnRoom(this.room);
     this.arena.spawn(this.room, this.hairballs);
     this.den.spawn(this.room, this.hairballs);
@@ -1272,6 +1320,7 @@ export class World {
     calls += this.ending.draw(ctx, room);
     calls += this.drawGlyphs(ctx, touch);
     calls += this.drawMites(ctx, alpha);
+    calls += this.drawFish(ctx, alpha);
     calls += this.drawHairballs(ctx, alpha);
     calls += this.drawBits(ctx, alpha);
     calls += this.drawRemnant(ctx);
@@ -1383,6 +1432,31 @@ export class World {
       calls += drawPlate(ctx, str(touch ? 'glyph.healTouch' : 'glyph.heal'), p.x, p.y - 58);
     }
     return calls;
+  }
+
+  // Batch 39: Silverfish, box prototype. The tell is a pose on its body: it flattens, widens
+  // and its body draws back from him, then one short flash (decision 137).
+  private drawFish(ctx: CanvasRenderingContext2D, alpha: number): number {
+    const a = this.fish.pool.active;
+    const n = this.fish.pool.count;
+    const flashS = CONFIG.tells.flashS;
+    for (let i = 0; i < n; i++) {
+      const f = a[i]!;
+      const x = f.px + (f.x - f.px) * alpha;
+      const tell = f.state === FState.Tell;
+      const sy = tell ? SF.tellSy : 1;
+      const sx = tell ? SF.tellSx : 1;
+      const dx = tell ? -f.dir * SF.tellBackPx : 0;
+      const w = SF.halfW * 2 * sx;
+      const h = SF.h * sy;
+      const flash = tell && f.t >= this.fish.tellSteps - Math.round(flashS * HZ);
+      ctx.fillStyle = flash ? W.colMiteFlash : W.colFish;
+      ctx.fillRect(x + dx - w / 2, f.y - h, w, h);
+      // The armoured head: a darker plate on its front third.
+      ctx.fillStyle = W.colFishHead;
+      ctx.fillRect(f.dir > 0 ? x + dx + w / 6 : x + dx - w / 2, f.y - h, w / 3, h);
+    }
+    return n;
   }
 
   private drawMites(ctx: CanvasRenderingContext2D, alpha: number): number {

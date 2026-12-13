@@ -30,6 +30,8 @@ export interface RoomDef {
   hazards: Float32Array;
   // Mite start x positions (they stand on the floor).
   mites: Float32Array;
+  // Batch 39: Silverfish spawn x on the floor (T2 rooms; absent elsewhere).
+  silverfish?: Float32Array;
   // Tangled Hairballs' start x on the floor (batch 8b).
   hairballs: Float32Array;
   // Sunbeams as x, width pairs (floor to ceiling): drain Dust, charge the Lens's pips.

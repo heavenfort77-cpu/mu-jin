@@ -447,7 +447,7 @@ function step(dt: number): void {
     const abilityOn = world.abilityOwned();
     if (abilityOn !== input.abilityVisible) input.setAbilityVisible(abilityOn);
     sfx.setHum(humFor(Math.abs(world.mu.x - world.player.x), world.mu.on));
-    speech.tellActive = world.mites.anyTell() || world.hairballs.anyTell() || world.traps.anyTell() || world.mu.anyTell() || world.warden.anyWindup();
+    speech.tellActive = world.mites.anyTell() || world.fish.anyTell() || world.hairballs.anyTell() || world.traps.anyTell() || world.mu.anyTell() || world.warden.anyWindup();
     speech.fightPeak = speech.tellActive && (world.mu.on || world.den.fightOn || world.arena.fightOn || world.warden.fightOn);
   } else if (mode === 'game' && phase === 'play') {
     coldOpen.step(input, dt, gameTime);

@@ -352,6 +352,8 @@ export const CONFIG = {
     flurryStab: { peak: 0.3, layers: [{ wave: 'tri', f0: 1900, f1: 1300, dur: 0.06, gain: 1 }, { wave: 'sine', f0: 520, f1: 380, dur: 0.05, gain: 0.5 }] },
     // Draft Dash (batch 38): a short rising gust.
     airDash: { peak: 0.32, layers: [{ wave: 'saw', f0: 300, f1: 700, dur: 0.18, gain: 0.5, attack: 0.01 }, { wave: 'tri', f0: 1600, f1: 2600, dur: 0.14, gain: 0.5 }] },
+    // Silverfish lunge (batch 39): a fast silvery swish (gameplay-critical).
+    fishLunge: { peak: 0.32, layers: [{ wave: 'tri', f0: 2400, f1: 900, dur: 0.2, gain: 1, attack: 0.01 }, { wave: 'sine', f0: 500, f1: 300, dur: 0.15, gain: 0.4 }] },
     bossDown: { peak: 0.4, layers: [{ wave: 'tri', f0: 880, f1: 220, dur: 0.9, gain: 1, attack: 0.02, vibHz: 5, vibCents: 30 }, { wave: 'sine', f0: 1760, f1: 440, dur: 0.7, gain: 0.3, attack: 0.02 }] },
   },
 
@@ -613,6 +615,37 @@ export const CONFIG = {
     motes: 2,
     // Pool size: mites alive at once.
     pool: 24,
+  },
+
+  // Batch 39: the Silverfish (GDD 8, T2 dasher). Values are proposals.
+  silverfish: {
+    // Body half-width and height, px.
+    halfW: 16,
+    h: 8,
+    // Needle hits to kill.
+    hp: 3,
+    walkSpeed: 0.9,
+    // Notices him ahead of its head within this many px across, level within this many px.
+    noticeX: 320,
+    levelY: 24,
+    // The tell (flattens, draws its tail back), s (fairness: at least 0.4 s).
+    tellS: 0.5,
+    // The lunge: px per step for this long, s (about 220 px).
+    lungeSpeed: 11,
+    lungeS: 0.33,
+    // Rest after a lunge (its head is open to hits then), s.
+    restS: 0.9,
+    // Contact damage, wisps: in a lunge (standard) and otherwise (chip).
+    lungeWisps: 4,
+    contactWisps: 2,
+    knockVx: 5,
+    staggerS: 0.25,
+    motes: 3,
+    pool: 12,
+    // Tell pose: body height and width factors, and the tail drawn back, px.
+    tellSy: 0.6,
+    tellSx: 1.15,
+    tellBackPx: 5,
   },
 
   // Batch 8b: the Tangled Hairball (GDD 8, T0 bruiser). Values are proposals.
@@ -1782,6 +1815,9 @@ export const CONFIG = {
     // Slash arc line width, px.
     slashArcW: 3,
     colMite: '#6d4d44',
+    // Batch 39: the Silverfish (box prototype) and its armoured head.
+    colFish: '#a9b2bd',
+    colFishHead: '#5c6673',
     // Mite body flash at the end of its crouch only (decision 137).
     colMiteFlash: '#ff9a5a',
     colMote: '#f2dfb8',

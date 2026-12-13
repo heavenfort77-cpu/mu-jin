@@ -1341,3 +1341,26 @@ Plan, design proposals and premortem: claude/T2-T3-Plan.md (project). Batches 38
 - Not yet: the Prism gives it in play (batch 41); art for the dash (box prototype); a
   narrator line and tutorial (voice batch).
 - Local: npm run check exit 0, unit 357/357.
+
+## Batch 39 (session 13, 2026-12-13): the Silverfish
+- src/game/silverfish.ts (fixed pool of CONFIG.silverfish.pool 12), box prototype; rooms
+  list them in RoomDef.silverfish (optional; T2 rooms). CONFIG.silverfish (proposals).
+- Behaviour (proposals): wanders the floor; sees only ahead of its head: when he is ahead,
+  within 320 px and level within 24 px, it flattens and draws back for 0.5 s (tell pose on
+  its body, then the short flash; decision 137), then lunges 11 px per step for 0.33 s
+  (about 220 px; stops at walls and floor ends), then rests 0.9 s. A lunge hits 4w,
+  touching it otherwise 2w (chip, as a mite). Its armoured head shrugs off hits from the
+  front (a puff, no Dust) unless it is resting after a lunge; from behind hits land (GDD 8
+  counter: drift over the lunge and slash its back). 3 hits, 3 motes. Rogue crits from
+  behind apply. Sounds: tellSmall, fishLunge (new, 1-4 kHz).
+- Found by the fairness bot (fixed before commit): a fish that noticed him behind it turned
+  to face him for its tell, so a dustball closing in on its back was suddenly touching its
+  front (2 chip hits on the expert bot). It now sees only ahead.
+- tests/unit/silverfish.test.ts (6): tell at least 0.4 s and a lunge of more than 180 px;
+  not level, no tell; behind it, no tell; head shrugs off front hits, back and rest take
+  them; lunge 4w and touch 2w; expert bot (sees the tell 0.15 s late, jumps and drifts over,
+  slashes the back) kills three in 25.1 s, never hit. Mutation: seeing behind fails the
+  sight test.
+- Narrator quiet and the speech tell include Silverfish tells.
+- Not yet: placed in a real room (batch 40, R6); felt art; narrator lines (voice batch).
+- Local: npm run check exit 0, unit 364/364.
