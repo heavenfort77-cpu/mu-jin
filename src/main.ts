@@ -466,6 +466,22 @@ function enterWardenSet(): void {
   inWorld = true;
 }
 
+// Batch 64 (perf): the Prism's arena in R6 with the T0 kit; the fight starts on entry.
+function enterPrismSet(): void {
+  coldOpen.skip();
+  world.gains.fill(0);
+  world.gear.setMask(0);
+  world.arena.setProgress(true, true, true);
+  for (const g of [Gain.CableA, Gain.Cling, Gain.Shield, Gain.MatriarchDone]) world.gains[g] = 1;
+  world.applyGains();
+  world.player.weapon = 0;
+  world.applyLoadout();
+  const r6 = ROOMS[RoomId.R6]!;
+  world.enter(r6, (r6.prismX ?? 0) + CONFIG.prism.startInPx + 80);
+  bakeRoomNow();
+  inWorld = true;
+}
+
 function enterCompressTest(): void {
   coldOpen.skip();
   world.gains[Gain.Compress] = 1;
@@ -928,7 +944,7 @@ const game = {
     humLevel: sfx.humLevel,
     humWrites: sfx.humWrites,
     rogue: { stepThroughs: world.player.stepThroughs, flurries: world.player.flurries, evades: world.player.evades, crits: world.crits, pockets: world.gear.pockets, worn: world.gear.mask(), pinX: world.pinX, abilityOn: input.abilityVisible },
-    fight: { muOn: world.mu.on, muPhase: world.mu.phase, muPhases: world.mu.phases, muSpots: world.mu.spots, muHeat: world.mu.heat, wardenOn: world.warden.fightOn, wardenHp: world.warden.members[0]!.hp, deaths: world.player.deaths, botSteps: perfBot.steps },
+    fight: { prismOn: world.prism.fightOn, prismHp: world.prism.hp, muOn: world.mu.on, muPhase: world.mu.phase, muPhases: world.mu.phases, muSpots: world.mu.spots, muHeat: world.mu.heat, wardenOn: world.warden.fightOn, wardenHp: world.warden.members[0]!.hp, deaths: world.player.deaths, botSteps: perfBot.steps },
     dash: { owned: world.player.airDash, dashes: world.player.airDashes, spent: world.player.airDashSpent },
     mage: { blinks: world.player.blinks, arcs: world.player.arcs, barrierUp: world.player.barrierUp, soaks: world.player.barrierSoaks, worn: world.gear.mask(), staticK: world.player.staticK },
     prism: { fightOn: world.prism.fightOn, done: world.prism.done, hp: world.prism.hp, state: world.prism.state },
@@ -970,17 +986,19 @@ const game = {
   // Batch 45: 'mu4' = the four-phase fight (Draft Dash owned) held in phase 4.
   // Batch 54: 'rush' = the four-room rush's Mu (T0 kit, no cords cut: pace, heavy hits,
   // Roach Sentinels from phase 1), held in its last phase.
-  perfFight: (kind: 'mu' | 'mu4' | 'warden' | 'rush') => {
+  // Batch 64: 'prism' = the Sunbeam Prism fight in R6 (desk art), held in phase 2.
+  perfFight: (kind: 'mu' | 'mu4' | 'warden' | 'rush' | 'prism') => {
     mode = 'game';
     speech.stopAll();
-    if (kind === 'rush') enterRush();
+    if (kind === 'prism') enterPrismSet();
+    else if (kind === 'rush') enterRush();
     else if (kind === 'mu' || kind === 'mu4') enterMu3(kind === 'mu4');
     else {
       enterWardenSet();
       const r4 = ROOMS[RoomId.R4]!;
       world.player.place(r4.wardenX + CONFIG.warden.startInPx + 60, r4.floorY);
     }
-    perfBot.start(kind === 'warden' ? PerfFight.Warden : PerfFight.Mu);
+    perfBot.start(kind === 'warden' ? PerfFight.Warden : kind === 'prism' ? PerfFight.Prism : PerfFight.Mu);
   },
   perfBotSteps: () => perfBot.steps,
   // dev: the perf control, drawing switched off while play goes on (batch 31).

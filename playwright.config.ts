@@ -18,7 +18,8 @@ export default defineConfig({
       name: 'perf',
       testMatch: /perf(-drift)?\.spec\.ts/,
       // Batch 31: 2 blank controls + 3 rounds of 4 scenes, 26 s of game time each.
-      timeout: 900_000,
+      // Batch 64: 1200 s (was 900): a seventh scene (prism); run 107 took 12.5 min for six.
+      timeout: 1_200_000,
       use: {
         ...devices['Desktop Chrome'],
         // Full Chromium in new headless mode: the default headless shell has no GPU and

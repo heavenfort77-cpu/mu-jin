@@ -13,8 +13,10 @@ import type { World } from './world';
 const P = CONFIG.player;
 const CO = CONFIG.coldOpen;
 const WD = CONFIG.warden;
+const PR = CONFIG.prism;
 
-export const PerfFight = { Off: 0, Mu: 1, Warden: 2 } as const;
+// Batch 64: Prism = the Sunbeam Prism fight in R6 (desk art), held in phase 2.
+export const PerfFight = { Off: 0, Mu: 1, Warden: 2, Prism: 3 } as const;
 
 export class PerfBot {
   kind = 0;
@@ -55,6 +57,14 @@ export class PerfBot {
         const inFront = (p.x - mu.x) * mu.dir > 0;
         flee = (mu.state === MuMove.SuckTell || mu.state === MuMove.Suck) && inFront;
         hop = mu.state === MuMove.Dash && inFront && Math.abs(mu.x - p.x) < 230;
+      }
+    } else if (this.kind === PerfFight.Prism) {
+      const pr = w.prism;
+      if (pr.fightOn) {
+        if (!pr.phase2() || pr.hp < PR.hp * 0.2) pr.hp = PR.hp * PR.phase2At - 1;
+        tx = pr.x;
+        reach = 40;
+        flee = pr.anyTell() && Math.abs(pr.x - p.x) < 90;
       }
     } else {
       const wd = w.warden;

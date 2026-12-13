@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { boot, type W } from './helpers';
 
-type Scene = 'reference' | 'stress' | 'mu' | 'warden' | 'mu4' | 'rush';
+type Scene = 'reference' | 'stress' | 'mu' | 'warden' | 'mu4' | 'rush' | 'prism';
 type Snap = { p95: number; worst: number; frames: number; long: number; heapGrowthMb: number; heapMb: number; calls: number; fps: number; emaFps: number };
 type Sample = { scene: Scene; round: number; fps: number; offFps: number; ratio: number; pairs: string; p95: number; worst: number; long: number; heapGrowthMb: number; calls: number; frames: number; sfx: number; audio: string; proof: boolean; proofLine: string };
 
@@ -21,8 +21,9 @@ const ROUNDS = 3;
 // Batch 46: 'mu4', the four-phase Mu (Draft Dash owned) held in phase 4 (Spot Clean rings).
 // Batch 54: 'rush', the four-room rush's Mu (T0 kit, no power cords cut: sentinels from phase
 // 1), held in its last phase; 'mu' and 'mu4' have all four cords cut (the full-game fights).
-const SCENES: Scene[] = ['reference', 'stress', 'mu', 'warden', 'mu4', 'rush'];
-const HEAVY: Scene[] = ['stress', 'mu', 'warden', 'mu4', 'rush'];
+// Batch 64: 'prism', the Sunbeam Prism fight in R6 on the desk art, held in phase 2.
+const SCENES: Scene[] = ['reference', 'stress', 'mu', 'warden', 'mu4', 'rush', 'prism'];
+const HEAVY: Scene[] = ['stress', 'mu', 'warden', 'mu4', 'rush', 'prism'];
 // Batch 54: the game's long-frame log ('[long-frame]' console lines, frames over
 // CONFIG.perf.logFrameMs with the event marks of the 200 ms before), tagged with the window.
 let label = 'boot';
@@ -53,7 +54,7 @@ async function measure(page: import('@playwright/test').Page, scene: Scene, roun
   await page.evaluate((s) => {
     const g = (window as unknown as W).__game;
     g.perfDrawOff(false);
-    if (s === 'mu' || s === 'warden' || s === 'mu4' || s === 'rush') g.perfFight(s);
+    if (s === 'mu' || s === 'warden' || s === 'mu4' || s === 'rush' || s === 'prism') g.perfFight(s);
     else g.setScene(s);
   }, scene);
   label = `r${round} ${scene} settle`;
@@ -81,8 +82,9 @@ async function measure(page: import('@playwright/test').Page, scene: Scene, roun
     : scene === 'mu' ? f.muOn && f.muPhase === f.muPhases && f.muPhases === 3 && f.deaths === 0 && f.botSteps > 0
     : scene === 'mu4' ? f.muOn && f.muPhase === f.muPhases && f.muPhases === 4 && f.deaths === 0 && f.botSteps > 0
     : scene === 'warden' ? f.wardenOn && f.deaths === 0 && f.botSteps > 0
+    : scene === 'prism' ? f.prismOn && f.deaths === 0 && f.botSteps > 0
     : true;
-  const proofLine = scene === 'mu' || scene === 'mu4' || scene === 'rush' ? `muOn=${f.muOn} phase=${f.muPhase}/${f.muPhases} heat=${f.muHeat.toFixed(1)} spots=${f.muSpots} deaths=${f.deaths}` : scene === 'warden' ? `wardenOn=${f.wardenOn} hp=${f.wardenHp.toFixed(0)} deaths=${f.deaths}` : '';
+  const proofLine = scene === 'mu' || scene === 'mu4' || scene === 'rush' ? `muOn=${f.muOn} phase=${f.muPhase}/${f.muPhases} heat=${f.muHeat.toFixed(1)} spots=${f.muSpots} deaths=${f.deaths}` : scene === 'warden' ? `wardenOn=${f.wardenOn} hp=${f.wardenHp.toFixed(0)} deaths=${f.deaths}` : scene === 'prism' ? `prismOn=${f.prismOn} hp=${f.prismHp.toFixed(0)} deaths=${f.deaths}` : '';
   const mean = (xs: number[]) => xs.reduce((x, y) => x + y, 0) / xs.length;
   const fps = mean(on.map((x) => x.fps));
   const offFps = mean(offs.map((x) => x.fps));
@@ -170,7 +172,7 @@ test('perf gate: real heaviest fights and stress, drawing on vs off at the same 
 
   // p95, worst and heap: every sample of every heavy scene must pass.
   const heavy = samples.filter((x) => HEAVY.includes(x.scene));
-  const fights = samples.filter((x) => x.scene === 'mu' || x.scene === 'warden' || x.scene === 'mu4');
+  const fights = samples.filter((x) => x.scene === 'mu' || x.scene === 'warden' || x.scene === 'mu4' || x.scene === 'prism');
   const all = (n: string, ok: (x: Sample) => boolean): [string, boolean] => {
     const bad = heavy.filter((x) => !ok(x)).map((x) => `r${x.round} ${x.scene}`);
     return [`${n} (every heavy sample${bad.length ? '; fails: ' + bad.join(', ') : ''})`, bad.length === 0];
