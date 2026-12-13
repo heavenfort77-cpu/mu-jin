@@ -20,7 +20,7 @@ import { Den } from './den';
 import { Warden } from './warden';
 import { Prism } from './prism';
 import { Narration } from './narration';
-import { bakesSolids, deskArt, FeltArt, liveSolid, solidTones } from './felt';
+import { bakesSolids, Crit, deskArt, FeltArt, liveSolid, solidTones } from './felt';
 import { Doc, Species } from './doc';
 import { Gain, GAIN_KEYS } from './gains';
 import { Gear, ITEM_BALLOON, ITEM_BATTERY, ITEM_CARDS, ITEM_CLOAK, ITEM_DRYER, ITEM_FOIL, ITEM_GLOWSTAR, ITEM_GOGGLES, ITEM_ROBE, ITEM_RUBBER, ITEM_SHAVING, ITEM_SPOON, ITEM_WATCH, itemOfGain, Way } from './gear';
@@ -1758,8 +1758,8 @@ export class World {
     calls += this.traps.draw(ctx, room);
     calls += this.arena.draw(ctx, room);
     calls += this.den.draw(ctx, room);
-    calls += this.warden.draw(ctx, room);
-    calls += this.prism.draw(ctx, room);
+    calls += this.warden.draw(ctx, room, this.art);
+    calls += this.prism.draw(ctx, room, this.art);
     calls += this.drawItems(ctx);
     calls += this.drawCaches(ctx);
     calls += this.mu.draw(ctx, room, alpha);
@@ -1915,6 +1915,11 @@ export class World {
       const w = SF.halfW * 2 * sx;
       const h = SF.h * sy;
       const flash = tell && f.t >= this.fish.tellSteps - Math.round(flashS * HZ);
+      // Batch 80: the felt silverfish, stretched into the same box (the tell is unchanged).
+      if (this.art !== null && this.art.crit !== null) {
+        this.art.drawCrit(ctx, flash ? Crit.FishFlash : Crit.Fish, x + dx, f.y, w, h, f.dir);
+        continue;
+      }
       ctx.fillStyle = flash ? W.colMiteFlash : W.colFish;
       ctx.fillRect(x + dx - w / 2, f.y - h, w, h);
       // The armoured head: a darker plate on its front third.
@@ -1940,18 +1945,24 @@ export class World {
       const reared = tell || o.state === RState.Slam;
       const k = tell ? Math.min(1, o.t / (tellSteps * 0.6)) : reared ? 1 : 0;
       const h = RO.h * (1 + (RO.tellSy - 1) * k);
-      if (k > 0) {
+      const flash0 = tell && o.t >= tellSteps - Math.round(flashS * HZ);
+      // Batch 82: the felt roach; the wings spread behind it with the same reach as the box.
+      if (this.art !== null && this.art.crit !== null) {
+        if (k > 0) calls += this.art.drawCrit(ctx, Crit.RoachWings, x, o.y - h * 0.5, RO.halfW * 2 + RO.wingPx * 2 * k, h * 0.5, o.dir);
+        calls += this.art.drawCrit(ctx, flash0 ? Crit.RoachFlash : Crit.Roach, x, o.y, RO.halfW * 2, h, o.dir);
+      } else if (k > 0) {
         ctx.fillStyle = RO.colWing;
         ctx.fillRect(x - RO.halfW - RO.wingPx * k, o.y - h, RO.halfW * 2 + RO.wingPx * 2 * k, h * 0.5);
         calls++;
       }
-      const flash = tell && o.t >= tellSteps - Math.round(flashS * HZ);
-      ctx.fillStyle = flash ? W.colMiteFlash : RO.colRoach;
-      ctx.fillRect(x - RO.halfW, o.y - h, RO.halfW * 2, h);
-      // The shell: a darker plate over its front half.
-      ctx.fillStyle = RO.colShell;
-      ctx.fillRect(o.dir > 0 ? x : x - RO.halfW, o.y - h, RO.halfW, h);
-      calls += 2;
+      if (this.art === null || this.art.crit === null) {
+        ctx.fillStyle = flash0 ? W.colMiteFlash : RO.colRoach;
+        ctx.fillRect(x - RO.halfW, o.y - h, RO.halfW * 2, h);
+        // The shell: a darker plate over its front half.
+        ctx.fillStyle = RO.colShell;
+        ctx.fillRect(o.dir > 0 ? x : x - RO.halfW, o.y - h, RO.halfW, h);
+        calls += 2;
+      }
       if (o.state === RState.Slam) {
         ctx.fillStyle = RO.colGust;
         const ph = (o.t * 9) % 60;
@@ -1980,6 +1991,11 @@ export class World {
       const tell = f.state === LState.Tell;
       const h = FL.h * (tell ? FL.tellSy : 1);
       const flash = tell && f.t >= tellSteps - Math.round(flashS * HZ);
+      // Batch 81: the felt flea; its tell look has the glowing legs baked in.
+      if (this.art !== null && this.art.crit !== null) {
+        this.art.drawCrit(ctx, flash ? Crit.FleaFlash : tell ? Crit.FleaTell : Crit.Flea, x, y, FL.halfW * 2, h, f.dir);
+        continue;
+      }
       ctx.fillStyle = flash ? W.colMiteFlash : FL.colFlea;
       ctx.fillRect(x - FL.halfW, y - h, FL.halfW * 2, h);
       if (tell) {

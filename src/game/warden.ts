@@ -13,6 +13,7 @@
 
 import { CONFIG } from '../config';
 import { cue, cueAt, S } from '../core/sfx';
+import { Crit, type FeltArt } from './felt';
 import { GATE_OPEN_X, type RoomDef } from './rooms';
 import { newPose, P_DX, P_DY, P_FLASH, P_SX, P_SY, restPose, tellPose, TellKind } from './tells';
 
@@ -410,7 +411,7 @@ export class Warden {
     return C.minScaleK + (1 - C.minScaleK) * f;
   }
 
-  draw(ctx: CanvasRenderingContext2D, room: RoomDef): number {
+  draw(ctx: CanvasRenderingContext2D, room: RoomDef, art: FeltArt | null = null): number {
     if (room.wardenX < 0) return 0;
     let calls = 0;
     const fy = room.floorY;
@@ -419,11 +420,11 @@ export class Warden {
       ctx.fillRect(room.wardenX, 0, CONFIG.eliteArena.gateW, fy);
       calls++;
     }
-    for (let i = 3; i >= 0; i--) calls += this.drawMember(ctx, this.members[i]!, fy);
+    for (let i = 3; i >= 0; i--) calls += this.drawMember(ctx, this.members[i]!, fy, art);
     return calls;
   }
 
-  private drawMember(ctx: CanvasRenderingContext2D, m: Member, fy: number): number {
+  private drawMember(ctx: CanvasRenderingContext2D, m: Member, fy: number, art: FeltArt | null): number {
     const warden = m.role === Role.Warden;
     if (warden && this.done) return 0;
     const p = this.pose;
@@ -443,24 +444,46 @@ export class Warden {
     else if (m.role === Role.Ambush) col = C.colAmbush;
     else if (m.role === Role.Flank) col = C.colFlank;
     else if (m.role === Role.Shy) col = C.colShy;
-    ctx.fillStyle = col;
-    ctx.strokeStyle = warden ? C.colWardenEdge : C.colLarvaEdge;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    if (warden) ctx.rect(x, y, w, h);
-    else ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    // Facing: a darker head end (shapes only; art comes after the owner says the loop works).
-    ctx.fillStyle = warden ? C.colWardenEdge : C.colLarvaEdge;
-    const hx = m.dir > 0 ? x + w - 6 : x;
-    ctx.fillRect(hx, y + 3, 6, warden ? 10 : h - 6);
+    const felt = art !== null && art.crit !== null;
+    if (felt) {
+      // Batch 83: the felt Warden and larvae, stretched into the same boxes (tells unchanged).
+      const flash = p[P_FLASH] === 1;
+      let id: number = warden ? (flash ? Crit.WardenFlash : Crit.Warden) : Crit.LarvaShy;
+      if (!warden) {
+        if (down) id = Crit.LarvaCurled;
+        else if (flash) id = Crit.LarvaFlash;
+        else if (m.role === Role.Ambush) id = Crit.LarvaAmbush;
+        else if (m.role === Role.Flank) id = Crit.LarvaFlank;
+      }
+      art.drawCrit(ctx, id, x + w / 2, y + h, w, h, m.dir);
+    } else {
+      ctx.fillStyle = col;
+      ctx.strokeStyle = warden ? C.colWardenEdge : C.colLarvaEdge;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      if (warden) ctx.rect(x, y, w, h);
+      else ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Facing: a darker head end (shapes only; art comes after the owner says the loop works).
+      ctx.fillStyle = warden ? C.colWardenEdge : C.colLarvaEdge;
+      const hx = m.dir > 0 ? x + w - 6 : x;
+      ctx.fillRect(hx, y + 3, 6, warden ? 10 : h - 6);
+    }
     if (warden && m.state === WState.Live) {
-      // The slat coming down in front of him (the strike itself, drawn while it is live).
+      // The slat coming down in front of him (the strike itself, drawn while it is live): a
+      // bed slat in felt, wood with a dark edge.
       const a = m.x + m.dir * C.slamNearPx;
       const b = m.x + m.dir * C.slamFarPx;
-      ctx.fillStyle = C.colWardenEdge;
-      ctx.fillRect(a < b ? a : b, 0, Math.abs(b - a), fy);
+      const sx = a < b ? a : b;
+      const sw = Math.abs(b - a);
+      ctx.fillStyle = felt ? CONFIG.felt.critters.slat : C.colWardenEdge;
+      ctx.fillRect(sx, 0, sw, fy);
+      if (felt) {
+        ctx.fillStyle = CONFIG.felt.critters.slatEdge;
+        ctx.fillRect(sx, 0, 3, fy);
+        ctx.fillRect(sx + sw - 3, 0, 3, fy);
+      }
       return 4;
     }
     return 3;

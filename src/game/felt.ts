@@ -1769,6 +1769,478 @@ export function bakeBinChunk(g: Ctx2D, room: RoomDef, i: number, W: number, H: n
   foreground(g, x0, W, H, A.fg, F.seed + 9200);
 }
 
+// Batches 80-84: the remaining creatures in felt. Each is baked once under the loading card into
+// one atlas; a cell holds one look of one creature in its nominal box (feet at the box bottom,
+// facing right) plus padding for legs, antennae and tails. Play draws a cell stretched into the
+// creature's current box, so every pose tell (squash, rear, lean) is the same as before.
+type Look5 = readonly string[]; // [core, deep, mid, light, rim]
+// Fuzzy felt rim around an ellipse, lit from F.lightAngle (as the approved mite).
+function fuzzRim(g: Ctx2D, cx: number, cy: number, rx: number, ry: number, c: Look5, n: number, len: number, r: () => number): void {
+  g.lineWidth = 1;
+  g.globalAlpha = 0.8;
+  for (let i = 0; i < n; i++) {
+    const a = r() * Math.PI * 2;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const x0 = cx + ca * rx * 0.8;
+    const y0 = cy + sa * ry * 0.8;
+    const x1 = cx + ca * (rx + 1 + r() * len);
+    const y1 = cy + sa * (ry + 1 + r() * len);
+    const ld = Math.cos(a - F.lightAngle);
+    g.strokeStyle = ld > 0.6 ? c[4]! : ld > 0 ? c[3]! : c[1]!;
+    g.beginPath();
+    g.moveTo(x0, y0);
+    g.quadraticCurveTo((x0 + x1) / 2 + (r() - 0.5) * 2, (y0 + y1) / 2 + (r() - 0.5) * 2, x1, y1);
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+}
+function bead(g: Ctx2D, x: number, y: number, R: number): void {
+  g.fillStyle = F.eye;
+  g.beginPath();
+  g.arc(x, y, R, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = F.glint;
+  g.beginPath();
+  g.arc(x - R * 0.35, y - R * 0.4, R * 0.35, 0, Math.PI * 2);
+  g.fill();
+}
+function bodyGrad(g: Ctx2D, cx: number, cy: number, R: number, c: Look5): CanvasGradient {
+  const gr = g.createRadialGradient(cx - R * 0.35, cy - R * 0.45, 0.5, cx, cy, R * 1.1);
+  gr.addColorStop(0, c[3]!);
+  gr.addColorStop(0.45, c[2]!);
+  gr.addColorStop(1, c[0]!);
+  return gr;
+}
+
+// Silverfish (box 32 x 8): a tapered body of silver scales, its armoured head plate darker
+// (the front third, as the box showed), three tail filaments, two long antennae.
+function bakeSilverfish(g: Ctx2D, r: () => number): void {
+  const c = F.critters.fish;
+  const W2 = 16;
+  const H = 8;
+  g.lineCap = 'round';
+  g.strokeStyle = c[1]!;
+  g.lineWidth = 0.8;
+  for (let s = -1; s <= 1; s++) {
+    g.beginPath();
+    g.moveTo(-W2 + 1, -H / 2);
+    g.quadraticCurveTo(-W2 - 5, -H / 2 + s * 3, -W2 - 10, -H / 2 + s * 5 - 1);
+    g.stroke();
+  }
+  for (let s = -1; s <= 1; s += 2) {
+    g.beginPath();
+    g.moveTo(W2 - 1, -H + 2);
+    g.quadraticCurveTo(W2 + 5, -H - 4 + s, W2 + 10, -H + s * 3 - 2);
+    g.stroke();
+  }
+  // Short legs under the front half.
+  for (let k = 0; k < 3; k++) {
+    g.beginPath();
+    g.moveTo(4 + k * 4, -2);
+    g.lineTo(2 + k * 4, 0);
+    g.stroke();
+  }
+  // The body: head at +x, widest a third back, tapering to the tail.
+  g.fillStyle = bodyGrad(g, 2, -H / 2, W2, c);
+  g.beginPath();
+  g.moveTo(W2, -H / 2);
+  g.bezierCurveTo(W2, -H, 4, -H - 0.5, -2, -H + 0.5);
+  g.bezierCurveTo(-8, -H + 1.5, -W2 + 2, -H / 2 - 1, -W2, -H / 2);
+  g.bezierCurveTo(-W2 + 2, -H / 2 + 1, -8, -1, -2, 0);
+  g.bezierCurveTo(4, 0.5, W2, 0, W2, -H / 2);
+  g.fill();
+  // Scale bands and sheen.
+  g.strokeStyle = c[1]!;
+  g.lineWidth = 0.7;
+  for (let k = -12; k < 8; k += 3) {
+    g.beginPath();
+    g.arc(k, -H / 2, H * 0.5, -0.9, 0.9);
+    g.stroke();
+  }
+  g.strokeStyle = c[4]!;
+  g.globalAlpha = 0.7;
+  g.beginPath();
+  g.moveTo(-10, -H + 2);
+  g.quadraticCurveTo(0, -H, 10, -H + 1.5);
+  g.stroke();
+  g.globalAlpha = 1;
+  // The armoured head plate.
+  g.fillStyle = F.critters.fishHead;
+  g.beginPath();
+  g.ellipse(W2 - 5, -H / 2, 6, H / 2 + 0.3, 0, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = c[3]!;
+  g.fillRect(W2 - 9, -H + 1, 7, 1);
+  bead(g, W2 - 3, -H / 2 - 1, 1.2);
+  g.lineCap = 'butt';
+  void r;
+}
+
+// Static Flea (box 16 x 10): a flattened glossy body leaning forward, the big folded hind
+// leg, bristles; tell look: the legs glow (the box showed a glow at its feet).
+function bakeFlea(g: Ctx2D, r: () => number, glow: boolean): void {
+  const c = F.critters.flea;
+  const legCol = glow ? F.critters.fleaGlow : c[0]!;
+  if (glow) {
+    g.globalCompositeOperation = 'lighter';
+    const gl = g.createRadialGradient(-2, -2, 1, -2, -2, 12);
+    gl.addColorStop(0, `rgba(${F.critters.fleaGlowRgb},0.7)`);
+    gl.addColorStop(1, `rgba(${F.critters.fleaGlowRgb},0)`);
+    g.fillStyle = gl;
+    g.fillRect(-14, -14, 28, 16);
+    g.globalCompositeOperation = 'source-over';
+  }
+  g.lineCap = 'round';
+  g.strokeStyle = legCol;
+  g.lineWidth = 1.6;
+  // The big hind leg: thigh up and back, shin down to the floor.
+  g.beginPath();
+  g.moveTo(-3, -4);
+  g.lineTo(-9, -8);
+  g.lineTo(-7, 0);
+  g.stroke();
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(1, -3);
+  g.lineTo(2, 0);
+  g.moveTo(4, -3);
+  g.lineTo(6, 0);
+  g.stroke();
+  g.fillStyle = bodyGrad(g, 0, -6, 8, c);
+  g.beginPath();
+  g.ellipse(0, -6, 7, 4.5, -0.35, 0, Math.PI * 2);
+  g.fill();
+  // Glossy, not fuzzy: a few short bristles on the back and one long gloss highlight.
+  fuzzRim(g, -1, -7, 5.5, 3.2, c, 8, 0.8, r);
+  g.strokeStyle = c[4]!;
+  g.globalAlpha = 0.8;
+  g.lineWidth = 1;
+  g.beginPath();
+  g.ellipse(-0.5, -6.5, 4.5, 2.5, -0.35, Math.PI * 1.1, Math.PI * 1.7);
+  g.stroke();
+  g.globalAlpha = 1;
+  // Head and mouth spike.
+  g.fillStyle = c[1]!;
+  g.beginPath();
+  g.ellipse(6.5, -4, 2.6, 2.2, 0, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = c[0]!;
+  g.beginPath();
+  g.moveTo(8.5, -3.5);
+  g.lineTo(10.5, -1.5);
+  g.stroke();
+  bead(g, 7, -4.8, 1);
+  g.lineCap = 'butt';
+}
+
+// Roach Sentinel (box 44 x 18): a glossy oval, the dark shield over its front half (the shell
+// that blocks frontal hits, as the box showed), head tucked under it, spiny legs, antennae
+// swept back. Wings (box 72 x 13): two amber veined wings, spread.
+function bakeRoach(g: Ctx2D, r: () => number): void {
+  const c = F.critters.roach;
+  const W2 = 22;
+  const H = 18;
+  g.lineCap = 'round';
+  g.strokeStyle = c[0]!;
+  g.lineWidth = 1.3;
+  for (let k = 0; k < 3; k++) {
+    const ax = -8 + k * 9;
+    g.beginPath();
+    g.moveTo(ax, -5);
+    g.lineTo(ax - 5 + k * 2, -2);
+    g.lineTo(ax - 8 + k * 4, 0);
+    g.stroke();
+  }
+  g.fillStyle = bodyGrad(g, -2, -H / 2, W2, c);
+  g.beginPath();
+  g.ellipse(-1, -H / 2 - 1, W2 - 1, H / 2 - 1, 0, 0, Math.PI * 2);
+  g.fill();
+  // Wing-case seam and gloss.
+  g.strokeStyle = c[1]!;
+  g.lineWidth = 0.8;
+  g.beginPath();
+  g.moveTo(-W2 + 3, -H / 2 - 1);
+  g.lineTo(2, -H / 2 - 1);
+  g.stroke();
+  g.strokeStyle = c[4]!;
+  g.globalAlpha = 0.75;
+  g.lineWidth = 1.4;
+  g.beginPath();
+  g.ellipse(-6, -H + 5, 10, 2.5, -0.08, Math.PI * 1.05, Math.PI * 1.95);
+  g.stroke();
+  g.globalAlpha = 1;
+  // The shield over the front half.
+  g.fillStyle = F.critters.roachShield;
+  g.beginPath();
+  g.ellipse(W2 - 9, -H / 2 - 1, 11, H / 2 - 0.5, 0, -Math.PI / 2, Math.PI / 2);
+  g.lineTo(W2 - 9 - 4, -1.5);
+  g.lineTo(W2 - 9 - 4, -H + 1.5);
+  g.closePath();
+  g.fill();
+  g.strokeStyle = F.critters.roachShieldRim;
+  g.lineWidth = 1;
+  g.beginPath();
+  g.ellipse(W2 - 9, -H / 2 - 1, 11, H / 2 - 0.5, 0, -Math.PI / 2, Math.PI / 2);
+  g.stroke();
+  g.fillStyle = c[3]!;
+  g.fillRect(W2 - 12, -H + 2, 6, 1);
+  bead(g, W2 - 2, -H / 2 + 2, 1.3);
+  // Antennae, swept back over the body.
+  g.strokeStyle = c[0]!;
+  g.lineWidth = 0.8;
+  for (let s = 0; s < 2; s++) {
+    g.beginPath();
+    g.moveTo(W2 - 1, -H / 2 + 1);
+    g.bezierCurveTo(W2 + 8, -H - 2 - s * 3, W2 - 6, -H - 8 - s * 2, -W2 + 2 + s * 8, -H - 4 - s * 2);
+    g.stroke();
+  }
+  g.lineCap = 'butt';
+  void r;
+}
+function bakeRoachWings(g: Ctx2D): void {
+  const c = F.critters.roachWing;
+  for (let s = -1; s <= 1; s += 2) {
+    g.fillStyle = c[0]!;
+    g.beginPath();
+    g.moveTo(0, -11);
+    g.quadraticCurveTo(s * 30, -16, s * 36, -6);
+    g.quadraticCurveTo(s * 20, 0, 0, -3);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = c[1]!;
+    g.lineWidth = 0.7;
+    g.beginPath();
+    for (let v = 0; v < 4; v++) {
+      g.moveTo(0, -8 + v);
+      g.quadraticCurveTo(s * 16, -12 + v * 2, s * (26 + v * 2), -7 + v * 1.5);
+    }
+    g.stroke();
+  }
+}
+
+// Mothball Warden (box 56 x 74): a camphor golem of three stacked chalky balls, crystalline
+// facets and pits, two deep eye hollows (toward +x), a faint vapour rising off him.
+function bakeWarden(g: Ctx2D, r: () => number): void {
+  const c = F.critters.warden;
+  const parts = [[0, -22, 25], [2, -48, 21], [6, -66, 12], [-20, -44, 9], [22, -40, 9]] as const;
+  // Vapour: thin wisps curling up off his shoulders.
+  g.strokeStyle = F.critters.vapour;
+  g.lineWidth = 1.5;
+  g.lineCap = 'round';
+  for (let k = 0; k < 4; k++) {
+    const vx = -16 + k * 11;
+    g.beginPath();
+    g.moveTo(vx, -60 - (k % 2) * 6);
+    g.bezierCurveTo(vx - 4, -68, vx + 5, -72, vx + 1, -80 - r() * 4);
+    g.stroke();
+  }
+  g.lineCap = 'butt';
+  for (const [x, y, R] of parts) {
+    g.fillStyle = bodyGrad(g, x, y, R, c);
+    g.beginPath();
+    g.arc(x, y, R, 0, Math.PI * 2);
+    g.fill();
+    // Facets: small flat planes catching the light.
+    for (let k = 0; k < R; k++) {
+      const a = r() * Math.PI * 2;
+      const d = r() * R * 0.8;
+      const fx = x + Math.cos(a) * d;
+      const fy = y + Math.sin(a) * d;
+      const lit = Math.cos(a - F.lightAngle) > 0;
+      g.fillStyle = lit ? c[4]! : c[1]!;
+      g.globalAlpha = 0.35;
+      g.beginPath();
+      g.moveTo(fx, fy - 2);
+      g.lineTo(fx + 2.5, fy);
+      g.lineTo(fx, fy + 1.5);
+      g.closePath();
+      g.fill();
+    }
+    // Pits.
+    g.globalAlpha = 0.5;
+    g.fillStyle = c[0]!;
+    for (let k = 0; k < R / 4; k++) {
+      g.beginPath();
+      g.arc(x + (r() - 0.5) * R * 1.2, y + (r() - 0.5) * R * 1.2, 0.8 + r(), 0, Math.PI * 2);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+    // Chalky edge: a lit rim on the light side, a soft shadow rim opposite (no fur).
+    g.lineWidth = 1.2;
+    g.strokeStyle = c[4]!;
+    g.globalAlpha = 0.6;
+    g.beginPath();
+    g.arc(x, y, R - 0.6, F.lightAngle - 1, F.lightAngle + 1);
+    g.stroke();
+    g.strokeStyle = c[0]!;
+    g.beginPath();
+    g.arc(x, y, R - 0.6, F.lightAngle + 2.2, F.lightAngle + 4.1);
+    g.stroke();
+    g.globalAlpha = 1;
+  }
+  // Eye hollows with a cold glint.
+  for (let k = 0; k < 2; k++) {
+    const ex = 7 + k * 6;
+    g.fillStyle = F.critters.wardenEye;
+    g.beginPath();
+    g.ellipse(ex, -67, 2.2, 3, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = F.critters.wardenEyeGlint;
+    g.fillRect(ex - 0.5, -68, 1, 1);
+  }
+}
+
+// Moth larva (box 30 x 14): a soft segmented grub in its role's tint, a dark head capsule at
+// the front, prolegs, fine setae. Curled (box 15 x 12.6): the same grub in a C, head tucked.
+function bakeLarva(g: Ctx2D, r: () => number, tint: string): void {
+  const c = F.critters.larva;
+  const segs = 6;
+  for (let k = 0; k < segs; k++) {
+    const t = k / (segs - 1);
+    const x = -12 + t * 22;
+    const R = 5.2 + Math.sin(t * Math.PI) * 1.8;
+    const y = -R - 0.5;
+    const gr = g.createRadialGradient(x - 1.5, y - 2, 0.5, x, y, R);
+    gr.addColorStop(0, c[4]!);
+    gr.addColorStop(0.5, tint);
+    gr.addColorStop(1, c[1]!);
+    g.fillStyle = gr;
+    g.beginPath();
+    g.arc(x, y, R, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = c[0]!;
+    g.fillRect(x - 0.8, -1.2, 1.6, 1.4);
+  }
+  fuzzRim(g, -1, -6.5, 14, 6, c, 40, 1.2, r);
+  g.fillStyle = F.critters.larvaHead;
+  g.beginPath();
+  g.ellipse(12, -5.5, 4, 4.2, 0, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = c[3]!;
+  g.fillRect(11, -9, 3, 1);
+  bead(g, 13.5, -6, 0.9);
+}
+function bakeLarvaCurled(g: Ctx2D, r: () => number): void {
+  const c = F.critters.larva;
+  g.lineCap = 'round';
+  g.strokeStyle = F.critters.larvaCurled;
+  g.lineWidth = 6.5;
+  g.beginPath();
+  g.arc(0, -6.3, 4.4, -0.6, Math.PI * 1.7);
+  g.stroke();
+  g.strokeStyle = c[1]!;
+  g.lineWidth = 0.7;
+  for (let k = 0; k < 6; k++) {
+    const a = -0.6 + (k / 6) * (Math.PI * 2.3);
+    g.beginPath();
+    g.moveTo(Math.cos(a) * 1.4, -6.3 + Math.sin(a) * 1.4);
+    g.lineTo(Math.cos(a) * 7.6, -6.3 + Math.sin(a) * 7.6);
+    g.stroke();
+  }
+  fuzzRim(g, 0, -6.3, 7.4, 6.3, c, 26, 1, r);
+  g.fillStyle = F.critters.larvaHead;
+  g.beginPath();
+  g.arc(3.2, -9.6, 2.4, 0, Math.PI * 2);
+  g.fill();
+  g.lineCap = 'butt';
+}
+
+// Sunbeam Prism (box 56 x 90): a glass prism on its base: cool glass with a bright leading
+// edge, inner reflections, a spectral band along one face, a lit base line. Shards (box 56 x 8).
+function bakePrism(g: Ctx2D): void {
+  const P = F.critters.prism;
+  const w2 = 28;
+  const h = 90;
+  const gl = g.createLinearGradient(-w2, 0, w2, 0);
+  gl.addColorStop(0, P.glass[0]!);
+  gl.addColorStop(0.5, P.glass[1]!);
+  gl.addColorStop(1, P.glass[2]!);
+  g.fillStyle = gl;
+  g.beginPath();
+  g.moveTo(-w2, 0);
+  g.lineTo(w2, 0);
+  g.lineTo(0, -h);
+  g.closePath();
+  g.fill();
+  // Inner faces: a darker back face and a lighter front face meeting at an inner ridge.
+  g.fillStyle = P.backFace;
+  g.beginPath();
+  g.moveTo(-w2 + 10, -4);
+  g.lineTo(6, -4);
+  g.lineTo(2, -h + 16);
+  g.closePath();
+  g.fill();
+  // The spectral band along the right face.
+  const sp = g.createLinearGradient(w2 - 2, -2, w2 * 0.2, -h * 0.75);
+  const bands = P.spectrum;
+  for (let i = 0; i < bands.length; i++) sp.addColorStop(i / (bands.length - 1), bands[i]!);
+  g.globalAlpha = P.spectrumAlpha;
+  g.strokeStyle = sp;
+  g.lineWidth = 4;
+  g.beginPath();
+  g.moveTo(w2 - 4, -3);
+  g.lineTo(3, -h + 10);
+  g.stroke();
+  g.globalAlpha = 1;
+  // Bright edges: the left edge catches the window, the base glows on the desk.
+  g.strokeStyle = P.edge;
+  g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(-w2 + 1, -1);
+  g.lineTo(-1, -h + 2);
+  g.stroke();
+  g.lineWidth = 1;
+  g.strokeStyle = P.rim;
+  g.beginPath();
+  g.moveTo(-w2, 0);
+  g.lineTo(0, -h);
+  g.lineTo(w2, 0);
+  g.closePath();
+  g.stroke();
+  g.fillStyle = P.edge;
+  g.fillRect(-w2 + 2, -2, 2 * w2 - 4, 2);
+  // Glints.
+  g.fillStyle = '#ffffff';
+  g.fillRect(-12, -h * 0.45, 2, 2);
+  g.fillRect(-3, -h + 12, 1.5, 4);
+}
+function bakeShards(g: Ctx2D, r: () => number): void {
+  const P = F.critters.prism;
+  for (let k = 0; k < 9; k++) {
+    const x = -24 + r() * 48;
+    const s = 3 + r() * 6;
+    g.fillStyle = r() < 0.5 ? P.glass[0]! : P.glass[1]!;
+    g.beginPath();
+    g.moveTo(x - s, 0);
+    g.lineTo(x + s * 0.8, 0);
+    g.lineTo(x + (r() - 0.5) * s, -s - r() * 3);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = P.edge;
+    g.lineWidth = 0.7;
+    g.stroke();
+  }
+}
+
+// The creature atlas's cells, in order: id, box width, box height, padding (all box px).
+export const Crit = {
+  Fish: 0, FishFlash: 1,
+  Flea: 2, FleaTell: 3, FleaFlash: 4,
+  Roach: 5, RoachFlash: 6, RoachWings: 7,
+  Warden: 8, WardenFlash: 9,
+  LarvaAmbush: 10, LarvaFlank: 11, LarvaShy: 12, LarvaFlash: 13, LarvaCurled: 14,
+  Prism: 15, PrismGlint: 16, PrismShards: 17,
+} as const;
+const CRIT_BOX: readonly (readonly [number, number, number])[] = [
+  [32, 8, 12], [32, 8, 12],
+  [16, 10, 8], [16, 10, 8], [16, 10, 8],
+  [44, 18, 12], [44, 18, 12], [72, 13, 6],
+  [56, 74, 10], [56, 74, 10],
+  [30, 14, 6], [30, 14, 6], [30, 14, 6], [30, 14, 6], [15, 12.6, 6],
+  [56, 90, 8], [56, 90, 8], [56, 8, 6],
+];
+
 // Mu's body in body px (origin at the body box's top left, front to the left, wheels left to
 // the per-frame draw). The approved parts: lid with its one specular line, the dark bumper
 // low at the front, the stereo lens glass, the dust-bin window glowing with the family
@@ -1921,6 +2393,7 @@ export class FeltArt {
   // crouch levels) and the documentary finish plate; the hairball family when switched on.
   bakeSprites(): void {
     if (F.hairArtOn) this.bakeHair();
+    if (F.critters.on) this.bakeCritters();
     if (F.mu.on) this.bakeMu();
     const c = this.dustCell;
     const k = F.dustK * F.artScale;
@@ -2027,6 +2500,129 @@ export class FeltArt {
     ctx.translate(x, y);
     if (spin !== 0) ctx.rotate(spin);
     ctx.drawImage(this.hair, v * c, this.hairY[k]!, c, c, -half * sx, -half * sy, 2 * half * sx, 2 * half * sy);
+    ctx.restore();
+    return 1;
+  }
+  // @hot-end
+
+  // Batches 80-84: the creature atlas (silverfish, Static Flea, Roach Sentinel, the Warden and
+  // his larvae, the Prism), one cell per look, packed in shelves; flashes are baked tints.
+  crit: Canvas2D | null = null;
+  // Per cell: atlas x, y, w, h (px); then box w, h, padding (box px).
+  private readonly critCell = new Float32Array(CRIT_BOX.length * 4);
+  private readonly critBox = new Float32Array(CRIT_BOX.length * 3);
+
+  bakeCritters(): void {
+    const S = F.artScale;
+    const maxW = 512;
+    let x = 0;
+    let y = 0;
+    let rowH = 0;
+    for (let id = 0; id < CRIT_BOX.length; id++) {
+      const [bw, bh, pad] = CRIT_BOX[id]!;
+      const cw = Math.ceil((bw + 2 * pad) * S);
+      const ch = Math.ceil((bh + 2 * pad) * S);
+      if (x + cw > maxW) {
+        x = 0;
+        y += rowH;
+        rowH = 0;
+      }
+      this.critCell.set([x, y, cw, ch], id * 4);
+      this.critBox.set([bw, bh, pad], id * 3);
+      x += cw;
+      rowH = Math.max(rowH, ch);
+    }
+    const C = F.critters;
+    const flashMite = CONFIG.world.colMiteFlash;
+    const W = CONFIG.warden;
+    this.crit = this.cache.add('felt.critters', maxW, y + rowH, (g) => {
+      const cell = (id: number, fn: (r: () => number) => void, tint: string | null): void => {
+        const o = id * 4;
+        const cx = this.critCell[o]!;
+        const cy = this.critCell[o + 1]!;
+        const cw = this.critCell[o + 2]!;
+        const ch = this.critCell[o + 3]!;
+        const bh = this.critBox[id * 3 + 1]!;
+        const pad = this.critBox[id * 3 + 2]!;
+        g.save();
+        g.beginPath();
+        g.rect(cx, cy, cw, ch);
+        g.clip();
+        g.translate(cx + cw / 2, cy + (pad + bh) * S);
+        g.scale(S, S);
+        fn(rng(F.seed + 300 + (id >> 1) * 17));
+        g.restore();
+        if (tint === null) return;
+        g.save();
+        g.beginPath();
+        g.rect(cx, cy, cw, ch);
+        g.clip();
+        g.globalCompositeOperation = 'source-atop';
+        g.globalAlpha = C.flashK;
+        g.fillStyle = tint;
+        g.fillRect(cx, cy, cw, ch);
+        g.restore();
+      };
+      cell(Crit.Fish, (r) => bakeSilverfish(g, r), null);
+      cell(Crit.FishFlash, (r) => bakeSilverfish(g, r), flashMite);
+      cell(Crit.Flea, (r) => bakeFlea(g, r, false), null);
+      cell(Crit.FleaTell, (r) => bakeFlea(g, r, true), null);
+      cell(Crit.FleaFlash, (r) => bakeFlea(g, r, true), flashMite);
+      cell(Crit.Roach, (r) => bakeRoach(g, r), null);
+      cell(Crit.RoachFlash, (r) => bakeRoach(g, r), flashMite);
+      cell(Crit.RoachWings, () => bakeRoachWings(g), null);
+      cell(Crit.Warden, (r) => bakeWarden(g, r), null);
+      cell(Crit.WardenFlash, (r) => bakeWarden(g, r), W.colFlash);
+      cell(Crit.LarvaAmbush, (r) => bakeLarva(g, r, W.colAmbush), null);
+      cell(Crit.LarvaFlank, (r) => bakeLarva(g, r, W.colFlank), null);
+      cell(Crit.LarvaShy, (r) => bakeLarva(g, r, W.colShy), null);
+      cell(Crit.LarvaFlash, (r) => bakeLarva(g, r, W.colShy), W.colFlash);
+      cell(Crit.LarvaCurled, (r) => bakeLarvaCurled(g, r), null);
+      cell(Crit.Prism, () => bakePrism(g), null);
+      cell(Crit.PrismGlint, () => bakePrism(g), CONFIG.prism.colGlint);
+      cell(Crit.PrismShards, (r) => bakeShards(g, r), null);
+    });
+  }
+
+  // @hot
+  // Creature cell id stretched into its current box: centre x, feet at footY, w x h room px,
+  // facing face (-1 mirrors). Returns draw calls.
+  drawCrit(ctx: CanvasRenderingContext2D, id: number, x: number, footY: number, w: number, h: number, face: number): number {
+    const a = this.crit;
+    if (a === null) return 0;
+    const o = id * 4;
+    const b = id * 3;
+    const bw = this.critBox[b]!;
+    const bh = this.critBox[b + 1]!;
+    const pad = this.critBox[b + 2]!;
+    const kx = w / bw;
+    const ky = h / bh;
+    const dw = (bw + 2 * pad) * kx;
+    const dh = (bh + 2 * pad) * ky;
+    const top = footY - (bh + pad) * ky;
+    if (face < 0) {
+      ctx.save();
+      ctx.translate(x, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(a, this.critCell[o]!, this.critCell[o + 1]!, this.critCell[o + 2]!, this.critCell[o + 3]!, -dw / 2, top, dw, dh);
+      ctx.restore();
+    } else ctx.drawImage(a, this.critCell[o]!, this.critCell[o + 1]!, this.critCell[o + 2]!, this.critCell[o + 3]!, x - dw / 2, top, dw, dh);
+    return 1;
+  }
+
+  // The Prism on its base at (x, base), its apex leaned by lean px (the Sweep tell).
+  drawPrism(ctx: CanvasRenderingContext2D, id: number, x: number, base: number, lean: number): number {
+    const a = this.crit;
+    if (a === null) return 0;
+    const o = id * 4;
+    const b = id * 3;
+    const bw = this.critBox[b]!;
+    const bh = this.critBox[b + 1]!;
+    const pad = this.critBox[b + 2]!;
+    ctx.save();
+    ctx.translate(x, base);
+    if (lean !== 0) ctx.transform(1, 0, -lean / bh, 1, 0, 0);
+    ctx.drawImage(a, this.critCell[o]!, this.critCell[o + 1]!, this.critCell[o + 2]!, this.critCell[o + 3]!, -(bw / 2 + pad), -(bh + pad), bw + 2 * pad, bh + 2 * pad);
     ctx.restore();
     return 1;
   }

@@ -1709,6 +1709,48 @@ export const CONFIG = {
       folds: [['#1f2a3a', '#33455e', '#6a83a3'], ['#3a302a', '#5a4a3e', '#9a8470'], ['#3a1c1c', '#5a2c2c', '#a45a50'], ['#2b2b2e', '#48484d', '#8a8a92']],
       fg: '#070606',
     },
+    // Batches 80-84: the remaining creatures in felt, one atlas under the loading card. Off =
+    // the box prototypes. Looks are [core, deep, mid, light, rim] like the approved mite.
+    critters: {
+      on: true,
+      // Strength of a baked flash tint (tell flash, hurt), 0-1.
+      flashK: 0.7,
+      // Silverfish: silver scales; the armoured head plate.
+      fish: ['#3c444e', '#56606c', '#8d97a3', '#c6ced8', '#eef2f6'],
+      fishHead: '#3e4752',
+      // Static Flea: glossy purple-brown; the tell's glowing legs, its glow rgb.
+      flea: ['#2a2232', '#3e3348', '#5d4f6e', '#8a7a9c', '#d4c8e0'],
+      fleaGlow: '#9fd8ff',
+      fleaGlowRgb: '159,216,255',
+      // Roach Sentinel: glossy brown; the front shield and its rim; wings [membrane, veins].
+      roach: ['#24170f', '#3a271b', '#4b3527', '#8a6648', '#e0c8a8'],
+      roachShield: '#1e140d',
+      roachShieldRim: '#6a5038',
+      roachWing: ['rgba(176,136,90,0.7)', 'rgba(90,60,34,0.8)'],
+      // Mothball Warden: chalky camphor; eye hollows and their glint; the vapour off him.
+      warden: ['#8d9186', '#aab0a4', '#d0d4ca', '#e8ebe2', '#ffffff'],
+      wardenEye: '#2a2e2c',
+      wardenEyeGlint: '#bfe8ff',
+      vapour: 'rgba(220,228,224,0.3)',
+      // The bed slat he slams (the strike itself): wood and its edge.
+      slat: '#6a4a30',
+      slatEdge: '#3a2818',
+      // Moth larvae: [core, deep, mid, light, rim] (the body takes the role's tint), the head
+      // capsule, the curled body.
+      larva: ['#6a6052', '#8a8174', '#d6ccb8', '#efe6d4', '#fff8ea'],
+      larvaHead: '#4a3424',
+      larvaCurled: '#b0a694',
+      // Sunbeam Prism: glass [left, middle, right], the back face, the spectral band (colours,
+      // strength), the lit edge and outline.
+      prism: {
+        glass: ['#9fc0d2', '#dcecf4', '#b4ccd8'],
+        backFace: 'rgba(80,110,130,0.35)',
+        spectrum: ['#ff6a6a', '#ffb04a', '#ffe86a', '#7ae07a', '#6ab0ff', '#a67aff'],
+        spectrumAlpha: 0.6,
+        edge: '#ffffff',
+        rim: '#6f8796',
+      },
+    },
     // Batches 75-79: kinds strings name each of a room's solids in order (f floor, then the
     // room's own letters); the unit test checks each has one letter per solid.
     // Batch 75: R5 Bookshelf Peak, inside a bookcase. Off = the box prototype.

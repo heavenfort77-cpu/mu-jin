@@ -2180,3 +2180,22 @@ letter per solid). Shared helpers place far things on a room-wide grid, so scree
 - Tool (own commit): the room render places the dustball at the first x from 300 clear of solids;
   R12 screen 1 had him inside a paper ball (24.4%, not a place he can be).
 - Local: npm run check PASS (unit 478 passed, 1 skipped); e2e r5 r6, r9, r10, r11, r12 5/5 PASS.
+
+## Batches 80-84 (2026-12-14, session 17): the remaining creatures in felt
+- FeltArt.bakeCritters(): one atlas under the loading card (CONFIG.felt.critters, on), one cell per
+  look in the creature's nominal box plus padding; drawCrit() stretches a cell into the creature's
+  current box, so every pose tell (squash, rear, lean, crouch) is unchanged; flashes are baked
+  tints (flashK). Off = the box prototypes.
+- 80 Silverfish: tapered silver scales, darker armoured head plate (the front third, as the box),
+  tail filaments, antennae.
+- 81 Static Flea: glossy hunched body, big folded hind leg; tell look has the glowing legs baked in.
+- 82 Roach Sentinel: glossy oval, the dark shield over its front half (blocks frontal hits), swept
+  antennae; amber veined wings drawn behind with the box's reach when it rears.
+- 83 Mothball Warden: camphor golem of three chalky balls with facets, pits and vapour wisps; the
+  larvae as segmented grubs in their role tints with a head capsule, curled as a C when down; the
+  slat strike drawn as a wooden slat with dark edges.
+- 84 Sunbeam Prism: glass with a spectral band and lit edge, skewed by the Sweep tell's lean;
+  shards when beaten. Cracks and beams stay per frame as before.
+- Tool (own commit): tools/art/critters renders each creature's looks at play size on its room.
+- Local: npm run check PASS (unit 478 passed, 1 skipped; hotcheck 0 failures); e2e warden set,
+  perfFight, r5 r6, prism, r9, flea, roach, r12 8/8 PASS.

@@ -8,6 +8,7 @@
 
 import { CONFIG } from '../config';
 import { cue, cueAt, S } from '../core/sfx';
+import { Crit, type FeltArt } from './felt';
 import { GATE_OPEN_X, type RoomDef } from './rooms';
 
 const C = CONFIG.prism;
@@ -186,9 +187,11 @@ export class Prism {
 
   // Box prototype. The pose: the Sweep tilts its top toward him; the Split rises on its base;
   // the last flashS of a tell glints (decision 137). Cracks grow as it is hit.
-  draw(ctx: CanvasRenderingContext2D, room: RoomDef): number {
+  draw(ctx: CanvasRenderingContext2D, room: RoomDef, art: FeltArt | null = null): number {
     if (room.prismX === undefined || room.prismX < 0) return 0;
+    const felt = art !== null && art.crit !== null;
     if (this.done) {
+      if (felt) return art.drawCrit(ctx, Crit.PrismShards, this.x, this.floorY, C.w, 8, 1);
       ctx.fillStyle = C.colShard;
       ctx.fillRect(this.x - C.w / 2, this.floorY - 8, C.w, 8);
       return 1;
@@ -199,13 +202,17 @@ export class Prism {
     const rise = this.state === PMove.SplitTell ? ease * C.tellRisePx : 0;
     const glint = tellLen > 0 && this.t >= tellLen - steps(CONFIG.tells.flashS);
     const base = this.floorY - rise;
-    ctx.fillStyle = glint ? C.colGlint : C.colBody;
-    ctx.beginPath();
-    ctx.moveTo(this.x - C.w / 2, base);
-    ctx.lineTo(this.x + C.w / 2, base);
-    ctx.lineTo(this.x + lean, base - C.h);
-    ctx.closePath();
-    ctx.fill();
+    // Batch 84: the felt Prism, leaned by the same skew as the box's apex.
+    if (felt) art.drawPrism(ctx, glint ? Crit.PrismGlint : Crit.Prism, this.x, base, lean);
+    else {
+      ctx.fillStyle = glint ? C.colGlint : C.colBody;
+      ctx.beginPath();
+      ctx.moveTo(this.x - C.w / 2, base);
+      ctx.lineTo(this.x + C.w / 2, base);
+      ctx.lineTo(this.x + lean, base - C.h);
+      ctx.closePath();
+      ctx.fill();
+    }
     let calls = 1;
     // Cracks: one line per crackEvery hits taken.
     const cracks = Math.floor((C.hp - this.hp) / C.crackEvery);
