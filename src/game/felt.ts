@@ -454,6 +454,12 @@ export function liveSolid(room: RoomDef, k: number): boolean {
 // Batch 73: the tones for a felt room's own platforms (the box solids drawn over the bake):
 // fill and lit top. Carpet rooms keep F.solid / F.solidTop.
 const SOLID_CARPET: readonly string[] = [F.solid, F.solidTop];
+// Batch 107: the felt slab style for a room's drawn platforms (Kit.SlabPile / SlabSlat / SlabWood).
+export function slabFor(room: RoomDef): number {
+  if (room.id === RoomId.R4) return Kit.SlabSlat;
+  if (room.id === RoomId.R6) return Kit.SlabWood;
+  return Kit.SlabPile;
+}
 const SOLID_ABYSS: readonly string[] = [F.abyss.slat, F.abyss.slatTop];
 export function solidTones(room: RoomDef): readonly string[] {
   if (room.id === RoomId.R4 && F.abyss.on) return SOLID_ABYSS;
@@ -3094,7 +3100,12 @@ export const Kit = {
   Door: 12, Cable: 13, FrayDown: 14, FrayUp: 15, Plug: 16,
   IconNeedle: 17, IconLens: 18, IconShield: 19, IconPin: 20, IconWire: 21,
   PlugHead: 22,
+  SlabPile: 23, SlabSlat: 24, SlabWood: 25, EdgeLit: 26, EdgeShade: 27, Nest: 28, NestLit: 29,
 } as const;
+// Batch 107: a slab tile's size and the lip rows the tiles below it skip, px.
+export const SLAB_W = 256;
+export const SLAB_H = 128;
+const SLAB_LIP = 48;
 // Batch 105: the HUD weapon icon cell, px (drawn at 1x, centred on the HUD's icon spot).
 export const ICON_CELL = 32;
 const TRP = CONFIG.traps;
@@ -3115,6 +3126,8 @@ const KIT_BOX: readonly (readonly [number, number])[] = [
   [32, 32], [32, 32], [32, 32], [32, 32], [32, 32],
   // Batch 106: a plug head (the hub's cable and power-cord plugs), stretched to 16 or 12 px.
   [16, 16],
+  // Batch 107: slab tiles (pile, slat, wood), the lit and shaded edge strips, the nest (rest, lit).
+  [256, 128], [256, 128], [256, 128], [6, 8], [6, 8], [96, 36], [96, 36],
 ];
 
 // A soft warm glow under a thing on the floor, centred at (0, 0), half-width hw.
@@ -3635,6 +3648,170 @@ function bakePlug(g: Ctx2D, w: number, h: number, r: () => number): void {
   g.globalAlpha = 1;
 }
 
+// Batch 107: a platform tile centred, w x h, its top the platform's top: a lit lip, the body
+// darkening downward, then the texture: carpet pile loops, or wood grain with a knot. The
+// texture wraps across the tile's width so tiles meet without a seam.
+function bakeSlab(g: Ctx2D, w: number, h: number, id: number, r: () => number): void {
+  const K = F.kit;
+  const T = id === Kit.SlabPile ? K.pile : id === Kit.SlabSlat ? K.slat : K.wood;
+  g.translate(-w / 2, -h / 2);
+  const body = g.createLinearGradient(0, 0, 0, h);
+  body.addColorStop(0, T[2]!);
+  body.addColorStop(0.08, T[1]!);
+  body.addColorStop(0.36, T[0]!);
+  body.addColorStop(1, T[0]!);
+  g.fillStyle = body;
+  g.fillRect(0, 0, w, h);
+  const wrap = (fn: (dx: number) => void): void => {
+    fn(0);
+    fn(-w);
+    fn(w);
+  };
+  g.lineCap = 'round';
+  if (id === Kit.SlabPile) {
+    // Carpet pile: rows of small loops, lighter near the top.
+    for (let k = 0; k < 900; k++) {
+      const x = r() * w;
+      const y = 3 + r() * (h - 3);
+      const lit = Math.max(0, 1 - y / (h * 0.36));
+      g.strokeStyle = lit > 0.85 ? T[3]! : lit > 0.4 ? T[2]! : T[2]!;
+      g.globalAlpha = 0.16 + 0.4 * lit;
+      g.lineWidth = 0.8;
+      wrap((dx) => {
+        g.beginPath();
+        g.arc(x + dx, y, 1.6 + r() * 1.2, Math.PI, Math.PI * 2);
+        g.stroke();
+      });
+    }
+    g.globalAlpha = 1;
+    // The lip: fibres standing up off the top, lit.
+    for (let k = 0; k < 160; k++) {
+      const x = r() * w;
+      g.strokeStyle = k % 3 === 0 ? T[3]! : T[2]!;
+      g.globalAlpha = 0.8;
+      g.lineWidth = 0.7;
+      const t = (r() - 0.5) * 2;
+      wrap((dx) => {
+        g.beginPath();
+        g.moveTo(x + dx, 3);
+        g.lineTo(x + dx + t, 0.5);
+        g.stroke();
+      });
+    }
+    g.globalAlpha = 1;
+    g.fillStyle = T[3]!;
+    g.fillRect(0, 2, w, 1.4);
+  } else {
+    // Wood: grain lines along the length, a knot, the lit top edge.
+    for (let k = 0; k < 14; k++) {
+      const y = 4 + r() * (h - 6);
+      const ph = r() * Math.PI * 2;
+      g.strokeStyle = k % 3 === 0 ? T[2]! : T[0]!;
+      g.globalAlpha = 0.35;
+      g.lineWidth = 0.8 + r() * 0.6;
+      g.beginPath();
+      for (let x = 0; x <= w; x += 8) {
+        const yy = y + Math.sin((x / w) * Math.PI * 2 * 2 + ph) * 1.5;
+        if (x === 0) g.moveTo(x, yy);
+        else g.lineTo(x, yy);
+      }
+      g.stroke();
+    }
+    const kx = w * (0.2 + r() * 0.6);
+    g.strokeStyle = T[0]!;
+    g.globalAlpha = 0.6;
+    g.lineWidth = 1;
+    g.beginPath();
+    g.ellipse(kx, 9, 4, 2, 0, 0, Math.PI * 2);
+    g.stroke();
+    g.globalAlpha = 1;
+    g.fillStyle = T[3]!;
+    g.fillRect(0, 0, w, 2);
+  }
+}
+
+// Batch 107: a platform's side edge, stretched to its height: lit on the left, shaded on the right.
+function bakeEdge(g: Ctx2D, w: number, h: number, lit: boolean): void {
+  const e = g.createLinearGradient(-w / 2, 0, w / 2, 0);
+  if (lit) {
+    e.addColorStop(0, 'rgba(255,230,200,0.22)');
+    e.addColorStop(1, 'rgba(255,230,200,0)');
+  } else {
+    e.addColorStop(0, 'rgba(0,0,0,0)');
+    e.addColorStop(1, 'rgba(0,0,0,0.5)');
+  }
+  g.fillStyle = e;
+  g.fillRect(-w / 2, -h / 2, w, h);
+}
+
+// Batch 107: the lint nest centred, w x h (its foot on the cell's bottom 4 px up): a bowl of
+// lint fibres round a shadowed hollow, two soft tufts at the rim; lit: warm glow and warm rims.
+function bakeNest(g: Ctx2D, w: number, h: number, lit: boolean, r: () => number): void {
+  const K = F.kit;
+  const N = CONFIG.world;
+  const L = K.nestLint;
+  const foot = h / 2 - 4;
+  if (lit) {
+    // An oval glow that fades out inside the cell (no edge shows).
+    g.save();
+    g.scale(1, (h - 4) / w);
+    const gl = g.createRadialGradient(0, 0, 2, 0, 0, w / 2 - 1);
+    gl.addColorStop(0, `rgba(${K.nestGlowRgb},0.55)`);
+    gl.addColorStop(1, `rgba(${K.nestGlowRgb},0)`);
+    g.fillStyle = gl;
+    g.fillRect(-w / 2, -w / 2, w, w);
+    g.restore();
+  }
+  const cy = foot - N.nestBowlY;
+  g.fillStyle = 'rgba(0,0,0,0.3)';
+  g.beginPath();
+  g.ellipse(0, foot, N.nestRx, 3, 0, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = L[0]!;
+  g.beginPath();
+  g.ellipse(0, cy, N.nestRx - 2, N.nestRy - 1, 0, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = K.nestHollow;
+  g.beginPath();
+  g.ellipse(0, foot - N.nestHollowY, N.nestRx * N.nestHollowKx, N.nestRy * N.nestHollowKy, 0, 0, Math.PI * 2);
+  g.fill();
+  g.lineCap = 'round';
+  const la = F.lightAngle;
+  for (let k = 0; k < K.nestFibres; k++) {
+    const a = r() * Math.PI * 2;
+    const rr = 0.72 + r() * 0.34;
+    const x = Math.cos(a) * N.nestRx * rr;
+    const y = cy + Math.sin(a) * N.nestRy * rr;
+    if (Math.sin(a) < -0.2 && rr < 0.85) continue;
+    const litK = Math.cos(a - la);
+    g.strokeStyle = lit && litK > 0 ? `rgb(${K.nestGlowRgb})` : L[litK > 0.4 ? 2 : litK > -0.3 ? 1 : 0]!;
+    g.globalAlpha = 0.5 + r() * 0.45;
+    g.lineWidth = 0.6 + r() * 0.6;
+    const len = 0.25 + r() * 0.3;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.quadraticCurveTo(Math.cos(a + len / 2) * N.nestRx * rr, cy + Math.sin(a + len / 2) * N.nestRy * rr - 2 * r(), Math.cos(a + len) * N.nestRx * rr, cy + Math.sin(a + len) * N.nestRy * rr);
+    g.stroke();
+  }
+  for (const sx of [-1, 1]) {
+    const tx = sx * (N.nestRx - N.nestTuftIn);
+    const ty = foot - N.nestTuftY;
+    for (let k = 0; k < 50; k++) {
+      const a = r() * Math.PI * 2;
+      const rr = N.nestTuftR * (0.4 + r() * 0.7);
+      const litK = Math.cos(a - la);
+      g.strokeStyle = lit && litK > 0.2 ? `rgb(${K.nestGlowRgb})` : L[litK > 0.3 ? 2 : 1]!;
+      g.globalAlpha = 0.55 + r() * 0.4;
+      g.lineWidth = 0.7;
+      g.beginPath();
+      g.moveTo(tx + Math.cos(a) * rr * 0.4, ty + Math.sin(a) * rr * 0.4);
+      g.lineTo(tx + Math.cos(a + 0.4) * rr, ty + Math.sin(a + 0.4) * rr);
+      g.stroke();
+    }
+  }
+  g.globalAlpha = 1;
+}
+
 // Batch 106: a plug head centred, w x h: moulded plastic lit from the upper left, a grip seam,
 // the cord's strain relief at the bottom.
 function bakePlugHead(g: Ctx2D, w: number, h: number): void {
@@ -4081,6 +4258,9 @@ export class FeltArt {
         else if (id === Kit.FrayDown || id === Kit.FrayUp) bakeFray(g, c[id * 4 + 2]!, c[id * 4 + 3]!, id === Kit.FrayUp, r);
         else if (id === Kit.Plug) bakePlug(g, c[id * 4 + 2]!, c[id * 4 + 3]!, r);
         else if (id === Kit.PlugHead) bakePlugHead(g, c[id * 4 + 2]!, c[id * 4 + 3]!);
+        else if (id >= Kit.SlabPile && id <= Kit.SlabWood) bakeSlab(g, c[id * 4 + 2]!, c[id * 4 + 3]!, id, r);
+        else if (id === Kit.EdgeLit || id === Kit.EdgeShade) bakeEdge(g, c[id * 4 + 2]!, c[id * 4 + 3]!, id === Kit.EdgeLit);
+        else if (id === Kit.Nest || id === Kit.NestLit) bakeNest(g, c[id * 4 + 2]!, c[id * 4 + 3]!, id === Kit.NestLit, r);
         else if (id >= Kit.IconNeedle) bakeIcon(g, id);
         g.restore();
       }
@@ -4110,6 +4290,34 @@ export class FeltArt {
     const o = id * 4;
     ctx.drawImage(a, c[o]! * S, c[o + 1]! * S, c[o + 2]! * S, c[o + 3]! * S, x, y, w, h);
     return 1;
+  }
+
+  // Batch 107: a platform (x, y top-left, w x h) in slab style id: tiles of the slab cell, the
+  // first row with its lit lip, rows below from the flat body under it, then the lit and shaded edges.
+  drawSlab(ctx: CanvasRenderingContext2D, id: number, x: number, y: number, w: number, h: number): number {
+    const a = this.kit;
+    if (a === null) return 0;
+    const c = this.kitCell;
+    const S = F.artScale;
+    const o = id * 4;
+    const sx = c[o]! * S;
+    const sy = c[o + 1]! * S;
+    let calls = 0;
+    for (let ox = 0; ox < w; ox += SLAB_W) {
+      const cw = w - ox < SLAB_W ? w - ox : SLAB_W;
+      const h0 = h < SLAB_H ? h : SLAB_H;
+      ctx.drawImage(a, sx, sy, cw * S, h0 * S, x + ox, y, cw, h0);
+      calls++;
+      for (let oy = h0; oy < h; ) {
+        const hh = h - oy < SLAB_H - SLAB_LIP ? h - oy : SLAB_H - SLAB_LIP;
+        ctx.drawImage(a, sx, sy + SLAB_LIP * S, cw * S, hh * S, x + ox, y + oy, cw, hh);
+        oy += hh;
+        calls++;
+      }
+    }
+    const ew = w < 12 ? w / 2 : 6;
+    calls += this.drawKitBox(ctx, Kit.EdgeLit, x, y, ew, h);
+    return calls + this.drawKitBox(ctx, Kit.EdgeShade, x + w - ew, y, ew, h);
   }
 
   // Batch 104: the top h px of kit cell id, unstretched, its top-left at (x, y) (a hanging

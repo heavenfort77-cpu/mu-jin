@@ -2215,6 +2215,21 @@ export const CONFIG = {
       lensRgb: '190,225,250',
       // Lens glass alpha at the centre and the rim.
       lensAlpha: [0.85, 0.45],
+      // Batch 107: platforms as felt slabs (World.drawRoom), one switch. Styles, each [shadow,
+      // body, mid, lit lip]: carpet pile (R1, R3 and other carpet rooms), the under-bed slat
+      // (R4), the desk's wood (R6). Tiles 256 x 128, edges shaded; Mu's top (collision only) is
+      // no longer drawn over his sprite.
+      slabOn: true,
+      pile: ['#1c0f0c', '#2e1b18', '#5a3530', '#9a5d54'],
+      slat: ['#22180f', '#3a2a1e', '#5e4632', '#8a6a4c'],
+      wood: ['#24170e', '#4a321f', '#6e4a2f', '#a07650'],
+      // Batch 107: the lint nest in felt (lit when he rests): fibres per bowl, lint (dark, mid,
+      // light), the hollow, and the rest glow (r,g,b).
+      nestOn: true,
+      nestFibres: 340,
+      nestLint: ['#6e6258', '#a99c8c', '#e2d6c4'],
+      nestHollow: '#3a3028',
+      nestGlowRgb: '255,210,150',
       // A soft glow under a thing lying on the floor (r,g,b), alpha.
       glowRgb: '255,226,170',
       glowAlpha: 0.35,

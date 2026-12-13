@@ -384,7 +384,7 @@ export class ColdOpen {
     // Batch 106: the felt hub (the world's own bake) when it is ready, else the box backdrop.
     if (art !== null && art.roomReady(HUB)) calls += art.drawRoom(ctx, HUB, cx) + drawHubLive(ctx, art, this.floorY, this.roomW, false);
     else calls += drawHubBack(ctx, this.floorY, this.roomW, this.roomH, false);
-    calls += drawNest(ctx, HUB.nestX, this.floorY, false);
+    calls += drawNest(ctx, HUB.nestX, this.floorY, false, art);
     const a = alpha;
     // Batch 102: felt sprites when baked and switched on (CONFIG.felt.coldOpenOn); else shapes.
     const felt = CONFIG.felt.coldOpenOn && art !== null;

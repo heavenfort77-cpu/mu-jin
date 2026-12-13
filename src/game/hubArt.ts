@@ -62,8 +62,10 @@ export function drawHubLive(ctx: CanvasRenderingContext2D, art: FeltArt, floorY:
 
 // The lint nest (decision 133): a low bowl of fluff with a hollow. The family sleeps in the
 // hub's nest in the cold open; the dustball rests, saves and respawns at nests after it.
-export function drawNest(ctx: CanvasRenderingContext2D, nx: number, fy: number, lit: boolean): number {
+export function drawNest(ctx: CanvasRenderingContext2D, nx: number, fy: number, lit: boolean, art: FeltArt | null = null): number {
   const W = CONFIG.world;
+  // Batch 107: the felt nest (foot 4 px above the cell's bottom).
+  if (CONFIG.felt.kit.nestOn && art !== null && art.kit !== null) return art.drawKitBox(ctx, lit ? Kit.NestLit : Kit.Nest, nx - 48, fy - 32, 96, 36);
   ctx.fillStyle = lit ? W.colNestLit : W.colNest;
   ctx.beginPath();
   ctx.ellipse(nx, fy - W.nestBowlY, W.nestRx, W.nestRy, 0, 0, Math.PI * 2);

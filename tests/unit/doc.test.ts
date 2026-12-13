@@ -3,7 +3,8 @@ import { CONFIG } from '../../src/config';
 import { BakeCache } from '../../src/core/bake';
 import { Input } from '../../src/core/input';
 import { Doc, Species } from '../../src/game/doc';
-import { FeltArt, Kit } from '../../src/game/felt';
+import { FeltArt, Kit, SLAB_H, SLAB_W } from '../../src/game/felt';
+import { drawNest } from '../../src/game/hubArt';
 import { R1, ROOMS } from '../../src/game/rooms';
 import { drawFeatures } from '../../src/game/roomFeatures';
 import { World } from '../../src/game/world';
@@ -230,6 +231,33 @@ describe('kit atlas (batches 97+)', () => {
         }
       }
       expect(rooms).toBeGreaterThan(10);
+    } finally {
+      g.OffscreenCanvas = old;
+    }
+  });
+
+  // Batch 107: platforms tile the slab cell (no box fills); the nest is one drawImage.
+  it('felt slabs tile and the nest draws from the kit', () => {
+    const g = globalThis as unknown as { OffscreenCanvas?: unknown };
+    const old = g.OffscreenCanvas;
+    g.OffscreenCanvas = StubCanvas;
+    try {
+      const art = new FeltArt(new BakeCache());
+      art.bakeSprites();
+      const c = new StubCanvas(1, 1).getContext() as unknown as CanvasRenderingContext2D;
+      for (const [w, h] of [[120, 12], [22, 230], [500, 250], [300, 20], [80, 380]] as const) {
+        StubCanvas.calls = [];
+        const n = art.drawSlab(c, Kit.SlabPile, 10, 10, w, h);
+        const rows = h <= SLAB_H ? 1 : 1 + Math.ceil((h - SLAB_H) / (SLAB_H - 48));
+        const want = Math.ceil(w / SLAB_W) * rows + 2;
+        expect(n).toBe(want);
+        expect(StubCanvas.calls.filter((k) => k === 'drawImage').length).toBe(want);
+        expect(StubCanvas.calls.filter((k) => k === 'fillRect').length).toBe(0);
+      }
+      StubCanvas.calls = [];
+      expect(drawNest(c, 100, 400, true, art)).toBe(1);
+      expect(StubCanvas.calls.filter((k) => k === 'drawImage').length).toBe(1);
+      expect(StubCanvas.calls.filter((k) => k === 'ellipse' || k === 'arc').length).toBe(0);
     } finally {
       g.OffscreenCanvas = old;
     }

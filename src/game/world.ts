@@ -20,7 +20,7 @@ import { Den } from './den';
 import { Warden } from './warden';
 import { Prism } from './prism';
 import { Narration } from './narration';
-import { bakesSolids, Bit as BitCell, Crit, deskArt, FeltArt, Kit, liveSolid, solidTones } from './felt';
+import { bakesSolids, Bit as BitCell, Crit, deskArt, FeltArt, Kit, liveSolid, slabFor, solidTones } from './felt';
 import { Doc, Species } from './doc';
 import { Gain, GAIN_KEYS } from './gains';
 import { Gear, ITEM_BALLOON, ITEM_BATTERY, ITEM_CARDS, ITEM_CLOAK, ITEM_DRYER, ITEM_FOIL, ITEM_GLOWSTAR, ITEM_GOGGLES, ITEM_ROBE, ITEM_RUBBER, ITEM_SHAVING, ITEM_SPOON, ITEM_WATCH, itemOfGain, Way } from './gear';
@@ -1864,14 +1864,24 @@ export class World {
     // that start at the top (the Prism's gate and far wall).
     const fy = room.floorY;
     const top = felt && deskArt(room) ? 1 : fy;
-    const tones = solidTones(room);
-    ctx.fillStyle = felt ? tones[0]! : W.colSolid;
     // Batch 74: a room whose bake draws its fixed solids keeps only the live ones here.
     const baked = felt && bakesSolids(room);
-    for (let i = from; i < s.length; i += 4) if (i !== plug && !(felt && s[i + 1]! >= top) && !(baked && !liveSolid(room, i / 4))) ctx.fillRect(s[i]!, s[i + 1]!, s[i + 2]!, s[i + 3]!);
-    ctx.fillStyle = felt ? tones[1]! : W.colSolidTop;
-    for (let i = from; i < s.length; i += 4) if (i !== plug && !(felt && s[i + 1]! >= top) && !(baked && !liveSolid(room, i / 4))) ctx.fillRect(s[i]!, s[i + 1]!, s[i + 2]!, 4);
-    calls += (s.length - from) / 2;
+    if (felt && CONFIG.felt.kit.slabOn && this.art!.kit !== null) {
+      // Batch 107: felt slabs; Mu's top is collision only (his sprite shows it).
+      const id = slabFor(room);
+      const mu = room.muTopSolid !== undefined ? room.muTopSolid * 4 : -1;
+      for (let i = from; i < s.length; i += 4) {
+        if (i === plug || i === mu || s[i + 1]! >= top || (baked && !liveSolid(room, i / 4)) || s[i]! < GATE_OPEN_X + 1) continue;
+        calls += this.art!.drawSlab(ctx, id, s[i]!, s[i + 1]!, s[i + 2]!, s[i + 3]!);
+      }
+    } else {
+      const tones = solidTones(room);
+      ctx.fillStyle = felt ? tones[0]! : W.colSolid;
+      for (let i = from; i < s.length; i += 4) if (i !== plug && !(felt && s[i + 1]! >= top) && !(baked && !liveSolid(room, i / 4))) ctx.fillRect(s[i]!, s[i + 1]!, s[i + 2]!, s[i + 3]!);
+      ctx.fillStyle = felt ? tones[1]! : W.colSolidTop;
+      for (let i = from; i < s.length; i += 4) if (i !== plug && !(felt && s[i + 1]! >= top) && !(baked && !liveSolid(room, i / 4))) ctx.fillRect(s[i]!, s[i + 1]!, s[i + 2]!, 4);
+      calls += (s.length - from) / 2;
+    }
     calls += this.drawWebs(ctx, room);
     // Sticky-tape strips (decision 142: traps get rid of dust): a glossy strip on the floor
     // with dust specks stuck to it, over a pale backlight (readability gate, GDD 11).
@@ -1899,7 +1909,7 @@ export class World {
     }
     if (room.nestX >= 0) {
       const lit = this.player.state === PState.Rest;
-      calls += drawNest(ctx, room.nestX, room.floorY, lit);
+      calls += drawNest(ctx, room.nestX, room.floorY, lit, this.art);
     }
     return calls;
   }
