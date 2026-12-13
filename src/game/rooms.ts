@@ -88,6 +88,11 @@ export interface RoomDef {
   dockX: number;
   // R4's boss set (batch 20): gate x (-1 none); its index in solids is gateSolid.
   wardenX: number;
+  // Batch 41: the Sunbeam Prism's gate x (R6; absent elsewhere), the arena's far wall (index
+  // in solids, opened when it shatters) and that wall's shut x (solids are moved in play).
+  prismX?: number;
+  prismExitSolid?: number;
+  prismExitX?: number;
 }
 
 export const DOOR_OPEN = 0;
@@ -579,7 +584,8 @@ export const R5: RoomDef = {
 // patches, GDD 8); Silverfish patrol the flats. A nest before the Prism's arena (batch 41) at
 // the far end, then the shortcut drop home (R6 → hub, one way, GDD 7).
 const R6W = W * 3;
-export const R6_ARENA_X = R6W - 900;
+export const R6_ARENA_X = R6W - 860;
+const R6_EXIT_X = R6W - 180;
 export const R6: RoomDef = {
   ...R8,
   id: RoomId.R6,
@@ -588,17 +594,25 @@ export const R6: RoomDef = {
     0, FLOOR, 700, H - FLOOR,
     // Canyon 1 (700-940): its floor 50 px down (a miss only drops him, decision 142).
     700, FLOOR + 50, 240, H - FLOOR - 50,
-    940, FLOOR, 760, H - FLOOR,
-    // Canyon 2 (1700-1960), the same.
-    1700, FLOOR + 50, 260, H - FLOOR - 50,
-    1960, FLOOR, R6W - 1960, H - FLOOR,
+    940, FLOOR, 580, H - FLOOR,
+    // Canyon 2 (1520-1780), the same; then the flat to the nest and the Prism's arena.
+    1520, FLOOR + 50, 260, H - FLOOR - 50,
+    1780, FLOOR, R6W - 1780, H - FLOOR,
     // A ruler laid across the flat after canyon 1, a step up.
-    1150, FLOOR - 60, 300, 12,
+    1100, FLOOR - 60, 300, 12,
+    // Solid 6: the Prism's gate (open until the fight starts, batch 41); solid 7: the arena's
+    // far wall, opened when it shatters (the shortcut home lies beyond).
+    GATE_OPEN_X, 0, CONFIG.eliteArena.gateW, FLOOR,
+    R6_EXIT_X, 0, 20, FLOOR,
   ),
   hazards: Float32Array.of(),
   mites: Float32Array.of(),
   hairballs: Float32Array.of(),
-  silverfish: Float32Array.of(1300, 1550, 2150),
+  silverfish: Float32Array.of(450, 1250, 1450),
+  gateSolid: 6,
+  prismX: R6_ARENA_X,
+  prismExitSolid: 7,
+  prismExitX: R6_EXIT_X,
   // Heat patches: sunlight pools on the desk (sunbeams drain Dust, GDD 8).
   sunbeams: Float32Array.of(520, 90, 1500, 90),
   nestX: R6_ARENA_X - 160,

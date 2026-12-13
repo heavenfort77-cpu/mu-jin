@@ -447,8 +447,8 @@ function step(dt: number): void {
     const abilityOn = world.abilityOwned();
     if (abilityOn !== input.abilityVisible) input.setAbilityVisible(abilityOn);
     sfx.setHum(humFor(Math.abs(world.mu.x - world.player.x), world.mu.on));
-    speech.tellActive = world.mites.anyTell() || world.fish.anyTell() || world.hairballs.anyTell() || world.traps.anyTell() || world.mu.anyTell() || world.warden.anyWindup();
-    speech.fightPeak = speech.tellActive && (world.mu.on || world.den.fightOn || world.arena.fightOn || world.warden.fightOn);
+    speech.tellActive = world.mites.anyTell() || world.fish.anyTell() || world.prism.anyTell() || world.hairballs.anyTell() || world.traps.anyTell() || world.mu.anyTell() || world.warden.anyWindup();
+    speech.fightPeak = speech.tellActive && (world.mu.on || world.den.fightOn || world.arena.fightOn || world.warden.fightOn || world.prism.fightOn);
   } else if (mode === 'game' && phase === 'play') {
     coldOpen.step(input, dt, gameTime);
     sfx.setHum(humFor(Math.abs(coldOpen.muX - coldOpen.x), coldOpen.muOnstage()));
@@ -467,7 +467,7 @@ function stepMusic(): void {
   st.coldOpen = !inWorld;
   st.ending = inWorld && world.ending.active();
   st.muFight = inWorld && world.mu.on;
-  st.bossFight = inWorld && (world.den.fightOn || world.arena.fightOn);
+  st.bossFight = inWorld && (world.den.fightOn || world.arena.fightOn || world.prism.fightOn);
   st.wardenFight = inWorld && world.warden.fightOn;
   st.room = inWorld ? world.room.id : RoomId.Hub;
   st.danger = gameTime < dangerUntil;
@@ -696,6 +696,7 @@ const game = {
     rogue: { stepThroughs: world.player.stepThroughs, flurries: world.player.flurries, evades: world.player.evades, crits: world.crits, pockets: world.gear.pockets, worn: world.gear.mask(), pinX: world.pinX, abilityOn: input.abilityVisible },
     fight: { muOn: world.mu.on, muPhase: world.mu.phase, muPhases: world.mu.phases, muHeat: world.mu.heat, wardenOn: world.warden.fightOn, wardenHp: world.warden.members[0]!.hp, deaths: world.player.deaths, botSteps: perfBot.steps },
     dash: { owned: world.player.airDash, dashes: world.player.airDashes, spent: world.player.airDashSpent },
+    prism: { fightOn: world.prism.fightOn, done: world.prism.done, hp: world.prism.hp, state: world.prism.state },
     compress: { owned: world.player.compress, pellet: world.player.compressed, slamming: world.player.slamming, bodyH: world.player.bodyH, compresses: world.player.compresses, slams: world.player.slams, webBreaks: world.webBreaks },
     music: { fetches: musicFiles.fetches, fetchFailures: musicFiles.failures, on: music.available, playing: music.playing, decoded: music.decoded, held: music.decodedCount, errors: music.decodeErrors, starts: music.starts, stings: music.stings, duckWrites: music.duckWrites, evictions: music.evictions },
     caption: speech.currentKey,

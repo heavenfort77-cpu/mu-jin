@@ -1386,3 +1386,31 @@ Plan, design proposals and premortem: claude/T2-T3-Plan.md (project). Batches 38
 - Not yet: the Prism (batch 41), R5 → R10 and R6 ↔ R9 doors (batches 43-44), room narrator
   lines (voice batch), felt art (samples first).
 - Local: npm run check exit 0, unit 368/368.
+
+## Batch 41 (session 13, 2026-12-13): the Sunbeam Prism (R6 boss), box prototype
+- src/game/prism.ts; CONFIG.prism (proposals); Gain.PrismDone (index 25, save key
+  "prismDone"); RoomDef.prismX / prismExitSolid / prismExitX (R6). R6: solid 6 the gate,
+  solid 7 the arena's far wall (opens when it shatters; the shortcut home lies beyond).
+- The fight: walking 120 px past the gate starts it and shuts the gate. Moves alternate,
+  every third a Split. Sweep: tell 0.6 s (its top tilts toward him), then its beam's hot spot
+  runs along the floor from it to the wall on his side at 7 px per step (hurts 4w on the
+  floor only: jump or drift over it). Split: tell 0.7 s (it rises on its base), then 3 beams
+  for 0.5 s centred where he stood at the tell's start, 150 px apart (a gap between them).
+  Rest 1.4 s between moves (the punish window). Phase 2 at half (speed 1.25x, cap 1.4x):
+  5 beams, and the sweep comes back. A closing glint ends each tell; colour only there.
+  60 hits; no health bar, it cracks (a line per 3 hits). Sounds: tellBig, prismBeam (new).
+- Shattered: both gates open, Gain.PrismDone and Gain.Dash at once, card "Draft Dash · Jump
+  again in the air". Remnant outside the gate. Music: the boss cue; narrator: the beast
+  sequence; speech: tells quiet the narrator.
+- Found and fixed: the far wall's shut x was read back from room.solids, which a win moves
+  to the open position, so a second run in the same page (New game) found the arena's
+  right edge at -10000. Now from the room definition (prismExitX). Test: a win, then a new
+  run in the same page, finds the arena whole; mutation (old read) fails 4 tests.
+- R6 layout fix: canyon 2 moved to 1520-1780 so the checkpoint nest (arena - 160) and the
+  arena (R6W - 860) stand on the flat; Silverfish at 450, 1250, 1450.
+- Prism bot (tests/unit/bots.ts prismFight): expert, average and novice all win in about
+  48 s with 0 hits (30 hits: 26 s, raised to 60). Its skill spread is flat: it reads the
+  hot spot's position, so only the Split tell is delayed. tests/unit/prism.test.ts (9).
+  The R5/R6 route now beats the Prism and takes the shortcut home. e2e "prism".
+- Not yet: the Copper Wire laid down (batch 42), felt art, narrator lines.
+- Local: npm run check exit 0, unit 378/378.

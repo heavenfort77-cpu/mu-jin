@@ -33,6 +33,8 @@ export const Gain = {
   Dryer: 23,
   // T2 (batch 38): Draft Dash, from the Sunbeam Prism (batch 41 gives it in play).
   Dash: 24,
+  // Batch 41: the Sunbeam Prism shattered.
+  PrismDone: 25,
 } as const;
 export type GainId = (typeof Gain)[keyof typeof Gain];
 
@@ -63,4 +65,5 @@ export const GAIN_KEYS: readonly string[] = [
   'watchGear',
   'dryer',
   'dash',
+  'prismDone',
 ];

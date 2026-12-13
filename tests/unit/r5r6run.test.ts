@@ -3,7 +3,8 @@ import { CONFIG } from '../../src/config';
 import { A } from '../../src/core/input';
 import { Gain } from '../../src/game/gains';
 import { R1, R5, R5_TOP_Y, R6, RoomId, ROOMS } from '../../src/game/rooms';
-import { climb, door, newWalk, step, walkTo } from './route';
+import { climb, door, newWalk, R, step, walkTo } from './route';
+import { EXPERT, prismFight } from './bots';
 
 // Batch 40: R5 Bookshelf Peak and R6 Desktop Canyon (T2), walked: R1's canopy by wall-jump →
 // R5 → the shaft by wall-jump → the top shelf → R6 → across both canyons → the shortcut drop
@@ -41,7 +42,15 @@ describe('R5 and R6 (batch 40)', () => {
     walkTo(R5.w - 305);
     door();
     expect(w.room.id).toBe(RoomId.R6);
-    walkTo(R6.w - 70, HZ * 120);
+    // Into the Prism's arena: the gate shuts; it shatters; Draft Dash; the far wall opens.
+    walkTo(R6.prismX! + CONFIG.prism.startInPx + 40, HZ * 120);
+    expect(w.prism.fightOn).toBe(true);
+    w.player.iframes = 1e9;
+    const f = prismFight(w, R.inp, EXPERT);
+    R.t += Math.round(f.s * HZ);
+    expect(f.won).toBe(true);
+    expect([w.gains[Gain.PrismDone], w.gains[Gain.Dash], w.player.airDash]).toEqual([1, 1, true]);
+    walkTo(R6.w - 70, HZ * 60);
     expect(w.player.y).toBe(R6.floorY);
     door();
     expect(w.room.id).toBe(RoomId.Hub);
@@ -60,7 +69,7 @@ describe('R5 and R6 (batch 40)', () => {
   });
 
   it('each canyon is crossed by a running jump and a drift, no dash', () => {
-    for (const [lip, far] of [[700, 940], [1700, 1960]] as const) {
+    for (const [lip, far] of [[700, 940], [1520, 1780]] as const) {
       const w = fresh();
       w.enter(R6, lip - 60);
       w.fish.pool.releaseAll();

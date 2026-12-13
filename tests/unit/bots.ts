@@ -4,6 +4,7 @@ import { Gain } from '../../src/game/gains';
 import { BState, type Hairball } from '../../src/game/hairballs';
 import { ITEM_CLOAK, ITEM_DRYER, ITEM_SHAVING, ITEM_SHELL, ITEM_WATCH } from '../../src/game/gear';
 import { MuMove } from '../../src/game/muFight';
+import { PMove } from '../../src/game/prism';
 import { Weapon } from '../../src/game/player';
 import { R4, R7 } from '../../src/game/rooms';
 import { Mode, Role, WState, type Member } from '../../src/game/warden';
@@ -377,4 +378,55 @@ export function hairFight(w: World, inp: Input, boss: () => Hairball | null, on:
     step(w, inp, held, mx);
   }
   return t;
+}
+
+// ---- The Sunbeam Prism (batch 41) ----
+
+// Sees the Prism's pose `react` steps late. A Sweep's hot spot coming at him: jump as it
+// nears and drift over it. A Split's wind-up: step into the gap beside where it aimed. While
+// it rests, slash its body. Heals in a rest when low (skill heal).
+export function prismFight(w: World, inp: Input, sk: Skill, maxS = 300) {
+  const pr = w.prism;
+  const PR = CONFIG.prism;
+  let t = 0;
+  let last = -99;
+  let gapX = -1;
+  for (t = 0; t < HZ * maxS && !pr.done && w.player.deaths === 0; t++) {
+    const p = w.player;
+    const held: number[] = [];
+    let mx = 0;
+    const seenTell = pr.t >= sk.react;
+    const dx = pr.x - p.x;
+    if (pr.state === PMove.Sweep) {
+      const toward = (p.x - pr.spotX) * pr.spotDir > 0;
+      const d = Math.abs(p.x - pr.spotX);
+      if (p.onGround && toward && d < PR.spotW / 2 + P.coreR + 60 && inp.held[A.Jump] === 0) held.push(A.Jump);
+      else if (!p.onGround) held.push(A.Jump);
+      gapX = -1;
+    } else if (pr.state === PMove.SplitTell && seenTell) {
+      if (gapX < 0) {
+        const mid = (pr.x + p.x) / 2;
+        gapX = p.x + (p.x < mid ? -1 : 1) * PR.splitGapPx / 2;
+        if (gapX < pr.x - 400 || gapX > pr.x + 400) gapX = p.x - (gapX - p.x);
+      }
+      mx = Math.abs(gapX - p.x) > 4 ? Math.sign(gapX - p.x) : 0;
+    } else if (pr.state === PMove.Split) {
+      mx = 0;
+    } else if (pr.state === PMove.Idle) {
+      gapX = -1;
+      if (sk.heal && p.wisps <= 8 && p.dust >= P.healCost && p.onGround) held.push(A.Heal);
+      else {
+        mx = Math.abs(dx) > PR.w / 2 + 20 ? Math.sign(dx) : 0;
+        if (Math.abs(dx) < PR.w / 2 + 40 && t - last > 18) {
+          p.facing = dx > 0 ? 1 : -1;
+          held.push(A.Slash);
+          last = t;
+        }
+      }
+    } else if (!p.onGround) {
+      held.push(A.Jump);
+    }
+    step(w, inp, held, mx);
+  }
+  return { s: t / HZ, hits: w.player.hurts, died: w.player.deaths > 0, won: pr.done };
 }

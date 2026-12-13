@@ -16,6 +16,7 @@ import { FState, Silverfish } from './silverfish';
 import { Cause, Player, PState, SlashDir, Weapon } from './player';
 import { Den } from './den';
 import { Warden } from './warden';
+import { Prism } from './prism';
 import { Narration } from './narration';
 import { FeltArt } from './felt';
 import { Doc, Species } from './doc';
@@ -84,6 +85,8 @@ export class World {
   readonly arena = new Arena();
   readonly den = new Den();
   readonly warden = new Warden();
+  // Batch 41: the Sunbeam Prism (R6).
+  readonly prism = new Prism();
   // The narrator through play (batch 21); main sets narrateOk from the speech queue each step.
   readonly narration = new Narration();
   narrateOk = false;
@@ -222,6 +225,7 @@ export class World {
     this.arena.spawn(room, this.hairballs);
     this.den.spawn(room, this.hairballs);
     this.warden.spawn(room);
+    this.prism.spawn(room);
     this.pinX = room.wardenX >= 0 && this.gains[Gain.WardenDone] === 1 && this.gains[Gain.Pin] === 0 ? room.wardenX + CONFIG.rogue.pinInPx : -1;
     this.mu.reset(room, this.muPhases(), this.muSuckPhase());
     this.traps.spawn(room);
@@ -252,6 +256,7 @@ export class World {
     this.player.compress = this.gains[Gain.Compress] === 1;
     this.player.airDash = this.gains[Gain.Dash] === 1;
     this.warden.done = this.gains[Gain.WardenDone] === 1;
+    this.prism.done = this.gains[Gain.PrismDone] === 1;
     // Pockets reach 6 in T1 (GDD 6), once the Warden crumbles (studio assumption).
     this.gear.pockets = this.gains[Gain.WardenDone] === 1 ? CONFIG.rogue.pocketsT1 : CONFIG.knight.pockets;
     this.den.setProgress(this.gains[Gain.MatriarchDone] === 1, this.gains[Gain.Shield] === 1);
@@ -321,6 +326,7 @@ export class World {
       if (this.arena.lensOwned && !this.lensKnown) this.pickLens();
       this.den.step(this.room, this.hairballs, p.x, p.y);
       this.warden.step(this.room, p);
+      this.prism.step(this.room, p.x);
       this.stepMu();
       this.fireShot();
       this.stepSun();
@@ -329,6 +335,7 @@ export class World {
       this.strandHits();
       this.dartHits();
       this.wardenStrikes();
+      this.prismLight();
       this.sightings();
       this.hazards();
       this.traps.step(this.room, p);
@@ -340,6 +347,7 @@ export class World {
       this.exits();
       this.denGains();
       this.wardenGains();
+      this.prismGains();
       this.pinPick();
     }
     if (p.hurts !== this.seenHurts) {
@@ -417,6 +425,7 @@ export class World {
       if (bolt) return true;
     }
     if (this.wardenHits(b, id, n, bolt) && bolt) return true;
+    if (this.prismHits(b, id, n, bolt) && bolt) return true;
     if (this.miteHits(b, id, n, bolt) && bolt) return true;
     if (this.fishHits(b, id, n, bolt) && bolt) return true;
     if (this.hairballHits(b, id, n, bolt) && bolt) return true;
@@ -788,6 +797,7 @@ export class World {
     this.arena.spawn(this.room, this.hairballs);
     this.den.spawn(this.room, this.hairballs);
     this.warden.spawn(this.room);
+    this.prism.spawn(this.room);
     this.mu.reset(this.room, this.muPhases(), this.muSuckPhase());
     if (this.onRest !== null) this.onRest(this.room.id);
   }
@@ -800,7 +810,8 @@ export class World {
     const outE = this.arena.remnantOutside(this.room);
     const outD0 = outE >= 0 ? outE : this.den.remnantOutside(this.room);
     const outD = outD0 >= 0 ? outD0 : this.warden.remnantOutside(this.room);
-    const out = outD >= 0 ? outD : this.mu.on ? this.room.muGateX - CONFIG.den.remnantOutPx : -1;
+    const outP = outD >= 0 ? outD : this.prism.remnantOutside(this.room);
+    const out = outP >= 0 ? outP : this.mu.on ? this.room.muGateX - CONFIG.den.remnantOutPx : -1;
     this.remnantRoom = this.room.id;
     this.remnantX = out >= 0 ? out : p.safeX;
     this.remnantY = out >= 0 ? this.room.floorY : p.safeY;
@@ -1054,6 +1065,35 @@ export class World {
     if (this.gains[Gain.Pin] === 0) this.pinX = this.warden.members[0]!.x;
   }
 
+  // Batch 41: the Prism's light (the Sweep's hot spot on the floor, the Split's beams).
+  private prismLight(): void {
+    const p = this.player;
+    if (!this.prism.fightOn || p.iframes > 0) return;
+    const w = this.prism.lightHit(p.x, p.coreY(), P.coreR, p.onGround);
+    if (w === 0) return;
+    p.cause = Cause.Boss;
+    p.hurt(w, this.prism.x);
+  }
+
+  private prismHits(b: Float32Array, id: number, n: number, bolt: boolean): boolean {
+    const nn = this.critN(n, bolt, this.prism.x, this.player.x > this.prism.x ? -1 : 1);
+    if (this.prism.hitBox(b, id, nn) === 0) return false;
+    const y = this.room.floorY - CONFIG.prism.h / 2;
+    this.fleckBurst(this.prism.x, y);
+    this.paid(bolt, nn, this.prism.x, y);
+    return true;
+  }
+
+  // Batch 41: the Prism shattered: both gates open and Draft Dash is his at once (GDD 7).
+  private prismGains(): void {
+    if (!this.prism.wonNow) return;
+    this.prism.wonNow = false;
+    this.prism.openGates(this.room);
+    this.gain(Gain.PrismDone);
+    this.gain(Gain.Dash);
+    this.arena.showCard('card.dash');
+  }
+
   // The Safety Pin picked up: owned and in hand at once, as the Lens is (batch 27).
   private pinPick(): void {
     if (this.pinX < 0) return;
@@ -1178,7 +1218,7 @@ export class World {
     const a = this.gains[Gain.CableA] === 1;
     const b = this.arena.cableCut;
     this.stuckT++;
-    const fighting = this.arena.fightOn || this.den.fightOn || this.warden.fightOn || this.mu.on;
+    const fighting = this.arena.fightOn || this.den.fightOn || this.warden.fightOn || this.prism.fightOn || this.mu.on;
     if (this.stuckT >= this.stuckSteps && !fighting && !(a && b)) {
       this.stuckT = 0;
       this.hints++;
@@ -1314,6 +1354,7 @@ export class World {
     calls += this.arena.draw(ctx, room);
     calls += this.den.draw(ctx, room);
     calls += this.warden.draw(ctx, room);
+    calls += this.prism.draw(ctx, room);
     calls += this.drawItems(ctx);
     calls += this.drawCaches(ctx);
     calls += this.mu.draw(ctx, room, alpha);

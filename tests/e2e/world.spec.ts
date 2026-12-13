@@ -358,3 +358,17 @@ test('r5 r6: the bookshelf and the desk draw and run without errors', async ({ p
   expect((await st(page)).world.room).toBe(7);
   noErrors(errors);
 });
+
+// Batch 41: the Prism's arena in R6 draws and runs in the page (the fight starts).
+test('prism: the Sunbeam Prism fight starts and draws without errors', async ({ page }) => {
+  const errors = await boot(page);
+  await page.evaluate(() => (window as unknown as W).__game.dashTest());
+  await waitSteps(page, 10);
+  await page.evaluate(() => (window as unknown as W).__game.enterRoom(7, 2200));
+  await waitSteps(page, 30);
+  await page.keyboard.down('KeyD');
+  await page.waitForFunction(() => (window as unknown as W).__game.state().prism.fightOn === true, null, { timeout: 20_000 });
+  await page.keyboard.up('KeyD');
+  await waitSteps(page, 240);
+  noErrors(errors);
+});

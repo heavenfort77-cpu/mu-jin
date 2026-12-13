@@ -394,7 +394,7 @@ export class Narration {
       if (this.sunT > 0 && !quiet && this.t >= this.seqCoolUntil[SEQ_SUN]!) this.seqAsk(SEQ_SUN, 0);
     } else if (this.sunT === 0) this.seqAsk(SEQ_SUN, 2);
     else if (st === 1 && this.sunT >= N.seqSunTenseS * HZ && !quiet) this.seqAsk(SEQ_SUN, 1);
-    const beast = w.arena.fightOn || w.den.fightOn || w.warden.fightOn;
+    const beast = w.arena.fightOn || w.den.fightOn || w.warden.fightOn || w.prism.fightOn;
     const machine = w.mu.on && !w.mu.overheated;
     this.beastT = beast ? this.beastT + 1 : 0;
     this.machineT = machine ? this.machineT + 1 : 0;

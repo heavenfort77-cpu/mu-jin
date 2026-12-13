@@ -355,6 +355,8 @@ export const CONFIG = {
     airDash: { peak: 0.32, layers: [{ wave: 'saw', f0: 300, f1: 700, dur: 0.18, gain: 0.5, attack: 0.01 }, { wave: 'tri', f0: 1600, f1: 2600, dur: 0.14, gain: 0.5 }] },
     // Silverfish lunge (batch 39): a fast silvery swish (gameplay-critical).
     fishLunge: { peak: 0.32, layers: [{ wave: 'tri', f0: 2400, f1: 900, dur: 0.2, gain: 1, attack: 0.01 }, { wave: 'sine', f0: 500, f1: 300, dur: 0.15, gain: 0.4 }] },
+    // Prism light striking (batch 41): a bright rising chord (gameplay-critical).
+    prismBeam: { peak: 0.35, layers: [{ wave: 'sine', f0: 1320, f1: 1760, dur: 0.3, gain: 1, attack: 0.02 }, { wave: 'tri', f0: 2640, f1: 3520, dur: 0.22, gain: 0.4, attack: 0.02 }] },
     bossDown: { peak: 0.4, layers: [{ wave: 'tri', f0: 880, f1: 220, dur: 0.9, gain: 1, attack: 0.02, vibHz: 5, vibCents: 30 }, { wave: 'sine', f0: 1760, f1: 440, dur: 0.7, gain: 0.3, attack: 0.02 }] },
   },
 
@@ -616,6 +618,50 @@ export const CONFIG = {
     motes: 2,
     // Pool size: mites alive at once.
     pool: 24,
+  },
+
+  // Batch 41: the Sunbeam Prism (GDD 8, T2 boss in R6). Values are proposals.
+  prism: {
+    // Hits to shatter it (needle hits; 30 let the expert bot win in 26 s); phase 2 at this
+    // share left.
+    hp: 60,
+    phase2At: 0.5,
+    // Phase 2 speed factor (capped at 1.4x, fairness rule).
+    speedK2: 1.25,
+    // Where it stands across the arena (0 left gate, 1 right wall), body width and height, px.
+    atK: 0.62,
+    w: 56,
+    h: 90,
+    // The fight starts this many px past the gate.
+    startInPx: 120,
+    // Rest between moves (its light dims; the punish window), s.
+    restS: 1.4,
+    // Sweep: tell (tilts toward him), s; hot spot speed px per step, width and drawn height.
+    sweepTellS: 0.6,
+    sweepSpeed: 7,
+    spotW: 56,
+    spotH: 10,
+    // Split: tell (rises on its base), s; beams (phase 1, phase 2), apart px, width px, on s.
+    splitTellS: 0.7,
+    splitBeams: 3,
+    splitBeams2: 5,
+    splitGapPx: 150,
+    beamW: 46,
+    splitOnS: 0.5,
+    // Light hits for a standard hit, wisps.
+    lightWisps: 4,
+    // A Remnant from a death in the fight waits this far outside the gate, px.
+    remnantOutPx: 80,
+    // Tell pose: top lean and base rise, px; one crack line per this many hits.
+    tellLeanPx: 14,
+    tellRisePx: 10,
+    crackEvery: 3,
+    colBody: '#cfe3ee',
+    colGlint: '#ffffff',
+    colCrack: '#6f8796',
+    colShard: '#9fb6c4',
+    colLight: '#fff2b8',
+    lightAlpha: 0.75,
   },
 
   // Batch 39: the Silverfish (GDD 8, T2 dasher). Values are proposals.
@@ -2275,6 +2321,8 @@ export const STRINGS = {
   'glyph.loadoutTouch': 'Stick down: Loadout',
   'card.cling': 'Static Cling · jump off walls',
   'card.compress': 'Clump Compress · Down + Ability',
+  // Batch 41 (proposal).
+  'card.dash': 'Draft Dash · Jump again in the air',
   'card.needle': 'Needle',
   // First-use glyph for the heavy attack (batch 10).
   'glyph.heavy': 'Hold J',
