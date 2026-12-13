@@ -36,7 +36,7 @@ type Ev = {
   pid: number;
   tid: number;
   id?: string;
-  args?: { name?: string; data?: { startTime?: number; cpuProfile?: { nodes?: PNode[]; samples?: number[] }; timeDeltas?: number[] } };
+  args?: { name?: string; data?: { message?: string; startTime?: number; cpuProfile?: { nodes?: PNode[]; samples?: number[] }; timeDeltas?: number[] } };
 };
 
 // Batch 69b: run 119 (948fbaf) traced 5 long frames; inside each, one FunctionCall (our
@@ -127,6 +127,8 @@ function report(tag: string, raw: Buffer): number {
   const gpuIds = threadOf(evs, 'CrGpuMain');
   const gpu = evs.filter((e) => e.ph === 'X' && typeof e.dur === 'number' && gpuIds.some((g) => g.pid === e.pid && g.tid === e.tid));
   const frames = main.filter((e) => e.name === 'FireAnimationFrame');
+  // Batch 69f: game events stamped by the page (console.timeStamp 'EV ...'), on the main thread.
+  const stamps = evs.filter((e) => e.pid === best.pid && e.name === 'TimeStamp' && (e.args?.data?.message ?? '').startsWith('EV '));
   const prof = profileSamples(evs, best.pid, best.tid);
   // Parent links: V8 gives children lists in some versions, parent ids in others.
   for (const n of prof.nodes.values()) {
@@ -138,7 +140,7 @@ function report(tag: string, raw: Buffer): number {
   }
   const long = frames.filter((e) => e.dur! >= LONG_MS * 1000);
   const t0 = frames.length > 0 ? frames[0]!.ts : 0;
-  console.log(`TRACE ${tag} frames=${frames.length} long(>=${LONG_MS}ms)=${long.length} gpuThreadEvents=${gpu.length} profileSamples=${prof.samples.length} (events ${evs.length})`);
+  console.log(`TRACE ${tag} frames=${frames.length} long(>=${LONG_MS}ms)=${long.length} gpuThreadEvents=${gpu.length} profileSamples=${prof.samples.length} gameEvents=${stamps.length} (events ${evs.length})`);
   const gTasks = gpu.filter((e) => e.name === 'Scheduler::RunTask' || e.name === 'ThreadControllerImpl::RunTask').sort((a, b) => b.dur! - a.dur!).slice(0, 4);
   console.log(`TRACE ${tag} longest gpu tasks: ${gTasks.map((e) => `${(e.dur! / 1000).toFixed(1)}ms@+${((e.ts - t0) / 1000).toFixed(0)}`).join(' ') || '-'}`);
   // Batch 69e: every GPU task of 100 ms or more, long frame or not (run 124: Mu's 180-412 ms
@@ -167,7 +169,8 @@ function report(tag: string, raw: Buffer): number {
       }
     }
     const dTop = [...draws.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `${k} x${v}`).join(' ');
-    console.log(`TRACE ${tag} gpu task ${(gt.dur! / 1000).toFixed(1)}ms@+${((gt.ts - t0) / 1000).toFixed(0)} | inner: ${gTop || '-'} | our draws in the 40 ms before: ${dTop || '-'}`);
+    const evNear = stamps.filter((e) => e.ts >= gt.ts - 400_000 && e.ts <= gt.ts).map((e) => `${(e.args!.data!.message ?? '').slice(3)}@${((e.ts - gt.ts) / 1000).toFixed(0)}`).join(' ');
+    console.log(`TRACE ${tag} gpu task ${(gt.dur! / 1000).toFixed(1)}ms@+${((gt.ts - t0) / 1000).toFixed(0)} | inner: ${gTop || '-'} | our draws in the 40 ms before: ${dTop || '-'} | game events in the 400 ms before: ${evNear || '-'}`);
   }
   for (const f of long) {
     const end = f.ts + f.dur!;
@@ -234,6 +237,21 @@ test('trace: the perf gate round 1 (every scene, settle and off/on pairs), fresh
       if (t.startsWith('[long-frame]')) console.log(`TRACE game-longframe ${label}: ${t.slice(13, 400)}`);
     });
     await boot(page, '?tier=desktop&pr=1.5&perf=1');
+    // Batch 69f (measurement only): stamp game events into the trace on change, once per frame:
+    // chapter card, caption key, Mu on and phase, room, music track.
+    await page.evaluate(() => {
+      const g = (window as unknown as W).__game;
+      let last: string[] = [];
+      const names = ['chapter', 'caption', 'muOn', 'muPhase', 'room', 'music'];
+      const tick = (): void => {
+        const s = g.state() as unknown as { world: { chapterOn: boolean; room: number }; caption: unknown; fight: { muOn: boolean; muPhase: number }; music: { playing?: unknown } };
+        const now = [String(s.world.chapterOn), String(s.caption), String(s.fight.muOn), String(s.fight.muPhase), String(s.world.room), String(s.music.playing)];
+        for (let i = 0; i < now.length; i++) if (now[i] !== last[i]) console.timeStamp(`EV ${names[i]}=${now[i]}`);
+        last = now;
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
     for (let r = 1; r <= ROUNDS; r++) for (const sc of SCENES) {
       await browser.startTracing(page, { categories: cats });
       // Run 121: starting the profiler is itself a ~32 ms frame (CpuProfiler::StartProfiling),
