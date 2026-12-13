@@ -4,10 +4,11 @@ import { A, Input } from '../../src/core/input';
 import { Gain } from '../../src/game/gains';
 import { ITEM_FOIL, ITEM_GLOWSTAR, ITEM_GOGGLES, ITEM_SPOON } from '../../src/game/gear';
 import { Weapon } from '../../src/game/player';
-import { MAGE_TEST, R5, R5_LEDGE_X, R5_SHELF_END, R5_TOP_Y, R10, R10_CHIM_L, R10_CHIM_R, R10_SILL_Y, RoomId, ROOMS, type RoomDef } from '../../src/game/rooms';
+import { MAGE_TEST, R5, R5_LEDGE_X, R5_SHELF_END, R5_TOP_Y, R10, ROOMS, type RoomDef } from '../../src/game/rooms';
 import { World } from '../../src/game/world';
 import { step as bstep } from './bots';
-import { climb, door, newWalk, R, step, walkTo } from './route';
+import { newWalk, step } from './route';
+import { ledgeDash, r10Loop } from './routeT2';
 
 // Batch 44: R10 Window Sill and the Lens Archer's T2 pieces (GDD 6).
 const AR = CONFIG.archer;
@@ -59,33 +60,15 @@ describe('R10 Window Sill (batch 44)', () => {
     }
   });
 
-  it('the window → R10: the Spoon in the sun, up the curtain to the Foil on the sill, the Glow-star in the corner, back out', () => {
+  it('the window → R10: the Spoon in the sun, up the chimney to the Foil on the sill, the Glow-star in the corner, back out', () => {
     const w = newWalk();
     w.gains.fill(0);
     for (const g of [Gain.Cling, Gain.WardenDone, Gain.Dash]) w.gains[g] = 1;
     w.applyGains();
-    w.enter(R5, R5_LEDGE_X + 60, R5_TOP_Y - 60);
-    door();
-    expect(w.room.id).toBe(RoomId.R10);
-    w.mites.pool.releaseAll();
-    w.fish.pool.releaseAll();
-    walkTo(400);
-    expect(w.gains[Gain.Spoon]).toBe(1);
-    // Under the curtain into the chimney, up it onto the sill.
-    walkTo(R10_CHIM_L + 55, HZ * 30);
-    expect(w.player.y).toBe(R10.floorY);
-    climb(1, R10_SILL_Y);
-    expect(w.player.y).toBe(R10_SILL_Y);
-    walkTo(R10_CHIM_R + 220);
-    expect(w.gains[Gain.Foil]).toBe(1);
-    walkTo(R10.w - 120, HZ * 30);
-    expect(w.gains[Gain.Glowstar]).toBe(1);
-    walkTo(65, HZ * 60);
-    door();
-    expect(w.room.id).toBe(RoomId.R5);
-    expect(w.player.y).toBe(R5_TOP_Y - 60);
+    w.enter(R5, R5_SHELF_END - 60, R5_TOP_Y);
+    ledgeDash();
+    r10Loop();
     expect(ROOMS[R10.id]).toBe(R10);
-    void R;
   });
 });
 

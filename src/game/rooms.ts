@@ -554,10 +554,12 @@ export const R5: RoomDef = {
     // Book tops, 70 px apart (a plain jump rises about 90 px).
     380, FLOOR - 70, 160, 14,
     600, FLOOR - 140, 160, 14,
-    // The shaft: the left upright hangs 50 px clear of the floor (he walks in under it); the
+    // The shaft: both uprights hang 50 px clear of the floor (he walks in under them); the
     // right one carries the top shelf, so the shaft is open above and climbed on its face.
+    // Batch 46: the right one reached the floor, so a fall from the shelf's end or a missed
+    // ledge left him on the floor beyond it with no way back (a soft lock).
     R5_SHAFT_L - 30, R5_TOP_Y + 40, 30, FLOOR - 50 - R5_TOP_Y - 40,
-    R5_SHAFT_R, R5_TOP_Y + 14, 30, FLOOR - R5_TOP_Y - 14,
+    R5_SHAFT_R, R5_TOP_Y + 14, 30, FLOOR - 50 - R5_TOP_Y - 14,
     // The top shelf, from the shaft's right upright to the back panel (ends at 1300).
     R5_SHAFT_R, R5_TOP_Y, R5_SHELF_END - R5_SHAFT_R, 14,
     // Batch 44: a window ledge floating 60 px above the shelf, 300 px past its end, far from

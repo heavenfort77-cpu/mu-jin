@@ -471,8 +471,9 @@ export class MuFight {
       if (inX && p.y > this.edgeY - U.edgeBandUp && p.y < this.edgeY + U.edgeBandDown && p.y < floorY - C.muH) return U.dashWisps;
     }
     const top = floorY - C.muH;
-    // Spot Clean: the spinning top throws him (only after its tell).
-    if (this.state === MuMove.Spot && p.y <= top + 1 && Math.abs(p.x - this.x) < C.muW / 2 + P.bodyHalfW) return U.spotWisps;
+    // Spot Clean: the spinning top throws him (only after its tell) when his feet touch it, not
+    // when he jumps over or beside it (batch 46: any height above it counted).
+    if (this.state === MuMove.Spot && p.y <= top + 1 && p.y >= top - U.spotTopPx && Math.abs(p.x - this.x) < C.muW / 2 + P.bodyHalfW) return U.spotWisps;
     if (p.y <= top + 1) return 0;
     if (this.state === MuMove.Suck && !p.compressed) {
       const d = (p.x - (this.x + this.dir * (C.muW / 2))) * this.dir;

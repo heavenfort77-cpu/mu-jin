@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../../src/config';
 import { A } from '../../src/core/input';
 import { MuMove } from '../../src/game/muFight';
-import { AVERAGE, EXPERT, inMuFight, muFight3, NOVICE, step } from './bots';
+import { R7 } from '../../src/game/rooms';
+import { EXPERT, inMuFight, muFight3, step } from './bots';
 
 // Batch 45: Mu phase 4, Purge Overdrive / Spot Clean (GDD 9; Draft Dash owned).
 const U = CONFIG.mu;
@@ -77,16 +78,35 @@ describe('Mu phase 4: Spot Clean (batch 45)', () => {
     expect(r[2]).toBe(0);
   });
 
-  it('the bot (jump, then dash into each ring) beats the four-phase fight at three skills; no ring hits for the expert', () => {
-    const out: string[] = [];
-    for (const [name, sk] of [['expert', EXPERT], ['average', AVERAGE], ['novice', NOVICE]] as const) {
-      const { w, inp } = inMuFight(true, -1, true);
-      const t = muFight3(w, inp, 900, { react: sk.react, heal: true });
-      out.push(`${name} ${(t / HZ).toFixed(1)}s spots ${w.mu.spots} rings ${w.mu.rings} ringHits ${w.mu.ringHits} deaths ${w.player.deaths} won ${w.mu.overheated}`);
-      expect(w.mu.overheated, out.at(-1)).toBe(true);
-      expect(w.mu.spots).toBeGreaterThan(0);
-      if (name === 'expert') expect(w.mu.ringHits, out.at(-1)).toBe(0);
-    }
-    console.log('MU4 ' + out.join(' | '));
+  it('the spinning top hurts only when his feet are on it, not when he jumps over or beside it (batch 46)', () => {
+    const { w } = spotNow();
+    const mu = w.mu;
+    const p = w.player;
+    const top = R7.floorY - CONFIG.coldOpen.muH;
+    mu.state = MuMove.Spot;
+    p.x = mu.x;
+    p.y = top - 40;
+    expect(mu.contact(p, R7.floorY)).toBe(0);
+    p.x = mu.x + CONFIG.coldOpen.muW / 2 + 4;
+    p.y = top - 10;
+    expect(mu.contact(p, R7.floorY)).toBe(0);
+    p.x = mu.x;
+    p.y = top;
+    expect(mu.contact(p, R7.floorY)).toBe(U.spotWisps);
+    mu.state = MuMove.Idle;
+    expect(mu.contact(p, R7.floorY)).toBe(0);
+  });
+
+  // Batch 46: win rates over several starts are in t2sweep.test.ts (one run per skill, as
+  // here first, flipped with small changes). This keeps the ring check: the expert from the
+  // standard start dashes through every ring.
+  it('the expert bot (jump, then dash into each ring) beats the four-phase fight from the standard start without a ring hit', () => {
+    const { w, inp } = inMuFight(true, -1, true);
+    const t = muFight3(w, inp, 900, { react: EXPERT.react, heal: true });
+    const line = `expert ${(t / HZ).toFixed(1)}s spots ${w.mu.spots} rings ${w.mu.rings} ringHits ${w.mu.ringHits} deaths ${w.player.deaths} won ${w.mu.overheated}`;
+    console.log('MU4 ' + line);
+    expect(w.mu.overheated, line).toBe(true);
+    expect(w.mu.rings, line).toBeGreaterThan(0);
+    expect(w.mu.ringHits, line).toBe(0);
   });
 });

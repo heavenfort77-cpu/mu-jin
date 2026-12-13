@@ -5,8 +5,10 @@ import { Gain } from '../../src/game/gains';
 import { EndState } from '../../src/game/ending';
 import { BState, type Hairball } from '../../src/game/hairballs';
 import { MuMove } from '../../src/game/muFight';
-import { DOOR_CRACK, DOOR_CRACK_CABLES, HUB, HUB_UPPER_Y, R1, R3, R7, R8, RoomId, type RoomDef } from '../../src/game/rooms';
+import { Weapon } from '../../src/game/player';
+import { DOOR_CRACK, DOOR_CRACK_CABLES, HUB, HUB_UPPER_Y, R1, R3, R4, R7, R8, RoomId, type RoomDef } from '../../src/game/rooms';
 import { World } from '../../src/game/world';
+import { AVERAGE, Monitor, wardenFight } from './bots';
 import { trapMove } from './trapGuard';
 
 // Batch 32: the walking helpers of the route tests (moved unchanged from t0run.test.ts and
@@ -52,7 +54,9 @@ export function walkTo(x: number, max = HZ * 60) {
     else if (!p.onGround && held) keys.push(A.Jump);
     if (i % 25 === 0 && p.onGround) keys.push(A.Slash);
     held = keys.includes(A.Jump);
-    const mv = Math.abs(p.x - x) < 8 ? 0 : dir;
+    // Batch 46: stop moving at the same 6 px it counts as arrived (it stopped at 8, so a stop
+    // 6-8 px short stood still for ever).
+    const mv = Math.abs(p.x - x) <= 6 ? 0 : dir;
     step(keys, p.onGround && !keys.includes(A.Jump) ? trapMove(w, mv) : mv);
   }
 }
@@ -326,4 +330,50 @@ export function endingToHub() {
   idle(60);
   expect(w.gains[Gain.EndingSeen]).toBe(1);
   expect(w.room.id).toBe(RoomId.Hub);
+}
+
+// Batch 46: the T1 rooms of the T1 and T2 routes (moved from t1run.test.ts): from the hub's
+// upper floor, R4 (the crawl, the Warden, Compress, the Pin), the crack into R8 and its four
+// Rogue pieces, back to R4 and up to the hub's upper floor. `lap` marks the splits.
+export function t1Rooms(lap: (name: string) => void) {
+  const w = R.w;
+  // The hub's upper-floor door to R4.
+  const d = HUB.doors;
+  let k = -1;
+  for (let i = 0; i < d.length; i += 8) if (d[i + 4] === RoomId.R4) k = i;
+  walkTo(d[k]! + 22);
+  door();
+  expect(w.room.id).toBe(RoomId.R4);
+  // Along the crawl to the arena; the Warden fight, the walker unhurt.
+  walkTo(R4.wardenX + CONFIG.warden.startInPx + 60, HZ * 120);
+  expect(w.warden.fightOn).toBe(true);
+  lap('hub to Warden');
+  w.player.iframes = 1e9;
+  const mon = new Monitor();
+  const wf = wardenFight(w, R.inp, AVERAGE, mon);
+  R.t += Math.round(wf.s * HZ);
+  expect(wf.won).toBe(true);
+  expect(mon.fails).toEqual([]);
+  expect([w.gains[Gain.WardenDone], w.gains[Gain.Compress]]).toEqual([1, 1]);
+  lap('Warden fight');
+  // The Pin lies where the Warden crumbled: walked into, owned and in hand.
+  walkTo(w.pinX);
+  expect(w.gains[Gain.Pin]).toBe(1);
+  expect(w.player.weapon).toBe(Weapon.Pin);
+  // Back along the crawl to the crack, a pellet into R8.
+  const c = crackOf(R4, RoomId.R8);
+  walkTo(R4.doors[c]! - 100, HZ * 120);
+  pellet();
+  rollTo(R4.doors[c]! + 60);
+  untilRoom(RoomId.R8);
+  expect(w.room.id).toBe(RoomId.R8);
+  lap('Pin and R4 to R8');
+  r8Loop();
+  expect(w.gear.pocketsUsed()).toBe(CONFIG.rogue.pocketsT1);
+  lap('R8 loop');
+  // R4's door back to the hub's upper floor, Mu's door.
+  expect(w.player.compressed).toBe(false);
+  walkTo(R4.doors[0]! + 30, HZ * 120);
+  door();
+  expect([w.room.id, w.player.y]).toEqual([RoomId.Hub, HUB_UPPER_Y]);
 }

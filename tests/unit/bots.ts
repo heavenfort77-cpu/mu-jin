@@ -2,7 +2,7 @@ import { CONFIG } from '../../src/config';
 import { A, Input } from '../../src/core/input';
 import { Gain } from '../../src/game/gains';
 import { BState, type Hairball } from '../../src/game/hairballs';
-import { ITEM_CLOAK, ITEM_DRYER, ITEM_SHAVING, ITEM_SHELL, ITEM_WATCH } from '../../src/game/gear';
+import { ITEM_BALLOON, ITEM_BATTERY, ITEM_CLOAK, ITEM_DRYER, ITEM_FOIL, ITEM_GLOWSTAR, ITEM_GOGGLES, ITEM_ROBE, ITEM_RUBBER, ITEM_SHAVING, ITEM_SHELL, ITEM_SPOON, ITEM_WATCH } from '../../src/game/gear';
 import { MuMove } from '../../src/game/muFight';
 import { PMove } from '../../src/game/prism';
 import { Weapon } from '../../src/game/player';
@@ -42,20 +42,26 @@ export const AVERAGE: Skill = { react: Math.round(0.28 * HZ), heal: true };
 export const NOVICE: Skill = { react: Math.round(0.36 * HZ), heal: true };
 
 // Builds for the sweep. Each sets gains and worn items on a fresh world, then the weapon.
-export const Build = { Needle: 0, Knight: 1, Rogue: 2, Mix: 3, Lens: 4 } as const;
-export const BUILD_NAMES = ['needle-only', 'knight', 'rogue', 'mix', 'lens'] as const;
+// Batch 46: the T2 specialists, Mage (the Wire and its four pieces) and Archer (the Lens and
+// its four pieces).
+export const Build = { Needle: 0, Knight: 1, Rogue: 2, Mix: 3, Lens: 4, Mage: 5, Archer: 6 } as const;
+export const BUILD_NAMES = ['needle-only', 'knight', 'rogue', 'mix', 'lens', 'mage', 'archer'] as const;
 export function wearBuild(w: World, b: number): void {
   w.gear.setMask(0);
   const g = w.gains;
   if (b === Build.Knight || b === Build.Mix) for (const k of [Gain.Shield, Gain.Shell, Gain.Button, Gain.Penny, Gain.Paperclip]) g[k] = 1;
   if (b === Build.Rogue || b === Build.Mix) for (const k of [Gain.Pin, Gain.Cloak, Gain.Shaving, Gain.WatchGear, Gain.Dryer]) g[k] = 1;
+  if (b === Build.Mage) for (const k of [Gain.Wire, Gain.Robe, Gain.Battery, Gain.Balloon, Gain.Rubber]) g[k] = 1;
+  if (b === Build.Archer) for (const k of [Gain.Goggles, Gain.Spoon, Gain.Glowstar, Gain.Foil]) g[k] = 1;
   w.applyGains();
   // Knight: the Shell and the Knight trinkets in item order while pockets last.
   if (b === Build.Knight) for (let i = ITEM_SHELL; i < ITEM_CLOAK; i++) w.gear.autoWear(i);
   if (b === Build.Rogue) for (const i of [ITEM_CLOAK, ITEM_SHAVING, ITEM_WATCH, ITEM_DRYER]) w.gear.autoWear(i);
   // Mix: the Shell's armor with the Rogue's Shaving and Watch Gear and the Pin in hand.
   if (b === Build.Mix) for (const i of [ITEM_SHELL, ITEM_SHAVING, ITEM_WATCH]) w.gear.autoWear(i);
-  const wp = b === Build.Knight ? Weapon.Shield : b === Build.Needle ? Weapon.Needle : b === Build.Lens ? Weapon.Lens : Weapon.Pin;
+  if (b === Build.Mage) for (const i of [ITEM_ROBE, ITEM_BATTERY, ITEM_BALLOON, ITEM_RUBBER]) w.gear.autoWear(i);
+  if (b === Build.Archer) for (const i of [ITEM_GOGGLES, ITEM_SPOON, ITEM_GLOWSTAR, ITEM_FOIL]) w.gear.autoWear(i);
+  const wp = b === Build.Knight ? Weapon.Shield : b === Build.Needle ? Weapon.Needle : b === Build.Lens || b === Build.Archer ? Weapon.Lens : b === Build.Mage ? Weapon.Wire : Weapon.Pin;
   w.player.weapon = wp;
   w.applyLoadout();
 }
@@ -256,6 +262,14 @@ const MU_BOT: Skill = { react: 0, heal: true };
 // untouchable start carries it through).
 const RING_JUMP = 80;
 const RING_DASH = 46;
+// Jump this many steps before a ring leaves Mu's side when caught close to it (then dash).
+const SPAWN_LEAD = 6;
+// ... only this close to its side (a ring starts 20 px thick at its edge; farther, walking
+// away and the usual jump and dash serve).
+const LEAVE_PX = 50;
+// The Lens fights Mu from range (batch 46): this far off its side, px.
+const LENS_RANGE = 200;
+
 function ringNear(w: World, x: number): number {
   const r = w.mu.ringX;
   let best = 1e9;
@@ -267,6 +281,7 @@ function ringNear(w: World, x: number): number {
   }
   return best;
 }
+
 export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT) {
   let t = 0;
   let last = -99;
@@ -289,7 +304,24 @@ export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT) {
     const rd = ringNear(w, p.x);
     ringSeen = rd < 1e9 ? ringSeen + 1 : 0;
     const rad = Math.abs(rd);
-    if (ring === 0 && ringSeen > sk.react && rad < RING_JUMP && p.onGround && !p.compressed) {
+    // A ring about to leave its side (the flare or the tell ending) with him close: in the
+    // air as it leaves. The flare is seen `react` steps after it starts, well before its end.
+    const U = CONFIG.mu;
+    const gap = Math.round(U.spotGapS * HZ);
+    const leaving = (mu.state === MuMove.SpotTell && mu.t >= Math.round(U.spotTellS * HZ) - SPAWN_LEAD) || (mu.spotFlare() && gap - (mu.t % gap) <= SPAWN_LEAD);
+    if (ring === 0 && leaving && ad < CO.muW / 2 + LEAVE_PX && p.onGround && !p.compressed) {
+      held.push(A.Jump);
+      ring = 4;
+    } else if (ring === 4) {
+      // Up as a ring leaves its side: dash into it when close (let go of Jump a few steps
+      // first, so the press is new).
+      if (p.onGround) ring = 0;
+      else if (rd < 1e9 && rad < RING_DASH && !p.airDashSpent && inp.held[A.Jump] === 0) {
+        held.push(A.Jump);
+        mx = rd > 0 ? 1 : -1;
+        ring = 3;
+      } else if (p.vy < 0 && !(rd < 1e9 && rad < RING_DASH + 20)) held.push(A.Jump);
+    } else if (ring === 0 && ringSeen > sk.react && rad < RING_JUMP && p.onGround && !p.compressed) {
       held.push(A.Jump);
       ring = 1;
     } else if (ring === 1) {
@@ -308,7 +340,8 @@ export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT) {
       else if (rd < 1e9) mx = rd > 0 ? -1 : 1;
       else mx = -toward;
     } else if ((mu.state === MuMove.SpotTell && mu.t >= sk.react) || mu.state === MuMove.Spot) {
-      // Spinning: keep well off its sides (a ring starts at its edge) and wait for the rings.
+      // Spinning: keep well off its sides (rings grow to full height and are dashed through);
+      // caught close as one leaves, the jump above clears it while it is still low.
       if (ad < CO.muW / 2 + 170) mx = -toward;
       if (p.x < GATE + 40 || p.x > R7.w - 40) mx = 0;
     } else if (sucking && inFront) {
@@ -323,6 +356,15 @@ export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT) {
       p.facing = ms[mite]!.x > p.x ? 1 : -1;
       held.push(A.Slash);
       last = t;
+    } else if (p.weapon === Weapon.Lens && open) {
+      // Batch 46: the Lens shoots from range: hold LENS_RANGE off its side and fire.
+      if (ad > CO.muW / 2 + LENS_RANGE + 40) mx = toward;
+      else if (ad < CO.muW / 2 + LENS_RANGE - 40 && p.x > GATE + 70 && p.x < R7.w - 40) mx = -toward;
+      else if (t - last > 20) {
+        p.facing = toward;
+        held.push(A.Slash);
+        last = t;
+      }
     } else if (open && !(mu.state === MuMove.Idle && ad < CO.muW / 2 + 60)) {
       if (ad > CO.muW / 2 + 30) mx = toward;
       else if (t - last > 20) {

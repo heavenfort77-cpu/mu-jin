@@ -1056,10 +1056,12 @@ export const CONFIG = {
     spotGapS: 1.0,
     // Before each later ring the brushes flare up again for this long, s (its own tell).
     spotFlareS: 0.5,
-    // A ring's speed, px per step; its height above the floor and thickness, px.
+    // A ring's speed, px per step; its full height above the floor and thickness, px.
     spotSpeed: 5,
     spotH: 150,
     spotThick: 20,
+    // His feet within this of Mu's top count as on it (the spinning top hurts), px.
+    spotTopPx: 4,
     // A ring is grit: a projectile hit (the Goggles' ward takes one), this many wisps.
     spotWisps: 3,
     // In phase 4 every fourth move (moves 2, 6, 10...) is a Spot Clean.

@@ -1512,3 +1512,50 @@ Plan, design proposals and premortem: claude/T2-T3-Plan.md (project). Batches 38
 - Fight length: three-phase Mu 236.6 s (batch 32) → four-phase 320-350 s for the bots.
   Owner call with batch 46's T2 length.
 - Local: npm run check exit 0, unit 405/405.
+
+## Batch 46 (2026-12-13): T2 length and sweeps; two game fixes found by them
+Game fixes (cause / removed by / proof):
+- R5 soft lock. Cause: the shaft's right upright reached the floor (batch 40), so a fall
+  from the top shelf's end, or a missed window ledge (batch 44 widened that drop), left him
+  on the floor beyond it with no wall pair to climb. Removed by: it hangs 50 px clear of the
+  floor like the left one. Proof: r5r6run "a fall from the top shelf's end ... walks back
+  under the shaft"; mutation (old upright) fails it and the T2 route.
+- Spot Clean's spinning top hurt any time his feet were above its top height over its width,
+  jumping beside or over it included (batch 45). Found by the sweep: the Knight's phase-4
+  hits were 8 of "Spot 3w". Removed by: only feet within spotTopPx (4) of the top count.
+  Proof: muPhase4 "the spinning top hurts only when his feet are on it"; mutation fails it.
+- Tried and taken out: rings growing from 40 px to full height (to make a ring thrown
+  beside him jumpable). Measured worse for every bot build (needle lost more); reverted.
+Test tools (same commit; the route lengths below changed because of the first one):
+- Walker dead zone: walkTo stopped moving within 8 px but counted arrival within 6, so a stop
+  6-8 px short stood still until its 60 s cap. Fixed (stops at 6). Batch 32's route lengths
+  carried these stalls: T0 561.0 → 472.2 s, T1 1020.7 → 762.7 s (splits that moved: hub to
+  Warden 71.5 → 14.3, R8 to Mu 74.9 → 17.2, ending 75.3 → 17.4, T0 part 465.9 → 379.6).
+- Trap guard: the static spark (batch 43) was treated as a tape snap and waited beside it for
+  ever (the R9 test had cleared its traps). Now crosses early in its rest.
+- tests/unit/routeT2.ts: the T2 segments, shared by the room tests (moved from r5r6run,
+  r9run, archer tests) and the route; t1Rooms moved from t1run into route.ts. The canopy
+  segment clears the mites within 300 px of its foot (they bump the walker off the wall).
+- Bots: Mage and Archer builds; muFight3 fights with the Lens from 200 px (it fought in melee:
+  the Lens lost the three-phase Mu); ring handling: jump and dash into a ring at 80/46 px,
+  drift back off the next after the dash, keep 170 px off Mu while it spins, and jump as a
+  ring leaves when within 50 px of its side.
+T2 length (t2run.test.ts, walker unhurt, average bots): 863.4 s. Splits: T0 part 379.6,
+  T1 rooms 230.2, hub to R5 27.0, shaft to R6 8.6, Prism and Goggles 29.1, R9 37.2, ledge and
+  R10 27.3, back to R6 and home 20.4, crack to Mu 7.6, Mu (4 phases) 78.5, ending 17.8.
+  Guess: T2/T0 walker time 1.83; if a player's T0 is 15-20 min, T2 about 27-37 min.
+Sweeps (t2sweep.test.ts): one run per profile flipped between win and loss with any small
+  bot change, so each profile now runs 5 starts 7 steps apart, one attempt each.
+  - Prism: 60 of 60 wins, 0 hits; 18.5-48.0 s (the proposal said about 2 minutes).
+  - Mu four phases, wins of 5 (expert/average/novice): needle 2/1/0, knight 2/2/3, rogue
+    4/3/3, mix 4/4/3, mage 3/3/3, archer 2/3/2; 47 of 90. Same method on the three-phase Mu:
+    72 of 90 (needle 3/3/3, knight 4/4/4, rogue 4/4/4, mix 4/4/4, mage 4/4/4, archer 5/5/5).
+    So batch 32's "every profile wins its first try" was one sample. Phase 4 costs about 25
+    points of win rate and 50-100 s. Reaction speed changes little (bots read positions).
+  - Baselines written; a change either way fails the sweep.
+- muPhase4 bot test narrowed to the expert from the standard start (wins, 0 ring hits); the
+  three-skill claim rested on one run each.
+- Run 93 (f10c792): checks pass (unit 392/392, e2e 36/36). Perf: GATE FAIL mu fps 0.93
+  pooled (r1 0.86, r2 0.95, r3 0.99); Warden 0.99, stress 0.99; p95, worst, heap, fights,
+  sounds PASS; runner-cap control FAIL as always. Not explained; the fps-gate owner call.
+- Local: npm run check exit 0, unit 418/418.
