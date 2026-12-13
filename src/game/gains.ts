@@ -35,6 +35,13 @@ export const Gain = {
   Dash: 24,
   // Batch 41: the Sunbeam Prism shattered.
   PrismDone: 25,
+  // T2 (batch 42): the Static Mage set. The Prism lays down the Copper Wire; the Robe and the
+  // three trinkets wait in R9 (batch 43) and the #mage test room for now.
+  Wire: 26,
+  Robe: 27,
+  Battery: 28,
+  Balloon: 29,
+  Rubber: 30,
 } as const;
 export type GainId = (typeof Gain)[keyof typeof Gain];
 
@@ -66,4 +73,9 @@ export const GAIN_KEYS: readonly string[] = [
   'dryer',
   'dash',
   'prismDone',
+  'wire',
+  'robe',
+  'battery',
+  'balloon',
+  'rubber',
 ];

@@ -1414,3 +1414,32 @@ Plan, design proposals and premortem: claude/T2-T3-Plan.md (project). Batches 38
   The R5/R6 route now beats the Prism and takes the shortcut home. e2e "prism".
 - Not yet: the Copper Wire laid down (batch 42), felt art, narrator lines.
 - Local: npm run check exit 0, unit 378/378.
+- CI run 91 (7ed5e32, batch 38): checks PASS (unit 357/357, e2e 32/32); perf: p95, worst,
+  heap, fps pooled (stress 1.00, mu 0.99, warden 1.01), fights 6 of 6, sounds 6 of 6, real
+  GPU PASS; runner-cap control FAIL as always.
+
+## Batch 42 (session 13, 2026-12-13): the Static Mage set
+- Gains 26-30 (save keys wire, robe, battery, balloon, rubber); items 8-11 (Robe armor,
+  Battery, Balloon, Rubber trinkets; Way.Mage = 2; old saves' worn bits keep their items,
+  new bits read 0); Weapon.Wire = 4 (in the nest swap cycle once owned). CONFIG.mage, all
+  proposals.
+- Copper Wire: the Needle's combo, plus a spark forward on each swing (bolt kind 3, 10 px per
+  step for 0.25 s, about 150 px; a projectile hit, 4 Dust, GDD 6). Ability: vertical blink
+  110 px (Rubber Band 1.4x), stops under a solid in the way, resets the fall, 0.1 s
+  i-frames, 0.6 s wait. Sounds blinkZip, arcCrackle (new).
+- Wool-sock Robe: a barrier (ring round his core) soaks one hit after evasion (resolve
+  order, GDD 4); a full Static meter recharges a spent barrier and is spent doing it.
+- Trinkets: Capacitor Battery (Static 1.5x), Balloon Scrap (drift falls 0.7x), Rubber Band
+  (blink 1.4x). 2-piece: Static 2x (multiplies with the Battery). Not done: "the pounce
+  chains once more" (the other half of the 2-piece).
+- Chain arc (all 5 pieces): Ability held 0.3 s with the Wire and a full meter spends it; up
+  to 4 enemies within 220 px take 2 needle-hits each (mites, Silverfish from any side,
+  hairballs, the Prism, Mu: the Mage counter).
+- The Prism lays down the Wire where it shattered; walked into: owned and in hand. A save
+  after the shatter without the Wire finds it lying there again.
+- Found by the tests (fixed before commit): the arc counted targets by the hit helpers'
+  return value, which reports bolt hits only, so it never stopped at 4; then a target it
+  killed went back to its pool with its hit id cleared. Now: hit id or a kill.
+- Dev room #mage (?room=mage, id 104). tests/unit/mage.test.ts (8); mutation: no barrier,
+  1 fails. rogue.test's old-save mask check now expects every later item bit 0. e2e "mage".
+- Local: npm run check exit 0, unit 388/388.

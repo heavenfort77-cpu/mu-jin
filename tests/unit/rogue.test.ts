@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../../src/config';
 import { A, Input } from '../../src/core/input';
 import { Gain } from '../../src/game/gains';
-import { Gear, ITEM_CLOAK, ITEM_DRYER, ITEM_SHAVING, ITEM_SHELL, ITEM_WATCH } from '../../src/game/gear';
+import { ITEM_COUNT, Gear, ITEM_CLOAK, ITEM_DRYER, ITEM_SHAVING, ITEM_SHELL, ITEM_WATCH } from '../../src/game/gear';
 import { Weapon } from '../../src/game/player';
 import { HUB, R1, R4, ROGUE_TEST, type RoomDef } from '../../src/game/rooms';
 import { Warden } from '../../src/game/warden';
@@ -74,7 +74,8 @@ describe('Rogue gear (batch 27)', () => {
     expect(Array.from(h.worn)).toEqual(Array.from(g.worn));
     // A batch 15 save (4 bits: Shell + Button) reads back with the Rogue bits off.
     h.setMask(0b0011);
-    expect(Array.from(h.worn)).toEqual([1, 1, 0, 0, 0, 0, 0, 0]);
+    // Old saves' bits keep their items; every later item (batch 42 added the Mage's 4) reads 0.
+    expect(Array.from(h.worn)).toEqual([1, 1, ...new Array<number>(ITEM_COUNT - 2).fill(0)]);
   });
 
   it('the Warden lays down the Safety Pin; walking into it owns it and puts it in hand', () => {

@@ -749,3 +749,16 @@ export const DASH_TEST: RoomDef = {
   nestX: 160,
 };
 export const DASH_GAP = Float32Array.of(DT_GAP_L, DT_GAP_R);
+
+// Mage test room (batch 42, dev only: ?room=mage or #mage, never saved). Id 104. The Copper
+// Wire in hand, wall-jump (Static) and 6 pockets; the Wool-sock Robe and the three Mage
+// trinkets on the floor; mites and a Silverfish to spark and arc. Their real home is R9
+// (batch 43). Box prototype.
+export const MAGE_TEST: RoomDef = {
+  ...ROGUE_TEST,
+  id: 104 as RoomIdT,
+  mites: Float32Array.of(1100, 1250, 1400),
+  hairballs: Float32Array.of(),
+  silverfish: Float32Array.of(1650),
+  items: Float32Array.of(380, FLOOR, Gain.Robe, 480, FLOOR, Gain.Battery, 580, FLOOR, Gain.Balloon, 680, FLOOR, Gain.Rubber),
+};

@@ -357,6 +357,9 @@ export const CONFIG = {
     fishLunge: { peak: 0.32, layers: [{ wave: 'tri', f0: 2400, f1: 900, dur: 0.2, gain: 1, attack: 0.01 }, { wave: 'sine', f0: 500, f1: 300, dur: 0.15, gain: 0.4 }] },
     // Prism light striking (batch 41): a bright rising chord (gameplay-critical).
     prismBeam: { peak: 0.35, layers: [{ wave: 'sine', f0: 1320, f1: 1760, dur: 0.3, gain: 1, attack: 0.02 }, { wave: 'tri', f0: 2640, f1: 3520, dur: 0.22, gain: 0.4, attack: 0.02 }] },
+    // Batch 42: the Mage's blink (a quick rising zip) and Chain arc (a crackle), proposals.
+    blinkZip: { peak: 0.3, layers: [{ wave: 'sine', f0: 700, f1: 2100, dur: 0.12, gain: 1 }, { wave: 'tri', f0: 2800, f1: 3400, dur: 0.08, gain: 0.4 }] },
+    arcCrackle: { peak: 0.4, layers: [{ wave: 'sq', f0: 1900, f1: 1500, dur: 0.18, gain: 0.6, vibHz: 40, vibCents: 300 }, { wave: 'saw', f0: 220, f1: 180, dur: 0.2, gain: 0.5 }] },
     bossDown: { peak: 0.4, layers: [{ wave: 'tri', f0: 880, f1: 220, dur: 0.9, gain: 1, attack: 0.02, vibHz: 5, vibCents: 30 }, { wave: 'sine', f0: 1760, f1: 440, dur: 0.7, gain: 0.3, attack: 0.02 }] },
   },
 
@@ -1213,6 +1216,35 @@ export const CONFIG = {
   },
 
   // Batch 27: the Safety Pin Rogue (GDD 6). Every value is a studio proposal.
+  // Batch 42: the Static Mage (GDD 6, T2). Values and trinket effects are proposals.
+  mage: {
+    // Copper Wire: the Needle's combo, plus a short spark forward on each swing (a projectile
+    // hit, GDD 6): speed px per step, life s (about 150 px).
+    sparkSpeed: 10,
+    sparkLifeS: 0.25,
+    // Ability = vertical blink: px straight up (never into a solid), wait s, i-frames s.
+    blinkPx: 110,
+    blinkCoolS: 0.6,
+    blinkIframeS: 0.1,
+    // Rubber Band: the blink goes this much further.
+    rubberK: 1.4,
+    // Static fill factors: Capacitor Battery; Mage 2-piece (GDD 6: twice as fast).
+    batteryK: 1.5,
+    twoPieceK: 2,
+    // Balloon Scrap: drift falls at this share of its speed.
+    balloonFallK: 0.7,
+    // Chain arc (all 5 pieces): Ability held this long with a full Static meter; up to this
+    // many targets within this many px of him; needle-hits on each. Spends the meter.
+    arcHoldS: 0.3,
+    arcTargets: 4,
+    arcRangePx: 220,
+    arcHits: 2,
+    // The Robe's barrier soaks a hit; i-frames after it soaks, s.
+    barrierIframeS: 0.4,
+    // Box prototype colours: the barrier ring, the Wire where it lies.
+    colBarrier: '#9fd7ff',
+    colWire: '#c8743a',
+  },
   rogue: {
     // Safety Pin stab: reach added to each Needle swing, px (a thin, long stab).
     stabReachPx: 14,
@@ -2294,6 +2326,12 @@ export const STRINGS = {
   'card.shaving': 'Pencil Shaving · Rogue trinket · sharper crits',
   'card.watch': 'Watch Gear · Rogue trinket · quicker step-through',
   'card.dryer': 'Dryer Sheet · Rogue trinket · snares slip off',
+  // Batch 42 (proposals): the Static Mage.
+  'card.wire': 'Copper Wire · Mage · Ability blinks up',
+  'card.robe': 'Wool-sock Robe · Mage armor · a barrier soaks one hit',
+  'card.battery': 'Capacitor Battery · Mage trinket · Static fills faster',
+  'card.balloon': 'Balloon Scrap · Mage trinket · drift falls slower',
+  'card.rubber': 'Rubber Band · Mage trinket · blink goes further',
   'card.pockets': 'Pockets · 6',
   'gear.title': 'Loadout',
   'gear.weapon': 'Weapon',
@@ -2309,6 +2347,11 @@ export const STRINGS = {
   'gear.shaving': 'Pencil Shaving',
   'gear.watch': 'Watch Gear',
   'gear.dryer': 'Dryer Sheet',
+  'gear.wire': 'Copper Wire',
+  'gear.robe': 'Wool-sock Robe',
+  'gear.battery': 'Capacitor Battery',
+  'gear.balloon': 'Balloon Scrap',
+  'gear.rubber': 'Rubber Band',
   'gear.on': 'on',
   'gear.off': 'off',
   'gear.pockets': 'Pockets',

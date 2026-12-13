@@ -10,31 +10,39 @@ import { Gain } from './gains';
 const K = CONFIG.knight;
 
 // Ways (GDD 6) that have pieces so far.
-export const Way = { Knight: 0, Rogue: 1 } as const;
+export const Way = { Knight: 0, Rogue: 1, Mage: 2 } as const;
 
 // Wearable items, by index. The save keeps one worn bit per index, so new items go at the end.
-export const ITEM_COUNT = 8;
+export const ITEM_COUNT = 12;
 export const ITEM_SHELL = 0;
 export const ITEM_CLOAK = 4;
 export const ITEM_SHAVING = 5;
 export const ITEM_WATCH = 6;
 export const ITEM_DRYER = 7;
+// Batch 42: the Static Mage's armor and trinkets.
+export const ITEM_ROBE = 8;
+export const ITEM_BATTERY = 9;
+export const ITEM_BALLOON = 10;
+export const ITEM_RUBBER = 11;
 export const ITEM_GAIN: readonly number[] = [
   Gain.Shell, Gain.Button, Gain.Penny, Gain.Paperclip,
   Gain.Cloak, Gain.Shaving, Gain.WatchGear, Gain.Dryer,
+  Gain.Robe, Gain.Battery, Gain.Balloon, Gain.Rubber,
 ];
-const ITEM_WAY: readonly number[] = [0, 0, 0, 0, 1, 1, 1, 1];
+const ITEM_WAY: readonly number[] = [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2];
 // Armors share the one armor slot and cost no pockets; the rest are trinkets.
-const ITEM_ARMOR: readonly number[] = [1, 0, 0, 0, 1, 0, 0, 0];
+const ITEM_ARMOR: readonly number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
 const ITEM_KEYS: readonly StringKey[] = [
   'gear.shell', 'gear.button', 'gear.penny', 'gear.paperclip',
   'gear.cloak', 'gear.shaving', 'gear.watch', 'gear.dryer',
+  'gear.robe', 'gear.battery', 'gear.balloon', 'gear.rubber',
 ];
 export const ITEM_CARDS: readonly StringKey[] = [
   'card.shell', 'card.button', 'card.penny', 'card.paperclip',
   'card.cloak', 'card.shaving', 'card.watch', 'card.dryer',
+  'card.robe', 'card.battery', 'card.balloon', 'card.rubber',
 ];
-const WEAPON_KEYS: readonly StringKey[] = ['gear.needle', 'gear.lens', 'gear.shield', 'gear.pin'];
+const WEAPON_KEYS: readonly StringKey[] = ['gear.needle', 'gear.lens', 'gear.shield', 'gear.pin', 'gear.wire'];
 
 // The wearable item a gain is (-1 if it is not one).
 export function itemOfGain(gain: number): number {

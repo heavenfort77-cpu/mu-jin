@@ -21,7 +21,7 @@ import { Narration } from './narration';
 import { FeltArt } from './felt';
 import { Doc, Species } from './doc';
 import { Gain, GAIN_KEYS } from './gains';
-import { Gear, ITEM_CARDS, ITEM_CLOAK, ITEM_DRYER, ITEM_SHAVING, ITEM_WATCH, itemOfGain, Way } from './gear';
+import { Gear, ITEM_BALLOON, ITEM_BATTERY, ITEM_CARDS, ITEM_CLOAK, ITEM_DRYER, ITEM_ROBE, ITEM_RUBBER, ITEM_SHAVING, ITEM_WATCH, itemOfGain, Way } from './gear';
 import { EndState, Ending } from './ending';
 import { MuFight } from './muFight';
 import { Traps } from './traps';
@@ -49,7 +49,7 @@ const L = CONFIG.lens;
 const J = CONFIG.juice;
 const HZ = CONFIG.loop.stepHz;
 // Weapons in the swap cycle (Needle, Lens, Thimble Shield, Safety Pin).
-const WEAPONS = 4;
+const WEAPONS = 5;
 
 class Bit implements Pooled {
   alive = false;
@@ -87,6 +87,12 @@ export class World {
   readonly warden = new Warden();
   // Batch 41: the Sunbeam Prism (R6).
   readonly prism = new Prism();
+  // Batch 42: where the Copper Wire lies (-1 none); the spark's life, steps.
+  wireX = -1;
+  private readonly sparkLife = Math.round(CONFIG.mage.sparkLifeS * CONFIG.loop.stepHz);
+  private readonly arcBox = new Float32Array(4);
+  // Hit ids for Chain arcs (high, never a slash id).
+  private arcIds = 1 << 24;
   // The narrator through play (batch 21); main sets narrateOk from the speech queue each step.
   readonly narration = new Narration();
   narrateOk = false;
@@ -226,6 +232,8 @@ export class World {
     this.den.spawn(room, this.hairballs);
     this.warden.spawn(room);
     this.prism.spawn(room);
+    // A Prism shattered with the Wire not yet taken: it still lies where it fell (batch 42).
+    this.wireX = room.prismX !== undefined && this.gains[Gain.PrismDone] === 1 && this.gains[Gain.Wire] === 0 ? this.prism.x : -1;
     this.pinX = room.wardenX >= 0 && this.gains[Gain.WardenDone] === 1 && this.gains[Gain.Pin] === 0 ? room.wardenX + CONFIG.rogue.pinInPx : -1;
     this.mu.reset(room, this.muPhases(), this.muSuckPhase());
     this.traps.spawn(room);
@@ -349,6 +357,8 @@ export class World {
       this.wardenGains();
       this.prismGains();
       this.pinPick();
+      this.wirePick();
+      this.chainArc();
     }
     if (p.hurts !== this.seenHurts) {
       this.seenHurts = p.hurts;
@@ -575,6 +585,7 @@ export class World {
     if (p.shotPending === 0) return;
     const o = this.bolts.acquire();
     const big = p.shotPending === 2;
+    const spark = p.shotPending === 3;
     p.shotPending = 0;
     if (o === null) return;
     o.x = p.x;
@@ -583,9 +594,11 @@ export class World {
     o.py = o.y;
     const up = p.shotDir === SlashDir.Up;
     const down = p.shotDir === SlashDir.Down;
-    o.vx = up || down ? 0 : p.slashFacing * L.boltSpeed;
-    o.vy = up ? -L.boltSpeed : down ? L.boltSpeed : 0;
-    o.life = this.boltLife;
+    // The Copper Wire's spark (batch 42) is quicker to die out than a Lens bolt.
+    const sp = spark ? CONFIG.mage.sparkSpeed : L.boltSpeed;
+    o.vx = up || down ? 0 : p.slashFacing * sp;
+    o.vy = up ? -sp : down ? sp : 0;
+    o.life = spark ? this.sparkLife : this.boltLife;
     o.big = big ? 1 : 0;
   }
 
@@ -654,7 +667,7 @@ export class World {
   setWeapon(w: number): void {
     this.player.weapon = w;
     if (w !== Weapon.Needle) this.usedOther = true;
-    this.arena.showCard(w === Weapon.Lens ? 'card.lens' : w === Weapon.Shield ? 'card.shield' : w === Weapon.Pin ? 'card.pin' : 'card.needle');
+    this.arena.showCard(w === Weapon.Lens ? 'card.lens' : w === Weapon.Shield ? 'card.shield' : w === Weapon.Pin ? 'card.pin' : w === Weapon.Wire ? 'card.wire' : 'card.needle');
     this.applyLoadout();
     if (this.onWeapon !== null) this.onWeapon(w);
   }
@@ -1092,6 +1105,74 @@ export class World {
     this.gain(Gain.PrismDone);
     this.gain(Gain.Dash);
     this.arena.showCard('card.dash');
+    // It lays down the Copper Wire where it shattered (owner, 2026-12-09; batch 42).
+    if (this.gains[Gain.Wire] === 0) this.wireX = this.prism.x;
+  }
+
+  // The Copper Wire picked up: owned and in hand at once, as the Pin is (batch 42).
+  private wirePick(): void {
+    if (this.wireX < 0) return;
+    const p = this.player;
+    const r = CONFIG.knight.pickPx;
+    if (Math.abs(p.x - this.wireX) > r || Math.abs(p.y - this.room.floorY) > r) return;
+    this.wireX = -1;
+    this.gain(Gain.Wire);
+    this.sfx.play(S.chirpHappy);
+    this.setWeapon(Weapon.Wire);
+  }
+
+  // Chain arc (batch 42): the spark jumps to the nearest enemies in range, each taking
+  // arcHits needle-hits (one new hit id); Mu too (the Mage counter: short-circuits it).
+  private chainArc(): void {
+    const p = this.player;
+    if (!p.arcPending) return;
+    p.arcPending = false;
+    const MG = CONFIG.mage;
+    const id = ++this.arcIds;
+    let left = MG.arcTargets;
+    const b = this.arcBox;
+    const ms = this.mites.pool.active;
+    for (let i = this.mites.pool.count - 1; i >= 0 && left > 0; i--) {
+      const m = ms[i]!;
+      if (Math.abs(m.x - p.x) > MG.arcRangePx) continue;
+      b[0] = m.x - 2; b[1] = m.y - M.h; b[2] = 4; b[3] = M.h;
+      // A target counts once it carries the arc's hit id or died of it (a pooled kill is
+      // reset, and the hit helpers report bolts only).
+      const k0 = this.kills;
+      this.miteHits(b, id, MG.arcHits, false);
+      if (m.hitBy === id || this.kills !== k0) left--;
+    }
+    const fs = this.fish.pool.active;
+    for (let i = this.fish.pool.count - 1; i >= 0 && left > 0; i--) {
+      const f = fs[i]!;
+      if (Math.abs(f.x - p.x) > MG.arcRangePx) continue;
+      // A spark has no front: it lands on a Silverfish from any side.
+      f.state = FState.Rest;
+      b[0] = f.x - 2; b[1] = f.y - SF.h; b[2] = 4; b[3] = SF.h;
+      const k1 = this.kills;
+      this.fishHits(b, id, MG.arcHits, false);
+      if (f.hitBy === id || this.kills !== k1) left--;
+    }
+    const hb = this.hairballs.pool.active;
+    for (let i = this.hairballs.pool.count - 1; i >= 0 && left > 0; i--) {
+      const o = hb[i]!;
+      if (Math.abs(o.x - p.x) > MG.arcRangePx) continue;
+      b[0] = o.x - 2; b[1] = o.y - o.r; b[2] = 4; b[3] = 4;
+      const k2 = this.hairballKills;
+      this.hairballHits(b, id, MG.arcHits, false);
+      if (o.hitBy === id || this.hairballKills !== k2) left--;
+    }
+    if (left > 0 && this.prism.fightOn && Math.abs(this.prism.x - p.x) <= MG.arcRangePx) {
+      b[0] = this.prism.x - 2; b[1] = this.room.floorY - 20; b[2] = 4; b[3] = 4;
+      if (this.prismHits(b, id, MG.arcHits, false)) left--;
+    }
+    if (left > 0 && this.mu.on && Math.abs(this.mu.x - p.x) <= MG.arcRangePx + CONFIG.coldOpen.muW / 2) {
+      b[0] = this.mu.x - 2; b[1] = this.room.floorY - 20; b[2] = 4; b[3] = 4;
+      if (this.mu.hitBox(b, id, MG.arcHits, this.room.floorY, 0, p.x)) {
+        this.paid(false, MG.arcHits, this.mu.x, this.room.floorY - CONFIG.coldOpen.muH, S.muClank);
+        left--;
+      }
+    }
   }
 
   // The Safety Pin picked up: owned and in hand at once, as the Lens is (batch 27).
@@ -1172,11 +1253,11 @@ export class World {
   // A move on the Ability button is owned (decision 50): a weapon with a move, or Compress.
   // The Thimble Shield alone counts too (before batch 27 only the Lens did).
   abilityOwned(): boolean {
-    return this.arena.lensOwned || this.gains[Gain.Shield] === 1 || this.gains[Gain.Pin] === 1 || this.player.compress;
+    return this.arena.lensOwned || this.gains[Gain.Shield] === 1 || this.gains[Gain.Pin] === 1 || this.gains[Gain.Wire] === 1 || this.player.compress;
   }
 
   owns(w: number): boolean {
-    return w === Weapon.Needle || (w === Weapon.Lens && this.arena.lensOwned) || (w === Weapon.Shield && this.gains[Gain.Shield] === 1) || (w === Weapon.Pin && this.gains[Gain.Pin] === 1);
+    return w === Weapon.Needle || (w === Weapon.Lens && this.arena.lensOwned) || (w === Weapon.Shield && this.gains[Gain.Shield] === 1) || (w === Weapon.Pin && this.gains[Gain.Pin] === 1) || (w === Weapon.Wire && this.gains[Gain.Wire] === 1);
   }
 
   // Armor, the Cloak, the trinkets and the 2-piece bonuses follow what is worn and held
@@ -1190,6 +1271,11 @@ export class World {
     const rogue = g.pieces(Way.Rogue, this.gains, this.player.weapon === Weapon.Pin);
     const crit = rogue >= 2 ? R.critHits + (g.wearing(ITEM_SHAVING, this.gains) ? R.shavingCritHits : 0) : 0;
     this.player.setRogue(rogue >= 5, g.wearing(ITEM_CLOAK, this.gains), crit, g.wearing(ITEM_WATCH, this.gains), g.wearing(ITEM_DRYER, this.gains));
+    // Batch 42, the Static Mage: 2-piece Static x2, Capacitor Battery x1.5 (multiplied).
+    const MG = CONFIG.mage;
+    const mage = g.pieces(Way.Mage, this.gains, this.player.weapon === Weapon.Wire);
+    const sk = (mage >= 2 ? MG.twoPieceK : 1) * (g.wearing(ITEM_BATTERY, this.gains) ? MG.batteryK : 1);
+    this.player.setMage(mage >= 5, g.wearing(ITEM_ROBE, this.gains), sk, g.wearing(ITEM_BALLOON, this.gains), g.wearing(ITEM_RUBBER, this.gains));
   }
 
   private loadoutChanged(): void {
@@ -1367,6 +1453,7 @@ export class World {
     calls += this.drawRemnant(ctx);
     calls += this.drawBolts(ctx, alpha);
     calls += this.drawPlayer(ctx, alpha);
+    calls += this.drawBarrier(ctx, alpha);
     calls += this.drawBursts(ctx);
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     if (this.art !== null) calls += this.art.drawFinish(ctx);
@@ -1668,6 +1755,27 @@ export class World {
   }
 
   // The Safety Pin (box prototype): a bar with a loop at one end, on the floor or as the HUD icon.
+  // Batch 42: the Robe's barrier, a thin ring round his core while it is up (box prototype);
+  // the Copper Wire where it lies.
+  private drawBarrier(ctx: CanvasRenderingContext2D, alpha: number): number {
+    const p = this.player;
+    let calls = 0;
+    if (this.wireX >= 0) {
+      ctx.fillStyle = CONFIG.mage.colWire;
+      ctx.fillRect(this.wireX - 14, this.room.floorY - 6, 28, 4);
+      calls++;
+    }
+    if (!p.barrierUp) return calls;
+    const x = p.px + (p.x - p.px) * alpha;
+    const y = p.py + (p.y - p.py) * alpha - p.bodyH / 2;
+    ctx.strokeStyle = CONFIG.mage.colBarrier;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x, y, P.coreR + 7, 0, Math.PI * 2);
+    ctx.stroke();
+    return calls + 1;
+  }
+
   private drawPin(ctx: CanvasRenderingContext2D, x: number, y: number): number {
     const r = CONFIG.knight.itemR;
     ctx.strokeStyle = CONFIG.rogue.colPin;

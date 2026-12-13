@@ -15,7 +15,7 @@ const HZ = CONFIG.loop.stepHz;
 
 // Slam (batch 24): the Compress ground slam's hit at the feet on landing.
 export const SlashDir = { None: 0, Side: 1, Up: 2, Down: 3, Slam: 4 } as const;
-export const Weapon = { Needle: 0, Lens: 1, Shield: 2, Pin: 3 } as const;
+export const Weapon = { Needle: 0, Lens: 1, Shield: 2, Pin: 3, Wire: 4 } as const;
 export type SlashDirT = (typeof SlashDir)[keyof typeof SlashDir];
 
 export const PState = { Play: 0, Hazard: 1, Dead: 2, Rest: 3 } as const;
@@ -100,6 +100,21 @@ export class Player {
   airDashSpent = false;
   airDashDir = 1;
   airDashes = 0;
+  // Batch 42, the Static Mage: Robe worn and its barrier up; Static fill factor; Balloon
+  // Scrap; blink reach factor; all 5 pieces; blink wait; uses; a Chain arc waiting for the
+  // world to resolve; barrier soaks.
+  robe = false;
+  barrierUp = false;
+  staticK = 1;
+  balloon = false;
+  blinkK = 1;
+  mageFull = false;
+  blinkCool = 0;
+  blinks = 0;
+  arcs = 0;
+  arcPending = false;
+  barrierSoaks = 0;
+  private arcHoldT = 0;
   drifts = 0;
   // Static Cling (batch 13): owned; the wall side touched this step (-1, 0, 1); clinging
   // (sliding down it); push-away steps left after a wall-jump and its direction.
@@ -199,6 +214,10 @@ export class Player {
   readonly deathSteps = steps(P.deathS);
   private readonly coyoteSteps = steps(P.coyoteS);
   private readonly airDashSteps = steps(CONFIG.dash.dashS);
+  private readonly blinkCoolSteps = steps(CONFIG.mage.blinkCoolS);
+  private readonly blinkIframes = steps(CONFIG.mage.blinkIframeS);
+  private readonly arcHoldSteps = steps(CONFIG.mage.arcHoldS);
+  private readonly barrierIframes = steps(CONFIG.mage.barrierIframeS);
   private readonly airDashIframes = steps(CONFIG.dash.iframeS);
   private readonly bufferSteps = steps(P.jumpBufferS);
   private readonly stunSteps = steps(P.hurtStunS);
@@ -263,6 +282,7 @@ export class Player {
     if (this.dashCool > 0) this.dashCool--;
     if (this.stepCool > 0) this.stepCool--;
     if (this.flurryCool > 0) this.flurryCool--;
+    if (this.blinkCool > 0) this.blinkCool--;
     if (this.sinceWallJump < 999) this.sinceWallJump++;
     if (this.swingAge < 99) this.swingAge++;
     if (this.state !== PState.Play) {
@@ -314,7 +334,9 @@ export class Player {
     if (!compressIn && free && input.pressed[A.Ability] && this.weapon === Weapon.Lens && this.pips > 0 && this.slashCool === 0) this.backflip();
     if (!compressIn && free && input.pressed[A.Ability] && this.weapon === Weapon.Shield && this.dashCool === 0 && this.slashCool === 0) this.shieldCharge();
     if (!compressIn && free && input.pressed[A.Ability] && this.weapon === Weapon.Pin && this.stepCool === 0) this.stepThrough();
+    if (!compressIn && free && input.pressed[A.Ability] && this.weapon === Weapon.Wire && this.blinkCool === 0) this.blink(room);
     this.stepFlurry(input, free);
+    this.stepArc(input, free);
     this.vy += P.gravity;
     if (this.vy > P.maxFall) this.vy = P.maxFall;
     if (this.slamming) {
@@ -344,7 +366,12 @@ export class Player {
     let add = 0;
     if (this.onGround && this.vx !== 0 && room.carpet) add = ST.carpetPerStep;
     else if (this.clinging) add = ST.slidePerStep;
-    this.static = Math.min(ST.max, this.static + add);
+    this.static = Math.min(ST.max, this.static + add * this.staticK);
+    // The Robe (batch 42): a full meter recharges a spent barrier, and is spent doing it.
+    if (this.robe && !this.barrierUp && this.static >= ST.max) {
+      this.barrierUp = true;
+      this.static = 0;
+    }
   }
 
   // Clump Compress (batch 24). On the ground Down + Ability folds him into a pellet (low
@@ -560,7 +587,8 @@ export class Player {
       this.sfx.play(S.feltPuff);
     }
     this.drifting = on;
-    if (on && this.vy > P.driftFall) this.vy = P.driftFall;
+    const fall = this.balloon ? P.driftFall * CONFIG.mage.balloonFallK : P.driftFall;
+    if (on && this.vy > fall) this.vy = fall;
   }
 
   private inUpdraft(room: RoomDef): boolean {
@@ -653,6 +681,60 @@ export class Player {
     this.swing((fin ? CONFIG.combo.finisherHits : 1) + extra, (fin ? CONFIG.combo.finisherReachPx : 0) + addReach, (fin ? CONFIG.combo.finisherThickPx : 0) + addThick, this.slashActiveSteps);
     this.slashCool = fin ? this.finisherCoolSteps : pin ? this.stabCoolSteps : this.slashCoolSteps;
     this.comboT = fin || this.slashDir === SlashDir.Down ? 0 : this.slashCool + this.comboWindowSteps;
+    // The Copper Wire (batch 42): its swing also sends a short spark (a projectile hit).
+    if (this.weapon === Weapon.Wire) this.fireBolt(3, this.slashDir);
+  }
+
+  // Vertical blink (Ability, Copper Wire; batch 42): straight up by blinkPx (Rubber Band
+  // further), stopping under any solid in the way; the fall is reset.
+  private blink(room: RoomDef): void {
+    const want = CONFIG.mage.blinkPx * this.blinkK;
+    const hw = P.bodyHalfW;
+    let top = this.y - want;
+    const s = room.solids;
+    for (let i = 0; i < s.length; i += 4) {
+      const rx = s[i]!;
+      if (this.x + hw <= rx || this.x - hw >= rx + s[i + 2]!) continue;
+      const bottom = s[i + 1]! + s[i + 3]!;
+      // A solid between his head now and the blink's top stops him under it.
+      if (bottom <= this.y - this.bodyH && bottom > top - this.bodyH) top = Math.max(top, bottom + this.bodyH);
+    }
+    if (top >= this.y) return;
+    this.y = top;
+    this.vy = 0;
+    this.onGround = false;
+    this.rising = false;
+    this.blinkCool = this.blinkCoolSteps;
+    this.iframes = Math.max(this.iframes, this.blinkIframes);
+    this.blinks++;
+    this.sfx.play(S.blinkZip);
+  }
+
+  // Chain arc (the Mage signature, all 5 pieces): Ability held arcHoldS with the Wire and a
+  // full Static meter spends it; the world picks the targets (arcPending).
+  private stepArc(input: Input, free: boolean): void {
+    if (this.weapon !== Weapon.Wire || !this.mageFull || input.held[A.Ability] === 0 || !free) {
+      this.arcHoldT = 0;
+      return;
+    }
+    this.arcHoldT++;
+    if (this.arcHoldT === this.arcHoldSteps && this.static >= CONFIG.stat.max) {
+      this.static = 0;
+      this.arcs++;
+      this.arcPending = true;
+      this.sfx.play(S.arcCrackle);
+    }
+  }
+
+  // Set by the world when the loadout changes (batch 42): the Mage's pieces and trinkets.
+  setMage(full: boolean, robe: boolean, staticK: number, balloon: boolean, rubber: boolean): void {
+    this.mageFull = full;
+    if (robe && !this.robe) this.barrierUp = true;
+    this.robe = robe;
+    if (!robe) this.barrierUp = false;
+    this.staticK = staticK;
+    this.balloon = balloon;
+    this.blinkK = rubber ? CONFIG.mage.rubberK : 1;
   }
 
   private swing(hits: number, reach: number, thick: number, active: number): void {
@@ -817,6 +899,14 @@ export class Player {
         this.sfx.play(S.feltPuff);
         return false;
       }
+    }
+    // The Robe's barrier soaks the hit (resolve order: i-frames, evasion, barrier; GDD 4).
+    if (this.barrierUp) {
+      this.barrierUp = false;
+      this.barrierSoaks++;
+      this.iframes = this.barrierIframes;
+      this.sfx.play(S.feltPuff);
+      return false;
     }
     this.flurryLeft = 0;
     this.healT = 0;

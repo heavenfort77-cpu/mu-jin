@@ -372,3 +372,18 @@ test('prism: the Sunbeam Prism fight starts and draws without errors', async ({ 
   await waitSteps(page, 240);
   noErrors(errors);
 });
+
+// Batch 42: the Static Mage in the page: K blinks with the Copper Wire; the Robe is worn
+// when walked into.
+test('mage: K blinks with the Copper Wire; the Robe is worn when walked into', async ({ page }) => {
+  const errors = await boot(page);
+  await page.evaluate(() => (window as unknown as W).__game.mageTest());
+  await waitSteps(page, 20);
+  await page.keyboard.press('KeyK');
+  await page.waitForFunction(() => (window as unknown as W).__game.state().mage.blinks === 1);
+  await page.keyboard.down('KeyD');
+  await page.waitForFunction(() => ((window as unknown as W).__game.state().mage.worn & 256) === 256, null, { timeout: 20_000 });
+  await page.keyboard.up('KeyD');
+  expect((await st(page)).mage.barrierUp).toBe(true);
+  noErrors(errors);
+});
