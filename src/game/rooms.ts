@@ -8,7 +8,7 @@ import { CONFIG } from '../config';
 import type { StringKey } from '../config';
 import { Gain } from './gains';
 
-export const RoomId = { Hub: 0, R1: 1, R3: 2, R7: 3, R4: 4, R8: 5, R5: 6, R6: 7, R9: 8 } as const;
+export const RoomId = { Hub: 0, R1: 1, R3: 2, R7: 3, R4: 4, R8: 5, R5: 6, R6: 7, R9: 8, R10: 9 } as const;
 export type RoomIdT = (typeof RoomId)[keyof typeof RoomId];
 
 export interface Glyph {
@@ -543,6 +543,8 @@ const R5W = W * 2;
 const R5_SHAFT_L = 980;
 const R5_SHAFT_R = 1120;
 export const R5_TOP_Y = 120;
+export const R5_SHELF_END = 1300;
+export const R5_LEDGE_X = 1600;
 export const R5: RoomDef = {
   ...R8,
   id: RoomId.R5,
@@ -556,8 +558,11 @@ export const R5: RoomDef = {
     // right one carries the top shelf, so the shaft is open above and climbed on its face.
     R5_SHAFT_L - 30, R5_TOP_Y + 40, 30, FLOOR - 50 - R5_TOP_Y - 40,
     R5_SHAFT_R, R5_TOP_Y + 14, 30, FLOOR - R5_TOP_Y - 14,
-    // The top shelf, from the shaft's right upright to the back panel.
-    R5_SHAFT_R, R5_TOP_Y, R5W - R5_SHAFT_R - 260, 14,
+    // The top shelf, from the shaft's right upright to the back panel (ends at 1300).
+    R5_SHAFT_R, R5_TOP_Y, R5_SHELF_END - R5_SHAFT_R, 14,
+    // Batch 44: a window ledge floating 60 px above the shelf, 300 px past its end, far from
+    // any wall (the room's closed edge is a wall to cling to): only Draft Dash reaches it.
+    R5_LEDGE_X, R5_TOP_Y - 60, 120, 10,
   ),
   hazards: Float32Array.of(),
   mites: Float32Array.of(420, 640),
@@ -570,8 +575,10 @@ export const R5: RoomDef = {
   doors: Float32Array.of(
     // Back to R1's canopy.
     60, FLOOR - 70, 50, 70, RoomId.R1, 605, 170, DOOR_OPEN,
-    // The gap in the back panel at the top shelf's end, into the desk (R5 → R6).
-    R5W - 330, R5_TOP_Y - 70, 50, 70, RoomId.R6, 120, FLOOR, DOOR_OPEN,
+    // The gap in the back panel near the top shelf's end, into the desk (R5 → R6).
+    R5_SHELF_END - 80, R5_TOP_Y - 70, 50, 70, RoomId.R6, 120, FLOOR, DOOR_OPEN,
+    // Batch 44: the window on the ledge, onto the sill (R5 → R10 by Draft Dash, GDD 7).
+    R5_LEDGE_X + 35, R5_TOP_Y - 60 - 70, 50, 70, RoomId.R10, 120, FLOOR, DOOR_OPEN,
   ),
   webs: Int16Array.of(),
   items: Float32Array.of(),
@@ -620,14 +627,16 @@ export const R6: RoomDef = {
   exitR: -1,
   doors: Float32Array.of(
     // Back through the back panel to R5's top shelf.
-    40, FLOOR - 70, 50, 70, RoomId.R5, R5W - 360, R5_TOP_Y, DOOR_OPEN,
+    40, FLOOR - 70, 50, 70, RoomId.R5, R5_SHELF_END - 55, R5_TOP_Y, DOOR_OPEN,
     // Batch 43: a gap behind the desk into the cable nest (R6 ↔ R9, GDD 7), before the Prism.
     990, FLOOR - 70, 50, 70, RoomId.R9, 120, FLOOR, DOOR_OPEN,
     // The shortcut drop home: off the desk's edge into the hub (one way, GDD 7).
     R6W - 100, FLOOR - 70, 60, 70, RoomId.Hub, 900, FLOOR, DOOR_OPEN,
   ),
   webs: Int16Array.of(),
-  items: Float32Array.of(),
+  // Batch 44: the Glass-bead Goggles lie in the Prism's arena (the Archer's pieces are in the
+  // Prism zone, GDD 6).
+  items: Float32Array.of(R6W - 260, FLOOR, Gain.Goggles),
   traps: Float32Array.of(),
 };
 
@@ -678,7 +687,50 @@ export const R9: RoomDef = {
   traps: Float32Array.of(760, 2, 1300, 2, 1900, 2),
 };
 
-export const ROOMS: readonly RoomDef[] = [HUB, R1, R3, R7, R4, R8, R5, R6, R9];
+// Batch 44 (T2): R10 Window Sill, 2 screens. Box prototype. In through the window from R5's
+// ledge. Bright: two wide sunbeams on the floor (the Chrome Spoon lies in the first). A
+// curtain hangs from the top to 50 px off the floor; with the window frame beside it, it
+// makes a chimney (as R5's shaft) up to a high sill where the Foil Wrapper lies; the
+// Glow-star Sticker waits in the dark corner. A nest by the window.
+const R10W = W * 2;
+export const R10_SILL_Y = 140;
+export const R10_CHIM_L = 900;
+export const R10_CHIM_R = 1040;
+export const R10: RoomDef = {
+  ...R8,
+  id: RoomId.R10,
+  w: R10W,
+  solids: Float32Array.of(
+    0, FLOOR, R10W, H - FLOOR,
+    // The curtain: hangs from the top to 50 px above the floor (walk under it into the chimney).
+    R10_CHIM_L - 30, R10_SILL_Y + 40, 30, FLOOR - 50 - R10_SILL_Y - 40,
+    // The window frame, from the sill to 50 px off the floor too (so the far half of the room
+    // walks back under it); the sill runs on from its top.
+    R10_CHIM_R, R10_SILL_Y + 12, 30, FLOOR - 50 - R10_SILL_Y - 12,
+    R10_CHIM_R, R10_SILL_Y, 300, 12,
+  ),
+  hazards: Float32Array.of(),
+  mites: Float32Array.of(600, 1500),
+  hairballs: Float32Array.of(),
+  silverfish: Float32Array.of(1550),
+  sunbeams: Float32Array.of(300, 220, 1300, 260),
+  nestX: 180,
+  exitL: -1,
+  exitR: -1,
+  doors: Float32Array.of(
+    // Back out of the window onto R5's ledge.
+    40, FLOOR - 70, 50, 70, RoomId.R5, R5_LEDGE_X + 60, R5_TOP_Y - 60, DOOR_OPEN,
+  ),
+  webs: Int16Array.of(),
+  items: Float32Array.of(
+    400, FLOOR, Gain.Spoon,
+    R10_CHIM_R + 220, R10_SILL_Y, Gain.Foil,
+    R10W - 120, FLOOR, Gain.Glowstar,
+  ),
+  traps: Float32Array.of(),
+};
+
+export const ROOMS: readonly RoomDef[] = [HUB, R1, R3, R7, R4, R8, R5, R6, R9, R10];
 
 // Compress test room (batch 24, dev only: ?room=compress or #compress, never saved). Id 101 is
 // outside the real rooms and has no stamp or chapter card. Left to right: a hairball to

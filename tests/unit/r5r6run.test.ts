@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../../src/config';
 import { A } from '../../src/core/input';
 import { Gain } from '../../src/game/gains';
-import { R1, R5, R5_TOP_Y, R6, RoomId, ROOMS } from '../../src/game/rooms';
+import { R1, R5, R5_SHELF_END, R5_TOP_Y, R6, RoomId, ROOMS } from '../../src/game/rooms';
 import { climb, door, newWalk, R, step, walkTo } from './route';
 import { EXPERT, prismFight } from './bots';
 
@@ -39,7 +39,7 @@ describe('R5 and R6 (batch 40)', () => {
     expect(w.player.y).toBe(R5.floorY);
     climb(1, R5_TOP_Y);
     expect(w.player.y).toBe(R5_TOP_Y);
-    walkTo(R5.w - 305);
+    walkTo(R5_SHELF_END - 55);
     door();
     expect(w.room.id).toBe(RoomId.R6);
     // Into the Prism's arena: the gate shuts; it shatters; Draft Dash; the far wall opens.

@@ -42,6 +42,11 @@ export const Gain = {
   Battery: 28,
   Balloon: 29,
   Rubber: 30,
+  // T2 (batch 44): the Lens Archer's armor and trinkets (the Prism zone, GDD 6).
+  Goggles: 31,
+  Spoon: 32,
+  Glowstar: 33,
+  Foil: 34,
 } as const;
 export type GainId = (typeof Gain)[keyof typeof Gain];
 
@@ -78,4 +83,8 @@ export const GAIN_KEYS: readonly string[] = [
   'battery',
   'balloon',
   'rubber',
+  'goggles',
+  'spoon',
+  'glowstar',
+  'foil',
 ];

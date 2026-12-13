@@ -115,6 +115,20 @@ export class Player {
   arcPending = false;
   barrierSoaks = 0;
   private arcHoldT = 0;
+  // Batch 44, the Lens Archer: Goggles worn and the room's ward still up (the world raises it
+  // on each room entry); all 5 pieces; Spoon, Glow-star; sunbeam drain and pip charge factors;
+  // a Focus beam waiting for the world; uses.
+  ward = false;
+  wardUp = false;
+  archerFull = false;
+  spoon = false;
+  glowstar = false;
+  drainK = 1;
+  pipK = 1;
+  beamPending = false;
+  beams = 0;
+  wards = 0;
+  private beamHoldT = 0;
   drifts = 0;
   // Static Cling (batch 13): owned; the wall side touched this step (-1, 0, 1); clinging
   // (sliding down it); push-away steps left after a wall-jump and its direction.
@@ -218,6 +232,7 @@ export class Player {
   private readonly blinkIframes = steps(CONFIG.mage.blinkIframeS);
   private readonly arcHoldSteps = steps(CONFIG.mage.arcHoldS);
   private readonly barrierIframes = steps(CONFIG.mage.barrierIframeS);
+  private readonly beamHoldSteps = steps(CONFIG.archer.beamHoldS);
   private readonly airDashIframes = steps(CONFIG.dash.iframeS);
   private readonly bufferSteps = steps(P.jumpBufferS);
   private readonly stunSteps = steps(P.hurtStunS);
@@ -331,12 +346,15 @@ export class Player {
     this.stepCharge(input, free);
     // Down + Ability is Compress once owned; a pellet's Ability (or Jump) unfolds it.
     const compressIn = this.stepCompress(input, free, room);
-    if (!compressIn && free && input.pressed[A.Ability] && this.weapon === Weapon.Lens && this.pips > 0 && this.slashCool === 0) this.backflip();
+    // With all 5 Archer pieces the backflip waits for a short release (stepBeam), so a hold
+    // can become the Focus beam.
+    if (!compressIn && free && input.pressed[A.Ability] && this.weapon === Weapon.Lens && !this.archerFull && this.pips > 0 && this.slashCool === 0) this.backflip();
     if (!compressIn && free && input.pressed[A.Ability] && this.weapon === Weapon.Shield && this.dashCool === 0 && this.slashCool === 0) this.shieldCharge();
     if (!compressIn && free && input.pressed[A.Ability] && this.weapon === Weapon.Pin && this.stepCool === 0) this.stepThrough();
     if (!compressIn && free && input.pressed[A.Ability] && this.weapon === Weapon.Wire && this.blinkCool === 0) this.blink(room);
     this.stepFlurry(input, free);
     this.stepArc(input, free);
+    this.stepBeam(input, free);
     this.vy += P.gravity;
     if (this.vy > P.maxFall) this.vy = P.maxFall;
     if (this.slamming) {
@@ -724,6 +742,51 @@ export class Player {
       this.arcPending = true;
       this.sfx.play(S.arcCrackle);
     }
+  }
+
+  // Focus beam (the Archer signature, all 5 pieces): Ability held beamHoldS with the Lens and
+  // a pip spends it; the world casts the beam (beamPending).
+  // A release before beamHoldS is the ordinary backflip shot.
+  private stepBeam(input: Input, free: boolean): void {
+    if (this.weapon !== Weapon.Lens || !this.archerFull || !free) {
+      this.beamHoldT = 0;
+      return;
+    }
+    if (input.held[A.Ability] === 0) {
+      if (this.beamHoldT > 0 && this.beamHoldT < this.beamHoldSteps && this.pips > 0 && this.slashCool === 0) this.backflip();
+      this.beamHoldT = 0;
+      return;
+    }
+    this.beamHoldT++;
+    if (this.beamHoldT === this.beamHoldSteps && this.pips > 0) {
+      this.pips--;
+      this.beams++;
+      this.beamPending = true;
+      this.sfx.play(S.focusBeam);
+    }
+  }
+
+  // A projectile hit (darts, grit, sparks): the Goggles' ward ignores the first in a room.
+  shotHit(wisps: number, fromX: number): boolean {
+    if (this.wardUp && this.iframes === 0 && this.state === PState.Play) {
+      this.wardUp = false;
+      this.wards++;
+      this.sfx.play(S.wardTick);
+      return false;
+    }
+    return this.hurt(wisps, fromX);
+  }
+
+  // Set by the world when the loadout changes (batch 44): the Archer's pieces and trinkets.
+  setArcher(full: boolean, goggles: boolean, spoon: boolean, glowstar: boolean, drainK: number, pipK: number): void {
+    this.archerFull = full;
+    if (goggles && !this.ward) this.wardUp = true;
+    this.ward = goggles;
+    if (!goggles) this.wardUp = false;
+    this.spoon = spoon;
+    this.glowstar = glowstar;
+    this.drainK = drainK;
+    this.pipK = pipK;
   }
 
   // Set by the world when the loadout changes (batch 42): the Mage's pieces and trinkets.

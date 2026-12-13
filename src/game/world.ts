@@ -21,7 +21,7 @@ import { Narration } from './narration';
 import { FeltArt } from './felt';
 import { Doc, Species } from './doc';
 import { Gain, GAIN_KEYS } from './gains';
-import { Gear, ITEM_BALLOON, ITEM_BATTERY, ITEM_CARDS, ITEM_CLOAK, ITEM_DRYER, ITEM_ROBE, ITEM_RUBBER, ITEM_SHAVING, ITEM_WATCH, itemOfGain, Way } from './gear';
+import { Gear, ITEM_BALLOON, ITEM_BATTERY, ITEM_CARDS, ITEM_CLOAK, ITEM_DRYER, ITEM_FOIL, ITEM_GLOWSTAR, ITEM_GOGGLES, ITEM_ROBE, ITEM_RUBBER, ITEM_SHAVING, ITEM_SPOON, ITEM_WATCH, itemOfGain, Way } from './gear';
 import { EndState, Ending } from './ending';
 import { MuFight } from './muFight';
 import { Traps } from './traps';
@@ -61,12 +61,14 @@ class Bit implements Pooled {
   vx = 0;
   vy = 0;
   life = 0;
-  // Bolts only: 1 for the backflip shot's big bolt.
+  // Bolts only: 1 for the backflip shot's big bolt; 1 once it has bounced (Chrome Spoon).
   big = 0;
+  bounced = 0;
 }
 
 function resetBit(b: Bit): void {
   b.big = 0;
+  b.bounced = 0;
   b.x = 0;
   b.y = 0;
   b.px = 0;
@@ -157,6 +159,13 @@ export class World {
   private sunSteps = 0;
   private drainSteps = 0;
   private readonly pipSteps = Math.round(L.pipChargeS * HZ);
+  private readonly glowEvery = Math.round(CONFIG.archer.glowS * HZ);
+  private glowSteps = 0;
+  // Batch 44: the Focus beam's box and how long it still shows, steps.
+  private readonly beamBox = new Float32Array(4);
+  beamShowT = 0;
+  private beamX = 0;
+  private beamY = 0;
   private readonly drainEvery = Math.round(HZ / L.sunDrainPerS);
   private readonly boltLife = Math.round(L.boltLifeS * HZ);
   // The room of the last nest rested at: respawn and Continue go there (GDD 4).
@@ -223,6 +232,8 @@ export class World {
   // Enter a room at x on its floor (no fade): boot, Continue, tests.
   enter(room: RoomDef, x: number, y: number = room.floorY): void {
     this.room = room;
+    // Batch 44: the Goggles' ward comes back up in each room.
+    this.player.wardUp = this.player.ward;
     restoreWebs(room);
     this.cam.setRoom(room.w, room.h);
     this.mites.spawnRoom(room);
@@ -359,6 +370,8 @@ export class World {
       this.pinPick();
       this.wirePick();
       this.chainArc();
+      this.focusBeam();
+      if (this.beamShowT > 0) this.beamShowT--;
     }
     if (p.hurts !== this.seenHurts) {
       this.seenHurts = p.hurts;
@@ -622,6 +635,13 @@ export class World {
       if (this.boxHits(b, this.boltId, o.big === 1 ? L.bigHits : 1, true)) {
         this.boltHits++;
         this.bolts.release(o);
+      } else if (o.life > 0 && this.player.spoon && o.bounced === 0 && this.inSolid(o.x, o.y)) {
+        // The Chrome Spoon (batch 44): a bolt glances off its first solid.
+        o.bounced = 1;
+        o.x = o.px;
+        o.y = o.py;
+        o.vx = -o.vx;
+        o.vy = -o.vy;
       } else if (o.life <= 0 || this.inSolid(o.x, o.y)) this.bolts.release(o);
     }
   }
@@ -640,18 +660,33 @@ export class World {
     const sb = this.room.sunbeams;
     let inSun = false;
     for (let i = 0; i < sb.length; i += 2) if (p.x > sb[i]! && p.x < sb[i]! + sb[i + 1]!) inSun = true;
+    this.stepGlow(inSun);
     if (!inSun) {
       this.sunSteps = 0;
       this.drainSteps = 0;
       return;
     }
-    if (++this.drainSteps >= this.drainEvery) {
+    // Batch 44: the Goggles and the Foil slow the drain; the Archer 2-piece speeds the pips.
+    if (++this.drainSteps >= this.drainEvery / p.drainK) {
       this.drainSteps = 0;
       if (p.dust > 0) p.dust--;
     }
     if (!this.arena.lensOwned || p.pips >= L.pipsMax) return;
-    if (++this.sunSteps >= this.pipSteps) {
+    if (++this.sunSteps >= this.pipSteps / p.pipK) {
       this.sunSteps = 0;
+      p.pips++;
+    }
+  }
+
+  // Batch 44: the Glow-star Sticker regrows a pip out of sunlight, up to glowMax.
+  private stepGlow(inSun: boolean): void {
+    const p = this.player;
+    if (!p.glowstar || inSun || !this.arena.lensOwned || p.pips >= CONFIG.archer.glowMax) {
+      this.glowSteps = 0;
+      return;
+    }
+    if (++this.glowSteps >= this.glowEvery) {
+      this.glowSteps = 0;
       p.pips++;
     }
   }
@@ -750,7 +785,7 @@ export class World {
       this.hairballs.darts.release(o);
       if (this.blocked(dx)) continue;
       p.cause = Cause.Boss;
-      p.hurt(E.dartWisps, o.x);
+      p.shotHit(E.dartWisps, o.x);
     }
   }
 
@@ -920,7 +955,7 @@ export class World {
     if (g >= 0) {
       const o = mu.grit.active[g]!;
       mu.grit.release(o);
-      if (!this.blocked(o.x - p.x)) p.hurt(CONFIG.mu.gritWisps, o.x);
+      if (!this.blocked(o.x - p.x)) p.shotHit(CONFIG.mu.gritWisps, o.x);
     }
     if (mu.overheated && this.gains[Gain.MuDone] === 0) this.gain(Gain.MuDone);
     if (mu.overheated && !mu.on && !this.endingBegun) {
@@ -1121,6 +1156,25 @@ export class World {
     this.setWeapon(Weapon.Wire);
   }
 
+  // Focus beam (batch 44): a piercing beam straight ahead at core height, beamHits on all it
+  // crosses (one new hit id, so the needle rule hits each once).
+  private focusBeam(): void {
+    const p = this.player;
+    if (!p.beamPending) return;
+    p.beamPending = false;
+    const AR = CONFIG.archer;
+    const b = this.beamBox;
+    const cy = p.coreY();
+    b[0] = p.facing > 0 ? p.x : p.x - AR.beamPx;
+    b[1] = cy - AR.beamH / 2;
+    b[2] = AR.beamPx;
+    b[3] = AR.beamH;
+    this.boxHits(b, ++this.arcIds, AR.beamHits, false);
+    this.beamShowT = Math.round(AR.beamShowS * HZ);
+    this.beamX = b[0];
+    this.beamY = b[1];
+  }
+
   // Chain arc (batch 42): the spark jumps to the nearest enemies in range, each taking
   // arcHits needle-hits (one new hit id); Mu too (the Mage counter: short-circuits it).
   private chainArc(): void {
@@ -1276,6 +1330,12 @@ export class World {
     const mage = g.pieces(Way.Mage, this.gains, this.player.weapon === Weapon.Wire);
     const sk = (mage >= 2 ? MG.twoPieceK : 1) * (g.wearing(ITEM_BATTERY, this.gains) ? MG.batteryK : 1);
     this.player.setMage(mage >= 5, g.wearing(ITEM_ROBE, this.gains), sk, g.wearing(ITEM_BALLOON, this.gains), g.wearing(ITEM_RUBBER, this.gains));
+    // Batch 44, the Lens Archer: drain factors multiply; 2-piece pips twice as fast.
+    const AR = CONFIG.archer;
+    const archer = g.pieces(Way.Archer, this.gains, this.player.weapon === Weapon.Lens);
+    const gog = g.wearing(ITEM_GOGGLES, this.gains);
+    const dk = (gog ? AR.gogglesDrainK : 1) * (g.wearing(ITEM_FOIL, this.gains) ? AR.foilDrainK : 1);
+    this.player.setArcher(archer >= 5, gog, g.wearing(ITEM_SPOON, this.gains), g.wearing(ITEM_GLOWSTAR, this.gains), dk, archer >= 2 ? AR.twoPieceK : 1);
   }
 
   private loadoutChanged(): void {
@@ -1763,6 +1823,11 @@ export class World {
     if (this.wireX >= 0) {
       ctx.fillStyle = CONFIG.mage.colWire;
       ctx.fillRect(this.wireX - 14, this.room.floorY - 6, 28, 4);
+      calls++;
+    }
+    if (this.beamShowT > 0) {
+      ctx.fillStyle = CONFIG.archer.colBeam;
+      ctx.fillRect(this.beamX, this.beamY, CONFIG.archer.beamPx, CONFIG.archer.beamH);
       calls++;
     }
     if (!p.barrierUp) return calls;

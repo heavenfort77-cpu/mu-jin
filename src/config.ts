@@ -231,13 +231,13 @@ export const CONFIG = {
     // Each room's cue ('' = silence: R7 waits with Mu's hum until the fight).
     // R5 and R6 (batch 40, proposals): the den's quiet climb, the thicket's open country; R9
     // (batch 43) the dark under-bed cue.
-    roomCues: ['home', 'thicket', 'den', '', 'underbed', 'home', 'den', 'thicket', 'underbed'] as readonly string[],
+    roomCues: ['home', 'thicket', 'den', '', 'underbed', 'home', 'den', 'thicket', 'underbed', 'home'] as readonly string[],
     // A room's cue while danger lasts ('' = no change).
-    dangerCues: ['', 'tangle', '', '', '', 'tangle', '', 'tangle', 'tangle'] as readonly string[],
+    dangerCues: ['', 'tangle', '', '', '', 'tangle', '', 'tangle', 'tangle', ''] as readonly string[],
     // Seconds danger lasts after the last attack tell on screen.
     dangerHoldS: 8,
     // Cues decoded when a room is entered.
-    preloadByRoom: [['home'], ['thicket', 'tangle', 'boss'], ['den', 'boss'], ['mu', 'ending'], ['underbed', 'boss'], ['home', 'tangle'], ['den'], ['thicket', 'tangle', 'boss'], ['underbed', 'tangle']] as readonly (readonly string[])[],
+    preloadByRoom: [['home'], ['thicket', 'tangle', 'boss'], ['den', 'boss'], ['mu', 'ending'], ['underbed', 'boss'], ['home', 'tangle'], ['den'], ['thicket', 'tangle', 'boss'], ['underbed', 'tangle'], ['home']] as readonly (readonly string[])[],
     // Cold open, ending, Mu fight, Warden fight, hairball fights (Elite and Matriarch).
     coldOpenCue: 'theme',
     endingCue: 'ending',
@@ -361,6 +361,9 @@ export const CONFIG = {
     // Batch 42: the Mage's blink (a quick rising zip) and Chain arc (a crackle), proposals.
     blinkZip: { peak: 0.3, layers: [{ wave: 'sine', f0: 700, f1: 2100, dur: 0.12, gain: 1 }, { wave: 'tri', f0: 2800, f1: 3400, dur: 0.08, gain: 0.4 }] },
     arcCrackle: { peak: 0.4, layers: [{ wave: 'sq', f0: 1900, f1: 1500, dur: 0.18, gain: 0.6, vibHz: 40, vibCents: 300 }, { wave: 'saw', f0: 220, f1: 180, dur: 0.2, gain: 0.5 }] },
+    // Batch 44: the Focus beam (a bright sustained tone) and the Goggles' ward (a glassy tick).
+    focusBeam: { peak: 0.35, layers: [{ wave: 'sine', f0: 1760, f1: 1760, dur: 0.25, gain: 1, attack: 0.02 }, { wave: 'tri', f0: 880, f1: 660, dur: 0.25, gain: 0.5 }] },
+    wardTick: { peak: 0.25, layers: [{ wave: 'sine', f0: 3000, f1: 2600, dur: 0.06, gain: 1 }, { wave: 'tri', f0: 1500, f1: 1400, dur: 0.05, gain: 0.4 }] },
     bossDown: { peak: 0.4, layers: [{ wave: 'tri', f0: 880, f1: 220, dur: 0.9, gain: 1, attack: 0.02, vibHz: 5, vibCents: 30 }, { wave: 'sine', f0: 1760, f1: 440, dur: 0.7, gain: 0.3, attack: 0.02 }] },
   },
 
@@ -1227,6 +1230,26 @@ export const CONFIG = {
   },
 
   // Batch 27: the Safety Pin Rogue (GDD 6). Every value is a studio proposal.
+  // Batch 44: the Lens Archer's T2 pieces (GDD 6). Values and trinket effects are proposals.
+  archer: {
+    // Goggles: sunbeam drain factor (halved); Foil Wrapper halves it again.
+    gogglesDrainK: 0.5,
+    foilDrainK: 0.5,
+    // Glow-star Sticker (proposal; the GDD's "a pip kept after a rest" did nothing, rests keep
+    // pips): out of sunlight a pip regrows every this many s, up to this many.
+    glowS: 8,
+    glowMax: 1,
+    // Archer 2-piece: pips charge this much faster in sunlight.
+    twoPieceK: 2,
+    // Focus beam (all 5 pieces): Ability held this long with a pip spends it: a piercing beam
+    // this long and tall, this many needle-hits on everything it crosses.
+    beamHoldS: 0.3,
+    beamPx: 360,
+    beamH: 18,
+    beamHits: 3,
+    beamShowS: 0.15,
+    colBeam: '#fff4c2',
+  },
   // Batch 42: the Static Mage (GDD 6, T2). Values and trinket effects are proposals.
   mage: {
     // Copper Wire: the Needle's combo, plus a short spark forward on each swing (a projectile
@@ -2125,6 +2148,7 @@ export const STRINGS = {
   'doc.stamp.6': 'BOOKSHELF PEAK  ·  THE LONG CLIMB',
   'doc.stamp.7': 'THE DESKTOP CANYON  ·  BRIGHT, HOT, ORGANISED',
   'doc.stamp.8': 'THE CABLE NEST  ·  BEHIND THE DESK, HUMMING',
+  'doc.stamp.9': 'THE WINDOW SILL  ·  THE EDGE OF THE KNOWN WORLD',
   'doc.chap.num.1': 'CHAPTER  I',
   'doc.chap.title.1': 'The Carpet Thicket',
   'doc.chap.sub.1': 'In which the dust goes looking for its family.',
@@ -2150,6 +2174,9 @@ export const STRINGS = {
   'doc.chap.num.8': 'CHAPTER  VIII',
   'doc.chap.title.8': 'The Cable Nest',
   'doc.chap.sub.8': 'In which the dust learns why the wires hum.',
+  'doc.chap.num.9': 'CHAPTER  IX',
+  'doc.chap.title.9': 'The Window Sill',
+  'doc.chap.sub.9': 'In which the dust looks out, and the world looks very large.',
   'doc.scale': '1 mm',
   'doc.card.title.0': 'DUST MITE',
   'doc.card.latin.0': 'Acarus pulvereus',
@@ -2347,6 +2374,11 @@ export const STRINGS = {
   'card.battery': 'Capacitor Battery · Mage trinket · Static fills faster',
   'card.balloon': 'Balloon Scrap · Mage trinket · drift falls slower',
   'card.rubber': 'Rubber Band · Mage trinket · blink goes further',
+  // Batch 44 (proposals): the Lens Archer.
+  'card.goggles': 'Glass-bead Goggles · Archer armor · the first shot in a room misses you',
+  'card.spoon': 'Chrome Spoon · Archer trinket · bolts bounce once',
+  'card.glowstar': 'Glow-star Sticker · Archer trinket · a pip glows back in the dark',
+  'card.foil': 'Foil Wrapper · Archer trinket · the sun drains less',
   'card.pockets': 'Pockets · 6',
   'gear.title': 'Loadout',
   'gear.weapon': 'Weapon',
@@ -2367,6 +2399,10 @@ export const STRINGS = {
   'gear.battery': 'Capacitor Battery',
   'gear.balloon': 'Balloon Scrap',
   'gear.rubber': 'Rubber Band',
+  'gear.goggles': 'Glass-bead Goggles',
+  'gear.spoon': 'Chrome Spoon',
+  'gear.glowstar': 'Glow-star Sticker',
+  'gear.foil': 'Foil Wrapper',
   'gear.on': 'on',
   'gear.off': 'off',
   'gear.pockets': 'Pockets',

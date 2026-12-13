@@ -398,3 +398,14 @@ test('r9: the cable nest draws and runs without errors', async ({ page }) => {
   expect((await st(page)).world.room).toBe(8);
   noErrors(errors);
 });
+
+// Batch 44: R10 Window Sill (sunbeams, curtain chimney, Silverfish) draws and runs in the page.
+test('r10: the window sill draws and runs without errors', async ({ page }) => {
+  const errors = await boot(page);
+  await page.evaluate(() => (window as unknown as W).__game.dashTest());
+  await waitSteps(page, 10);
+  await page.evaluate(() => (window as unknown as W).__game.enterRoom(9, 400));
+  await waitSteps(page, 180);
+  expect((await st(page)).world.room).toBe(9);
+  noErrors(errors);
+});

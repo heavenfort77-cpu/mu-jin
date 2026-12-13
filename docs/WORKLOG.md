@@ -1462,3 +1462,26 @@ Plan, design proposals and premortem: claude/T2-T3-Plan.md (project). Batches 38
   tells at least 0.4 s and catches only while sparking; real room. e2e "r9".
 - Not yet: R9 → R12 (T3); felt art; narrator lines.
 - Local: npm run check exit 0, unit 392/392.
+
+## Batch 44 (2026-12-13): R10 Window Sill and the Lens Archer's T2 pieces
+- R5 change: the top shelf now ends at 1300 (R5_SHELF_END); the gap into R6 moved with it
+  (R6's back door lands at R5_SHELF_END - 55). A window ledge (R5_LEDGE_X 1600, 120 wide,
+  60 px above the shelf, 300 px past its end, 200 px from the wall) holds the window to R10.
+  Proof (archer.test.ts): from the shelf's end a jump and drift lands back below the shelf;
+  a jump plus Draft Dash lands on the ledge.
+- R10 Window Sill (id 9, 2 screens, proposal): two floor sunbeams, a curtain and window
+  frame both hanging 50 px off the floor make a chimney (as R5's shaft) up to a high sill.
+  Items: Chrome Spoon in the first sunbeam, Foil Wrapper on the sill, Glow-star Sticker in
+  the dark far corner. Mites, one Silverfish, a nest. Doc chapter IX, music 'home' (proposals).
+- Glass-bead Goggles lie in the Prism's arena in R6 (R6W - 260), so they come with the win.
+- Archer effects (CONFIG.archer, proposals): Goggles' ward ignores the first projectile hit
+  per room (darts, Mu's grit; shotHit); Goggles and Foil each halve the sun's drain; 2
+  pieces: pips charge twice as fast; Spoon: a bolt glances back off its first solid; Glow-
+  star: one pip regrows every 8 s out of the sun; 5 pieces: Focus beam (hold Ability 0.3 s,
+  a pip: a 360 px beam at core height, 3 hits on all it crosses).
+- Input change, 5-piece Archer only: the backflip shot now fires on a short release of
+  Ability (it fired on the press), so a hold can become the beam. Without the full set the
+  press still fires at once. Owner call if the release delay feels late.
+- tests/unit/archer.test.ts (7) and r5r6run updated to the moved door; e2e "r10".
+  Mutation: ward, Spoon bounce and drain factor turned off → 3 of 7 fail.
+- Local: npm run check exit 0, unit 401/401.
