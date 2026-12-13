@@ -132,12 +132,15 @@ test('perf gate: real heaviest fights and stress, drawing on vs off at the same 
   const s0 = await page.evaluate(() => (window as unknown as W).__game.state());
   const samples: Sample[] = [];
   for (let r = 1; r <= ROUNDS; r++) for (const sc of SCENES) samples.push(await measure(page, sc, r));
+  const s1 = await page.evaluate(() => (window as unknown as W).__game.state());
   const blankAfter = await blankFps(page);
   const ctrl = median([blankBefore, blankAfter]);
 
   const f = (x: number) => x.toFixed(2);
   console.log(`PERFRUN control blank-page fps before=${f(blankBefore)} after=${f(blankAfter)} median=${f(ctrl)}`);
   console.log(`PERFRUN gpu="${gpu}" software=${software} rung=${s0.rung} pr=${s0.pixelRatio}`);
+  // Batch 32: the sound bank's state after boot and after the last sample (run 86 played none).
+  console.log(`PERFRUN sound boot: ready=${s0.sfxReady} warmWait=${f(s0.warmWaitMs)}ms build=${f(s0.sfxBuildMs)}ms maxStep=${f(s0.sfxBuildMaxStepMs)}ms played=${s0.sfxPlayed} ctx=${s0.audioCtx} | end: ready=${s1.sfxReady} build=${f(s1.sfxBuildMs)}ms played=${s1.sfxPlayed} ctx=${s1.audioCtx}`);
   for (const x of samples) {
     console.log(
       `PERFRUN r${x.round} ${x.scene} fps on=${f(x.fps)} off=${f(x.offFps)} ratio=${f(x.ratio)} pairs(off/on)=${x.pairs} p95=${f(x.p95)}ms worst=${f(x.worst)}ms long=${x.long} heap+=${f(x.heapGrowthMb)}MB calls=${x.calls} frames=${x.frames} sfx=${x.sfx} audio=${x.audio} ${x.proofLine}`,
