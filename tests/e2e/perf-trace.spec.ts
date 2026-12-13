@@ -15,12 +15,14 @@ import { boot, type W } from './helpers';
 const SETTLE_S = 6;
 const HALF_S = 2.5;
 const PAIRS = 4;
-const SCENES = ['reference', 'stress', 'mu', 'warden', 'mu4', 'rush', 'prism'] as const;
+const ALL_SCENES = ['reference', 'stress', 'mu', 'warden', 'mu4', 'rush', 'prism'];
+// TRACE_SCENES: a shorter list for a local smoke run only; CI runs them all.
+const SCENES = process.env.TRACE_SCENES ? process.env.TRACE_SCENES.split(',') : ALL_SCENES;
 const FIGHTS = new Set<string>(['mu', 'warden', 'mu4', 'rush', 'prism']);
 // Pages per job: each replays round 1 in a fresh page (the first play of each fight).
-const PAGES = 2;
+const PAGES = Number(process.env.TRACE_PAGES ?? '2');
 
-type Frame = { functionName: string; url: string; lineNumber: number; columnNumber: number };
+type Frame = { functionName: string; url?: string; lineNumber?: number; columnNumber?: number };
 type PNode = { id: number; callFrame: Frame; parent?: number };
 type Ev = {
   name: string;
@@ -69,9 +71,11 @@ function profileSamples(evs: Ev[], pid: number, tid: number): { samples: Sample[
 
 function frameName(n: PNode | undefined): string {
   if (n === undefined) return '?';
+  // Pseudo-nodes ('(program)', '(garbage collector)', '(idle)') carry no url or position.
   const f = n.callFrame;
-  const file = f.url === '' ? '' : f.url.slice(f.url.lastIndexOf('/') + 1);
-  return (f.functionName || '(anon)') + (file === '' ? '' : `@${file}:${f.lineNumber + 1}:${f.columnNumber + 1}`);
+  const url = f.url ?? '';
+  const file = url === '' ? '' : url.slice(url.lastIndexOf('/') + 1);
+  return (f.functionName || '(anon)') + (file === '' ? '' : `@${file}:${(f.lineNumber ?? 0) + 1}:${(f.columnNumber ?? 0) + 1}`);
 }
 
 function stackOf(nodes: Map<number, PNode>, id: number, depth: number): string {
@@ -84,7 +88,8 @@ function stackOf(nodes: Map<number, PNode>, id: number, depth: number): string {
   return parts.join(' < ');
 }
 
-const LONG_MS = 25;
+// TRACE_LONG_MS: a lower bar for a local smoke run of this report only; CI uses 25.
+const LONG_MS = Number(process.env.TRACE_LONG_MS ?? '25');
 const WRAPPERS = new Set(['ThreadControllerImpl::RunTask', 'RunTask', 'FireAnimationFrame', 'TaskQueueManager::ProcessTaskFromWorkQueue', 'MessageLoop::RunTask']);
 
 async function untilGameTime(page: import('@playwright/test').Page, s: number): Promise<void> {
@@ -192,7 +197,7 @@ test('trace: the perf gate round 1 (every scene, settle and off/on pairs), fresh
         const g = (window as unknown as W).__game;
         g.perfDrawOff(false);
         if (s === 'mu' || s === 'warden' || s === 'mu4' || s === 'rush' || s === 'prism') g.perfFight(s);
-        else g.setScene(s);
+        else g.setScene(s as 'reference' | 'stress');
       }, sc);
       await untilGameTime(page, SETTLE_S);
       for (let i = 0; i < PAIRS; i++) {
