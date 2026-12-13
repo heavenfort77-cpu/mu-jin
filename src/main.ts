@@ -179,7 +179,7 @@ world.onGain = (key) => {
   saveWorld();
 };
 world.doc.onSeen = () => {
-  save.data.flags['doc'] = world.doc.seen;
+  world.doc.store(save.data.flags);
   save.write();
 };
 world.onMuLine = (key) => {
@@ -391,7 +391,7 @@ function startPlay(): void {
     for (let i = 0; i < GAIN_KEYS.length; i++) world.gains[i] = f[GAIN_KEYS[i]!] === 1 ? 1 : 0;
     world.applyGains();
     world.narration.load(f['nar0'] ?? 0, f['nar1'] ?? 0, f['nar2'] ?? 0, f['nar3'] ?? 0);
-    world.doc.seen = f['doc'] ?? 0;
+    world.doc.load(f);
     world.enterAtNest(f['benchRoom'] ?? 0);
     bakeRoomNow();
     world.gear.setMask(f['worn'] ?? 0);

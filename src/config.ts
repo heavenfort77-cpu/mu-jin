@@ -3021,6 +3021,23 @@ export const STRINGS = {
   'doc.card.latin.6': 'Naphthalenus custos',
   'doc.card.a.6': 'Habitat: the dark, and nowhere else.',
   'doc.card.b.6': 'Temperament: preserved.',
+  // Batch 94: cards 7-10, proposals in the narrator's voice (the owner can lock or change them).
+  'doc.card.title.7': 'SILVERFISH',
+  'doc.card.latin.7': 'Lepisma perpetua',
+  'doc.card.a.7': 'Habitat: behind books, since before books.',
+  'doc.card.b.7': 'Temperament: in no hurry to die.',
+  'doc.card.title.8': 'STATIC FLEA',
+  'doc.card.latin.8': 'Pulex fulminans',
+  'doc.card.a.8': 'Habitat: the dry air, wherever it crackles.',
+  'doc.card.b.8': 'Temperament: charged.',
+  'doc.card.title.9': 'ROACH SENTINEL',
+  'doc.card.latin.9': 'Blatta custos',
+  'doc.card.a.9': 'Habitat: the bottom of the bin. By choice.',
+  'doc.card.b.9': 'Temperament: armoured at the front.',
+  'doc.card.title.10': 'THE SUNBEAM PRISM',
+  'doc.card.latin.10': 'Lux fracta',
+  'doc.card.a.10': 'Habitat: the desk, every afternoon.',
+  'doc.card.b.10': 'Temperament: brilliant, and aware of it.',
   // Narrator fill lines (batch 21, decision 144: documentaries almost never stop talking):
   // proposals by context, played when no event line waits. Keys n.f.<context>.<n>.
   'n.f.hub.1': 'The iron ridge hums with a warmth that asks nothing. The young dust takes it anyway.',

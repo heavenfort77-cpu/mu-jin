@@ -105,3 +105,76 @@ describe('documentary layer (batch 22)', () => {
     }
   });
 });
+
+// Batch 94: species cards 7-10 live in seen2 (save key doc2); chapter bits are untouched.
+describe('species cards for the T2/T3 creatures (batch 94)', () => {
+  const NEW = [Species.Fish, Species.Flea, Species.Roach, Species.Prism];
+  const cardSteps = Math.round(D.cardS * HZ) + 2;
+
+  it('each new kind has a card, shows once, and never sets a chapter bit', () => {
+    const d = new Doc();
+    d.on = true;
+    for (const k of NEW) {
+      d.sight(k, 100, 400);
+      expect(d.cardT).toBe(0);
+      expect(d.cardKind).toBe(k);
+      for (let i = 0; i < cardSteps; i++) d.step();
+      d.sight(k, 100, 400);
+      expect(d.cardT).toBe(-1);
+    }
+    expect(d.seen).toBe(0);
+    expect(d.seen2).toBe(0b1111);
+    // The R1, R3 and R7 chapters (bits 9-11, where kinds 9 and 10 would have landed; the hub,
+    // bit 8, has no chapter) still show.
+    for (const room of [1, 2, 3]) {
+      d.enter(room);
+      expect(d.blocking()).toBe(true);
+      for (let i = 0; i < Math.round(D.chapterS * HZ) + 2; i++) d.step();
+    }
+    expect(d.chapters).toBe(3);
+  });
+
+  it('an old save (no doc2) loads the new kinds as unseen and keeps every old bit; a new save round-trips', () => {
+    const d = new Doc();
+    d.on = true;
+    // Every old species and the hub, R1, R3 chapters, as a save from before batch 94 holds them.
+    const old = { doc: 0b1111111 | (0b111 << 8) } as Record<string, number>;
+    d.load(old);
+    expect(d.seen).toBe(old['doc']);
+    expect(d.seen2).toBe(0);
+    for (let k = 0; k < 7; k++) expect(d.saw(k)).toBe(true);
+    for (const k of NEW) expect(d.saw(k)).toBe(false);
+    d.sight(Species.Roach, 10, 10);
+    expect(d.cardKind).toBe(Species.Roach);
+    const f: Record<string, number> = {};
+    d.store(f);
+    expect(f['doc']).toBe(old['doc']);
+    expect(f['doc2']).toBe(1 << (Species.Roach - 7));
+    const e = new Doc();
+    e.load(f);
+    expect(e.saw(Species.Roach)).toBe(true);
+    expect(e.saw(Species.Fish)).toBe(false);
+    expect(e.seen).toBe(old['doc']);
+  });
+
+  it('every card string exists for kinds 0-10', async () => {
+    const { STRINGS } = await import('../../src/config');
+    for (let k = 0; k <= Species.Prism; k++) for (const key of ['title', 'latin', 'a', 'b']) expect(`doc.card.${key}.${k}` in STRINGS).toBe(true);
+  });
+
+  it('the world shows the silverfish card when one is near', () => {
+    const w = new World();
+    w.doc.on = true;
+    // R1's mites would show their own card first: mark the old kinds seen.
+    w.doc.seen = 0b1111111;
+    w.enter(R1, 300);
+    for (let i = 0; i < Math.round(D.chapterS * HZ) + 2; i++) w.step(new Input());
+    expect(w.doc.cardT).toBe(-1);
+    const f = w.fish.pool.acquire();
+    expect(f).not.toBeNull();
+    f!.x = w.player.x + 40;
+    f!.y = w.player.y;
+    w.step(new Input());
+    expect(w.doc.saw(Species.Fish)).toBe(true);
+  });
+});

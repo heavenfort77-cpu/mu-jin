@@ -1301,6 +1301,29 @@ export class World {
       break;
     }
     if (this.mu.on) this.doc.sight(Species.Mu, this.mu.x, fy);
+    // Batch 94: the T2/T3 creatures, beside their first-sight narrator lines (narration.ts).
+    const fa = this.fish.pool.active;
+    for (let i = 0; i < this.fish.pool.count; i++) {
+      if (Math.abs(fa[i]!.x - p.x) < d) {
+        this.doc.sight(Species.Fish, fa[i]!.x, fa[i]!.y);
+        break;
+      }
+    }
+    const la = this.fleas.pool.active;
+    for (let i = 0; i < this.fleas.pool.count; i++) {
+      if (Math.abs(la[i]!.x - p.x) < d) {
+        this.doc.sight(Species.Flea, la[i]!.x, la[i]!.y);
+        break;
+      }
+    }
+    const ra = this.roaches.pool.active;
+    for (let i = 0; i < this.roaches.pool.count; i++) {
+      if (Math.abs(ra[i]!.x - p.x) < d) {
+        this.doc.sight(Species.Roach, ra[i]!.x, ra[i]!.y);
+        break;
+      }
+    }
+    if (this.prism.fightOn) this.doc.sight(Species.Prism, this.prism.x, fy);
     if (this.warden.fightOn) {
       const m = this.warden.members;
       this.doc.sight(Species.Warden, m[0]!.x, fy);

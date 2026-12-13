@@ -10,8 +10,13 @@ const HZ = CONFIG.loop.stepHz;
 const VW = CONFIG.view.width;
 const VH = CONFIG.view.height;
 
-export const Species = { Mite: 0, Hairball: 1, Elite: 2, Matriarch: 3, Mu: 4, Larva: 5, Warden: 6 } as const;
-const SPECIES = 7;
+// Batch 94: kinds 7-10 (T2/T3 creatures) are saved in a second field (seen2, save key doc2),
+// because the first field's bits 8 and up are the chapters (by room id): kind 8 there would be
+// the hub's chapter. Old saves have no doc2, so the new kinds load as unseen.
+export const Species = { Mite: 0, Hairball: 1, Elite: 2, Matriarch: 3, Mu: 4, Larva: 5, Warden: 6, Fish: 7, Flea: 8, Roach: 9, Prism: 10 } as const;
+const SPECIES = 11;
+// Kinds below this keep their bit in seen; from it on, bit (kind - SEEN2_FROM) in seen2.
+const SEEN2_FROM = 7;
 // Chapter bits sit above the species bits, by room id.
 const CHAP_BIT = 8;
 
@@ -33,8 +38,10 @@ const C_A = keys('doc.card.a.', SPECIES);
 const C_B = keys('doc.card.b.', SPECIES);
 
 export class Doc {
-  // Saved: species seen (bits 0-6) and chapters shown (bit 8 + room id).
+  // Saved: species seen (bits 0-6) and chapters shown (bit 8 + room id) in seen (key doc);
+  // species 7-10 in seen2 (key doc2, bit kind - 7).
   seen = 0;
+  seen2 = 0;
   // Set by main each step: the narrator is speaking.
   speaking = false;
   // Main turns the layer on in the browser; headless runs leave it off (no chapter pauses).
@@ -62,6 +69,16 @@ export class Doc {
   private readonly holdSteps = Math.round(D.barHoldS * HZ);
   private readonly easeK = 1 / Math.max(1, D.barEaseS * HZ);
 
+  // Save flags in and out (keys doc and doc2; a missing key is 0, as in a save from before batch 94).
+  load(f: Readonly<Record<string, number>>): void {
+    this.seen = f['doc'] ?? 0;
+    this.seen2 = f['doc2'] ?? 0;
+  }
+  store(f: Record<string, number>): void {
+    f['doc'] = this.seen;
+    f['doc2'] = this.seen2;
+  }
+
   // A room entry: the stamp on a new room; the chapter card on a first visit.
   enter(roomId: number): void {
     if (!this.on || roomId === this.lastRoom) return;
@@ -87,17 +104,22 @@ export class Doc {
     return this.chapT >= 0;
   }
 
+  // Whether a species card has been shown (kind 0-10).
+  saw(kind: number): boolean {
+    return kind < SEEN2_FROM ? (this.seen & (1 << kind)) !== 0 : (this.seen2 & (1 << (kind - SEEN2_FROM))) !== 0;
+  }
+
   // A creature in view (kind, room px): its card the first time.
   sight(kind: number, x: number, y: number): void {
-    const bit = 1 << kind;
     if (!this.on) return;
     if (this.cardT >= 0 && this.cardKind === kind) {
       this.cardX = x;
       this.cardY = y;
       return;
     }
-    if ((this.seen & bit) !== 0 || this.cardT >= 0 || this.chapT >= 0) return;
-    this.seen |= bit;
+    if (this.saw(kind) || this.cardT >= 0 || this.chapT >= 0) return;
+    if (kind < SEEN2_FROM) this.seen |= 1 << kind;
+    else this.seen2 |= 1 << (kind - SEEN2_FROM);
     this.cardT = 0;
     this.cardKind = kind;
     this.cardX = x;
