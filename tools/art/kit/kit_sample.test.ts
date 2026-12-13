@@ -49,7 +49,7 @@ it('kit sample', async () => {
     writeFileSync(`kit_${tag}.png`, out.toBuffer('image/png'));
   }
   // Batch 101: the duct grille where it is, at the hub's ceiling, at play size.
-  const { drawHubBack } = await import('../../../src/game/hubArt');
+  const { drawHubBack, drawHubLive } = await import('../../../src/game/hubArt');
   const { drawFeatures } = await import('../../../src/game/roomFeatures');
   const hub = rooms.HUB;
   const v = hub.vent as Float32Array;
@@ -74,18 +74,19 @@ it('kit sample', async () => {
     g.translate(-camX, -y0);
     g.fillStyle = rm.hubArt ? CONFIG.coldOpen.colBack : CONFIG.world.colCarpetBack;
     g.fillRect(camX, y0, V.width, h);
-    if (rm.hubArt) drawHubBack(g, rm.floorY, rm.w, rm.h, false);
-    else {
-      art.startRoom(rm);
-      while (!art.bakeStep(rm));
+    art.startRoom(rm);
+    while (!art.bakeStep(rm));
+    if (art.roomReady(rm)) {
       art.drawRoom(g, rm, camX);
-    }
+      if (rm.hubArt) drawHubLive(g, art, rm.floorY, rm.w, cut, cut ? 5 : 0);
+    } else drawHubBack(g, rm.floorY, rm.w, rm.h, false);
     const n = drawFeatures(g, rm, 0, cut, cut, near, cut, true, art);
     writeFileSync(`kit_feat_${name}_${tag}.png`, o.toBuffer('image/png'));
     console.log(`KIT features ${name} (${tag}): ${n} draw calls`);
   };
   const r4door = (() => { const d = hub.doors as Float32Array; for (let i = 0; i < d.length; i += 8) if (d[i + 4] === rooms.RoomId.R4) return i; return -1; })();
-  feat('hub', hub, 930, 60, 220, false, r4door);
+  feat('hub', hub, 930, 0, 300, false, r4door);
+  feat('hub_cut', hub, 930, 0, 300, true, -1);
   const R3 = rooms.R3;
   feat('r3', R3, Math.max(0, R3.cableAX - V.width / 2), 0, V.height, false, 0);
   feat('r3_cut', R3, Math.max(0, R3.cableAX - V.width / 2), 0, V.height, true, -1);

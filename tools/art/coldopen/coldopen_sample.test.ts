@@ -18,6 +18,10 @@ it('cold open sample', async () => {
   const V = CONFIG.view, S = CONFIG.felt.artScale, DT = 1 / 60;
   const art = new FeltArt(new BakeCache());
   art.bakeSprites();
+  // Batch 106: the hub bakes as the game does at boot.
+  const rooms = (await import('../../../src/game/rooms')) as any;
+  art.startRoom(rooms.HUB);
+  while (!art.bakeStep(rooms.HUB));
   const d = (art.dust as any).getContext('2d').getImageData(0, 0, (art.dust as any).width, (art.dust as any).height).data;
   console.log('HERO HASH', createHash('sha1').update(d).digest('hex').slice(0, 12));
   const voice = { available: false, speak: () => -1, cancel() {} } as any;
