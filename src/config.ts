@@ -2129,6 +2129,14 @@ export const CONFIG = {
       silkRgb: '232,230,220',
       silkAlpha: 0.7,
       webSpecks: 7,
+      // Batch 100: the trap pieces at rest (spark wire ends, vent grilles, snap tape); tells
+      // keep their offsets and the attacks keep their drawn arcs. Insulation (dark, lit),
+      // vent metal (dark, mid, lit), tape (r,g,b) and alpha.
+      trapOn: true,
+      insulation: ['#26282c', '#575c63'],
+      ventMetal: ['#33373c', '#6a7078', '#a9b0b8'],
+      tapeRgb: '238,230,204',
+      tapeAlpha: 0.88,
       // A soft glow under a thing lying on the floor (r,g,b), alpha.
       glowRgb: '255,226,170',
       glowAlpha: 0.35,

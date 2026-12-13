@@ -2868,11 +2868,17 @@ function bakeMuBody(g: Ctx2D, list: Stroke[]): void {
 }
 
 // Batches 97+: the kit atlas (the last box shapes in felt). Cell ids and each cell's box, game px.
-export const Kit = { Pin: 0, Wire: 1, Ring: 2, Web: 3 } as const;
+export const Kit = {
+  Pin: 0, Wire: 1, Ring: 2, Web: 3,
+  SparkStub: 4, SparkTip: 5, SparkTipTell: 6, VentFrame: 7, VentLouvre: 8, SnapFlat: 9, SnapEnd: 10,
+} as const;
+const TRP = CONFIG.traps;
 // The ring's radius: the barrier's old line (player core + 7).
 const RING_R = CONFIG.player.coreR + 7;
 const KIT_BOX: readonly (readonly [number, number])[] = [
   [32, 14], [32, 16], [RING_R * 2 + 10, RING_R * 2 + 10], [128, 16],
+  // The trap pieces, at the old boxes' sizes (traps.ts draw).
+  [TRP.sparkHalfW * 2 - 10, 5], [10, 6], [10, 6], [TRP.ventHalfW * 2, TRP.ventH], [TRP.ventHalfW * 2, TRP.ventH], [TRP.snapHalfW * 2 - 8, 4], [10, 4],
 ];
 
 // A soft warm glow under a thing on the floor, centred at (0, 0), half-width hw.
@@ -3052,6 +3058,95 @@ function bakeWeb(g: Ctx2D, r: () => number): void {
     g.arc(-w / 2 + 6 + r() * (w - 12), top + 1 + r() * (bot - top - 2), 0.8 + r() * 0.9, 0, Math.PI * 2);
     g.fill();
   }
+}
+
+// Batch 100: the trap pieces, each centred in its old box (w x h).
+// A frayed wire's insulated stub lying on the floor, its cut end on the right.
+function bakeSparkStub(g: Ctx2D, w: number, h: number): void {
+  const I = F.kit.insulation;
+  const gr = g.createLinearGradient(0, -h / 2, 0, h / 2);
+  gr.addColorStop(0, I[1]!);
+  gr.addColorStop(1, I[0]!);
+  g.fillStyle = gr;
+  g.beginPath();
+  g.roundRect(-w / 2, -h / 2, w, h, h / 2);
+  g.fill();
+  g.strokeStyle = 'rgba(255,255,255,0.25)';
+  g.lineWidth = 0.6;
+  g.beginPath();
+  g.moveTo(-w / 2 + 3, -h / 2 + 1.2);
+  g.lineTo(w / 2 - 3, -h / 2 + 1.2);
+  g.stroke();
+  // The cut ring of copper at its end.
+  g.fillStyle = F.kit.copper[1]!;
+  g.beginPath();
+  g.ellipse(w / 2 - 1, 0, 1.2, h / 2 - 0.5, 0, 0, Math.PI * 2);
+  g.fill();
+}
+// The bare copper strands fanning out of the cut end; hot (the tell) glows at the tips.
+function bakeSparkTip(g: Ctx2D, w: number, h: number, hot: boolean): void {
+  const Cu = F.kit.copper;
+  if (hot) {
+    const gl = g.createRadialGradient(w / 2 - 2, 0, 0.5, w / 2 - 2, 0, w * 0.8);
+    gl.addColorStop(0, CONFIG.traps.colSparkTell);
+    gl.addColorStop(1, 'rgba(255,210,122,0)');
+    g.fillStyle = gl;
+    g.fillRect(-w / 2, -h / 2, w, h);
+  }
+  g.lineCap = 'round';
+  for (let k = 0; k < 5; k++) {
+    const a = (k - 2) * 0.32;
+    g.strokeStyle = hot ? (k % 2 ? CONFIG.traps.colSparkTell : Cu[2]!) : Cu[k % 3]!;
+    g.lineWidth = 0.8;
+    g.beginPath();
+    g.moveTo(-w / 2, 0);
+    g.quadraticCurveTo(0, a * 3, -w / 2 + Math.cos(a) * (w - 1), Math.sin(a) * (h / 2 - 0.5));
+    g.stroke();
+  }
+}
+// The vent's frame: a metal plate with a dark recess and two screws.
+function bakeVentFrame(g: Ctx2D, w: number, h: number): void {
+  const M = F.kit.ventMetal;
+  const gr = g.createLinearGradient(0, -h / 2, 0, h / 2);
+  gr.addColorStop(0, M[2]!);
+  gr.addColorStop(0.35, M[1]!);
+  gr.addColorStop(1, M[0]!);
+  g.fillStyle = gr;
+  g.beginPath();
+  g.roundRect(-w / 2, -h / 2, w, h, 2);
+  g.fill();
+  g.fillStyle = CONFIG.traps.colVentSlot;
+  g.fillRect(-w / 2 + 5, -h / 2 + 2.5, w - 10, h - 5);
+  g.fillStyle = M[2]!;
+  for (const sx of [-w / 2 + 2.5, w / 2 - 2.5]) {
+    g.beginPath();
+    g.arc(sx, 0, 1, 0, Math.PI * 2);
+    g.fill();
+  }
+}
+// The louvres (drawn over the recess, rattled in the tell): slats lit on their top edge.
+function bakeVentLouvre(g: Ctx2D, w: number, h: number): void {
+  const M = F.kit.ventMetal;
+  const T = CONFIG.traps;
+  for (let k = 0; k < T.ventSlots; k++) {
+    const x = -w / 2 + 6 + k * T.ventSlotGap;
+    g.fillStyle = M[1]!;
+    g.fillRect(x + 4, -h / 2 + 3, T.ventSlotGap - 4, h - 6);
+    g.fillStyle = M[2]!;
+    g.fillRect(x + 4, -h / 2 + 3, T.ventSlotGap - 4, 1);
+  }
+}
+// The snap's tape lying flat: translucent, fibrous, a shine along it; the end piece lifts.
+function bakeSnapTape(g: Ctx2D, w: number, h: number, r: () => number): void {
+  const K = F.kit;
+  g.fillStyle = `rgba(${K.tapeRgb},${K.tapeAlpha})`;
+  g.fillRect(-w / 2, -h / 2, w, h);
+  g.fillStyle = 'rgba(120,110,90,0.35)';
+  for (let i = 0; i < w / 4; i++) g.fillRect(-w / 2 + r() * w, -h / 2 + r() * h, 1.2, 0.6);
+  g.fillStyle = CONFIG.traps.colTapeShine;
+  g.globalAlpha = 0.6;
+  g.fillRect(-w / 2 + 2, -h / 2 + 0.6, w - 4, 0.7);
+  g.globalAlpha = 1;
 }
 
 // Batch 93: the ending's atlas cells, in order (see FeltArt.bakeEnding).
@@ -3348,6 +3443,11 @@ export class FeltArt {
         else if (id === Kit.Wire) bakeWire(g);
         else if (id === Kit.Ring) bakeRing(g, r);
         else if (id === Kit.Web) bakeWeb(g, r);
+        else if (id === Kit.SparkStub) bakeSparkStub(g, c[id * 4 + 2]!, c[id * 4 + 3]!);
+        else if (id === Kit.SparkTip || id === Kit.SparkTipTell) bakeSparkTip(g, c[id * 4 + 2]!, c[id * 4 + 3]!, id === Kit.SparkTipTell);
+        else if (id === Kit.VentFrame) bakeVentFrame(g, c[id * 4 + 2]!, c[id * 4 + 3]!);
+        else if (id === Kit.VentLouvre) bakeVentLouvre(g, c[id * 4 + 2]!, c[id * 4 + 3]!);
+        else if (id === Kit.SnapFlat || id === Kit.SnapEnd) bakeSnapTape(g, c[id * 4 + 2]!, c[id * 4 + 3]!, r);
         g.restore();
       }
     });

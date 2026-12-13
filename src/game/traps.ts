@@ -12,6 +12,7 @@
 
 import { CONFIG } from '../config';
 import { cueAt, S } from '../core/sfx';
+import { Kit, type FeltArt } from './felt';
 import { Cause, type Player } from './player';
 import type { RoomDef } from './rooms';
 
@@ -151,9 +152,12 @@ export class Traps {
   // The traps: the vent's grille (louvres rattle in the tell; the air column only while it
   // sucks, as the attack itself), and the snap's tape (edge lifts and quivers in the tell,
   // an arc while it snaps).
-  draw(ctx: CanvasRenderingContext2D, room: RoomDef): number {
+  // Batch 100: with the kit atlas baked (CONFIG.felt.kit.trapOn) the pieces at rest are felt;
+  // the tell offsets and the attack arcs are unchanged.
+  draw(ctx: CanvasRenderingContext2D, room: RoomDef, art: FeltArt | null = null): number {
     const tr = room.traps;
     const fy = room.floorY;
+    const felt = art !== null && art.kit !== null && CONFIG.felt.kit.trapOn;
     let calls = 0;
     for (let i = 0; i < this.count; i++) {
       const x = tr[i * 2]!;
@@ -162,11 +166,16 @@ export class Traps {
       if (tr[i * 2 + 1] === TrapKind.Spark) {
         // The wire end: a copper stub; in the tell its tip glows and quivers; active, arcs.
         const q = s === TrapState.Tell ? ((t >> 1) & 1 ? 2 : -2) : 0;
-        ctx.fillStyle = TR.colWire;
-        ctx.fillRect(x - TR.sparkHalfW, fy - 5, TR.sparkHalfW * 2 - 10, 5);
-        ctx.fillStyle = s === TrapState.Tell ? TR.colSparkTell : TR.colWire;
-        ctx.fillRect(x + TR.sparkHalfW - 12, fy - 9 + q, 10, 6);
-        calls += 2;
+        if (felt) {
+          calls += art!.drawKitBox(ctx, Kit.SparkStub, x - TR.sparkHalfW, fy - 5, TR.sparkHalfW * 2 - 10, 5);
+          calls += art!.drawKitBox(ctx, s === TrapState.Tell ? Kit.SparkTipTell : Kit.SparkTip, x + TR.sparkHalfW - 12, fy - 9 + q, 10, 6);
+        } else {
+          ctx.fillStyle = TR.colWire;
+          ctx.fillRect(x - TR.sparkHalfW, fy - 5, TR.sparkHalfW * 2 - 10, 5);
+          ctx.fillStyle = s === TrapState.Tell ? TR.colSparkTell : TR.colWire;
+          ctx.fillRect(x + TR.sparkHalfW - 12, fy - 9 + q, 10, 6);
+          calls += 2;
+        }
         if (s === TrapState.Active) {
           ctx.strokeStyle = TR.colSpark;
           ctx.lineWidth = 2;
@@ -182,11 +191,16 @@ export class Traps {
       }
       if (tr[i * 2 + 1] === TrapKind.Vent) {
         const rattle = s === TrapState.Tell ? ((t >> 1) & 1 ? 1.5 : -1.5) : 0;
-        ctx.fillStyle = TR.colVent;
-        ctx.fillRect(x - TR.ventHalfW, fy - TR.ventH, TR.ventHalfW * 2, TR.ventH);
-        ctx.fillStyle = TR.colVentSlot;
-        for (let k = 0; k < TR.ventSlots; k++) ctx.fillRect(x - TR.ventHalfW + 6 + k * TR.ventSlotGap, fy - TR.ventH + 3 + rattle, 4, TR.ventH - 6);
-        calls += 2;
+        if (felt) {
+          calls += art!.drawKitBox(ctx, Kit.VentFrame, x - TR.ventHalfW, fy - TR.ventH, TR.ventHalfW * 2, TR.ventH);
+          calls += art!.drawKitBox(ctx, Kit.VentLouvre, x - TR.ventHalfW, fy - TR.ventH + rattle, TR.ventHalfW * 2, TR.ventH);
+        } else {
+          ctx.fillStyle = TR.colVent;
+          ctx.fillRect(x - TR.ventHalfW, fy - TR.ventH, TR.ventHalfW * 2, TR.ventH);
+          ctx.fillStyle = TR.colVentSlot;
+          for (let k = 0; k < TR.ventSlots; k++) ctx.fillRect(x - TR.ventHalfW + 6 + k * TR.ventSlotGap, fy - TR.ventH + 3 + rattle, 4, TR.ventH - 6);
+          calls += 2;
+        }
         if (s === TrapState.Tell) {
           // Fibres lifting at the grille's edges: on the trap, not a marked zone.
           ctx.fillStyle = TR.colFibre;
@@ -209,6 +223,11 @@ export class Traps {
           ctx.lineTo(x + TR.snapHalfW - 6, fy);
           ctx.ellipse(x, fy, TR.snapHalfW - 6, TR.snapReachUpPx - 8, 0, 0, Math.PI, true);
           ctx.fill();
+        } else if (felt) {
+          const lift = s === TrapState.Tell ? 6 + ((t >> 1) & 1 ? 2 : 0) : 0;
+          calls += art!.drawKitBox(ctx, Kit.SnapFlat, x - TR.snapHalfW, fy - 4, TR.snapHalfW * 2 - 8, 4);
+          calls += art!.drawKitBox(ctx, Kit.SnapEnd, x + TR.snapHalfW - 10, fy - 4 - lift, 10, 4);
+          continue;
         } else {
           const lift = s === TrapState.Tell ? 6 + ((t >> 1) & 1 ? 2 : 0) : 0;
           ctx.fillRect(x - TR.snapHalfW, fy - 4, TR.snapHalfW * 2 - 8, 4);
