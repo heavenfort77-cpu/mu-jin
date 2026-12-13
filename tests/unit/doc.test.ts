@@ -5,7 +5,7 @@ import { Input } from '../../src/core/input';
 import { Doc, Species } from '../../src/game/doc';
 import { FeltArt, Kit, SLAB_H, SLAB_W } from '../../src/game/felt';
 import { drawNest } from '../../src/game/hubArt';
-import { R1, ROOMS } from '../../src/game/rooms';
+import { R1, R3, ROOMS } from '../../src/game/rooms';
 import { drawFeatures } from '../../src/game/roomFeatures';
 import { World } from '../../src/game/world';
 import { Weapon } from '../../src/game/player';
@@ -287,6 +287,46 @@ describe('kit atlas (batches 97+)', () => {
       expect(shapes).toBe(0);
       expect(StubCanvas.calls.filter((k) => k === 'drawImage').length).toBe(n);
       expect(n).toBeGreaterThan(12);
+    } finally {
+      g.OffscreenCanvas = old;
+    }
+  });
+
+  // Batch 109: in felt, a shut gate is the room's lint curtain; the fights draw no box gate, and
+  // the Lens, the Thimble and cable B are kit images.
+  it('fight gates, pickups and cable B draw in felt', () => {
+    const g = globalThis as unknown as { OffscreenCanvas?: unknown };
+    const old = g.OffscreenCanvas;
+    g.OffscreenCanvas = StubCanvas;
+    try {
+      const w = new World() as unknown as { art: FeltArt; arena: { fightOn: boolean; lensX: number; cableCut: boolean; draw: (c: CanvasRenderingContext2D, r: typeof R1, a: FeltArt) => number }; den: { fightOn: boolean; shieldX: number; draw: (c: CanvasRenderingContext2D, r: typeof R3, a: FeltArt) => number } };
+      w.art = new FeltArt(new BakeCache());
+      w.art.bakeSprites();
+      const c = new StubCanvas(1, 1).getContext() as unknown as CanvasRenderingContext2D;
+      for (const room of [R1, R3]) {
+        w.art.startRoom(room);
+        while (!w.art.bakeStep(room));
+        expect(w.art.feltGate(room)).toBe(true);
+      }
+      w.art.startRoom(R1);
+      while (!w.art.bakeStep(R1));
+      for (const cut of [false, true]) {
+        w.arena.fightOn = true;
+        w.arena.lensX = R1.arenaX + 300;
+        w.arena.cableCut = cut;
+        StubCanvas.calls = [];
+        const n = w.arena.draw(c, R1, w.art);
+        expect(StubCanvas.calls.filter((k) => k === 'fillRect' || k === 'arc').length).toBe(0);
+        expect(StubCanvas.calls.filter((k) => k === 'drawImage').length).toBe(n);
+      }
+      w.art.startRoom(R3);
+      while (!w.art.bakeStep(R3));
+      w.den.fightOn = true;
+      w.den.shieldX = R3.denX + 300;
+      StubCanvas.calls = [];
+      const n = w.den.draw(c, R3, w.art);
+      expect(StubCanvas.calls.filter((k) => k === 'fillRect' || k === 'arc').length).toBe(0);
+      expect(StubCanvas.calls.filter((k) => k === 'drawImage').length).toBe(n);
     } finally {
       g.OffscreenCanvas = old;
     }

@@ -6,6 +6,7 @@
 // Remnant waits outside the gate.
 
 import { CONFIG } from '../config';
+import { Kit, type FeltArt } from './felt';
 import { cue, S } from '../core/sfx';
 import { Kind, type Hairball, type Hairballs } from './hairballs';
 import { GATE_OPEN_X, type RoomDef } from './rooms';
@@ -72,16 +73,18 @@ export class Den {
     return this.fightOn ? room.denX - D.remnantOutPx : -1;
   }
 
-  draw(ctx: CanvasRenderingContext2D, room: RoomDef): number {
+  draw(ctx: CanvasRenderingContext2D, room: RoomDef, art: FeltArt | null = null): number {
     if (room.denX < 0) return 0;
     let calls = 0;
-    if (this.fightOn) {
+    if (this.fightOn && (art === null || !art.feltGate(room))) {
       ctx.fillStyle = D.colGate;
       ctx.fillRect(room.denX, 0, CONFIG.eliteArena.gateW, room.floorY);
       calls++;
     }
     if (this.shieldX >= 0) {
       const y = room.floorY - D.shieldR - 4;
+      // Batch 109: the felt Thimble Shield lying on the floor.
+      if (art !== null && art.kit !== null && CONFIG.felt.kit.pickOn) return calls + art.drawKit(ctx, Kit.PickShield, this.shieldX, room.floorY - 12, 1);
       ctx.fillStyle = D.colShield;
       ctx.strokeStyle = D.colShieldRim;
       ctx.lineWidth = 2;

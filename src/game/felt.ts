@@ -3103,6 +3103,7 @@ export const Kit = {
   SlabPile: 23, SlabSlat: 24, SlabWood: 25, EdgeLit: 26, EdgeShade: 27, Nest: 28, NestLit: 29,
   Tuft: 30, TuftEmpty: 31, GaugeBack: 32, GaugeFill: 33, GaugeCrack: 34, CrackEdge: 35, Stitch: 36,
   StaticBack: 37, StaticFill: 38, HeatBack: 39, HeatFill: 40, HeatMark: 41,
+  Gate: 42, PickLens: 43, PickShield: 44,
 } as const;
 // Batch 107: a slab tile's size and the lip rows the tiles below it skip, px.
 export const SLAB_W = 256;
@@ -3134,6 +3135,9 @@ const KIT_BOX: readonly (readonly [number, number])[] = [
   // edges, fill, cracked part, the crack's edge, a heal stitch), the Static meter, Mu's Heat bar.
   [28, 28], [28, 28], [154, 14], [150, 10], [150, 10], [8, 14], [4, 14],
   [CONFIG.stat.barW + 4, CONFIG.stat.barH + 4], [CONFIG.stat.barW, CONFIG.stat.barH], [CONFIG.mu.barW + 4, CONFIG.mu.barH + 4], [CONFIG.mu.barW, CONFIG.mu.barH], [4, CONFIG.mu.barH + 6],
+  // Batch 109: a fight gate (a curtain of matted lint, cropped from the top to the gate's height),
+  // the Lens and the Thimble Shield lying on the floor.
+  [CONFIG.eliteArena.gateW, CONFIG.view.height], [24, 24], [28, 28],
 ];
 
 // A soft warm glow under a thing on the floor, centred at (0, 0), half-width hw.
@@ -3941,6 +3945,43 @@ function bakeHud(g: Ctx2D, id: number, w: number, h: number, r: () => number): v
   }
 }
 
+// Batch 109: a fight gate centred, w x h (top at the ceiling): a curtain of matted lint and hair
+// hanging in strands, darker at its core, lit on the left, tangled knots, a ragged fringe at
+// the bottom of the cell (cropped off for shorter gates; the floor hides the crop).
+function bakeGate(g: Ctx2D, w: number, h: number, r: () => number): void {
+  const K = F.kit;
+  const G = K.gateLint;
+  const body = g.createLinearGradient(-w / 2, 0, w / 2, 0);
+  body.addColorStop(0, G[1]!);
+  body.addColorStop(0.5, G[0]!);
+  body.addColorStop(1, '#0b0807');
+  g.fillStyle = body;
+  g.fillRect(-w / 2 + 2, -h / 2, w - 4, h);
+  g.lineCap = 'round';
+  for (let k = 0; k < K.gateStrands; k++) {
+    const x = -w / 2 + 1 + r() * (w - 2);
+    const y = -h / 2 + r() * h;
+    const len = 12 + r() * 40;
+    const lit = x < -w / 6;
+    g.strokeStyle = lit && r() < 0.5 ? G[2]! : r() < 0.5 ? G[1]! : G[0]!;
+    g.globalAlpha = 0.45 + r() * 0.45;
+    g.lineWidth = 0.6 + r() * 0.7;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.quadraticCurveTo(x + (r() - 0.5) * 6, y + len / 2, x + (r() - 0.5) * 3, y + len);
+    g.stroke();
+  }
+  for (let k = 0; k < h / 60; k++) {
+    const y = -h / 2 + 20 + r() * (h - 40);
+    g.fillStyle = G[1]!;
+    g.globalAlpha = 0.7;
+    g.beginPath();
+    g.ellipse((r() - 0.5) * (w - 10), y, 4 + r() * 3, 3 + r() * 2, r(), 0, Math.PI * 2);
+    g.fill();
+  }
+  g.globalAlpha = 1;
+}
+
 // Batch 106: a plug head centred, w x h: moulded plastic lit from the upper left, a grip seam,
 // the cord's strain relief at the bottom.
 function bakePlugHead(g: Ctx2D, w: number, h: number): void {
@@ -3963,15 +4004,23 @@ function bakePlugHead(g: Ctx2D, w: number, h: number): void {
 
 // Batch 105: a HUD weapon icon centred in its 32 x 32 cell: a soft dark felt patch behind it so
 // it reads over any room, then the object lit from the upper left with a 1 px dark edge.
-function bakeIcon(g: Ctx2D, id: number): void {
+// patch false (batch 109): the same object lying in the room, with a pickup glint, no dark patch.
+function bakeIcon(g: Ctx2D, id: number, patch = true): void {
   const K = F.kit;
   const H = CONFIG.lens;
-  const patch = g.createRadialGradient(0, 0, 2, 0, 0, ICON_CELL / 2);
-  patch.addColorStop(0, `rgba(${K.iconPatchRgb},${K.iconPatchAlpha})`);
-  patch.addColorStop(0.7, `rgba(${K.iconPatchRgb},${K.iconPatchAlpha * 0.6})`);
-  patch.addColorStop(1, `rgba(${K.iconPatchRgb},0)`);
-  g.fillStyle = patch;
-  g.fillRect(-ICON_CELL / 2, -ICON_CELL / 2, ICON_CELL, ICON_CELL);
+  const pr = patch ? ICON_CELL / 2 : 12;
+  const pg = g.createRadialGradient(0, 0, 2, 0, 0, pr);
+  if (patch) {
+    pg.addColorStop(0, `rgba(${K.iconPatchRgb},${K.iconPatchAlpha})`);
+    pg.addColorStop(0.7, `rgba(${K.iconPatchRgb},${K.iconPatchAlpha * 0.6})`);
+    pg.addColorStop(1, `rgba(${K.iconPatchRgb},0)`);
+  } else {
+    pg.addColorStop(0, `rgba(${K.glowRgb},${K.glowAlpha})`);
+    pg.addColorStop(1, `rgba(${K.glowRgb},0)`);
+  }
+  g.fillStyle = pg;
+  g.fillRect(-pr, -pr, pr * 2, pr * 2);
+  if (!patch) g.scale(0.85, 0.85);
   g.save();
   g.shadowColor = K.iconEdge;
   g.shadowBlur = 1.5;
@@ -4393,6 +4442,9 @@ export class FeltArt {
         else if (id === Kit.EdgeLit || id === Kit.EdgeShade) bakeEdge(g, c[id * 4 + 2]!, c[id * 4 + 3]!, id === Kit.EdgeLit);
         else if (id === Kit.Nest || id === Kit.NestLit) bakeNest(g, c[id * 4 + 2]!, c[id * 4 + 3]!, id === Kit.NestLit, r);
         else if (id >= Kit.Tuft && id <= Kit.HeatMark) bakeHud(g, id, c[id * 4 + 2]!, c[id * 4 + 3]!, r);
+        else if (id === Kit.Gate) bakeGate(g, c[id * 4 + 2]!, c[id * 4 + 3]!, r);
+        else if (id === Kit.PickLens) bakeIcon(g, Kit.IconLens, false);
+        else if (id === Kit.PickShield) bakeIcon(g, Kit.IconShield, false);
         else if (id >= Kit.IconNeedle) bakeIcon(g, id);
         g.restore();
       }
@@ -4450,6 +4502,12 @@ export class FeltArt {
     const ew = w < 12 ? w / 2 : 6;
     calls += this.drawKitBox(ctx, Kit.EdgeLit, x, y, ew, h);
     return calls + this.drawKitBox(ctx, Kit.EdgeShade, x + w - ew, y, ew, h);
+  }
+
+  // Batch 109: whether the room draws its shut gate as the felt curtain (World.drawRoom), so a
+  // fight's box gate stays off.
+  feltGate(room: RoomDef): boolean {
+    return CONFIG.felt.kit.gateOn && CONFIG.felt.kit.slabOn && this.kit !== null && this.roomReady(room);
   }
 
   // Batch 108: part of kit cell id (sx, sy, sw, sh in the cell, game px) into a box. One drawImage.

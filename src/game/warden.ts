@@ -415,7 +415,7 @@ export class Warden {
     if (room.wardenX < 0) return 0;
     let calls = 0;
     const fy = room.floorY;
-    if (this.fightOn) {
+    if (this.fightOn && (art === null || !art.feltGate(room))) {
       ctx.fillStyle = C.colGate;
       ctx.fillRect(room.wardenX, 0, CONFIG.eliteArena.gateW, fy);
       calls++;

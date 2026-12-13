@@ -2240,6 +2240,13 @@ export const CONFIG = {
       hudTorn: '#140d0a',
       hudTuftShade: '#a8987f',
       hudHeatThread: '#e7a07c',
+      // Batch 109: fight gates (R1 arena, Den, Warden, Mu, Prism) as a curtain of matted lint
+      // drawn wherever the room's gate solid is shut; the Lens and Thimble on the floor; cable B.
+      // Lint (core, mid, lit), strands baked.
+      gateOn: true,
+      gateLint: ['#1e1714', '#4a3e36', '#8c7d6e'],
+      gateStrands: 420,
+      pickOn: true,
       // A soft glow under a thing lying on the floor (r,g,b), alpha.
       glowRgb: '255,226,170',
       glowAlpha: 0.35,

@@ -1791,13 +1791,13 @@ export class World {
     calls += this.drawRoom(ctx, felt);
     calls += drawFeatures(ctx, room, this.bobT, this.gains[Gain.CableA] === 1, this.arena.cableCut, this.nearDoor, room.cordGain !== undefined && this.gains[room.cordGain] === 1, this.cordsDoorOpen(), this.art);
     calls += this.traps.draw(ctx, room, this.art);
-    calls += this.arena.draw(ctx, room);
-    calls += this.den.draw(ctx, room);
+    calls += this.arena.draw(ctx, room, this.art);
+    calls += this.den.draw(ctx, room, this.art);
     calls += this.warden.draw(ctx, room, this.art);
     calls += this.prism.draw(ctx, room, this.art);
     calls += this.drawItems(ctx);
     calls += this.drawCaches(ctx);
-    calls += this.mu.draw(ctx, room, alpha);
+    calls += this.mu.draw(ctx, room, alpha, this.art);
     calls += this.ending.draw(ctx, room, this.art);
     calls += this.drawGlyphs(ctx, touch);
     calls += this.drawMites(ctx, alpha);
@@ -1872,7 +1872,9 @@ export class World {
       const mu = room.muTopSolid !== undefined ? room.muTopSolid * 4 : -1;
       for (let i = from; i < s.length; i += 4) {
         if (i === plug || i === mu || s[i + 1]! >= top || (baked && !liveSolid(room, i / 4)) || s[i]! < GATE_OPEN_X + 1) continue;
-        calls += this.art!.drawSlab(ctx, id, s[i]!, s[i + 1]!, s[i + 2]!, s[i + 3]!);
+        // Batch 109: a shut fight gate is the lint curtain (the fights no longer draw boxes).
+        if (i === room.gateSolid * 4 && CONFIG.felt.kit.gateOn) calls += this.art!.drawKitTop(ctx, Kit.Gate, s[i]!, s[i + 1]!, s[i + 3]!, s[i + 2]!);
+        else calls += this.art!.drawSlab(ctx, id, s[i]!, s[i + 1]!, s[i + 2]!, s[i + 3]!);
       }
     } else {
       const tones = solidTones(room);

@@ -5,6 +5,7 @@
 // with the Elite. A death inside resets the fight; the Remnant waits outside the gate.
 
 import { CONFIG, str, type StringKey } from '../config';
+import { Kit, type FeltArt } from './felt';
 import { cue, S } from '../core/sfx';
 import { Kind, type Hairball, type Hairballs } from './hairballs';
 import { GATE_OPEN_X, type RoomDef } from './rooms';
@@ -121,18 +122,21 @@ export class Arena {
   }
 
   // World space: the gate while shut, cable B and its plug, the Lens on the floor.
-  draw(ctx: CanvasRenderingContext2D, room: RoomDef): number {
+  draw(ctx: CanvasRenderingContext2D, room: RoomDef, art: FeltArt | null = null): number {
     if (room.arenaX < 0) return 0;
     let calls = 0;
     const fy = room.floorY;
-    if (this.fightOn) {
+    const felt = art !== null && art.kit !== null && CONFIG.felt.kit.pickOn;
+    if (this.fightOn && (art === null || !art.feltGate(room))) {
       ctx.fillStyle = AR.colGate;
       ctx.fillRect(room.arenaX, 0, AR.gateW, fy);
       calls++;
     }
-    calls += this.drawCable(ctx, room.cableX, fy);
+    calls += this.drawCable(ctx, room.cableX, fy, felt ? art : null);
     if (this.lensX >= 0) {
       const y = fy - AR.lensY + Math.sin((this.bobT / HZ) * AR.lensBobHz * Math.PI * 2) * AR.lensBobPx;
+      // Batch 109: the felt Lens lying in the room (same bob).
+      if (felt) return calls + art.drawKit(ctx, Kit.PickLens, this.lensX, y, 1);
       ctx.fillStyle = AR.colLens;
       ctx.strokeStyle = AR.colLensRim;
       ctx.lineWidth = AR.lensRimW;
@@ -146,9 +150,15 @@ export class Arena {
   }
 
   // The cord hangs from the ceiling to the plug; cut, the plug lies on the floor.
-  private drawCable(ctx: CanvasRenderingContext2D, x: number, fy: number): number {
+  private drawCable(ctx: CanvasRenderingContext2D, x: number, fy: number, art: FeltArt | null = null): number {
     const py = this.cableCut ? fy - AR.plugHalf : fy - AR.plugY;
     const cordEnd = this.cableCut ? fy - AR.plugY * 2 : py;
+    // Batch 109: the felt cord (frayed when cut) and plug head, same places.
+    if (art !== null) {
+      let n = art.drawKitTop(ctx, Kit.Cable, x - 3, 0, cordEnd, 6);
+      if (this.cableCut) n += art.drawKitBox(ctx, Kit.FrayDown, x - 4, cordEnd - 6, 8, 10);
+      return n + art.drawKitBox(ctx, Kit.PlugHead, x - AR.plugHalf, py - AR.plugHalf, AR.plugHalf * 2, AR.plugHalf * 2);
+    }
     ctx.fillStyle = AR.colCord;
     ctx.fillRect(x - AR.cordW / 2, 0, AR.cordW, cordEnd);
     ctx.fillStyle = AR.colPlug;

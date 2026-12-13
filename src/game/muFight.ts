@@ -681,10 +681,10 @@ export class MuFight {
   }
 
   // World space: Mu, its grit. The tell pose and the raised brush are on its body only.
-  draw(ctx: CanvasRenderingContext2D, room: RoomDef, alpha: number): number {
+  draw(ctx: CanvasRenderingContext2D, room: RoomDef, alpha: number, art: FeltArt | null = null): number {
     if (room.muGateX < 0) return 0;
     let calls = 0;
-    if (this.on && this.state !== MuMove.Overheat) {
+    if (this.on && this.state !== MuMove.Overheat && (art === null || !art.feltGate(room))) {
       ctx.fillStyle = CONFIG.den.colGate;
       ctx.fillRect(room.muGateX, 0, CONFIG.eliteArena.gateW, room.floorY);
       calls++;
