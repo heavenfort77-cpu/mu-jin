@@ -1978,3 +1978,20 @@ Sweeps (t2sweep.test.ts): one run per profile flipped between win and loss with 
   at vitest's default 5 s (5130 ms on the runner; 1.7 s locally; skip.test.ts took 5.6 s in
   run 107, 6.9 s in run 111, 10.2 s here). No game logic changed since run 111. The test gets
   the walked-route hang guard (ROUTE_TEST_LIMIT_MS, 60 s, as batch 53b); no assertion changed.
+
+## Batch 66 (2026-12-13, session 15): the fps gate's pair order (test tool only)
+- Question (handoff 15 Next 1): run 113 rush pooled 0.94 (FAIL). Read from the pair lines of
+  runs 85-113 (19 perf runs, 285 samples, 855 consecutive pairs), not from summaries.
+- Cause in the measurement: every pair ran off then on. When the runner slows inside a pair
+  (next off lower than this off by >5%), on/off averages 0.941 (n=278); when it speeds up,
+  1.067 (n=297); flat, 1.011 (n=280). Drift vs pair ratio: corr 0.51. Run 113 r1 rush shows
+  it: off 31.3 34.1 25.9 16.1 falling through the window, each on read after its off.
+- Game side, same runs: rush step p95 1.1-1.2 ms (mu 1.1-1.7 ms), no long frames, so the
+  game's frame work is not near the 35-75 ms frame interval the runner gives.
+- Noise floor of the gate: the reference scene (4 draw calls) pooled ratio mean 0.994, sd 0.034,
+  below 0.95 in 2 of 19 runs. Rush pooled mean 0.965 raw over 7 runs; with each on compared to
+  the mean of the offs either side of it (analysis only), 0.986 vs reference 0.996. A real
+  rush draw cost is not proven and not ruled out; the order bias is proven.
+- Removed by: pairs alternate order (off,on | on,off | off,on | on,off). Threshold 0.95,
+  pooling and window lengths unchanged. Backup /tmp only (perf.spec_before_66.ts).
+- Commit 4359a6a. Proof: run 114.
