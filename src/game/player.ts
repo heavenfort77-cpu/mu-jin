@@ -94,6 +94,12 @@ export class Player {
   heals = 0;
   // Drift: true while floating; drifts counts floats started.
   drifting = false;
+  // Draft Dash (batch 38): owned; steps of rush left; spent this airtime; its direction; uses.
+  airDash = false;
+  airDashT = 0;
+  airDashSpent = false;
+  airDashDir = 1;
+  airDashes = 0;
   drifts = 0;
   // Static Cling (batch 13): owned; the wall side touched this step (-1, 0, 1); clinging
   // (sliding down it); push-away steps left after a wall-jump and its direction.
@@ -192,6 +198,8 @@ export class Player {
   readonly hazardSteps = steps(P.hazardResetS);
   readonly deathSteps = steps(P.deathS);
   private readonly coyoteSteps = steps(P.coyoteS);
+  private readonly airDashSteps = steps(CONFIG.dash.dashS);
+  private readonly airDashIframes = steps(CONFIG.dash.iframeS);
   private readonly bufferSteps = steps(P.jumpBufferS);
   private readonly stunSteps = steps(P.hurtStunS);
   private readonly recoilSteps = steps(P.recoilS);
@@ -213,6 +221,8 @@ export class Player {
     this.wallJumpT = 0;
     this.clinging = false;
     this.dashT = 0;
+    this.airDashT = 0;
+    this.airDashSpent = false;
     this.stepT = 0;
     this.flurryLeft = 0;
     this.abilityHoldT = 0;
@@ -313,6 +323,12 @@ export class Player {
     }
     if (this.stepT > 0 && this.vy > 0) this.vy = 0;
     this.stepDrift(input, free, room);
+    if (this.airDashT > 0) {
+      this.airDashT--;
+      this.vx = this.airDashDir * CONFIG.dash.speed;
+      this.vy = 0;
+      this.drifting = false;
+    }
     if (this.clinging && this.vy > P.wallSlide) this.vy = P.wallSlide;
     this.moveX(this.vx, room);
     this.moveY(this.vy, room);
@@ -556,6 +572,7 @@ export class Player {
   }
 
   private stepJump(input: Input, free: boolean): void {
+    if (this.onGround || this.clinging) this.airDashSpent = false;
     if (this.onGround) this.coyote = this.coyoteSteps;
     else if (this.coyote > 0) this.coyote--;
     if (input.pressed[A.Jump]) this.buffer = this.bufferSteps;
@@ -568,6 +585,20 @@ export class Player {
       this.buffer = 0;
       this.rising = true;
       this.sfx.play(S.feltJump);
+    }
+    // Draft Dash (batch 38): a fresh Jump press in the air that did not jump (no coyote time,
+    // not a wall-jump, which stepCling took) dashes, once per airtime (given back at the top
+    // of this step on the ground or a wall).
+    if (free && this.airDash && CONFIG.dash.on && !this.compressed && !this.onGround && !this.clinging && this.buffer > 0 && input.pressed[A.Jump] === 1 && !this.airDashSpent && !this.slamming) {
+      this.buffer = 0;
+      this.airDashSpent = true;
+      this.airDashT = this.airDashSteps;
+      this.airDashDir = input.moveX !== 0 ? (input.moveX > 0 ? 1 : -1) : this.facing;
+      this.facing = this.airDashDir;
+      this.iframes = Math.max(this.iframes, this.airDashIframes);
+      this.rising = false;
+      this.airDashes++;
+      this.sfx.play(S.airDash);
     }
     // Short hop: letting go of Jump while rising cuts the climb.
     if (this.rising && input.held[A.Jump] === 0 && this.vy < P.jumpCutVel) this.vy = P.jumpCutVel;
@@ -750,6 +781,8 @@ export class Player {
   // (decision 129).
   onSlashHit(): void {
     this.dust = Math.min(this.dustCap, this.dust + P.dustPerHit);
+    // Draft Dash (GDD 7 proposal): a melee hit in the air gives the dash back.
+    if (!this.onGround && CONFIG.dash.resetOnHit) this.airDashSpent = false;
     if (this.slashDir === SlashDir.Side) {
       this.recoil = this.recoilSteps;
       this.recoilDir = -this.slashFacing;

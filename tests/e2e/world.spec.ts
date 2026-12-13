@@ -329,3 +329,18 @@ test('batch 31: perfFight plays the Mu fight into phase 3, the Warden fight, the
   expect((await st(page)).fight.muOn).toBe(true);
   noErrors(errors);
 });
+
+// Batch 38: Draft Dash in the page: Space, then Space again in the air, dashes once.
+test('dash: Space in the air dashes once in the dash test room; landing gives it back', async ({ page }) => {
+  const errors = await boot(page);
+  await page.evaluate(() => (window as unknown as W).__game.dashTest());
+  await waitSteps(page, 20);
+  expect((await st(page)).dash.owned).toBe(true);
+  await page.keyboard.down('Space');
+  await waitSteps(page, 12);
+  await page.keyboard.up('Space');
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => (window as unknown as W).__game.state().dash.dashes === 1);
+  await page.waitForFunction(() => (window as unknown as W).__game.state().dash.spent === false, null, { timeout: 10_000 });
+  noErrors(errors);
+});

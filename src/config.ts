@@ -163,6 +163,20 @@ export const CONFIG = {
 
   // Clump Compress (batch 24; GDD 7: the Mothball Warden's gain). Down + Ability: a pellet on
   // the ground, a slam in the air. Numbers are studio proposals.
+  // Draft Dash (T2, GDD 7; batch 38, all values proposals): press Jump again in the air to
+  // dash straight along; holding Jump after it drifts as before.
+  dash: {
+    // Off: no dash even when owned.
+    on: true,
+    // Rush speed, px per step, and its length, s (about 165 px).
+    speed: 11,
+    dashS: 0.25,
+    // Untouchable for this long at its start, s.
+    iframeS: 0.08,
+    // One dash per airtime; landing and wall-cling give it back. A melee hit in the air does
+    // too (GDD 7 proposal).
+    resetOnHit: true,
+  },
   compress: {
     // Compress works at all once owned (switch for unapproved changes).
     on: true,
@@ -336,6 +350,8 @@ export const CONFIG = {
     stepRush: { peak: 0.32, layers: [{ wave: 'saw', f0: 900, f1: 260, dur: 0.16, gain: 0.6, attack: 0.01 }, { wave: 'tri', f0: 2800, f1: 1600, dur: 0.12, gain: 0.5 }] },
     // One Pin Flurry stab: a short bright jab.
     flurryStab: { peak: 0.3, layers: [{ wave: 'tri', f0: 1900, f1: 1300, dur: 0.06, gain: 1 }, { wave: 'sine', f0: 520, f1: 380, dur: 0.05, gain: 0.5 }] },
+    // Draft Dash (batch 38): a short rising gust.
+    airDash: { peak: 0.32, layers: [{ wave: 'saw', f0: 300, f1: 700, dur: 0.18, gain: 0.5, attack: 0.01 }, { wave: 'tri', f0: 1600, f1: 2600, dur: 0.14, gain: 0.5 }] },
     bossDown: { peak: 0.4, layers: [{ wave: 'tri', f0: 880, f1: 220, dur: 0.9, gain: 1, attack: 0.02, vibHz: 5, vibCents: 30 }, { wave: 'sine', f0: 1760, f1: 440, dur: 0.7, gain: 0.3, attack: 0.02 }] },
   },
 

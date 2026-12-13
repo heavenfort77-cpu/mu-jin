@@ -626,3 +626,22 @@ export const ROGUE_TEST: RoomDef = {
   dockX: -1,
   wardenX: -1,
 };
+
+// Draft Dash test room (batch 38, dev only: ?room=dash or #dash, never saved). Id 9 is outside
+// the real rooms. A 560 px chasm (a jump and a drift fall short; a dash in the middle carries
+// him over); its floor is 50 px lower, so a miss only drops him (decision 142). A lint nest
+// on the left, a mite on the far side to slash in the air. Box prototype.
+const DT_W = W * 2;
+const DT_GAP_L = 700;
+const DT_GAP_R = 1260;
+export const DASH_TEST: RoomDef = {
+  ...ROGUE_TEST,
+  id: 9 as RoomIdT,
+  w: DT_W,
+  solids: Float32Array.of(0, FLOOR, DT_GAP_L, H - FLOOR, DT_GAP_L, FLOOR + 50, DT_GAP_R - DT_GAP_L, H - FLOOR - 50, DT_GAP_R, FLOOR, DT_W - DT_GAP_R, H - FLOOR),
+  mites: Float32Array.of(1600),
+  hairballs: Float32Array.of(),
+  items: Float32Array.of(),
+  nestX: 160,
+};
+export const DASH_GAP = Float32Array.of(DT_GAP_L, DT_GAP_R);

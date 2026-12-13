@@ -1308,3 +1308,36 @@ perf scene must change to the Mu fight in batch 16 (rule 24).
 - Local: npm run check exit 0, unit 349/349, page 6210.9 kB (+882 kB; the clips). Watch:
   the handoff's 7.8 MB was measured slow; next voice batch should weigh moving clips to
   files beside the page.
+- CI run 89 attempt 2 (ebcb5a0, perf job only, the noise control): fps pooled stress 1.02,
+  mu 0.93 FAIL, warden 1.02; attempt 1 had mu 0.99, warden 0.93 FAIL. Same code: the
+  pooled fps gate swings 0.93-1.07 on this runner; the failing scene moved. Not loosened;
+  owner call (HANDOFF-session13).
+- CI run 90 (eb48c21, batches 34 and 37): checks PASS (unit 349/349, e2e 31/31, single file
+  6210.9 kB); perf: p95, worst, heap, fps pooled (stress 0.98, mu 1.01, warden 1.02), fights
+  played 6 of 6, sounds on 6 of 6, real GPU PASS; runner-cap control FAIL as always. Play page
+  republished from eb48c21, version 1797134408-4bf2.
+
+## T2 and T3 (owner, 2026-12-13 12:13: "do up T2 onward")
+Plan, design proposals and premortem: claude/T2-T3-Plan.md (project). Batches 38-46 T2,
+47-52 T3; box prototypes, one scope each.
+
+## Batch 38 (session 13, 2026-12-13): Draft Dash
+- Gain.Dash (index 24, save key "dash"; old saves load it as 0). CONFIG.dash (proposals): on;
+  speed 11 px per step for 0.25 s (about 165 px); untouchable 0.08 s at its start; resetOnHit.
+- Input (proposal): Jump pressed again in the air dashes, straight, toward the stick or
+  facing, gravity off for its length; holding Jump after it drifts as before. Not on a
+  wall-jump (stepCling takes the press first), not in coyote time (the press jumps), not as
+  a pellet or in a slam. One per airtime; given back at the top of the jump step on the
+  ground or a wall, and by a melee hit in the air (GDD 7 proposal). Sound airDash (tonal).
+- Found by the tests (fixed before commit): the give-back sat after the jump code, which had
+  already cleared onGround, so a jump on the first step after landing (a buffered jump) never
+  got the dash back. Moved to the top of stepJump.
+- Dev room #dash (?room=dash; id 9, never saved): a 560 px chasm whose floor is 50 px lower
+  (a miss only drops him), a nest, a mite on the far side. Hook dashTest(); state().dash.
+- tests/unit/dash.test.ts (7): a jump and drift fall in, a dash at the top crosses; once per
+  airtime, landing gives it back; straight and fast with i-frames; a wall-jump never dashes
+  and a cling gives it back; coyote time jumps; a melee hit gives it back; not owned or off,
+  none. e2e "dash" (Space in the air dashes once; landing gives it back).
+- Not yet: the Prism gives it in play (batch 41); art for the dash (box prototype); a
+  narrator line and tutorial (voice batch).
+- Local: npm run check exit 0, unit 357/357.

@@ -5,7 +5,7 @@ import { CONFIG, str, type StringKey } from './config';
 import { TestArena, type SceneName } from './arena/testArena';
 import { PerfBot, PerfFight } from './game/perfBot';
 import { ColdOpen } from './game/coldOpen';
-import { COMPRESS_TEST, ROGUE_TEST, RoomId, ROOMS } from './game/rooms';
+import { COMPRESS_TEST, ROGUE_TEST, DASH_TEST, RoomId, ROOMS } from './game/rooms';
 import { Gain, GAIN_KEYS } from './game/gains';
 import { World } from './game/world';
 import { Weapon } from './game/player';
@@ -62,10 +62,12 @@ const sandboxWarden = location.hash.includes('warden') || params.get('room') ===
 const sandboxCompress = location.hash.includes('compress') || params.get('room') === 'compress';
 // Rogue test room (batch 27, dev): the Safety Pin in hand, the Cloak and trinkets to pick up; no save.
 const sandboxRogue = location.hash.includes('rogue') || params.get('room') === 'rogue';
+// Batch 38: the Draft Dash test room (dev).
+const sandboxDash = location.hash.includes('dash') || params.get('room') === 'dash';
 // Mu phase 3 (batch 30, dev): #mu3 starts at R7's nest with every T1 gain (Compress
 // included), so the fight has three phases; no save.
 const sandboxMu3 = location.hash.includes('mu3') || params.get('room') === 'mu3';
-const save = new SaveStore(sandboxWarden || sandboxCompress || sandboxRogue || sandboxMu3 ? null : defaultStorage());
+const save = new SaveStore(sandboxWarden || sandboxCompress || sandboxRogue || sandboxMu3 || sandboxDash ? null : defaultStorage());
 const perf = new PerfMeter();
 const perfOn = perfRequested(location.search, location.hash);
 const loop = new FixedLoop(CONFIG.loop.stepHz, CONFIG.loop.maxDeltaS, CONFIG.loop.drawCapFps, CONFIG.loop.drawSlotToleranceMs);
@@ -210,7 +212,7 @@ const tierParam = params.get('tier');
 if (tierParam === 'desktop' || tierParam === 'phone') view.lock(tierParam as Rung, Number(params.get('pr') ?? '1.5'));
 view.fit();
 
-if (!save.boot() && !sandboxWarden && !sandboxCompress && !sandboxRogue && !sandboxMu3) ui.showNotice(str('save.failed'), 0, 8);
+if (!save.boot() && !sandboxWarden && !sandboxCompress && !sandboxRogue && !sandboxMu3 && !sandboxDash) ui.showNotice(str('save.failed'), 0, 8);
 speech.voiceOn = save.data.settings.voice;
 // Batch 11: the reduce-flash setting also turns off screen shake.
 world.reduceMotion = save.data.settings.reduceFlash;
@@ -294,6 +296,8 @@ function startPlay(): void {
     enterCompressTest();
   } else if (sandboxRogue) {
     enterRogueTest();
+  } else if (sandboxDash) {
+    enterDashTest();
   } else if (sandboxMu3) {
     enterMu3();
   } else if (sandboxWarden) {
@@ -384,6 +388,18 @@ function enterRogueTest(): void {
   mode = 'game';
   world.enter(ROGUE_TEST, 260);
   world.nestRoom = ROGUE_TEST;
+  bakeRoomNow();
+  inWorld = true;
+}
+
+// The Draft Dash test room: wall-jump and the dash owned (dev; also a test hook).
+function enterDashTest(): void {
+  coldOpen.skip();
+  for (const g of [Gain.Cling, Gain.Dash]) world.gains[g] = 1;
+  world.applyGains();
+  mode = 'game';
+  world.enter(DASH_TEST, 260);
+  world.nestRoom = DASH_TEST;
   bakeRoomNow();
   inWorld = true;
 }
@@ -679,6 +695,7 @@ const game = {
     humWrites: sfx.humWrites,
     rogue: { stepThroughs: world.player.stepThroughs, flurries: world.player.flurries, evades: world.player.evades, crits: world.crits, pockets: world.gear.pockets, worn: world.gear.mask(), pinX: world.pinX, abilityOn: input.abilityVisible },
     fight: { muOn: world.mu.on, muPhase: world.mu.phase, muPhases: world.mu.phases, muHeat: world.mu.heat, wardenOn: world.warden.fightOn, wardenHp: world.warden.members[0]!.hp, deaths: world.player.deaths, botSteps: perfBot.steps },
+    dash: { owned: world.player.airDash, dashes: world.player.airDashes, spent: world.player.airDashSpent },
     compress: { owned: world.player.compress, pellet: world.player.compressed, slamming: world.player.slamming, bodyH: world.player.bodyH, compresses: world.player.compresses, slams: world.player.slams, webBreaks: world.webBreaks },
     music: { fetches: musicFiles.fetches, fetchFailures: musicFiles.failures, on: music.available, playing: music.playing, decoded: music.decoded, held: music.decodedCount, errors: music.decodeErrors, starts: music.starts, stings: music.stings, duckWrites: music.duckWrites, evictions: music.evictions },
     caption: speech.currentKey,
@@ -748,6 +765,8 @@ const game = {
   // dev: the Compress test room (batch 24).
   compressTest: () => enterCompressTest(),
   rogueTest: () => enterRogueTest(),
+  // Batch 38: the Draft Dash test room (dev).
+  dashTest: () => enterDashTest(),
   enterRoom: (id: number, x: number, y?: number) => {
     mode = 'game';
     world.enter(ROOMS[id]!, x, y);

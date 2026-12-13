@@ -245,6 +245,7 @@ export class World {
   applyGains(): void {
     this.player.cling = this.gains[Gain.Cling] === 1;
     this.player.compress = this.gains[Gain.Compress] === 1;
+    this.player.airDash = this.gains[Gain.Dash] === 1;
     this.warden.done = this.gains[Gain.WardenDone] === 1;
     // Pockets reach 6 in T1 (GDD 6), once the Warden crumbles (studio assumption).
     this.gear.pockets = this.gains[Gain.WardenDone] === 1 ? CONFIG.rogue.pocketsT1 : CONFIG.knight.pockets;
