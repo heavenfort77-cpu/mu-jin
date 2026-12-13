@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import NARRATOR_KEYS from '../../clips/narrator/index.json';
 import { boot, noErrors, st, waitSteps, type W } from './helpers';
+
+// Read as a file: Playwright's Node loader needs an import attribute for JSON modules (run 108).
+const NARRATOR_KEYS = JSON.parse(readFileSync('clips/narrator/index.json', 'utf8')) as string[];
 
 // Batch 60 (decision 153, owner, 2026-12-13: no audio inside the page): narrator clips are
 // files beside index.html, fetched once each after the tap; none is a data block in the page.
