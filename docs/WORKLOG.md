@@ -2084,3 +2084,16 @@ Owner, 21:43: "find the problem. don keep fucking guessing and what else not pla
   Canvas 2D with no material textures or live lights; the 2D analogue that targets the measured cause is
   a sprite atlas (trim-sheet idea): fight sprites and effects baked once under the card, drawn as image
   copies in play, so far fewer kinds of GPU pipeline are needed. Not built; measure Mu's GPU work first.
+- Run 125 (fdc4702, trace, every GPU task >= 100 ms): pipeline preparation in Mu's remaining tasks is 4-22 ms
+  (was 509). Two kinds left. (a) Mu round 1 only, all 3 runners: "TaskList::addCommands / addRenderPass"
+  220-355 ms at about +4.0-4.2 s and +8.2-8.4 s; round 2: none. (b) macOS display backpressure
+  (Present / ApplyBackpressure::Metal) 105-467 ms in both rounds and in non-fight scenes.
+- Run 126 (dd2ea1b, trace with game events stamped): the +8.2-8.4 s Mu task comes 87-164 ms after the
+  caption "mu.habitNeedle" first shows, in all 3 runners; one mu4 task (175 ms) 87 ms after "mu.pattern".
+  The +4.0-4.2 s task has no stamped event in the 400 ms before (stamped: chapter, caption, Mu on/phase,
+  room, music).
+- 69g (game): the rehearsal drew several world frames per animation frame on the covered game canvas;
+  each draw opens with a full-view fill, which lets the canvas drop that frame's earlier draws unsent.
+  Each rehearsal draw is now followed by using the game canvas as an image source (into a 1 x 1 cleared
+  sink), which sends its recorded draws to the GPU. Counted (warmGpuFlushes = warmGpuDraws, gated).
+  Test of the idea: the trace's Mu round-1 +4 s task should be gone. The caption task is a separate item.

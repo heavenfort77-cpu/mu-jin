@@ -218,6 +218,7 @@ test('cold open plays to the imu line, then Continue skips it', async ({ page })
   expect(r.warmGpuEntries).toBeGreaterThan(0);
   expect(r.warmGpuDraws).toBeGreaterThan(0);
   expect(r.warmGpuSfx).toBe(0);
+  expect(r.warmGpuFlushes).toBe(r.warmGpuDraws);
   expect(r.scene).toBe('game');
   expect(await page.evaluate(() => (window as unknown as W).__game.plugsMatchGains())).toBe(true);
   expect((await page.evaluate(() => (window as unknown as W).__game.gains())).every((g) => g === 0)).toBe(true);

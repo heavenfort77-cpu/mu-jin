@@ -780,6 +780,7 @@ let warmGpuSteps = 0;
 let warmGpuDraws = 0;
 let warmGpuEntries = 0;
 let warmGpuCapped = false;
+let warmGpuFlushes = 0;
 // Sounds the real player played during the rehearsal (must stay 0: it is silent).
 let warmGpuSfx = 0;
 let rhSfx0 = 0;
@@ -874,15 +875,35 @@ function rhRun(w: World): void {
     warmGpuSteps++;
     if ((i + 1) % CONFIG.perf.warmGpuDrawEvery === 0) {
       w.draw(view.ctx, 1, view.backingScale, input.touchUi);
+      rhFlush();
       warmGpuDraws++;
     }
   }
   rhLeft -= n;
 }
 
+// Batch 69g: runs 125-126 still logged Mu's first-entry GPU jobs (220-355 ms, "addCommands",
+// about 4 s and 8 s in, all 3 runners, none in round 2) after the rehearsal, which drew
+// several world frames per animation frame on a canvas the loading card covers. Each frame's
+// draw starts with a full-view fill, which lets the canvas drop the earlier draws of that frame
+// unsent. Using the game canvas as an image source makes it send what it has recorded to the
+// GPU; a 1 x 1 sink, cleared first so it keeps nothing, takes the copy. Under the card only.
+let rhSink: OffscreenCanvasRenderingContext2D | null = null;
+function rhFlush(): void {
+  if (rhSink === null) {
+    if (typeof OffscreenCanvas === 'undefined') return;
+    rhSink = new OffscreenCanvas(1, 1).getContext('2d');
+    if (rhSink === null) return;
+  }
+  rhSink.clearRect(0, 0, 1, 1);
+  rhSink.drawImage(view.canvas, 0, 0, 1, 1);
+  warmGpuFlushes++;
+}
+
 // Drop the rehearsal World and set back everything it shared with the game.
 function endRehearsal(): void {
   rh = null;
+  rhSink = null;
   warmGpuSfx = sfx.played - rhSfx0;
   perfBot.stop(input);
   input.releaseAll();
@@ -1082,6 +1103,7 @@ const game = {
     warmGpuEntries,
     warmGpuCapped,
     warmGpuSfx,
+    warmGpuFlushes,
     humLevel: sfx.humLevel,
     humWrites: sfx.humWrites,
     rogue: { stepThroughs: world.player.stepThroughs, flurries: world.player.flurries, evades: world.player.evades, crits: world.crits, pockets: world.gear.pockets, worn: world.gear.mask(), pinX: world.pinX, abilityOn: input.abilityVisible },
