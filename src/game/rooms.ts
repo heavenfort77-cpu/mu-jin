@@ -34,6 +34,8 @@ export interface RoomDef {
   silverfish?: Float32Array;
   // Batch 47: Static Fleas, (x, y) pairs (each sits on the solid top at y).
   fleas?: Float32Array;
+  // Batch 48: Roach Sentinels' start x on the floor.
+  roaches?: Float32Array;
   // Tangled Hairballs' start x on the floor (batch 8b).
   hairballs: Float32Array;
   // Sunbeams as x, width pairs (floor to ceiling): drain Dust, charge the Lens's pips.
@@ -877,5 +879,18 @@ export const FLEA_TEST: RoomDef = {
   hairballs: Float32Array.of(),
   silverfish: Float32Array.of(),
   fleas: Float32Array.of(900, FLOOR, 1300, FLOOR, 1700, FLOOR),
+  items: Float32Array.of(),
+};
+
+// Batch 48: the Roach Sentinel test room (dev #roach, id 106): two roaches, and a floor of
+// brick bed behind where he meets the first (the gust's danger).
+export const ROACH_TEST: RoomDef = {
+  ...ROGUE_TEST,
+  id: 106 as RoomIdT,
+  hazards: Float32Array.of(300, FLOOR - 18, 160, 18),
+  mites: Float32Array.of(),
+  hairballs: Float32Array.of(),
+  silverfish: Float32Array.of(),
+  roaches: Float32Array.of(1000, 1500),
   items: Float32Array.of(),
 };

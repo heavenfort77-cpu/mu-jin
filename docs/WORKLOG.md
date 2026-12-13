@@ -1576,3 +1576,25 @@ Sweeps (t2sweep.test.ts): one run per profile flipped between win and loss with 
   average 7.5 s, novice 7.6 s, 0 hits, 3 shots, all popped; mutation (0.2 s tell) caught.
   e2e "flea" (CI).
 - Local: npm run check exit 0, unit 426/426, page 6244.3 kB.
+
+## Batch 48 (2026-12-13, T3): the Roach Sentinel
+- src/game/roach.ts (CONFIG.roach, proposals): patrols the floor, sees ahead (300 px, level
+  within 40). Its shell turns hits from the front (a puff, no Dust) except while it rests
+  after a slam or staggers; its back always takes them. Behind it within 160 px it turns
+  slowly (0.6 s, the window on its back). Ahead and near: tell 0.7 s on its body (rears up
+  to 1.5x, wings spread, a flash at the end; tellBig cue), then a slam (0.45 s): a standard
+  strike (4 wisps) within 40 px of its face in its first 6 steps, and a gust 280 px ahead and
+  120 px up that shoves him 5 px/step along its facing (times his knock factor; never into a
+  solid; a pellet holds). Rest 1.0 s. 6 needle hits. Pool 6; spawnAt() ready for batch 51.
+- New sound roachSlam (low thud plus a 1-4 kHz gust hiss, proposal). Room field roaches.
+- Dev: #roach test room (id 106, two roaches, a brick bed behind the meeting point), hook
+  roachTest(), state().world roaches / roachSlams. Tell-quiet flag includes it.
+- Finding while testing: after a gust he lands about 230 px off, so the 1.0 s rest is not
+  reachable face on; the way in is its back (jump it, 27 px reared). Owner call if the rest
+  should be a front window too.
+- tests/unit/roach.test.ts (8): tell at least 0.4 s then the strike (4); gust shoves him more
+  than 0.8 x 5 x 27 px, a pellet 0; shell and back; the slow turn; bots (vault, slash its
+  back): expert 5.2 s, average 5.3 s, novice 5.3 s, 0 hits; mutation (0.2 s tell) caught.
+  e2e "roach" (CI).
+- Run 94 (7095e78): checks PASS (unit 418/418, e2e 38/38); perf running.
+- Local: npm run check exit 0, unit 435/435, page 6250.1 kB.

@@ -364,6 +364,8 @@ export const CONFIG = {
     // Batch 44: the Focus beam (a bright sustained tone) and the Goggles' ward (a glassy tick).
     focusBeam: { peak: 0.35, layers: [{ wave: 'sine', f0: 1760, f1: 1760, dur: 0.25, gain: 1, attack: 0.02 }, { wave: 'tri', f0: 880, f1: 660, dur: 0.25, gain: 0.5 }] },
     wardTick: { peak: 0.25, layers: [{ wave: 'sine', f0: 3000, f1: 2600, dur: 0.06, gain: 1 }, { wave: 'tri', f0: 1500, f1: 1400, dur: 0.05, gain: 0.4 }] },
+    // Batch 48 (proposal): the Roach Sentinel's slam, a low thud with a 1-4 kHz gust hiss.
+    roachSlam: { peak: 0.45, layers: [{ wave: 'sine', f0: 140, f1: 60, dur: 0.22, gain: 1, attack: 0.005 }, { wave: 'saw', f0: 1200, f1: 2800, dur: 0.3, gain: 0.35, attack: 0.04 }] },
     bossDown: { peak: 0.4, layers: [{ wave: 'tri', f0: 880, f1: 220, dur: 0.9, gain: 1, attack: 0.02, vibHz: 5, vibCents: 30 }, { wave: 'sine', f0: 1760, f1: 440, dur: 0.7, gain: 0.3, attack: 0.02 }] },
   },
 
@@ -744,6 +746,49 @@ export const CONFIG = {
     colFlea: '#5d4f6e',
     colGlow: '#9fd8ff',
     colOrb: '#cfefff',
+  },
+
+  // Batch 48 (T3): the Roach Sentinel (GDD 8, armoured). Values are proposals.
+  roach: {
+    // Body half-width and height, px; needle hits to kill.
+    halfW: 22,
+    h: 18,
+    hp: 6,
+    walkSpeed: 0.6,
+    // Notices him ahead within this many px, level within levelY; behind within behindX it
+    // turns slowly (turnS) to face him: the window on its back.
+    noticeX: 300,
+    levelY: 40,
+    behindX: 160,
+    turnS: 0.6,
+    // The tell (rears up, wings spread), s (fairness: at least 0.4 s); the slam's length, s,
+    // and the steps of it the strike lands in.
+    tellS: 0.7,
+    slamS: 0.45,
+    strikeSteps: 6,
+    // The strike: reach past its face, px, and above its reared height; wisps (standard).
+    slamPx: 40,
+    slamUpPx: 10,
+    slamWisps: 4,
+    // The gust: reach past its face and height above the floor, px; shove, px per step
+    // (times his knock factor). A pellet is not shoved.
+    gustPx: 280,
+    gustH: 120,
+    gustPush: 5,
+    // Rest after a slam (its front is open then), s.
+    restS: 1.0,
+    contactWisps: 2,
+    knockVx: 3,
+    staggerS: 0.25,
+    motes: 4,
+    pool: 6,
+    // Tell pose: reared height factor, wings out each side, px; colours.
+    tellSy: 1.5,
+    wingPx: 14,
+    colRoach: '#4b3527',
+    colShell: '#2d1f17',
+    colWing: '#8a6a4c',
+    colGust: '#ddd6c8',
   },
 
   // Batch 8b: the Tangled Hairball (GDD 8, T0 bruiser). Values are proposals.

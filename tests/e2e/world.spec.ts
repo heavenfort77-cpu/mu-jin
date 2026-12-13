@@ -435,3 +435,13 @@ test('flea: the test room plays; fleas shoot their orbs without errors', async (
   expect((await st(page)).world.room).toBe(105);
   noErrors(errors);
 });
+
+// Batch 48: #roach, the Roach Sentinel test room: a roach rears, slams and gusts, drawn.
+test('roach: the test room plays; a roach slams and its gust draws without errors', async ({ page }) => {
+  const errors = await boot(page);
+  await page.evaluate(() => (window as unknown as W).__game.roachTest());
+  await page.waitForFunction(() => (window as unknown as W).__game.state().world.roachSlams > 0, null, { timeout: 60_000, polling: 250 });
+  await waitSteps(page, 60);
+  expect((await st(page)).world.room).toBe(106);
+  noErrors(errors);
+});

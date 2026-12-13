@@ -14,6 +14,7 @@ import { BState, Hairballs, Kind, KINDS, type Strand } from './hairballs';
 import { Mites, MState, type Mite } from './mites';
 import { FState, Silverfish } from './silverfish';
 import { Fleas, LState } from './flea';
+import { Roaches, RState } from './roach';
 import { Cause, Player, PState, SlashDir, Weapon } from './player';
 import { Den } from './den';
 import { Warden } from './warden';
@@ -43,6 +44,7 @@ const P = CONFIG.player;
 const M = CONFIG.mite;
 const SF = CONFIG.silverfish;
 const FL = CONFIG.flea;
+const RO = CONFIG.roach;
 const RM = CONFIG.remnant;
 const B = CONFIG.hairball;
 const E = CONFIG.elite;
@@ -87,6 +89,8 @@ export class World {
   readonly fish = new Silverfish();
   // Batch 47: Static Fleas and their spark orbs (T3).
   readonly fleas = new Fleas();
+  // Batch 48: Roach Sentinels (T3).
+  readonly roaches = new Roaches();
   readonly hairballs = new Hairballs();
   readonly arena = new Arena();
   readonly den = new Den();
@@ -243,6 +247,7 @@ export class World {
     this.mites.spawnRoom(room);
     this.fish.spawnRoom(room);
     this.fleas.spawnRoom(room);
+    this.roaches.spawnRoom(room);
     this.hairballs.spawnRoom(room);
     this.arena.spawn(room, this.hairballs);
     this.den.spawn(room, this.hairballs);
@@ -344,6 +349,8 @@ export class World {
     this.mites.step(this.room, p.x, p.y);
     this.fish.step(this.room, p.x, p.y);
     this.fleas.step(this.room, p.x, p.y);
+    this.roaches.step(this.room, p.x, p.y);
+    this.stepGusts();
     this.hairballs.step(this.room, p.x, p.y);
     this.shakeMites();
     if (p.state === PState.Play) {
@@ -458,6 +465,7 @@ export class World {
     if (this.miteHits(b, id, n, bolt) && bolt) return true;
     if (this.fishHits(b, id, n, bolt) && bolt) return true;
     if (this.fleaHits(b, id, n, bolt) && bolt) return true;
+    if (this.roachHits(b, id, n, bolt) && bolt) return true;
     if (this.hairballHits(b, id, n, bolt) && bolt) return true;
     // The needle and bolts cut strands in the air.
     const st = this.hairballs.strands.active;
@@ -570,6 +578,53 @@ export class World {
       if (bolt) return true;
     }
     return false;
+  }
+
+  // Batch 48: a Roach Sentinel's shell turns hits from the front unless it rests after a slam
+  // (a puff, no Dust); from behind they land.
+  private roachHits(b: Float32Array, id: number, n: number, bolt: boolean): boolean {
+    const a = this.roaches.pool.active;
+    for (let i = this.roaches.pool.count - 1; i >= 0; i--) {
+      const r = a[i]!;
+      if (r.hitBy === id) continue;
+      if (r.x + RO.halfW < b[0]! || r.x - RO.halfW > b[0]! + b[2]!) continue;
+      if (r.y < b[1]! || r.y - RO.h > b[1]! + b[3]!) continue;
+      r.hitBy = id;
+      if (!this.roaches.lands(r, this.player.x)) {
+        this.sfx.play(S.feltPuff);
+        if (bolt) return true;
+        continue;
+      }
+      const nn = this.critN(n, bolt, r.x, r.dir);
+      this.fleckBurst(r.x, r.y - RO.h / 2);
+      this.paid(bolt, nn, r.x, r.y - RO.h / 2);
+      const rx = r.x;
+      const ry = r.y;
+      for (let k = 0; k < nn; k++) {
+        if (!this.roaches.hurt(r, this.player.x)) continue;
+        this.killed(rx, ry, RO.motes);
+        break;
+      }
+      if (bolt) return true;
+    }
+    return false;
+  }
+
+  // Batch 48: a slamming Roach's gust shoves him along its facing (a pellet holds), never
+  // into a solid or past the room's walls.
+  private stepGusts(): void {
+    const p = this.player;
+    if (p.compressed || p.state !== PState.Play) return;
+    const a = this.roaches.pool.active;
+    for (let i = 0; i < this.roaches.pool.count; i++) {
+      const g = this.roaches.gustAt(a[i]!, p.x, p.y);
+      if (g === 0) continue;
+      const nx = p.x + g * p.knockK;
+      if (this.inSolid(nx, p.y - 1) || this.inSolid(nx, p.coreY())) continue;
+      p.x = nx;
+      p.clampToRoom(this.room);
+      this.roaches.gusted++;
+    }
   }
 
   // Batch 47: a Static Flea takes every hit (no armour); a slash or a bolt pops its orbs.
@@ -800,6 +855,22 @@ export class World {
       p.hurt(f.state === FState.Lunge ? SF.lungeWisps : SF.contactWisps, f.x);
       return;
     }
+    const ra = this.roaches.pool.active;
+    for (let i = 0; i < this.roaches.pool.count; i++) {
+      const o = ra[i]!;
+      const sw = this.roaches.slamHit(o, p.x, cy, r);
+      if (sw > 0) {
+        p.cause = Cause.Mite;
+        p.hurt(sw, o.x);
+        return;
+      }
+      if (o.state === RState.Stagger) continue;
+      if (p.x + r < o.x - RO.halfW || p.x - r > o.x + RO.halfW) continue;
+      if (cy + r < o.y - RO.h || cy - r > o.y) continue;
+      p.cause = Cause.Mite;
+      p.hurt(RO.contactWisps, o.x);
+      return;
+    }
     const la = this.fleas.pool.active;
     for (let i = 0; i < this.fleas.pool.count; i++) {
       const f = la[i]!;
@@ -906,6 +977,7 @@ export class World {
     this.mites.spawnRoom(this.room);
     this.fish.spawnRoom(this.room);
     this.fleas.spawnRoom(this.room);
+    this.roaches.spawnRoom(this.room);
     this.hairballs.spawnRoom(this.room);
     this.arena.spawn(this.room, this.hairballs);
     this.den.spawn(this.room, this.hairballs);
@@ -1582,6 +1654,7 @@ export class World {
     calls += this.drawMites(ctx, alpha);
     calls += this.drawFish(ctx, alpha);
     calls += this.drawFleas(ctx, alpha);
+    calls += this.drawRoaches(ctx, alpha);
     calls += this.drawHairballs(ctx, alpha);
     calls += this.drawBits(ctx, alpha);
     calls += this.drawRemnant(ctx);
@@ -1719,6 +1792,47 @@ export class World {
       ctx.fillRect(f.dir > 0 ? x + dx + w / 6 : x + dx - w / 2, f.y - h, w / 3, h);
     }
     return n;
+  }
+
+  // Batch 48: Roach Sentinels, box prototype. The tell is a pose on its body: it rears up and
+  // its wings spread, then one short flash (decision 137). The slam's gust is the attack
+  // itself: streaks along the floor ahead while it blows.
+  private drawRoaches(ctx: CanvasRenderingContext2D, alpha: number): number {
+    const a = this.roaches.pool.active;
+    const n = this.roaches.pool.count;
+    const flashS = CONFIG.tells.flashS;
+    const tellSteps = this.roaches.tellSteps;
+    let calls = 0;
+    for (let i = 0; i < n; i++) {
+      const o = a[i]!;
+      const x = o.px + (o.x - o.px) * alpha;
+      const tell = o.state === RState.Tell;
+      const reared = tell || o.state === RState.Slam;
+      const k = tell ? Math.min(1, o.t / (tellSteps * 0.6)) : reared ? 1 : 0;
+      const h = RO.h * (1 + (RO.tellSy - 1) * k);
+      if (k > 0) {
+        ctx.fillStyle = RO.colWing;
+        ctx.fillRect(x - RO.halfW - RO.wingPx * k, o.y - h, RO.halfW * 2 + RO.wingPx * 2 * k, h * 0.5);
+        calls++;
+      }
+      const flash = tell && o.t >= tellSteps - Math.round(flashS * HZ);
+      ctx.fillStyle = flash ? W.colMiteFlash : RO.colRoach;
+      ctx.fillRect(x - RO.halfW, o.y - h, RO.halfW * 2, h);
+      // The shell: a darker plate over its front half.
+      ctx.fillStyle = RO.colShell;
+      ctx.fillRect(o.dir > 0 ? x : x - RO.halfW, o.y - h, RO.halfW, h);
+      calls += 2;
+      if (o.state === RState.Slam) {
+        ctx.fillStyle = RO.colGust;
+        const ph = (o.t * 9) % 60;
+        for (let s = 0; s < 4; s++) {
+          const gx = x + o.dir * (RO.halfW + ph + s * 60);
+          ctx.fillRect(o.dir > 0 ? gx : gx - 30, o.y - 20 - s * 22, 30, 3);
+        }
+        calls++;
+      }
+    }
+    return calls;
   }
 
   // Batch 47: Static Fleas, box prototype. The tell is a pose on its body: it crouches and

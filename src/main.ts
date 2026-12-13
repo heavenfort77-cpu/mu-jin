@@ -5,7 +5,7 @@ import { CONFIG, str, type StringKey } from './config';
 import { TestArena, type SceneName } from './arena/testArena';
 import { PerfBot, PerfFight } from './game/perfBot';
 import { ColdOpen } from './game/coldOpen';
-import { COMPRESS_TEST, ROGUE_TEST, DASH_TEST, MAGE_TEST, FLEA_TEST, RoomId, ROOMS } from './game/rooms';
+import { COMPRESS_TEST, ROGUE_TEST, DASH_TEST, MAGE_TEST, FLEA_TEST, ROACH_TEST, RoomId, ROOMS } from './game/rooms';
 import { Gain, GAIN_KEYS } from './game/gains';
 import { World } from './game/world';
 import { Weapon } from './game/player';
@@ -68,12 +68,14 @@ const sandboxDash = location.hash.includes('dash') || params.get('room') === 'da
 const sandboxMage = location.hash.includes('mage') || params.get('room') === 'mage';
 // Batch 47: the Static Flea test room (dev).
 const sandboxFlea = location.hash.includes('flea') || params.get('room') === 'flea';
+// Batch 48: the Roach Sentinel test room (dev).
+const sandboxRoach = location.hash.includes('roach') || params.get('room') === 'roach';
 // Mu phase 3 (batch 30, dev): #mu3 starts at R7's nest with every T1 gain (Compress
 // included), so the fight has three phases; no save.
 const sandboxMu3 = location.hash.includes('mu3') || params.get('room') === 'mu3';
 // Batch 45 (dev): #mu4 is #mu3 plus Draft Dash, so the fight has four phases.
 const sandboxMu4 = location.hash.includes('mu4') || params.get('room') === 'mu4';
-const save = new SaveStore(sandboxWarden || sandboxCompress || sandboxRogue || sandboxMu3 || sandboxMu4 || sandboxDash || sandboxMage || sandboxFlea ? null : defaultStorage());
+const save = new SaveStore(sandboxWarden || sandboxCompress || sandboxRogue || sandboxMu3 || sandboxMu4 || sandboxDash || sandboxMage || sandboxFlea || sandboxRoach ? null : defaultStorage());
 const perf = new PerfMeter();
 const perfOn = perfRequested(location.search, location.hash);
 const loop = new FixedLoop(CONFIG.loop.stepHz, CONFIG.loop.maxDeltaS, CONFIG.loop.drawCapFps, CONFIG.loop.drawSlotToleranceMs);
@@ -218,7 +220,7 @@ const tierParam = params.get('tier');
 if (tierParam === 'desktop' || tierParam === 'phone') view.lock(tierParam as Rung, Number(params.get('pr') ?? '1.5'));
 view.fit();
 
-if (!save.boot() && !sandboxWarden && !sandboxCompress && !sandboxRogue && !sandboxMu3 && !sandboxMu4 && !sandboxDash && !sandboxMage && !sandboxFlea) ui.showNotice(str('save.failed'), 0, 8);
+if (!save.boot() && !sandboxWarden && !sandboxCompress && !sandboxRogue && !sandboxMu3 && !sandboxMu4 && !sandboxDash && !sandboxMage && !sandboxFlea && !sandboxRoach) ui.showNotice(str('save.failed'), 0, 8);
 speech.voiceOn = save.data.settings.voice;
 // Batch 11: the reduce-flash setting also turns off screen shake.
 world.reduceMotion = save.data.settings.reduceFlash;
@@ -308,6 +310,8 @@ function startPlay(): void {
     enterMageTest();
   } else if (sandboxFlea) {
     enterFleaTest();
+  } else if (sandboxRoach) {
+    enterRoachTest();
   } else if (sandboxMu3 || sandboxMu4) {
     enterMu3(sandboxMu4);
   } else if (sandboxWarden) {
@@ -444,6 +448,21 @@ function enterFleaTest(): void {
   inWorld = true;
 }
 
+// The Roach Sentinel test room: the Needle in hand, wall-jump, Compress (dev; a test hook).
+function enterRoachTest(): void {
+  coldOpen.skip();
+  for (const g of [Gain.Cling, Gain.WardenDone, Gain.Compress]) world.gains[g] = 1;
+  world.applyGains();
+  world.player.weapon = Weapon.Needle;
+  world.applyLoadout();
+  mode = 'game';
+  // In sight of the first roach (1000), facing him.
+  world.enter(ROACH_TEST, 760);
+  world.nestRoom = ROACH_TEST;
+  bakeRoomNow();
+  inWorld = true;
+}
+
 function begin(): void {
   if (phase !== 'tap') return;
   audio.unlock();
@@ -487,7 +506,7 @@ function step(dt: number): void {
     const abilityOn = world.abilityOwned();
     if (abilityOn !== input.abilityVisible) input.setAbilityVisible(abilityOn);
     sfx.setHum(humFor(Math.abs(world.mu.x - world.player.x), world.mu.on));
-    speech.tellActive = world.mites.anyTell() || world.fish.anyTell() || world.fleas.anyTell() || world.prism.anyTell() || world.hairballs.anyTell() || world.traps.anyTell() || world.mu.anyTell() || world.warden.anyWindup();
+    speech.tellActive = world.mites.anyTell() || world.fish.anyTell() || world.fleas.anyTell() || world.roaches.anyTell() || world.prism.anyTell() || world.hairballs.anyTell() || world.traps.anyTell() || world.mu.anyTell() || world.warden.anyWindup();
     speech.fightPeak = speech.tellActive && (world.mu.on || world.den.fightOn || world.arena.fightOn || world.warden.fightOn || world.prism.fightOn);
   } else if (mode === 'game' && phase === 'play') {
     coldOpen.step(input, dt, gameTime);
@@ -662,6 +681,9 @@ const game = {
       fleas: world.fleas.pool.count,
       fleaShots: world.fleas.shots,
       orbsPopped: world.fleas.popped,
+      // Batch 48: roaches alive, slams.
+      roaches: world.roaches.pool.count,
+      roachSlams: world.roaches.slams,
       wardenFight: world.warden.fightOn,
       chapterOn: world.doc.blocking(),
       wardenStrikes: world.warden.strikes,
@@ -818,6 +840,8 @@ const game = {
   mageTest: () => enterMageTest(),
   // Batch 47: the Static Flea test room (dev).
   fleaTest: () => enterFleaTest(),
+  // Batch 48: the Roach Sentinel test room (dev).
+  roachTest: () => enterRoachTest(),
   // Batch 45 (dev): Mu's Heat to the start of phase n (a running fight only).
   muToPhase: (n: number) => world.mu.toPhase(n),
   enterRoom: (id: number, x: number, y?: number) => {
