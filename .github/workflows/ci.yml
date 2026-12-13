@@ -141,6 +141,8 @@ jobs:
       - run: npm ci
       - run: npm run -s build
       - run: npx playwright install chromium
+      # Batch 69b: unminified, so the profiler's samples name our functions (measurement only).
+      - run: npx vite build --minify false
       - name: trace of the perf gate round 1 (measurement only, not a gate)
         shell: bash
         run: |

@@ -20,7 +20,69 @@ const FIGHTS = new Set<string>(['mu', 'warden', 'mu4', 'rush', 'prism']);
 // Pages per job: each replays round 1 in a fresh page (the first play of each fight).
 const PAGES = 2;
 
-type Ev = { name: string; cat: string; ph: string; ts: number; dur?: number; pid: number; tid: number; args?: { name?: string } };
+type Frame = { functionName: string; url: string; lineNumber: number; columnNumber: number };
+type PNode = { id: number; callFrame: Frame; parent?: number };
+type Ev = {
+  name: string;
+  cat: string;
+  ph: string;
+  ts: number;
+  dur?: number;
+  tdur?: number;
+  pid: number;
+  tid: number;
+  id?: string;
+  args?: { name?: string; data?: { startTime?: number; cpuProfile?: { nodes?: PNode[]; samples?: number[] }; timeDeltas?: number[] } };
+};
+
+// Batch 69b: run 119 (948fbaf) traced 5 long frames; inside each, one FunctionCall (our
+// rAF callback) ran the whole frame with no GC, compile, canvas or GPU event of 1 ms or more.
+// Two facts name what that time was: the slice's thread time (tdur: CPU the main thread got;
+// far below dur means the thread was not running) and the V8 sampling profiler's samples
+// inside the frame (which functions, or '(program)' native work, or '(garbage collector)').
+type Sample = { t: number; node: number };
+function profileSamples(evs: Ev[], pid: number, tid: number): { samples: Sample[]; nodes: Map<number, PNode> } {
+  const nodes = new Map<number, PNode>();
+  const start = new Map<string, number>();
+  const last = new Map<string, number>();
+  const samples: Sample[] = [];
+  for (const e of evs) {
+    if (e.pid !== pid || e.tid !== tid || e.id === undefined) continue;
+    if (e.name === 'Profile' && e.args?.data?.startTime !== undefined) start.set(e.id, e.args.data.startTime);
+  }
+  for (const e of evs) {
+    if (e.name !== 'ProfileChunk' || e.pid !== pid || e.id === undefined) continue;
+    const d = e.args?.data;
+    if (d === undefined) continue;
+    for (const n of d.cpuProfile?.nodes ?? []) nodes.set(n.id, n);
+    const ids = d.cpuProfile?.samples ?? [];
+    const deltas = d.timeDeltas ?? [];
+    let t = last.get(e.id) ?? start.get(e.id) ?? e.ts;
+    for (let i = 0; i < ids.length; i++) {
+      t += deltas[i] ?? 0;
+      samples.push({ t, node: ids[i]! });
+    }
+    last.set(e.id, t);
+  }
+  return { samples, nodes };
+}
+
+function frameName(n: PNode | undefined): string {
+  if (n === undefined) return '?';
+  const f = n.callFrame;
+  const file = f.url === '' ? '' : f.url.slice(f.url.lastIndexOf('/') + 1);
+  return (f.functionName || '(anon)') + (file === '' ? '' : `@${file}:${f.lineNumber + 1}:${f.columnNumber + 1}`);
+}
+
+function stackOf(nodes: Map<number, PNode>, id: number, depth: number): string {
+  const parts: string[] = [];
+  let n = nodes.get(id);
+  for (let k = 0; k < depth && n !== undefined; k++) {
+    parts.push(frameName(n));
+    n = n.parent === undefined ? undefined : nodes.get(n.parent);
+  }
+  return parts.join(' < ');
+}
 
 const LONG_MS = 25;
 const WRAPPERS = new Set(['ThreadControllerImpl::RunTask', 'RunTask', 'FireAnimationFrame', 'TaskQueueManager::ProcessTaskFromWorkQueue', 'MessageLoop::RunTask']);
@@ -55,9 +117,18 @@ function report(tag: string, raw: Buffer): number {
   const gpuIds = threadOf(evs, 'CrGpuMain');
   const gpu = evs.filter((e) => e.ph === 'X' && typeof e.dur === 'number' && gpuIds.some((g) => g.pid === e.pid && g.tid === e.tid));
   const frames = main.filter((e) => e.name === 'FireAnimationFrame');
+  const prof = profileSamples(evs, best.pid, best.tid);
+  // Parent links: V8 gives children lists in some versions, parent ids in others.
+  for (const n of prof.nodes.values()) {
+    const kids = (n as unknown as { children?: number[] }).children ?? [];
+    for (const c of kids) {
+      const k = prof.nodes.get(c);
+      if (k !== undefined && k.parent === undefined) k.parent = n.id;
+    }
+  }
   const long = frames.filter((e) => e.dur! >= LONG_MS * 1000);
   const t0 = frames.length > 0 ? frames[0]!.ts : 0;
-  console.log(`TRACE ${tag} frames=${frames.length} long(>=${LONG_MS}ms)=${long.length} gpuThreadEvents=${gpu.length} (events ${evs.length})`);
+  console.log(`TRACE ${tag} frames=${frames.length} long(>=${LONG_MS}ms)=${long.length} gpuThreadEvents=${gpu.length} profileSamples=${prof.samples.length} (events ${evs.length})`);
   for (const f of long) {
     const end = f.ts + f.dur!;
     const inner = main.filter((e) => e !== f && e.ts >= f.ts && e.ts + e.dur! <= end && !WRAPPERS.has(e.name) && e.dur! >= 1000);
@@ -78,7 +149,24 @@ function report(tag: string, raw: Buffer): number {
       .map((e) => `${e.name}=${(e.dur! / 1000).toFixed(1)}`)
       .join(' ');
     const kinds = Object.entries(byKind).map(([k, v]) => `${k}=${v.toFixed(1)}`).join(' ');
-    console.log(`TRACE ${tag} long +${((f.ts - t0) / 1000).toFixed(0)}ms dur=${(f.dur! / 1000).toFixed(1)}ms | ${kinds || 'no gc/compile/draw/audio >=1ms'} | main: ${top || '-'} | gpu: ${g || '-'}`);
+    const call = main.filter((e) => e.name === 'FunctionCall' && e.ts >= f.ts && e.ts + e.dur! <= end).sort((a, b) => b.dur! - a.dur!)[0];
+    const cpu = call === undefined ? 'no FunctionCall' : `FunctionCall dur=${(call.dur! / 1000).toFixed(1)}ms thread-cpu=${call.tdur === undefined ? '?' : (call.tdur / 1000).toFixed(1) + 'ms'}`;
+    const self = new Map<string, number>();
+    const stacks = new Map<string, number>();
+    let ns = 0;
+    for (const sm of prof.samples) {
+      if (sm.t < f.ts || sm.t > end) continue;
+      ns++;
+      const name = frameName(prof.nodes.get(sm.node));
+      self.set(name, (self.get(name) ?? 0) + 1);
+      const st = stackOf(prof.nodes, sm.node, 4);
+      stacks.set(st, (stacks.get(st) ?? 0) + 1);
+    }
+    const topSelf = [...self.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${k} x${v}`).join(' ; ');
+    const topStack = [...stacks.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `[${k}] x${v}`).join(' ; ');
+    console.log(`TRACE ${tag} long +${((f.ts - t0) / 1000).toFixed(0)}ms dur=${(f.dur! / 1000).toFixed(1)}ms | ${cpu} | ${kinds || 'no gc/compile/draw/audio >=1ms'} | main: ${top || '-'} | gpu: ${g || '-'}`);
+    console.log(`TRACE ${tag} long +${((f.ts - t0) / 1000).toFixed(0)}ms samples=${ns} self: ${topSelf || '-'}`);
+    console.log(`TRACE ${tag} long +${((f.ts - t0) / 1000).toFixed(0)}ms stacks: ${topStack || '-'}`);
   }
   return long.length;
 }
@@ -87,7 +175,7 @@ test('trace: the perf gate round 1 (every scene, settle and off/on pairs), fresh
   test.skip(process.env.PERF_TRACE !== '1', 'dispatch only');
   test.setTimeout(1_800_000);
   const shard = process.env.PERF_SHARD ?? '0';
-  const cats = ['devtools.timeline', 'v8', 'v8.execute', 'disabled-by-default-v8.gc', 'disabled-by-default-v8.compile', 'blink', 'gpu', 'webaudio'];
+  const cats = ['devtools.timeline', 'v8', 'v8.execute', 'disabled-by-default-v8.gc', 'disabled-by-default-v8.compile', 'blink', 'gpu', 'webaudio', 'disabled-by-default-v8.cpu_profiler'];
   let total = 0;
   for (let pg = 1; pg <= PAGES; pg++) {
     const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1 });
