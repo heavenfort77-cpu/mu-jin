@@ -4,6 +4,7 @@
 // lens glint, and the side brush raised before a flick or an edge clean.
 
 import { CONFIG } from '../config';
+import { Kit, type FeltArt } from './felt';
 
 const C = CONFIG.coldOpen;
 const T = CONFIG.tells;
@@ -15,6 +16,11 @@ let muSprite: CanvasImageSource | null = null;
 let muCellW = 0;
 let muCellH = 0;
 let muScale = 1;
+// Batch 110: the kit for Mu's lens, slit, intake, brush and glint (null = the box shapes).
+let fx: FeltArt | null = null;
+export function setMuFx(art: FeltArt | null): void {
+  fx = CONFIG.felt.kit.fxOn && art !== null ? art : null;
+}
 // Batch 89: Mu's felt wheel in the bits atlas (cell x, y, size px; box size room px).
 let wheelSprite: CanvasImageSource | null = null;
 let wheelSx = 0;
@@ -89,6 +95,11 @@ export function drawMuBody(ctx: CanvasRenderingContext2D, x: number, floorY: num
   let calls = 2 + drawWheels(ctx, bx, floorY, k.wheelA);
   const lensX = bx + face * (C.muW / 2 - C.lensInsetPx);
   const lensY = top + C.muH * 0.45;
+  if (fx !== null) {
+    calls += drawMuFx(ctx, fx, bx, top, floorY, face, lensX, lensY, k);
+    ctx.restore();
+    return calls;
+  }
   ctx.fillStyle = k.lensRed ? C.colLensTell : C.colLens;
   ctx.beginPath();
   ctx.arc(lensX, lensY, C.lensR, 0, Math.PI * 2);
@@ -124,6 +135,29 @@ export function drawMuBody(ctx: CanvasRenderingContext2D, x: number, floorY: num
     calls += 2;
   }
   ctx.restore();
+  return calls;
+}
+
+// Batch 110: the same tells in glass, LEDs and bristle, in the same rects as the box shapes.
+function drawMuFx(ctx: CanvasRenderingContext2D, a: FeltArt, bx: number, top: number, floorY: number, face: number, lensX: number, lensY: number, k: MuLook): number {
+  const lr = C.lensR + 2;
+  let calls = a.drawKitBox(ctx, k.lensRed ? Kit.MuLensRed : Kit.MuLens, lensX - lr, lensY - lr, lr * 2, lr * 2);
+  if (k.slit) calls += a.drawKitBox(ctx, Kit.MuSlit, bx + k.slitOff - T.muSlitW / 2, top - C.turretH * 0.7 - 1, T.muSlitW, C.turretH * 0.3 + 2);
+  if (k.intake > 0) {
+    const w = M.intakeW * k.intake;
+    const fx0 = bx + (face * C.muW) / 2;
+    calls += a.drawKitBox(ctx, k.plug ? Kit.MuClog : k.intakeGlow ? Kit.MuIntakeGlow : Kit.MuIntake, face > 0 ? fx0 - w : fx0, floorY - T.muWheelR * 2 - M.intakeH, w, M.intakeH);
+  }
+  if (k.brush > 0) {
+    const ax = bx + face * (C.muW / 2 - C.brushInsetPx);
+    const len = C.brushPx * k.brush;
+    calls += a.drawKitBox(ctx, Kit.BrushArm, ax - 3, floorY - C.brushRootPx - len, 6, len);
+    calls += a.drawKitBox(ctx, Kit.BrushHead, ax - C.brushTuftPx / 2 - 2, floorY - C.brushRootPx - len - 6, C.brushTuftPx + 4, 8);
+  }
+  if (k.glint) {
+    const g = C.lensR * 3.2 + 4;
+    calls += a.drawKitBox(ctx, Kit.MuGlint, lensX - g / 2, lensY - g / 2, g, g);
+  }
   return calls;
 }
 

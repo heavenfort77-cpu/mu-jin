@@ -2247,6 +2247,12 @@ export const CONFIG = {
       gateLint: ['#1e1714', '#4a3e36', '#8c7d6e'],
       gateStrands: 420,
       pickOn: true,
+      // Batch 110: attack and effect shapes in felt and light, each in the old shape's rect
+      // (tells, timings and hit boxes unchanged). The Prism's light (r,g,b).
+      fxOn: true,
+      fxLightRgb: '255,242,184',
+      // The warm-air shimmer's wisps, alpha (the old bands were 0.10).
+      shimmerAlpha: 0.22,
       // A soft glow under a thing lying on the floor (r,g,b), alpha.
       glowRgb: '255,226,170',
       glowAlpha: 0.35,

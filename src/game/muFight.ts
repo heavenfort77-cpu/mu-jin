@@ -716,10 +716,19 @@ export class MuFight {
     k.hot = s === MuMove.Overheat ? 1 : 0;
     const x = this.px + (this.x - this.px) * alpha;
     calls += drawMuBody(ctx, x, room.floorY, k);
-    if (s === MuMove.Edge) calls += this.drawEdgeBrush(ctx, x, room);
-    if (s === MuMove.Suck) calls += this.drawAir(ctx, x, room.floorY);
-    calls += this.drawRings(ctx, room.floorY, alpha);
-    if (this.grit.count > 0) {
+    // Batch 110: felt grit, bristle and air in the same places when the kit is baked.
+    const fx = art !== null && art.kit !== null && CONFIG.felt.kit.fxOn ? art : null;
+    if (s === MuMove.Edge) calls += this.drawEdgeBrush(ctx, x, room, fx);
+    if (s === MuMove.Suck) calls += this.drawAir(ctx, x, room.floorY, fx);
+    calls += this.drawRings(ctx, room.floorY, alpha, fx);
+    if (this.grit.count > 0 && fx !== null) {
+      const a = this.grit.active;
+      for (let i = 0; i < this.grit.count; i++) {
+        const gx = a[i]!.px + (a[i]!.x - a[i]!.px) * alpha;
+        const gy = a[i]!.py + (a[i]!.y - a[i]!.py) * alpha;
+        calls += fx.drawKitBox(ctx, Kit.Crumb, gx - U.gritR, gy - U.gritR, U.gritR * 2, U.gritR * 2);
+      }
+    } else if (this.grit.count > 0) {
       ctx.fillStyle = U.colGrit;
       ctx.beginPath();
       const a = this.grit.active;
@@ -737,24 +746,34 @@ export class MuFight {
 
   // The side brush running up the wall at the learned height: the attack itself (drawn
   // only while it hits, after the tell), not a marker.
-  private drawEdgeBrush(ctx: CanvasRenderingContext2D, x: number, room: RoomDef): number {
+  private drawEdgeBrush(ctx: CanvasRenderingContext2D, x: number, room: RoomDef, fx: FeltArt | null = null): number {
     const wallX = this.edgeSide > 0 ? x + C.muW / 2 : x - C.muW / 2;
     const k = Math.min(1, this.t / (this.edgeSteps * 0.4));
     const yTop = room.floorY - (room.floorY - (this.edgeY - U.edgeBandUp)) * k;
-    ctx.fillStyle = C.colWheel;
     const bx = this.edgeSide > 0 ? wallX - 10 : wallX + 4;
+    if (fx !== null) {
+      return fx.drawKitBox(ctx, Kit.BrushArm, bx, yTop, 6, room.floorY - C.muH - yTop) + fx.drawKitBox(ctx, Kit.BrushHead, this.edgeSide > 0 ? wallX - U.edgeReachPx : wallX, yTop - 1, U.edgeReachPx, 10);
+    }
+    ctx.fillStyle = C.colWheel;
     ctx.fillRect(bx, yTop, 6, room.floorY - C.muH - yTop);
     ctx.fillRect(this.edgeSide > 0 ? wallX - U.edgeReachPx : wallX, yTop, U.edgeReachPx, 8);
     return 2;
   }
 
   // The rings themselves (the attack, not a marker): a wall of grit along the floor.
-  private drawRings(ctx: CanvasRenderingContext2D, floorY: number, alpha: number): number {
+  private drawRings(ctx: CanvasRenderingContext2D, floorY: number, alpha: number, fx: FeltArt | null = null): number {
     const r = this.ringX;
     let any = false;
     for (let i = 0; i < r.length; i++) {
       const x = r[i]!;
       if (x !== x) continue;
+      if (fx !== null) {
+        const v = i % 2 === 0 ? -U.spotSpeed : U.spotSpeed;
+        const dx = x - v * (1 - alpha);
+        fx.drawKitBox(ctx, Kit.GritWall, i % 2 === 0 ? dx - U.spotThick : dx, floorY - U.spotH, U.spotThick, U.spotH);
+        any = true;
+        continue;
+      }
       if (!any) {
         ctx.fillStyle = U.colSpot;
         any = true;
@@ -767,10 +786,20 @@ export class MuFight {
   }
 
   // The pull itself while it runs: streaks of air sliding into the intake (not a marker).
-  private drawAir(ctx: CanvasRenderingContext2D, x: number, floorY: number): number {
+  private drawAir(ctx: CanvasRenderingContext2D, x: number, floorY: number, art: FeltArt | null = null): number {
     const fx = x + this.dir * (C.muW / 2);
     const y0 = floorY - CONFIG.tells.muWheelR * 2 - U.intakeH / 2;
     const span = U.suckNearPx * 2;
+    if (art !== null) {
+      let n = 0;
+      for (let i = 0; i < 4; i++) {
+        const ph = 1 - (((this.t / HZ) * 1.6 + i * 0.25) % 1);
+        const sx = fx + this.dir * span * ph;
+        const sy = y0 - 30 + i * 18 - (i * 18 - 27) * (1 - ph);
+        n += art.drawKitLine(ctx, Kit.Wisp, sx, sy, sx - this.dir * 24, sy + (y0 - sy) * 0.2, 5);
+      }
+      return n;
+    }
     ctx.strokeStyle = U.colAir;
     ctx.lineWidth = 2;
     ctx.beginPath();

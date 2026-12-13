@@ -8,7 +8,7 @@
 import { CONFIG } from '../config';
 import type { BakeCache, Canvas2D, Ctx2D } from '../core/bake';
 import { Gain } from './gains';
-import { setMuSprite, setMuWheel } from './muArt';
+import { setMuFx, setMuSprite, setMuWheel } from './muArt';
 import { RoomId, type RoomDef } from './rooms';
 
 const F = CONFIG.felt;
@@ -3104,6 +3104,10 @@ export const Kit = {
   Tuft: 30, TuftEmpty: 31, GaugeBack: 32, GaugeFill: 33, GaugeCrack: 34, CrackEdge: 35, Stitch: 36,
   StaticBack: 37, StaticFill: 38, HeatBack: 39, HeatFill: 40, HeatMark: 41,
   Gate: 42, PickLens: 43, PickShield: 44,
+  LightCol: 45, LightSpot: 46, LightWedge: 47, Crumb: 48, GritWall: 49, BrushArm: 50, BrushHead: 51,
+  Wisp: 52, Fibre: 53, SparkA: 54, SparkB: 55, SnapArc: 56, Strand: 57, Dart: 58, Snare: 59,
+  Crack: 60, Backlight: 61, MuLens: 62, MuLensRed: 63, MuSlit: 64, MuIntake: 65, MuIntakeGlow: 66,
+  MuClog: 67, MuGlint: 68,
 } as const;
 // Batch 107: a slab tile's size and the lip rows the tiles below it skip, px.
 export const SLAB_W = 256;
@@ -3138,6 +3142,15 @@ const KIT_BOX: readonly (readonly [number, number])[] = [
   // Batch 109: a fight gate (a curtain of matted lint, cropped from the top to the gate's height),
   // the Lens and the Thimble Shield lying on the floor.
   [CONFIG.eliteArena.gateW, CONFIG.view.height], [24, 24], [28, 28],
+  // Batch 110: attack and effect shapes in felt and light, each stretched into the old shape's
+  // own rect (tells and hit boxes unchanged): the Prism's light column, hot spot and beam wedge,
+  // Mu's grit crumb, grit wall, brush arm and head, an air wisp, a lint fibre, two spark frames,
+  // the snap tape's arc, hair strand and dart, the snare, a crack, the tape's backlight, and Mu's
+  // lens (dark, red), scan slit, intake (shut, pulling, clogged) and glint.
+  [32, 64], [64, 32], [64, 128], [8, 8], [16, 64], [6, 32], [20, 8],
+  [32, 8], [4, 8], [36, CONFIG.traps.sparkReachUpPx + 4], [36, CONFIG.traps.sparkReachUpPx + 4], [CONFIG.traps.snapHalfW * 2, CONFIG.traps.snapReachUpPx], [10, 10], [10, 10], [32, 16],
+  [16, 64], [32, 16], [16, 16], [16, 16], [8, 6], [26, 12], [26, 12],
+  [26, 12], [24, 24],
 ];
 
 // A soft warm glow under a thing on the floor, centred at (0, 0), half-width hw.
@@ -3945,6 +3958,259 @@ function bakeHud(g: Ctx2D, id: number, w: number, h: number, r: () => number): v
   }
 }
 
+// Batch 110: an effect cell centred, w x h. Light is soft-edged glow, debris is felt and lint,
+// Mu's parts are glass, plastic and lit LEDs, all in the old shapes' own colours.
+function bakeFx(g: Ctx2D, id: number, w: number, h: number, r: () => number): void {
+  const K = F.kit;
+  const P = CONFIG.prism;
+  const U = CONFIG.mu;
+  const TR = CONFIG.traps;
+  const C = CONFIG.coldOpen;
+  g.lineCap = 'round';
+  const glowRect = (rgb: string, a: number): void => {
+    const gx = g.createLinearGradient(-w / 2, 0, w / 2, 0);
+    gx.addColorStop(0, `rgba(${rgb},0)`);
+    gx.addColorStop(0.5, `rgba(${rgb},${a})`);
+    gx.addColorStop(1, `rgba(${rgb},0)`);
+    g.fillStyle = gx;
+    g.fillRect(-w / 2, -h / 2, w, h);
+  };
+  const oval = (rgb: string, a: number, rx: number, ry: number): void => {
+    g.save();
+    g.scale(1, ry / rx);
+    const og = g.createRadialGradient(0, 0, 0, 0, 0, rx);
+    og.addColorStop(0, `rgba(${rgb},${a})`);
+    og.addColorStop(1, `rgba(${rgb},0)`);
+    g.fillStyle = og;
+    g.fillRect(-rx, -rx, rx * 2, rx * 2);
+    g.restore();
+  };
+  const fibre = (x: number, y: number, len: number, a: number, col: string, wd: number): void => {
+    g.strokeStyle = col;
+    g.lineWidth = wd;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.quadraticCurveTo(x + Math.cos(a + 0.5) * len * 0.5, y + Math.sin(a + 0.5) * len * 0.5, x + Math.cos(a) * len, y + Math.sin(a) * len);
+    g.stroke();
+  };
+  if (id === Kit.LightCol) {
+    // The split beam is its hit width: solid light to within a tenth of each edge, a white core.
+    const gx = g.createLinearGradient(-w / 2, 0, w / 2, 0);
+    gx.addColorStop(0, `rgba(${K.fxLightRgb},0)`);
+    gx.addColorStop(0.1, `rgba(${K.fxLightRgb},1)`);
+    gx.addColorStop(0.9, `rgba(${K.fxLightRgb},1)`);
+    gx.addColorStop(1, `rgba(${K.fxLightRgb},0)`);
+    g.fillStyle = gx;
+    g.fillRect(-w / 2, -h / 2, w, h);
+    glowRect('255,255,255', 0.55);
+  } else if (id === Kit.LightSpot) {
+    // The hot spot: a solid oval to its edges' last tenth.
+    g.save();
+    g.scale(1, h / w);
+    const og = g.createRadialGradient(0, 0, 0, 0, 0, w / 2);
+    og.addColorStop(0, 'rgba(255,255,255,1)');
+    og.addColorStop(0.35, `rgba(${K.fxLightRgb},1)`);
+    og.addColorStop(0.9, `rgba(${K.fxLightRgb},0.95)`);
+    og.addColorStop(1, `rgba(${K.fxLightRgb},0)`);
+    g.fillStyle = og;
+    g.fillRect(-w / 2, -w / 2, w, w);
+    g.restore();
+  } else if (id === Kit.LightWedge) {
+    // Narrow at the apex (the old 6 px), as wide as the cell at the spot; soft sides.
+    const tw = 6 / (P.spotW / 2);
+    for (let k = 4; k >= 0; k--) {
+      const sp = k * 0.06;
+      g.fillStyle = `rgba(${K.fxLightRgb},${0.22 + (4 - k) * 0.18})`;
+      g.beginPath();
+      g.moveTo((-tw / 2 - sp * 0.3) * w, -h / 2);
+      g.lineTo((tw / 2 + sp * 0.3) * w, -h / 2);
+      g.lineTo((0.5 + sp) * w * 0.92, h / 2);
+      g.lineTo((-0.5 - sp) * w * 0.92, h / 2);
+      g.closePath();
+      g.fill();
+    }
+  } else if (id === Kit.Crumb) {
+    g.fillStyle = U.colGrit;
+    g.beginPath();
+    for (let k = 0; k < 7; k++) {
+      const a = (k / 7) * Math.PI * 2;
+      const rr = (w / 2 - 1) * (0.7 + r() * 0.3);
+      if (k === 0) g.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+      else g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    }
+    g.closePath();
+    g.fill();
+    g.fillStyle = 'rgba(0,0,0,0.3)';
+    g.fillRect(-1, 0, 3, 2);
+    g.fillStyle = 'rgba(255,255,255,0.4)';
+    g.fillRect(-2, -2, 2, 1);
+  } else if (id === Kit.GritWall) {
+    glowRect('201,194,180', 0.35);
+    for (let k = 0; k < 90; k++) {
+      const y = -h / 2 + Math.pow(r(), 0.6) * h;
+      const x = (r() - 0.5) * w * 0.9;
+      g.fillStyle = k % 3 === 0 ? '#f0e8da' : U.colSpot;
+      g.globalAlpha = 0.6 + r() * 0.4;
+      g.beginPath();
+      g.arc(x, y, 0.6 + r() * 1.3, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+  } else if (id === Kit.BrushArm) {
+    const ag = g.createLinearGradient(-w / 2, 0, w / 2, 0);
+    ag.addColorStop(0, '#5a6068');
+    ag.addColorStop(0.4, C.colWheel);
+    ag.addColorStop(1, '#0e1012');
+    g.fillStyle = ag;
+    g.beginPath();
+    g.roundRect(-w / 2 + 1, -h / 2, w - 2, h, 2);
+    g.fill();
+  } else if (id === Kit.BrushHead) {
+    for (let k = 0; k < 40; k++) {
+      const x = (r() - 0.5) * (w - 2);
+      g.strokeStyle = k % 3 === 0 ? '#8a9098' : C.colWheel;
+      g.lineWidth = 0.7;
+      g.beginPath();
+      g.moveTo(x * 0.3, h / 2 - 1);
+      g.lineTo(x, -h / 2 + 1 + r() * 2);
+      g.stroke();
+    }
+  } else if (id === Kit.Wisp) {
+    oval('250,250,255', 0.85, w / 2, h / 2);
+  } else if (id === Kit.Fibre) {
+    fibre(0, h / 2 - 1, h - 2, -Math.PI / 2 + 0.2, TR.colFibre, 1);
+  } else if (id === Kit.SparkA || id === Kit.SparkB) {
+    // Three bolts as the old arcs (zig 7 px, four steps up the reach), glow under a white core.
+    const ph = id === Kit.SparkA ? 0 : 1;
+    const base = h / 2 - 2;
+    for (const pass of [0, 1]) {
+      g.strokeStyle = pass === 0 ? `rgba(191,232,255,0.35)` : '#ffffff';
+      g.lineWidth = pass === 0 ? 4 : 1;
+      for (let b = -1; b <= 1; b++) {
+        g.beginPath();
+        g.moveTo(b * 8, base);
+        for (let k = 1; k <= 4; k++) g.lineTo(b * 8 + ((k + ph + b) & 1 ? 7 : -7), base - (k * TR.sparkReachUpPx) / 4);
+        g.stroke();
+      }
+    }
+  } else if (id === Kit.SnapArc) {
+    // The tape's snap: the old half ring (outer reach, 6 px in), glossy tape with a shine.
+    const tape = g.createLinearGradient(0, -h / 2, 0, h / 2);
+    tape.addColorStop(0, 'rgba(250,246,232,0.95)');
+    tape.addColorStop(1, TR.colTape);
+    g.fillStyle = tape;
+    g.beginPath();
+    g.ellipse(0, h / 2, w / 2, h, 0, Math.PI, 0);
+    g.lineTo(w / 2 - 6, h / 2);
+    g.ellipse(0, h / 2, w / 2 - 6, h - 8, 0, 0, Math.PI, true);
+    g.fill();
+    g.strokeStyle = TR.colTapeShine;
+    g.lineWidth = 1;
+    g.beginPath();
+    g.ellipse(0, h / 2, w / 2 - 2, h - 3, 0, Math.PI * 1.15, Math.PI * 1.6);
+    g.stroke();
+  } else if (id === Kit.Strand || id === Kit.Dart) {
+    const col = id === Kit.Strand ? CONFIG.hairball.colStrand : CONFIG.elite.colDart;
+    for (let k = 0; k < 9; k++) fibre((r() - 0.5) * 4, (r() - 0.5) * 4, 3 + r() * 2, r() * Math.PI * 2, col, 0.8);
+    g.fillStyle = col;
+    g.beginPath();
+    g.arc(0, 0, id === Kit.Dart ? 2.4 : 1.8, 0, Math.PI * 2);
+    g.fill();
+  } else if (id === Kit.Snare) {
+    for (let k = 0; k < 10; k++) {
+      const t = (r() - 0.5) * 3;
+      g.strokeStyle = CONFIG.hairball.colSnare;
+      g.lineWidth = 0.8 + r() * 0.6;
+      g.beginPath();
+      if (k % 2 === 0) {
+        g.moveTo(-w / 2, -h / 2 + t);
+        g.quadraticCurveTo(0, t * 2, w / 2, h / 2 + t);
+      } else {
+        g.moveTo(-w / 2, h / 2 + t);
+        g.quadraticCurveTo(0, t * 2, w / 2, -h / 2 + t);
+      }
+      g.stroke();
+    }
+  } else if (id === Kit.Crack) {
+    g.fillStyle = CONFIG.crack.col;
+    g.beginPath();
+    g.moveTo(-w / 2 + 2, h / 2);
+    for (let y = h / 2; y > -h / 2; y -= 6) g.lineTo(-w / 2 + 1 + r() * 3, y);
+    g.lineTo(0, -h / 2);
+    for (let y = -h / 2; y < h / 2; y += 6) g.lineTo(w / 2 - 1 - r() * 3, y);
+    g.lineTo(w / 2 - 2, h / 2);
+    g.closePath();
+    g.fill();
+    for (let k = 0; k < 14; k++) fibre((r() < 0.5 ? -1 : 1) * (w / 2 - 2), -h / 2 + r() * h, 2 + r() * 2, r() * Math.PI * 2, '#5a4a3e', 0.6);
+  } else if (id === Kit.Backlight) {
+    oval('255,236,200', 1, w / 2, h / 2);
+    g.globalAlpha = 0.55;
+    g.fillStyle = 'rgba(255,236,200,0.5)';
+    g.fillRect(-w / 2 + 4, -h / 2 + 4, w - 8, h - 4);
+    g.globalAlpha = 1;
+  } else if (id === Kit.MuLens || id === Kit.MuLensRed) {
+    const R = w / 2 - 2;
+    if (id === Kit.MuLensRed) oval('255,59,48', 0.6, w / 2, w / 2);
+    const lg = g.createRadialGradient(-1.5, -1.5, 0.5, 0, 0, R);
+    lg.addColorStop(0, id === Kit.MuLensRed ? '#ffb0a8' : '#6a7480');
+    lg.addColorStop(0.5, id === Kit.MuLensRed ? C.colLensTell : C.colLens);
+    lg.addColorStop(1, '#05070a');
+    g.fillStyle = lg;
+    g.beginPath();
+    g.arc(0, 0, R, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.8)';
+    g.beginPath();
+    g.arc(-R * 0.35, -R * 0.35, R * 0.22, 0, Math.PI * 2);
+    g.fill();
+  } else if (id === Kit.MuSlit) {
+    // A lit LED slit as bright as the old bar: solid red core, hot centre line, a soft halo.
+    oval('255,59,48', 0.8, w / 2, h / 2);
+    g.fillStyle = CONFIG.coldOpen.colScan;
+    g.beginPath();
+    g.roundRect(-w / 2 + 0.5, -h / 2 + 1, w - 1, h - 2, 1.5);
+    g.fill();
+    g.fillStyle = '#ffd0cc';
+    g.fillRect(-w / 2 + 2, -0.5, w - 4, 1);
+  } else if (id === Kit.MuIntake || id === Kit.MuIntakeGlow || id === Kit.MuClog) {
+    const mg = g.createLinearGradient(0, -h / 2, 0, h / 2);
+    mg.addColorStop(0, '#050506');
+    mg.addColorStop(1, U.colIntake);
+    g.fillStyle = mg;
+    g.beginPath();
+    g.roundRect(-w / 2, -h / 2, w, h, 3);
+    g.fill();
+    if (id === Kit.MuIntakeGlow) {
+      g.fillStyle = U.colIntakeGlow;
+      g.beginPath();
+      g.roundRect(-w / 2 + 2, -h / 2 + 2, w - 4, h - 4, 2);
+      g.fill();
+      oval('255,200,190', 0.9, w / 2 - 4, h / 2 - 3);
+    }
+    if (id === Kit.MuClog) {
+      for (let k = 0; k < 40; k++) fibre((r() - 0.5) * (w - 4), (r() - 0.5) * (h - 4), 3 + r() * 3, r() * Math.PI * 2, k % 2 ? U.colPlug : '#e0d4c2', 0.9);
+    }
+    g.strokeStyle = '#737b84';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.roundRect(-w / 2 + 0.5, -h / 2 + 0.5, w - 1, h - 1, 3);
+    g.stroke();
+  } else if (id === Kit.MuGlint) {
+    oval('255,255,255', 0.5, w / 4, w / 4);
+    for (const [sx, sy] of [[w / 2, 1.2], [1.2, w / 2]] as const) {
+      g.save();
+      g.scale(sx / (w / 2), sy / (w / 2));
+      const sg = g.createRadialGradient(0, 0, 0, 0, 0, w / 2);
+      sg.addColorStop(0, 'rgba(255,255,255,1)');
+      sg.addColorStop(0.7, 'rgba(255,255,255,0.9)');
+      sg.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = sg;
+      g.fillRect(-w / 2, -w / 2, w, w);
+      g.restore();
+    }
+  }
+}
+
 // Batch 109: a fight gate centred, w x h (top at the ceiling): a curtain of matted lint and hair
 // hanging in strands, darker at its core, lit on the left, tangled knots, a ragged fringe at
 // the bottom of the cell (cropped off for shorter gates; the floor hides the crop).
@@ -4443,12 +4709,14 @@ export class FeltArt {
         else if (id === Kit.Nest || id === Kit.NestLit) bakeNest(g, c[id * 4 + 2]!, c[id * 4 + 3]!, id === Kit.NestLit, r);
         else if (id >= Kit.Tuft && id <= Kit.HeatMark) bakeHud(g, id, c[id * 4 + 2]!, c[id * 4 + 3]!, r);
         else if (id === Kit.Gate) bakeGate(g, c[id * 4 + 2]!, c[id * 4 + 3]!, r);
+        else if (id >= Kit.LightCol) bakeFx(g, id, c[id * 4 + 2]!, c[id * 4 + 3]!, r);
         else if (id === Kit.PickLens) bakeIcon(g, Kit.IconLens, false);
         else if (id === Kit.PickShield) bakeIcon(g, Kit.IconShield, false);
         else if (id >= Kit.IconNeedle) bakeIcon(g, id);
         g.restore();
       }
     });
+    setMuFx(this);
   }
 
   // @hot
@@ -4502,6 +4770,34 @@ export class FeltArt {
     const ew = w < 12 ? w / 2 : 6;
     calls += this.drawKitBox(ctx, Kit.EdgeLit, x, y, ew, h);
     return calls + this.drawKitBox(ctx, Kit.EdgeShade, x + w - ew, y, ew, h);
+  }
+
+  // Batch 110: the Prism's beam: the cell's top centre at (ax, ay), its bottom centre at (bx, by),
+  // its bottom width bw (the cell itself narrows toward the top). One drawImage.
+  drawKitBeam(ctx: CanvasRenderingContext2D, id: number, ax: number, ay: number, bx: number, by: number, bw: number): number {
+    const a = this.kit;
+    if (a === null) return 0;
+    const c = this.kitCell;
+    const S = F.artScale;
+    const o = id * 4;
+    ctx.save();
+    ctx.transform(bw, 0, bx - ax, by - ay, ax, ay);
+    ctx.drawImage(a, c[o]! * S, c[o + 1]! * S, c[o + 2]! * S, c[o + 3]! * S, -0.5, 0, 1, 1);
+    ctx.restore();
+    return 1;
+  }
+
+  // Batch 110: kit cell id stretched along the segment (x0, y0) to (x1, y1), h thick.
+  drawKitLine(ctx: CanvasRenderingContext2D, id: number, x0: number, y0: number, x1: number, y1: number, h: number): number {
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    const len = Math.sqrt(dx * dx + dy * dy);
+    if (len === 0) return 0;
+    ctx.save();
+    ctx.transform(dx / len, dy / len, -dy / len, dx / len, x0, y0);
+    const n = this.drawKitBox(ctx, id, 0, -h / 2, len, h);
+    ctx.restore();
+    return n;
   }
 
   // Batch 109: whether the room draws its shut gate as the felt curtain (World.drawRoom), so a

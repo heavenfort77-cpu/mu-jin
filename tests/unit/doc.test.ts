@@ -5,7 +5,10 @@ import { Input } from '../../src/core/input';
 import { Doc, Species } from '../../src/game/doc';
 import { FeltArt, Kit, SLAB_H, SLAB_W } from '../../src/game/felt';
 import { drawNest } from '../../src/game/hubArt';
-import { R1, R3, ROOMS } from '../../src/game/rooms';
+import { R1, R3, R6, ROOMS } from '../../src/game/rooms';
+import { Traps, TrapKind, TrapState } from '../../src/game/traps';
+import { Prism, PMove } from '../../src/game/prism';
+import { drawMuBody, MuLook, setMuFx } from '../../src/game/muArt';
 import { drawFeatures } from '../../src/game/roomFeatures';
 import { World } from '../../src/game/world';
 import { Weapon } from '../../src/game/player';
@@ -220,7 +223,9 @@ describe('kit atlas (batches 97+)', () => {
           const n = drawFeatures(c, room, 0, cut, cut, -1, cut, true, art);
           let want = 0;
           const d = room.doors;
-          for (let i = 0; i < d.length; i += 8) if (d[i + 7] === 0 || !room.hubArt) want += d[i + 7] === 3 || d[i + 7] === 4 ? 0 : 1;
+          // Batch 110: cracks are a felt cell too, and the warm air is airBands wisps per column.
+          for (let i = 0; i < d.length; i += 8) if (d[i + 7] === 0 || d[i + 7] === 3 || d[i + 7] === 4 || !room.hubArt) want++;
+          want += (room.updrafts.length / 4) * CONFIG.features.airBands;
           if (room.cableAX >= 0) want += cut ? 4 : 1;
           if (room.cordX !== undefined) want += cut ? 4 : 1;
           if (room.plugSolid >= 0) want++;
@@ -327,6 +332,55 @@ describe('kit atlas (batches 97+)', () => {
       const n = w.den.draw(c, R3, w.art);
       expect(StubCanvas.calls.filter((k) => k === 'fillRect' || k === 'arc').length).toBe(0);
       expect(StubCanvas.calls.filter((k) => k === 'drawImage').length).toBe(n);
+    } finally {
+      g.OffscreenCanvas = old;
+    }
+  });
+
+  // Batch 110: traps' attacks, the Prism's light and Mu's tells draw only kit images.
+  it('attack and effect shapes draw from the kit', () => {
+    const g = globalThis as unknown as { OffscreenCanvas?: unknown };
+    const old = g.OffscreenCanvas;
+    g.OffscreenCanvas = StubCanvas;
+    try {
+      const art = new FeltArt(new BakeCache());
+      art.bakeSprites();
+      const c = new StubCanvas(1, 1).getContext() as unknown as CanvasRenderingContext2D;
+      const shapes = (): number => StubCanvas.calls.filter((k) => k === 'fillRect' || k === 'arc' || k === 'lineTo' || k === 'ellipse').length;
+      const room = { traps: Float32Array.of(100, TrapKind.Vent, 300, TrapKind.Snap, 500, TrapKind.Spark), floorY: 400 } as unknown as typeof R1;
+      for (const st of [TrapState.Tell, TrapState.Active]) {
+        const tr = new Traps();
+        tr.spawn(room);
+        for (let i = 0; i < 3; i++) {
+          tr.state[i] = st;
+          tr.t[i] = 9;
+        }
+        StubCanvas.calls = [];
+        tr.draw(c, room, art);
+        expect(shapes()).toBe(0);
+      }
+      art.startRoom(R6);
+      while (!art.bakeStep(R6));
+      const pr = new Prism();
+      pr.spawn(R6);
+      for (const mv of [PMove.Sweep, PMove.Split]) {
+        pr.state = mv;
+        pr.beamN = 3;
+        StubCanvas.calls = [];
+        pr.draw(c, R6, art);
+        expect(shapes()).toBe(0);
+      }
+      setMuFx(art);
+      const k = new MuLook();
+      k.lensRed = true;
+      k.slit = true;
+      k.intake = 1;
+      k.intakeGlow = true;
+      k.brush = 1;
+      k.glint = true;
+      StubCanvas.calls = [];
+      drawMuBody(c, 500, 400, k);
+      expect(shapes()).toBe(0);
     } finally {
       g.OffscreenCanvas = old;
     }

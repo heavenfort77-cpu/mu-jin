@@ -1894,8 +1894,12 @@ export class World {
       const y0 = h[i + 1]!;
       const w = h[i + 2]!;
       const hh = h[i + 3]!;
-      ctx.fillStyle = W.colSpikeLight;
-      ctx.fillRect(x0 - 6, y0 - 14, w + 12, hh + 14);
+      // Batch 110: the readability gate's pale light as a soft glow over the same rect.
+      if (this.art !== null && this.art.kit !== null && CONFIG.felt.kit.fxOn) calls += this.art.drawKitBox(ctx, Kit.Backlight, x0 - 6, y0 - 14, w + 12, hh + 14);
+      else {
+        ctx.fillStyle = W.colSpikeLight;
+        ctx.fillRect(x0 - 6, y0 - 14, w + 12, hh + 14);
+      }
       // Batch 88: the felt tape tile end to end over the backlight (the gate's pale light stays).
       if (this.art !== null && this.art.bits !== null) {
         calls += 1 + this.art.drawTape(ctx, x0, y0 + 2, w, hh - 2);
@@ -2015,7 +2019,14 @@ export class World {
         ctx.fillRect(o.dir > 0 ? x : x - RO.halfW, o.y - h, RO.halfW, h);
         calls += 2;
       }
-      if (o.state === RState.Slam) {
+      if (o.state === RState.Slam && this.art !== null && this.art.kit !== null && CONFIG.felt.kit.fxOn) {
+        // Batch 110: the gust as air wisps in the old streaks' rects.
+        const ph = (o.t * 9) % 60;
+        for (let s = 0; s < 4; s++) {
+          const gx = x + o.dir * (RO.halfW + ph + s * 60);
+          calls += this.art.drawKitBox(ctx, Kit.Wisp, o.dir > 0 ? gx : gx - 30, o.y - 20 - s * 22 - 1.5, 30, 6);
+        }
+      } else if (o.state === RState.Slam) {
         ctx.fillStyle = RO.colGust;
         const ph = (o.t * 9) % 60;
         for (let s = 0; s < 4; s++) {
@@ -2175,14 +2186,23 @@ export class World {
       calls++;
     }
     calls += this.drawFlying(ctx, alpha, this.hairballs.strands, B.colStrand, B.strandR);
-    calls += this.drawFlying(ctx, alpha, this.hairballs.darts, E.colDart, E.dartR);
+    calls += this.drawFlying(ctx, alpha, this.hairballs.darts, E.colDart, E.dartR, Kit.Dart);
     return calls;
   }
 
   // Strands and darts: one path per pool.
-  private drawFlying(ctx: CanvasRenderingContext2D, alpha: number, pool: Pool<Strand>, col: string, rad: number): number {
+  private drawFlying(ctx: CanvasRenderingContext2D, alpha: number, pool: Pool<Strand>, col: string, rad: number, id: number = Kit.Strand): number {
     if (pool.count === 0) return 0;
     const st = pool.active;
+    // Batch 110: each strand or dart a little curl of hair, same size.
+    if (this.art !== null && this.art.kit !== null && CONFIG.felt.kit.fxOn) {
+      let n = 0;
+      for (let i = 0; i < pool.count; i++) {
+        const o = st[i]!;
+        n += this.art.drawKitBox(ctx, id, o.px + (o.x - o.px) * alpha - rad - 1, o.py + (o.y - o.py) * alpha - rad - 1, rad * 2 + 2, rad * 2 + 2);
+      }
+      return n;
+    }
     ctx.fillStyle = col;
     ctx.beginPath();
     for (let i = 0; i < pool.count; i++) {
@@ -2661,6 +2681,8 @@ export class World {
   // Snared: crossed strands over the dustball until a slash cuts them.
   private drawSnare(ctx: CanvasRenderingContext2D, x: number, y: number): number {
     const h = B.snareCrossPx;
+    // Batch 110: tangled hair strands over him, same cross.
+    if (this.art !== null && this.art.kit !== null && CONFIG.felt.kit.fxOn) return this.art.drawKitBox(ctx, Kit.Snare, x - P.drawR, y - h - 2, P.drawR * 2, h * 2 + 4);
     ctx.strokeStyle = B.colSnare;
     ctx.lineWidth = B.snareLineW;
     ctx.beginPath();

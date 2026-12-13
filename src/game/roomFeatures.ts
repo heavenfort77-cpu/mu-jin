@@ -83,7 +83,18 @@ const FRAY = 12;
 export function drawFeatures(ctx: CanvasRenderingContext2D, room: RoomDef, t: number, cableACut: boolean, cableBCut: boolean, nearDoor: number, cordCut = false, cords = true, art: FeltArt | null = null): number {
   let calls = 0;
   const u = room.updrafts;
-  if (u.length > 0) {
+  const fx = CONFIG.felt.kit.fxOn && art !== null && art.kit !== null;
+  if (u.length > 0 && fx) {
+    // Batch 110: the warm shimmer as faint wisps in the same bands.
+    ctx.globalAlpha = CONFIG.felt.kit.shimmerAlpha;
+    for (let i = 0; i < u.length; i += 4) {
+      for (let k = 0; k < F.airBands; k++) {
+        const y = u[i + 1]! + u[i + 3]! - ((t * F.airRisePx + k * (u[i + 3]! / F.airBands)) % u[i + 3]!);
+        calls += art.drawKitBox(ctx, Kit.Wisp, u[i]! + 4, y - 1, u[i + 2]! - 8, 4);
+      }
+    }
+    ctx.globalAlpha = 1;
+  } else if (u.length > 0) {
     // Warm shimmer: faint bands drifting up (hint only, never a marker of danger).
     ctx.fillStyle = F.colWarmAir;
     for (let i = 0; i < u.length; i += 4) {
@@ -97,6 +108,10 @@ export function drawFeatures(ctx: CanvasRenderingContext2D, room: RoomDef, t: nu
   const d = room.doors;
   for (let i = 0; i < d.length; i += 8) {
     // A crack is a dark slit in every room, the hub's too (its art draws no cracks).
+    if (isCrack(d[i + 7]!) && fx) {
+      calls += art.drawKitBox(ctx, Kit.Crack, d[i]!, d[i + 1]!, d[i + 2]!, d[i + 3]!);
+      continue;
+    }
     if (isCrack(d[i + 7]!)) {
       ctx.fillStyle = CONFIG.crack.col;
       ctx.fillRect(d[i]!, d[i + 1]!, d[i + 2]!, d[i + 3]!);

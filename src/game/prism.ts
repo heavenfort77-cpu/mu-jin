@@ -8,7 +8,7 @@
 
 import { CONFIG } from '../config';
 import { cue, cueAt, S } from '../core/sfx';
-import { Crit, type FeltArt } from './felt';
+import { Crit, Kit, type FeltArt } from './felt';
 import { GATE_OPEN_X, type RoomDef } from './rooms';
 
 const C = CONFIG.prism;
@@ -229,6 +229,17 @@ export class Prism {
     }
     // The light (the attack itself): a beam from its apex to the hot spot, or the split beams.
     ctx.globalAlpha = C.lightAlpha;
+    // Batch 110: soft light (spot, beam, columns) in the same rects.
+    if (felt && CONFIG.felt.kit.fxOn && art.kit !== null) {
+      if (this.state === PMove.Sweep) {
+        calls += art.drawKitBox(ctx, Kit.LightSpot, this.spotX - C.spotW / 2, this.floorY - C.spotH, C.spotW, C.spotH);
+        calls += art.drawKitBeam(ctx, Kit.LightWedge, this.x, base - C.h, this.spotX, this.floorY - C.spotH, C.spotW / 2);
+      } else if (this.state === PMove.Split) {
+        for (let i = 0; i < this.beamN; i++) calls += art.drawKitBox(ctx, Kit.LightCol, this.beams[i]! - C.beamW / 2, 0, C.beamW, this.floorY);
+      }
+      ctx.globalAlpha = 1;
+      return calls;
+    }
     ctx.fillStyle = C.colLight;
     if (this.state === PMove.Sweep) {
       ctx.fillRect(this.spotX - C.spotW / 2, this.floorY - C.spotH, C.spotW, C.spotH);

@@ -176,7 +176,10 @@ export class Traps {
           ctx.fillRect(x + TR.sparkHalfW - 12, fy - 9 + q, 10, 6);
           calls += 2;
         }
-        if (s === TrapState.Active) {
+        if (s === TrapState.Active && felt && CONFIG.felt.kit.fxOn) {
+          // Batch 110: the glowing bolts (the old arcs, alternating by step).
+          calls += art!.drawKitBox(ctx, (t & 1) === 0 ? Kit.SparkA : Kit.SparkB, x - 18, fy - 6 - TR.sparkReachUpPx - 2, 36, TR.sparkReachUpPx + 4);
+        } else if (s === TrapState.Active) {
           ctx.strokeStyle = TR.colSpark;
           ctx.lineWidth = 2;
           for (let b = -1; b <= 1; b++) {
@@ -201,7 +204,18 @@ export class Traps {
           for (let k = 0; k < TR.ventSlots; k++) ctx.fillRect(x - TR.ventHalfW + 6 + k * TR.ventSlotGap, fy - TR.ventH + 3 + rattle, 4, TR.ventH - 6);
           calls += 2;
         }
-        if (s === TrapState.Tell) {
+        if (felt && CONFIG.felt.kit.fxOn && s !== TrapState.Rest) {
+          // Batch 110: lint fibres lifting (tell) and air wisps rising (active), same places.
+          if (s === TrapState.Tell) {
+            const k = t / this.ventTell;
+            for (let f = -1; f <= 1; f += 2) calls += art!.drawKitBox(ctx, Kit.Fibre, x + f * (TR.ventHalfW - 4) - 1, fy - TR.ventH - 7 - k * 10, 4, 8);
+          } else if (s === TrapState.Active) {
+            for (let b = 0; b < 4; b++) {
+              const y = fy - TR.ventColumnPx + (((t * 6 + b * 50) % TR.ventColumnPx) | 0);
+              calls += art!.drawKitBox(ctx, Kit.Wisp, x - TR.ventHalfW + 4, y - 1, TR.ventHalfW * 2 - 8, 4);
+            }
+          }
+        } else if (s === TrapState.Tell) {
           // Fibres lifting at the grille's edges: on the trap, not a marked zone.
           ctx.fillStyle = TR.colFibre;
           const k = t / this.ventTell;
@@ -217,7 +231,11 @@ export class Traps {
         }
       } else {
         ctx.fillStyle = TR.colTape;
-        if (s === TrapState.Active) {
+        if (s === TrapState.Active && felt && CONFIG.felt.kit.fxOn) {
+          // Batch 110: the glossy tape snapping up in the old half ring.
+          calls += art!.drawKitBox(ctx, Kit.SnapArc, x - TR.snapHalfW, fy - TR.snapReachUpPx, TR.snapHalfW * 2, TR.snapReachUpPx);
+          continue;
+        } else if (s === TrapState.Active) {
           ctx.beginPath();
           ctx.ellipse(x, fy, TR.snapHalfW, TR.snapReachUpPx, 0, Math.PI, 0);
           ctx.lineTo(x + TR.snapHalfW - 6, fy);
