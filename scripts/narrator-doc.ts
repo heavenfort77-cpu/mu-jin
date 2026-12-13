@@ -5,7 +5,7 @@ import { STRINGS, type StringKey } from '../src/config';
 import { LINES, POOLS } from '../src/game/narration';
 import { SCRIPT } from '../src/script/narrator';
 
-const HEADER = `# 無塵 Mu-jin: narrator script (session 11, 2026-12-13)
+const HEADER = `# 無塵 Mu-jin: narrator script (session 14, 2026-12-13)
 
 Generated from the game's STRINGS, src/script/narrator.ts and src/game/narration.ts by scripts/narrator-doc.ts, so it matches the build word for word. Tone: claude/Narrator-Tone.md, with these later decisions superseding it where they differ:
 
@@ -15,22 +15,22 @@ Generated from the game's STRINGS, src/script/narrator.ts and src/game/narration
 - **Decision 150** (owner: "narrator should make comment to be tutorial on how to attack and float"): the tutorial lines below (proposals), each repeating every 25 s until the move is done, played after first-visit lines and ahead of every other remark.
 - **Decision 146** (documentary sequences, field notes with jokes as the sting): the mite, hairball and sunbeam sequences below (proposals); no setup, tension or fill line starts while an attack tell is on screen. Voice: Phonon Edwin, take K (decisions 125-126); new lines are rendered the same way.
 
-Triggers are wired in src/game/narration.ts. Not wired yet: the T2/T3 room lines and the void tiles (those rooms and tiles are not built). Batch 29 wired the locked R8 and missed-jump lines and added proposals (marked P) for the Warden, the cracks and the Rogue gear, three T1 tutorial lines, and the R8 and Pin fill pools.
+Triggers are wired in src/game/narration.ts. Not wired yet: the void tiles (not built). Batch 61 (session 14) wired the six locked T2/T3 room lines and added proposals (P) for the Prism, the silverfish, fleas and roaches, the cords, the T2/T3 tutorials, the warm-air skip and Mu's phase 4, and fill pools for R5, R6, R9-R12. Batch 29 wired the locked R8 and missed-jump lines and added proposals (marked P) for the Warden, the cracks and the Rogue gear, three T1 tutorial lines, and the R8 and Pin fill pools.
 `;
 
 // Locked lines whose rooms are not built yet: not in STRINGS, kept here until they are.
 const WAITING = [
-  'r5.enter.first: The bookshelf. A climb of great heights and greater dust.',
-  'r6.enter.first: The desktop canyon. Bright, hot and dangerously organised.',
-  'r9.enter.first: The cable nest. Tangled, buzzing, and humming a song no one asked for.',
-  'r10.enter.first: The window sill. The edge of the known world, and it is very sunny.',
-  'r11.enter.first: The toy box. A graveyard of giants, each bigger than a life.',
-  'r12.enter.first: The bin. Where things go when they are finished. He is not finished.',
   'hazard.void.first: Swept floor. Nothing grows here. Nothing even slips here gracefully.',
 ];
 
 // Batch 29 event lines still open for the owner (P).
-const PROPOSED = new Set<string>(['n.warden.intro', 'n.warden.down', 'n.pin.got', 'n.crack.seen', 'n.crack.first', 'n.step.first', 'n.cloak.first', 'n.flurry.first', 'n.mu.phase3', 'n.mu.clog']);
+// Batch 61 (session 14) proposals: the T2/T3 event and tutorial lines beyond the six locked
+// room lines.
+const PROPOSED = new Set<string>([
+  'n.prism.intro', 'n.prism.phase2', 'n.prism.down', 'n.fish.first', 'n.flea.first', 'n.roach.first', 'n.death.bug',
+  'n.cord.locked', 'n.cord.one', 'n.cord.all', 'n.tut.dash', 'n.tut.blink', 'n.tut.chain', 'n.robe.first', 'n.tut.flip',
+  'n.tut.beam', 'n.ward.first', 'n.skip.duct', 'n.mu.phase4',
+  'n.warden.intro', 'n.warden.down', 'n.pin.got', 'n.crack.seen', 'n.crack.first', 'n.step.first', 'n.cloak.first', 'n.flurry.first', 'n.mu.phase3', 'n.mu.clog']);
 const ast = new Set(LINES.filter((l) => l.ast).map((l) => l.key));
 const fills = new Set<StringKey>(POOLS.flat());
 const out: string[] = [HEADER];

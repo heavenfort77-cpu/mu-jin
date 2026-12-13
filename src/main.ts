@@ -204,14 +204,17 @@ world.onNarrate = (key) => {
   // from play only come when the queue can start one at once, so the waiver changes nothing.
   speech.waiveNarratorGap();
   speech.say(Speaker.Narrator, key, gameTime);
-  // Firsts already said stay said across sessions (three masks; written only when they change).
+  // Firsts already said stay said across sessions (four masks; written only when they change).
   const m0 = world.narration.mask(0);
   const m1 = world.narration.mask(1);
   const m2 = world.narration.mask(2);
-  if (m0 !== save.data.flags['nar0'] || m1 !== save.data.flags['nar1'] || m2 !== (save.data.flags['nar2'] ?? 0)) {
-    save.data.flags['nar0'] = m0;
-    save.data.flags['nar1'] = m1;
-    save.data.flags['nar2'] = m2;
+  const m3 = world.narration.mask(3);
+  const f = save.data.flags;
+  if (m0 !== f['nar0'] || m1 !== f['nar1'] || m2 !== (f['nar2'] ?? 0) || m3 !== (f['nar3'] ?? 0)) {
+    f['nar0'] = m0;
+    f['nar1'] = m1;
+    f['nar2'] = m2;
+    f['nar3'] = m3;
     save.write();
   }
 };
@@ -375,7 +378,7 @@ function startPlay(): void {
     world.arena.setProgress(f['eliteDone'] === 1, f['cableB'] === 1, f['lens'] === 1);
     for (let i = 0; i < GAIN_KEYS.length; i++) world.gains[i] = f[GAIN_KEYS[i]!] === 1 ? 1 : 0;
     world.applyGains();
-    world.narration.load(f['nar0'] ?? 0, f['nar1'] ?? 0, f['nar2'] ?? 0);
+    world.narration.load(f['nar0'] ?? 0, f['nar1'] ?? 0, f['nar2'] ?? 0, f['nar3'] ?? 0);
     world.doc.seen = f['doc'] ?? 0;
     world.enterAtNest(f['benchRoom'] ?? 0);
     bakeRoomNow();

@@ -143,6 +143,30 @@
   "spoken": "The blow meets the tissue, and the tissue is not there. Tissue does this. Astonishing.",
   "take": "K"
  },
+ "n.cord.all": {
+  "pitch_spread_st": 3.21,
+  "seconds": 5.3,
+  "seed": 4,
+  "sig": "b7de95dd29f6",
+  "spoken": "The last root is cut. The predator runs on what it has left. So, frankly, does he.",
+  "take": "K"
+ },
+ "n.cord.locked": {
+  "pitch_spread_st": 3.6,
+  "seconds": 4.8,
+  "seed": 2,
+  "sig": "1baa9e23b38b",
+  "spoken": "The door holds. Deeper roots still feed the den, somewhere out in the far country.",
+  "take": "K"
+ },
+ "n.cord.one": {
+  "pitch_spread_st": 2.89,
+  "seconds": 5.54,
+  "seed": 2,
+  "sig": "ca732a1906bc",
+  "spoken": "A root severed, far from the cliff. The den grows a little weaker. It will not say so.",
+  "take": "K"
+ },
  "n.crack.first": {
   "pitch_spread_st": 3.06,
   "seconds": 5.33,
@@ -157,6 +181,14 @@
   "seed": 7,
   "sig": "de4e7d3bed13",
   "spoken": "A crack, low in the wall. Folded small enough, he could roll right through it.",
+  "take": "K"
+ },
+ "n.death.bug": {
+  "pitch_spread_st": 3.0,
+  "seconds": 6.43,
+  "seed": 5,
+  "sig": "46b260b84fd5",
+  "spoken": "Brought down by a bug. A bug ten times his size, admittedly. Even so. Astonishing.",
   "take": "K"
  },
  "n.death.first": {
@@ -807,6 +839,54 @@
   "spoken": "Far to the east, the tangles grow larger. Nature, as ever, saves the worst for last.",
   "take": "K"
  },
+ "n.f.r10.1": {
+  "pitch_spread_st": 3.77,
+  "seconds": 5.02,
+  "seed": 6,
+  "sig": "9dab07f23e10",
+  "spoken": "At the world's edge, light pours in by the acre. A dust could live here forever, briefly.",
+  "take": "K"
+ },
+ "n.f.r10.2": {
+  "pitch_spread_st": 3.02,
+  "seconds": 5.04,
+  "seed": 4,
+  "sig": "9aa36a91dad5",
+  "spoken": "Beyond the glass lies another world. The dust have no word for it, and no plans to visit.",
+  "take": "K"
+ },
+ "n.f.r11.1": {
+  "pitch_spread_st": 3.87,
+  "seconds": 4.58,
+  "seed": 3,
+  "sig": "5ab05aae4dcc",
+  "spoken": "The fallen giants stare without blinking. They have been staring since the playing stopped.",
+  "take": "K"
+ },
+ "n.f.r11.2": {
+  "pitch_spread_st": 3.3,
+  "seconds": 5.78,
+  "seed": 8,
+  "sig": "40b696541cee",
+  "spoken": "Everything here is brightly painted, and nothing has moved in years. A kingdom, perfectly kept.",
+  "take": "K"
+ },
+ "n.f.r12.1": {
+  "pitch_spread_st": 3.63,
+  "seconds": 4.22,
+  "seed": 2,
+  "sig": "3dfa4d1e96f9",
+  "spoken": "Crumpled letters underfoot. Somewhere in here is an apology that was never sent.",
+  "take": "K"
+ },
+ "n.f.r12.2": {
+  "pitch_spread_st": 2.99,
+  "seconds": 4.82,
+  "seed": 5,
+  "sig": "8413c8d10d47",
+  "spoken": "In the bin, everything has already been thrown away. Which makes it, in a sense, safe.",
+  "take": "K"
+ },
  "n.f.r3.1": {
   "pitch_spread_st": 2.63,
   "seconds": 2.35,
@@ -919,6 +999,38 @@
   "spoken": "The ancient one of the dark smells sharp and clean. It does not like visitors.",
   "take": "K"
  },
+ "n.f.r5.1": {
+  "pitch_spread_st": 3.57,
+  "seconds": 4.82,
+  "seed": 6,
+  "sig": "72f5662d7014",
+  "spoken": "The shelves are layered like old weather. Each stratum, a story no dust will ever finish.",
+  "take": "K"
+ },
+ "n.f.r5.2": {
+  "pitch_spread_st": 2.9,
+  "seconds": 4.66,
+  "seed": 8,
+  "sig": "64faaa7db43d",
+  "spoken": "Up here the air is dry and smells of paper. The dust find it inspiring, briefly.",
+  "take": "K"
+ },
+ "n.f.r6.1": {
+  "pitch_spread_st": 3.77,
+  "seconds": 5.04,
+  "seed": 6,
+  "sig": "dfb4f3242c51",
+  "spoken": "On the desktop, the sun pools in patches. To stand in one is to be warmly taken apart.",
+  "take": "K"
+ },
+ "n.f.r6.2": {
+  "pitch_spread_st": 3.41,
+  "seconds": 3.79,
+  "seed": 3,
+  "sig": "fff14676bac9",
+  "spoken": "The canyons were carved by giants putting things down and never picking them up.",
+  "take": "K"
+ },
  "n.f.r7.1": {
   "pitch_spread_st": 3.35,
   "seconds": 3.86,
@@ -1013,6 +1125,22 @@
   "seed": 8,
   "sig": "6223a817f54e",
   "spoken": "A soft peak looms overhead. Soft things, on the plains, are not always kind.",
+  "take": "K"
+ },
+ "n.f.r9.1": {
+  "pitch_spread_st": 3.58,
+  "seconds": 5.02,
+  "seed": 3,
+  "sig": "b4c2b88f1ac5",
+  "spoken": "The vines tick and crackle. Every dust here learns early not to sit on anything that hums.",
+  "take": "K"
+ },
+ "n.f.r9.2": {
+  "pitch_spread_st": 3.44,
+  "seconds": 4.25,
+  "seed": 7,
+  "sig": "b7e9776ebaec",
+  "spoken": "In the cable nest, the light is blue and brief. It arrives in sparks.",
   "take": "K"
  },
  "n.f.rest.1": {
@@ -1167,6 +1295,22 @@
   "spoken": "The ancient one lifts a slat with the slowness of something that has never missed. It has.",
   "take": "K"
  },
+ "n.fish.first": {
+  "pitch_spread_st": 3.26,
+  "seconds": 6.12,
+  "seed": 8,
+  "sig": "6161bff8e04c",
+  "spoken": "A silverfish. Ancient, flat and fast. It has outlived empires, and means to outlive him.",
+  "take": "K"
+ },
+ "n.flea.first": {
+  "pitch_spread_st": 3.0,
+  "seconds": 4.99,
+  "seed": 5,
+  "sig": "2f0d17f75b2d",
+  "spoken": "Static fleas. They gather the dry air in their legs, and give it back, sharply.",
+  "take": "K"
+ },
  "n.flurry.first": {
   "pitch_spread_st": 3.95,
   "seconds": 4.61,
@@ -1303,6 +1447,14 @@
   "spoken": "It stops chasing and simply breathes in. The whole plain leans toward it.",
   "take": "K"
  },
+ "n.mu.phase4": {
+  "pitch_spread_st": 2.94,
+  "seconds": 5.54,
+  "seed": 4,
+  "sig": "18ac956a1d58",
+  "spoken": "It spins, and grit flies out in rings. Between the rings, for an instant, there is a gap.",
+  "take": "K"
+ },
  "n.nest.first": {
   "pitch_spread_st": 3.78,
   "seconds": 4.46,
@@ -1351,6 +1503,30 @@
   "spoken": "A safety pin. Sharper than the needle, and somehow much less safe.",
   "take": "K"
  },
+ "n.prism.down": {
+  "pitch_spread_st": 3.88,
+  "seconds": 4.73,
+  "seed": 6,
+  "sig": "998ea9571023",
+  "spoken": "The shard shatters. In the glitter, a copper wire, and the trick of riding the draft.",
+  "take": "K"
+ },
+ "n.prism.intro": {
+  "pitch_spread_st": 3.86,
+  "seconds": 4.97,
+  "seed": 8,
+  "sig": "7842b0a247fb",
+  "spoken": "A shard of captured sun keeps the desktop. It does not move. It does not need to.",
+  "take": "K"
+ },
+ "n.prism.phase2": {
+  "pitch_spread_st": 3.85,
+  "seconds": 4.97,
+  "seed": 7,
+  "sig": "34b58f34bea6",
+  "spoken": "Cracked, the shard splits its light three ways. Wounded things are rarely this generous.",
+  "take": "K"
+ },
  "n.r1.first": {
   "pitch_spread_st": 3.3,
   "seconds": 5.11,
@@ -1375,6 +1551,30 @@
   "spoken": "A shaft of light. Precious, golden, and slowly cooking anything that lingers.",
   "take": "K"
  },
+ "n.r10.first": {
+  "pitch_spread_st": 3.62,
+  "seconds": 3.74,
+  "seed": 2,
+  "sig": "9504881102be",
+  "spoken": "The window sill. The edge of the known world, and it is very sunny.",
+  "take": "K"
+ },
+ "n.r11.first": {
+  "pitch_spread_st": 4.03,
+  "seconds": 3.86,
+  "seed": 3,
+  "sig": "fba480fd2f52",
+  "spoken": "The toy box. A graveyard of giants, each bigger than a life.",
+  "take": "K"
+ },
+ "n.r12.first": {
+  "pitch_spread_st": 3.85,
+  "seconds": 4.03,
+  "seed": 4,
+  "sig": "56b97d0d4c0e",
+  "spoken": "The bin. Where things go when they are finished. He is not finished.",
+  "take": "K"
+ },
  "n.r3.first": {
   "pitch_spread_st": 3.54,
   "seconds": 3.82,
@@ -1391,6 +1591,22 @@
   "spoken": "Under the bed, where the light gives up. The dust here have stopped expecting it.",
   "take": "K"
  },
+ "n.r5.first": {
+  "pitch_spread_st": 4.36,
+  "seconds": 3.36,
+  "seed": 8,
+  "sig": "fe4ca92cde3c",
+  "spoken": "The bookshelf. A climb of great heights and greater dust.",
+  "take": "K"
+ },
+ "n.r6.first": {
+  "pitch_spread_st": 4.16,
+  "seconds": 3.86,
+  "seed": 3,
+  "sig": "e64991da9616",
+  "spoken": "The desktop canyon. Bright, hot and dangerously organised.",
+  "take": "K"
+ },
  "n.r7.first": {
   "pitch_spread_st": 3.33,
   "seconds": 4.8,
@@ -1405,6 +1621,14 @@
   "seed": 8,
   "sig": "c7ac0b67bd29",
   "spoken": "The laundry mountains. Soft, warm, and liable to be moved without notice.",
+  "take": "K"
+ },
+ "n.r9.first": {
+  "pitch_spread_st": 3.9,
+  "seconds": 4.34,
+  "seed": 2,
+  "sig": "d7085c43b8dd",
+  "spoken": "The cable nest. Tangled, buzzing, and humming a song no one asked for.",
   "take": "K"
  },
  "n.remnant.broken": {
@@ -1429,6 +1653,22 @@
   "seed": 3,
   "sig": "139e5faa99b9",
   "spoken": "His own leavings, still warm. In the wild, nothing is wasted. Except, occasionally, this.",
+  "take": "K"
+ },
+ "n.roach.first": {
+  "pitch_spread_st": 3.03,
+  "seconds": 5.23,
+  "seed": 6,
+  "sig": "c24ddc0c501f",
+  "spoken": "A roach in full armour. Strike its face and it will not notice. Its back is another matter.",
+  "take": "K"
+ },
+ "n.robe.first": {
+  "pitch_spread_st": 3.1,
+  "seconds": 4.85,
+  "seed": 4,
+  "sig": "92301d78f1d6",
+  "spoken": "The blow meets the wool, and the wool simply eats it. Wool does this. Astonishing.",
   "take": "K"
  },
  "n.seq.beast.pay.1": {
@@ -1943,12 +2183,44 @@
   "spoken": "He has skipped the matriarch entirely. Biologists will be writing about this for minutes.",
   "take": "K"
  },
+ "n.skip.duct": {
+  "pitch_spread_st": 3.33,
+  "seconds": 4.51,
+  "seed": 8,
+  "sig": "be0a8fc66c9c",
+  "spoken": "He rides the warm air straight into the predator's den. The front door would have been rude.",
+  "take": "K"
+ },
  "n.step.first": {
   "pitch_spread_st": 3.82,
   "seconds": 4.34,
   "seed": 2,
   "sig": "4f894198bc36",
   "spoken": "He passes clean through the larva. Neither of them is entirely sure what happened.",
+  "take": "K"
+ },
+ "n.tut.beam": {
+  "pitch_spread_st": 3.17,
+  "seconds": 5.57,
+  "seed": 4,
+  "sig": "a501801965bb",
+  "spoken": "Wearing the whole set, with light stored, hold Ability. The lens pours it all out at once.",
+  "take": "K"
+ },
+ "n.tut.blink": {
+  "pitch_spread_st": 3.99,
+  "seconds": 4.85,
+  "seed": 7,
+  "sig": "2c74c65d4328",
+  "spoken": "With the copper wire in hand, press Ability. He crackles, and is suddenly higher.",
+  "take": "K"
+ },
+ "n.tut.chain": {
+  "pitch_spread_st": 3.63,
+  "seconds": 5.5,
+  "seed": 7,
+  "sig": "0a623c86722c",
+  "spoken": "Wearing the whole set, with Static full, hold Ability. The spark leaps from foe to foe.",
   "take": "K"
  },
  "n.tut.combo": {
@@ -1967,12 +2239,28 @@
   "spoken": "Down, and Ability. He packs himself into a pellet, small enough for the smallest cracks.",
   "take": "K"
  },
+ "n.tut.dash": {
+  "pitch_spread_st": 4.49,
+  "seconds": 4.32,
+  "seed": 8,
+  "sig": "1b56d6b132c6",
+  "spoken": "In the air, press Jump again. He catches the draft and darts sideways.",
+  "take": "K"
+ },
  "n.tut.drift": {
   "pitch_spread_st": 3.31,
   "seconds": 5.09,
   "seed": 8,
   "sig": "456b49422c76",
   "spoken": "Jump, and keep holding Jump. Dust does not fall like a stone. It drifts.",
+  "take": "K"
+ },
+ "n.tut.flip": {
+  "pitch_spread_st": 3.64,
+  "seconds": 4.87,
+  "seed": 2,
+  "sig": "64420c513eca",
+  "spoken": "With light stored in the lens, press Ability. He flips backward and fires as he goes.",
   "take": "K"
  },
  "n.tut.flurry": {
@@ -2013,6 +2301,14 @@
   "seed": 1,
   "sig": "5d6639709255",
   "spoken": "He clings. He leaps. The cliffs, once a wall, are now merely a suggestion.",
+  "take": "K"
+ },
+ "n.ward.first": {
+  "pitch_spread_st": 3.85,
+  "seconds": 4.63,
+  "seed": 6,
+  "sig": "cfd900d69a6c",
+  "spoken": "A spark meets the goggles, and is ignored. He has never looked more like a scientist.",
   "take": "K"
  },
  "n.warden.down": {

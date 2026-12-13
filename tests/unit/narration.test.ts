@@ -261,14 +261,18 @@ describe('narrator for T1 (batch 29)', () => {
     p.finishers = 1;
   };
 
-  it('a said first past the second mask stays said across a save (three masks)', () => {
+  // Batch 61: a fourth mask (nar3) for the T2 and T3 lines.
+  it('a said first past the second mask stays said across a save (four masks)', () => {
     const a = new Narration();
     a.said[NL.TutFlurry] = 1;
     a.said[NL.R8First] = 1;
+    a.said[NL.MuPhase4] = 1;
+    a.said[NL.R5First] = 1;
     const b = new Narration();
-    b.load(a.mask(0), a.mask(1), a.mask(2));
+    b.load(a.mask(0), a.mask(1), a.mask(2), a.mask(3));
     expect(Array.from(b.said)).toEqual(Array.from(a.said));
-    expect(LINES.length).toBeLessThanOrEqual(93);
+    expect(b.said[NL.MuPhase4]).toBe(1);
+    expect(LINES.length).toBeLessThanOrEqual(124);
   });
 
   it("R8: the locked first-visit line first, then R8's own fill pool, never the hub's", () => {
@@ -446,5 +450,103 @@ describe('narrator sequences (batch 37)', () => {
     w.player.heals++;
     for (let i = 0; i < HZ * 30 && keysOf(said, 'machine').length < 3; i++) { w.player.iframes = 1e9; step(); }
     expect(keysOf(said, 'machine').map(stepOf)).toEqual(['setup', 'tense', 'pay']);
+  });
+});
+
+// Batch 61 (decision 153): T2 and T3 lines placed.
+describe('narrator for T2 and T3 (batch 61)', () => {
+  const quiet = (w: World) => {
+    const p = w.player;
+    p.used[0] = 1;
+    p.used[1] = 1;
+    p.used[5] = 1;
+    p.finishers = 1;
+  };
+
+  it("each T2/T3 room: its first-visit line first, then its own fill pool, never the hub's", async () => {
+    const R = await import('../../src/game/rooms');
+    const rooms: [typeof R8, string][] = [[R.R5, 'r5'], [R.R6, 'r6'], [R.R9, 'r9'], [R.R10, 'r10'], [R.R11, 'r11'], [R.R12, 'r12']];
+    for (const [room, tag] of rooms) {
+      const { w, said, step } = rig(room, 200);
+      quiet(w);
+      for (let i = 0; i < HZ * 150; i++) {
+        w.player.iframes = 99;
+        step();
+      }
+      const keys = said.map((s) => s.key);
+      expect(keys[0], tag).toBe(`n.${tag}.first`);
+      expect(keys.some((k) => k.startsWith(`n.f.${tag}.`)), tag).toBe(true);
+      expect(keys.some((k) => k.startsWith('n.f.hub.')), tag).toBe(false);
+    }
+  });
+
+  it('the Prism: intro as the fight starts, down as it shatters; then the Draft Dash tutorial until the first dash', () => {
+    const { w, said, step } = rig(HUB, 300);
+    quiet(w);
+    const keys = () => said.map((s) => s.key);
+    const run = (s: number) => { for (let i = 0; i < HZ * s; i++) step(); };
+    run(10);
+    w.prism.fightOn = true;
+    run(8);
+    expect(keys()).toContain('n.prism.intro');
+    w.prism.fightOn = false;
+    w.prism.done = true;
+    w.player.airDash = true;
+    run(30);
+    const k = keys();
+    expect(k.indexOf('n.prism.down')).toBeGreaterThan(k.indexOf('n.prism.intro'));
+    expect(k.indexOf('n.tut.dash')).toBeGreaterThan(k.indexOf('n.prism.down'));
+    w.player.airDashes = 1;
+    const n = said.length;
+    run(40);
+    expect(said.slice(n).map((s) => s.key)).not.toContain('n.tut.dash');
+  });
+
+  it('cords: one cut, then all four; a bug death is its own line; the duct ride is noted once', () => {
+    const { w, said, step } = rig(HUB, 300);
+    quiet(w);
+    const keys = () => said.map((s) => s.key);
+    const run = (s: number) => { for (let i = 0; i < HZ * s; i++) step(); };
+    run(10);
+    w.gains[Gain.CordR4] = 1;
+    run(10);
+    expect(keys()).toContain('n.cord.one');
+    expect(keys()).not.toContain('n.cord.all');
+    w.gains[Gain.CordR6] = 1;
+    w.gains[Gain.CordR9] = 1;
+    w.gains[Gain.CordR12] = 1;
+    run(10);
+    expect(keys()).toContain('n.cord.all');
+    // Astonished budget open (at most one in astEvery), as after a run of plain lines.
+    w.narration.sinceAst = 99;
+    w.player.cause = Cause.Bug;
+    w.player.deaths++;
+    run(10);
+    expect(keys()).toContain('n.death.bug');
+    expect(keys()).not.toContain('n.death.mite');
+    w.ventsUsed = 1;
+    run(10);
+    w.ventsUsed = 2;
+    run(10);
+    expect(keys().filter((k) => k === 'n.skip.duct').length).toBe(1);
+  });
+
+  it('kit tutorials: blink with the wire, backflip with light in the lens, chain and beam once each set is worn', () => {
+    const { w, said, step } = rig(HUB, 300);
+    quiet(w);
+    const keys = () => said.map((s) => s.key);
+    const run = (s: number) => { for (let i = 0; i < HZ * s; i++) step(); };
+    w.player.weapon = Weapon.Wire;
+    run(20);
+    expect(keys()).toContain('n.tut.blink');
+    w.player.mageFull = true;
+    run(20);
+    expect(keys()).toContain('n.tut.chain');
+    w.player.weapon = Weapon.Lens;
+    w.player.pips = 1;
+    w.player.archerFull = true;
+    run(40);
+    expect(keys()).toContain('n.tut.flip');
+    expect(keys()).toContain('n.tut.beam');
   });
 });

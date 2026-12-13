@@ -896,7 +896,7 @@ export class World {
       if (f.state === FState.Stagger) continue;
       if (p.x + r < f.x - SF.halfW || p.x - r > f.x + SF.halfW) continue;
       if (cy + r < f.y - SF.h || cy - r > f.y) continue;
-      p.cause = Cause.Mite;
+      p.cause = Cause.Bug;
       p.hurt(f.state === FState.Lunge ? SF.lungeWisps : SF.contactWisps, f.x);
       return;
     }
@@ -905,14 +905,14 @@ export class World {
       const o = ra[i]!;
       const sw = this.roaches.slamHit(o, p.x, cy, r);
       if (sw > 0) {
-        p.cause = Cause.Mite;
+        p.cause = Cause.Bug;
         p.hurt(sw, o.x);
         return;
       }
       if (o.state === RState.Stagger) continue;
       if (p.x + r < o.x - RO.halfW || p.x - r > o.x + RO.halfW) continue;
       if (cy + r < o.y - RO.h || cy - r > o.y) continue;
-      p.cause = Cause.Mite;
+      p.cause = Cause.Bug;
       p.hurt(RO.contactWisps, o.x);
       return;
     }
@@ -922,7 +922,7 @@ export class World {
       if (f.state === LState.Stagger) continue;
       if (p.x + r < f.x - FL.halfW || p.x - r > f.x + FL.halfW) continue;
       if (cy + r < f.y - FL.h || cy - r > f.y) continue;
-      p.cause = Cause.Mite;
+      p.cause = Cause.Bug;
       p.hurt(FL.contactWisps, f.x);
       return;
     }

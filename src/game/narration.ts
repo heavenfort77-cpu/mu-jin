@@ -46,6 +46,13 @@ export const NL = {
   TutStep: 67, TutFlurry: 68,
   // Batch 30: Mu's phase 3 and the first clog.
   MuPhase3: 69, MuClog: 70,
+  // Batch 61 (decision 153): T2 and T3 rooms, the Prism, the new bugs, the cords, the T2/T3
+  // moves' tutorials, the warm-air skip, Mu's phase 4.
+  R5First: 71, R6First: 72, R9First: 73, R10First: 74, R11First: 75, R12First: 76,
+  PrismIntro: 77, PrismPhase2: 78, PrismDown: 79, FishFirst: 80, FleaFirst: 81, RoachFirst: 82,
+  DeathBug: 83, CordLocked: 84, CordOne: 85, CordAll: 86, TutDash: 87, TutBlink: 88,
+  TutChain: 89, RobeFirst: 90, TutFlip: 91, TutBeam: 92, WardFirst: 93, SkipDuct: 94,
+  MuPhase4: 95,
 } as const;
 
 export const LINES: readonly NLine[] = [
@@ -120,6 +127,31 @@ export const LINES: readonly NLine[] = [
   line('n.tut.flurry', false, N.tutRepeatS),
   line('n.mu.phase3'),
   line('n.mu.clog'),
+  line('n.r5.first'),
+  line('n.r6.first'),
+  line('n.r9.first'),
+  line('n.r10.first'),
+  line('n.r11.first'),
+  line('n.r12.first'),
+  line('n.prism.intro'),
+  line('n.prism.phase2'),
+  line('n.prism.down'),
+  line('n.fish.first'),
+  line('n.flea.first'),
+  line('n.roach.first'),
+  line('n.death.bug', true),
+  line('n.cord.locked'),
+  line('n.cord.one'),
+  line('n.cord.all'),
+  line('n.tut.dash', false, N.tutRepeatS),
+  line('n.tut.blink', false, N.tutRepeatS),
+  line('n.tut.chain', false, N.tutRepeatS),
+  line('n.robe.first', true),
+  line('n.tut.flip', false, N.tutRepeatS),
+  line('n.tut.beam', false, N.tutRepeatS),
+  line('n.ward.first'),
+  line('n.skip.duct'),
+  line('n.mu.phase4'),
 ];
 
 // Documentary sequences (decision 146): setup, tension, payoff, tied to play. Three variants
@@ -140,11 +172,19 @@ export const SEQ_LINES: readonly (readonly (readonly StringKey[])[])[] = SEQ_NAM
 
 // Pick order (decision 150): deaths, bosses, cables and a room's first-visit line set the
 // scene first; then the tutorial lines, ahead of every other remark; then the rest by index.
-const TUT: readonly number[] = [NL.TutSlash, NL.TutCombo, NL.TutHeavy, NL.TutDrift, NL.TutCompress, NL.TutStep, NL.TutFlurry];
+const TUT: readonly number[] = [
+  NL.TutSlash, NL.TutCombo, NL.TutHeavy, NL.TutDrift, NL.TutCompress, NL.TutStep, NL.TutFlurry,
+  NL.TutDash, NL.TutBlink, NL.TutChain, NL.TutFlip, NL.TutBeam,
+];
 // Scene-setting lines added after the first block (batch 29) go with it.
+// Batch 61: a bug death goes with the other deaths, first (one death marks one line).
 const SCENE: readonly number[] = [
+  NL.DeathBug,
   ...LINES.map((_, i) => i).filter((i) => i <= NL.R4First),
   NL.R8First, NL.WardenIntro, NL.WardenDown, NL.PinGot, NL.MuPhase3,
+  NL.R5First, NL.R6First, NL.R9First, NL.R10First, NL.R11First, NL.R12First, NL.PrismIntro,
+  NL.PrismPhase2, NL.PrismDown, NL.CordLocked, NL.CordOne, NL.CordAll, NL.SkipDuct,
+  NL.MuPhase4,
 ];
 // Sequence lines (decision 146) come between: after the tutorial, before other remarks.
 const ORDER: readonly number[] = [
@@ -159,9 +199,12 @@ const ORDER_SPLIT = SCENE.length + TUT.length;
 export const Ctx = {
   Hub: 0, R1: 1, R3: 2, R7: 3, R4: 4, Run: 5, Air: 6, Still: 7, Mites: 8, Hairball: 9, Low: 10,
   Heal: 11, Rest: 12, Hit: 13, Rich: 14, Shield: 15, Lens: 16, Cling: 17, Mu: 18, Boss: 19,
-  Warden: 20, Ast: 21, R8: 22, Pin: 23,
+  Warden: 20, Ast: 21, R8: 22, Pin: 23, R5: 24, R6: 25, R9: 26, R10: 27, R11: 28, R12: 29,
 } as const;
-const CTX_NAMES = ['hub', 'r1', 'r3', 'r7', 'r4', 'run', 'air', 'still', 'mites', 'hairball', 'low', 'heal', 'rest', 'hit', 'rich', 'shield', 'lens', 'cling', 'mu', 'boss', 'warden', 'ast', 'r8', 'pin'];
+const CTX_NAMES = [
+  'hub', 'r1', 'r3', 'r7', 'r4', 'run', 'air', 'still', 'mites', 'hairball', 'low', 'heal', 'rest', 'hit', 'rich', 'shield',
+  'lens', 'cling', 'mu', 'boss', 'warden', 'ast', 'r8', 'pin', 'r5', 'r6', 'r9', 'r10', 'r11', 'r12',
+];
 export const POOLS: readonly (readonly StringKey[])[] = CTX_NAMES.map((c) => {
   const out: StringKey[] = [];
   for (let i = 1; ; i++) {
@@ -256,8 +299,19 @@ export class Narration {
   private jumpY = -1e9;
   private muClogs = 0;
   private jumpX = 0;
+  // Batch 61: the Prism fight and shatter seen; cords cut; airborne bugs nearest (scanned with
+  // the sequence distances); Robe soaks and Goggle wards; duct rides.
+  private prismFight = false;
+  private prismDone = false;
+  private cords = 0;
+  private nearFish = 1e9;
+  private nearFlea = 1e9;
+  private nearRoach = 1e9;
+  private soaks = 0;
+  private wards = 0;
+  private vents = 0;
 
-  // Saved flags: three 31-bit masks (save keys nar0, nar1, nar2).
+  // Saved flags: four 31-bit masks (save keys nar0 to nar3; nar3 since batch 61).
   mask(i: number): number {
     let m = 0;
     for (let b = 0; b < 31; b++) {
@@ -267,9 +321,9 @@ export class Narration {
     return m;
   }
 
-  load(m0: number, m1: number, m2 = 0): void {
+  load(m0: number, m1: number, m2 = 0, m3 = 0): void {
     for (let k = 0; k < LINES.length; k++) {
-      const m = k < 31 ? m0 : k < 62 ? m1 : m2;
+      const m = k < 31 ? m0 : k < 62 ? m1 : k < 93 ? m2 : m3;
       this.said[k] = (m >> k % 31) & 1;
     }
   }
@@ -327,7 +381,7 @@ export class Narration {
     const p = w.player;
     if (w.mu.on) return Ctx.Mu;
     if (w.warden.fightOn) return Ctx.Warden;
-    if (w.arena.fightOn || w.den.fightOn) return Ctx.Boss;
+    if (w.arena.fightOn || w.den.fightOn || w.prism.fightOn) return Ctx.Boss;
     if (p.state === PState.Rest) return Ctx.Rest;
     if (p.healT > 0) return Ctx.Heal;
     if (this.hitT < N.hitS * HZ) return Ctx.Hit;
@@ -351,6 +405,12 @@ export class Narration {
     if (id === RoomId.R7) return Ctx.R7;
     if (id === RoomId.R4) return Ctx.R4;
     if (id === RoomId.R8) return Ctx.R8;
+    if (id === RoomId.R5) return Ctx.R5;
+    if (id === RoomId.R6) return Ctx.R6;
+    if (id === RoomId.R9) return Ctx.R9;
+    if (id === RoomId.R10) return Ctx.R10;
+    if (id === RoomId.R11) return Ctx.R11;
+    if (id === RoomId.R12) return Ctx.R12;
     return Ctx.Hub;
   }
 
@@ -386,6 +446,15 @@ export class Narration {
       for (let i = 0; i < w.hairballs.pool.count; i++) {
         if (hb[i]!.kind === Kind.Hairball) this.nearHair = Math.min(this.nearHair, Math.abs(hb[i]!.x - p.x));
       }
+      this.nearFish = 1e9;
+      this.nearFlea = 1e9;
+      this.nearRoach = 1e9;
+      const fa = w.fish.pool.active;
+      for (let i = 0; i < w.fish.pool.count; i++) this.nearFish = Math.min(this.nearFish, Math.abs(fa[i]!.x - p.x));
+      const la = w.fleas.pool.active;
+      for (let i = 0; i < w.fleas.pool.count; i++) this.nearFlea = Math.min(this.nearFlea, Math.abs(la[i]!.x - p.x));
+      const ra = w.roaches.pool.active;
+      for (let i = 0; i < w.roaches.pool.count; i++) this.nearRoach = Math.min(this.nearRoach, Math.abs(ra[i]!.x - p.x));
     }
     this.seqNear(SEQ_MITE, this.nearMite, N.seqMiteSeePx, N.seqMiteClosePx, w.kills, quiet);
     this.seqNear(SEQ_HAIR, this.nearHair, N.seqHairSeePx, N.seqHairClosePx, w.hairballKills, quiet);
@@ -597,6 +666,17 @@ export class Narration {
     else if (id === RoomId.R7) this.mark(NL.R7First);
     else if (id === RoomId.R4) this.mark(NL.R4First);
     else if (id === RoomId.R8) this.mark(NL.R8First);
+    else if (id === RoomId.R5) this.mark(NL.R5First);
+    else if (id === RoomId.R6) this.mark(NL.R6First);
+    else if (id === RoomId.R9) this.mark(NL.R9First);
+    else if (id === RoomId.R10) this.mark(NL.R10First);
+    else if (id === RoomId.R11) this.mark(NL.R11First);
+    else if (id === RoomId.R12) this.mark(NL.R12First);
+    if (this.nearFish < N.mitesNearPx) this.mark(NL.FishFirst);
+    if (this.nearFlea < N.mitesNearPx) this.mark(NL.FleaFirst);
+    if (this.nearRoach < N.mitesNearPx) this.mark(NL.RoachFirst);
+    // Both vines cut, roots still feeding the den: at Mu's door in the hub.
+    if (id === RoomId.Hub && p.x > w.room.w - N.hubDoorPx && this.cables >= 2 && !w.cordsDoorOpen()) this.mark(NL.CordLocked);
     if (w.gains[Gain.Compress] === 1 && this.cracksUsed === 0 && this.said[NL.CrackSeen] === 0) {
       const d = w.room.doors;
       for (let i = 0; i < d.length; i += 8) {
@@ -640,11 +720,12 @@ export class Narration {
     if (p.deaths !== this.deaths) {
       this.deaths = p.deaths;
       const c = p.cause;
-      const small = c === Cause.Mite || c === Cause.Hairball || c === Cause.Tape || c === Cause.Snap || c === Cause.Vent || c === Cause.Spark;
+      const small = c === Cause.Mite || c === Cause.Hairball || c === Cause.Tape || c === Cause.Snap || c === Cause.Vent || c === Cause.Spark || c === Cause.Bug;
       let i = -1;
       if (small && this.sunT > 0 && this.said[NL.DeathSun] === 0) i = NL.DeathSun;
       else if (c === Cause.Mite && this.said[NL.DeathMite] === 0) i = NL.DeathMite;
       else if (c === Cause.Hairball && this.said[NL.DeathHairball] === 0) i = NL.DeathHairball;
+      else if (c === Cause.Bug && this.said[NL.DeathBug] === 0) i = NL.DeathBug;
       else if ((c === Cause.Tape || c === Cause.Snap) && this.said[NL.DeathTape] === 0) i = NL.DeathTape;
       else if (c === Cause.Vent && this.said[NL.HitVent] === 0) i = NL.HitVent;
       else if (this.said[NL.DeathFirst] === 0) i = NL.DeathFirst;
@@ -698,6 +779,12 @@ export class Narration {
     this.wardenFight = wd.fightOn;
     if (wd.done && !this.wardenDone) this.mark(NL.WardenDown);
     this.wardenDone = wd.done;
+    const pr = w.prism;
+    if (pr.fightOn && !this.prismFight) this.mark(NL.PrismIntro);
+    this.prismFight = pr.fightOn;
+    if (pr.fightOn && pr.phase2()) this.mark(NL.PrismPhase2);
+    if (pr.done && !this.prismDone) this.mark(NL.PrismDown);
+    this.prismDone = pr.done;
     const m = w.mu;
     if (m.on && !this.muOn) {
       this.mark(NL.MuIntro);
@@ -706,6 +793,7 @@ export class Narration {
     this.muOn = m.on;
     if (m.on && m.phase === 2 && this.muPhase !== 2 && m.suckPhase !== 2) this.mark(NL.MuPhase2);
     if (m.on && m.phase === m.suckPhase && this.muPhase !== m.phase) this.mark(NL.MuPhase3);
+    if (m.on && m.phase === m.spotPhase && this.muPhase !== m.phase) this.mark(NL.MuPhase4);
     if (m.clogs > this.muClogs && this.muClogs === 0) this.mark(NL.MuClog);
     this.muClogs = m.clogs;
     this.muPhase = m.phase;
@@ -749,6 +837,12 @@ export class Narration {
       this.pendingAt[NL.CrackSeen] = -1;
     }
     this.cracksUsed = w.cracksUsed;
+    const g = w.gains;
+    const cords = g[Gain.CordR4]! + g[Gain.CordR6]! + g[Gain.CordR9]! + g[Gain.CordR12]!;
+    if (cords > this.cords) this.mark(cords >= 4 ? NL.CordAll : NL.CordOne);
+    this.cords = cords;
+    if (w.ventsUsed > this.vents && this.vents === 0) this.mark(NL.SkipDuct);
+    this.vents = w.ventsUsed;
   }
 
   private moves(w: World, inputOn: boolean): void {
@@ -785,7 +879,18 @@ export class Narration {
       this.tut(NL.TutCompress, w.gains[Gain.Compress] === 1 && !folded, folded);
       this.tut(NL.TutStep, p.weapon === Weapon.Pin && p.stepThroughs === 0, p.stepThroughs > 0);
       this.tut(NL.TutFlurry, p.rogueFull && p.flurries === 0, p.flurries > 0);
+      // Batch 61: Draft Dash once owned; the blink with the wire in hand; the backflip with
+      // light in the lens; the Chain arc and the Focus beam once each set is worn.
+      this.tut(NL.TutDash, p.airDash && p.airDashes === 0, p.airDashes > 0);
+      this.tut(NL.TutBlink, p.weapon === Weapon.Wire && p.blinks === 0, p.blinks > 0);
+      this.tut(NL.TutChain, p.mageFull && p.arcs === 0, p.arcs > 0);
+      this.tut(NL.TutFlip, p.weapon === Weapon.Lens && p.pips > 0 && p.flips === 0, p.flips > 0);
+      this.tut(NL.TutBeam, p.archerFull && p.beams === 0, p.beams > 0);
     }
+    if (p.barrierSoaks > this.soaks && this.soaks === 0) this.mark(NL.RobeFirst);
+    this.soaks = p.barrierSoaks;
+    if (p.wards > this.wards && this.wards === 0) this.mark(NL.WardFirst);
+    this.wards = p.wards;
     if (p.stepThroughs > this.steps && this.steps === 0) this.mark(NL.StepFirst);
     this.steps = p.stepThroughs;
     if (p.evades > this.evades && this.evades === 0) this.mark(NL.CloakFirst);
@@ -847,5 +952,12 @@ export class Narration {
     this.flurries = p.flurries;
     this.jumpY = -1e9;
     this.muClogs = w.mu.clogs;
+    this.prismFight = w.prism.fightOn;
+    this.prismDone = w.prism.done;
+    const g = w.gains;
+    this.cords = g[Gain.CordR4]! + g[Gain.CordR6]! + g[Gain.CordR9]! + g[Gain.CordR12]!;
+    this.soaks = p.barrierSoaks;
+    this.wards = p.wards;
+    this.vents = w.ventsUsed;
   }
 }
