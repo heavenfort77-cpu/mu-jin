@@ -2112,3 +2112,7 @@ Owner, 21:43: "find the problem. don keep fucking guessing and what else not pla
   744 flushes, captions shown, sounds 0, but capped at 8.0 s in all 3 (gate FAIL). Blank-page control
   FAIL as always. Not done: the cap, and the r1 warden frame (not named).
 - 69i (measurement): rehearsal time and settle wait split (warmGpuRunMs, warmGpuSettleMaxMs), printed.
+- Run 130 (cdb7a18, checks + perf): checks PASS. Pooled fps PASS all six. Non-boot long frames 1 / 0 / 0
+  (r1 mu4 settle 31.7 ms, world part 1 player 31.1; not named). Rehearsal 5660 / 6217 / 5821 ms, then the
+  settle wait never saw 10 frames in a row at 25 ms or less (longest settle frame 251-319 ms), so all 3
+  capped at 8.0 s (gate FAIL). Blank-page control FAIL as always.
