@@ -6,7 +6,7 @@ import { RState } from '../../src/game/roach';
 import { Weapon } from '../../src/game/player';
 import { ROACH_TEST, type RoomDef } from '../../src/game/rooms';
 import { World } from '../../src/game/world';
-import { AVERAGE, EXPERT, NOVICE, step, type Skill } from './bots';
+import { AVERAGE, EXPERT, roachBot, NOVICE, step, type Skill } from './bots';
 
 // Batch 48: the Roach Sentinel (GDD 8, T3 armoured).
 const RC = CONFIG.roach;
@@ -26,57 +26,6 @@ function at(r: RoomDef, x: number) {
   return { w, inp: new Input() };
 }
 const first = (w: World) => w.roaches.pool.active[0]!;
-
-// The fairness bot: its back is the way in. Facing it, walk up and jump over it while it walks
-// or rests (not while it rears or slams: then back off beyond the strike); behind it, slash
-// its back while it turns; when it rests or staggers, slash whatever side is near. It sees the
-// roach's state `react` steps late. Heals when low and safe.
-function roachBot(w: World, inp: Input, sk: Skill, maxS = 90): { s: number; hits: number; won: boolean } {
-  const seen = new Uint8Array(64);
-  const seenDir = new Int8Array(64);
-  let last = -99;
-  let t = 0;
-  const h0 = w.player.hurts;
-  const keep = RC.halfW + RC.slamPx + CONFIG.player.coreR + 24;
-  let vault = 0;
-  for (t = 0; t < HZ * maxS && w.roaches.pool.count > 0 && w.player.deaths === 0; t++) {
-    const p = w.player;
-    const r = first(w);
-    seen[t % 64] = r.state;
-    seenDir[t % 64] = r.dir;
-    const j = (t - Math.min(t, sk.react)) % 64;
-    const st = seen[j]!;
-    const facing = (p.x - r.x) * seenDir[j]! > 0;
-    const dx = r.x - p.x;
-    const ad = Math.abs(dx);
-    const toward = dx > 0 ? 1 : -1;
-    const held: number[] = [];
-    let mx = 0;
-    const open = st === RState.Rest || st === RState.Stagger || !facing;
-    if (!p.onGround) {
-      // Over it: keep going to land behind, holding Jump while rising.
-      mx = vault;
-      if (p.vy < 0) held.push(A.Jump);
-    } else if (open) {
-      vault = 0;
-      if (ad > RC.halfW + 14) mx = toward;
-      else if (t - last > 12) {
-        p.facing = toward;
-        held.push(A.Slash);
-        last = t;
-      }
-    } else if (st === RState.Tell || st === RState.Slam) {
-      if (ad < keep + 30) mx = -toward;
-    } else if (sk.heal && p.wisps <= 8 && p.dust >= CONFIG.player.healCost && ad > keep) held.push(A.Heal);
-    else if (ad < RC.halfW + 60) {
-      vault = toward;
-      held.push(A.Jump);
-      mx = toward;
-    } else mx = toward;
-    step(w, inp, held, mx);
-  }
-  return { s: t / HZ, hits: w.player.hurts - h0, won: w.roaches.pool.count === 0 };
-}
 
 describe('the Roach Sentinel (batch 48)', () => {
   it('ahead and near, it rears up for at least 0.4 s, then slams: a standard hit right in front', () => {

@@ -6,7 +6,7 @@ import { LState } from '../../src/game/flea';
 import { Weapon } from '../../src/game/player';
 import { FLEA_TEST, type RoomDef } from '../../src/game/rooms';
 import { World } from '../../src/game/world';
-import { AVERAGE, EXPERT, NOVICE, step, type Skill } from './bots';
+import { AVERAGE, EXPERT, fleaBot, NOVICE, step, type Skill } from './bots';
 
 // Batch 47: the Static Flea (GDD 8, T3 ranged).
 const F = CONFIG.flea;
@@ -26,55 +26,6 @@ function at(r: RoomDef, x: number) {
   w.applyLoadout();
   w.enter(r, x);
   return { w, inp: new Input() };
-}
-
-// The fairness bot: walk at the nearest flea; an orb coming within reach: slash it (a pop),
-// or jump it when it is above slash height; slash a flea in reach; heal when low. It sees the
-// flea's state `react` steps late (it acts on the pose it saw).
-function fleaBot(w: World, inp: Input, sk: Skill, maxS = 60): { s: number; hits: number; won: boolean } {
-  const seen = new Uint8Array(64);
-  let last = -99;
-  let t = 0;
-  const h0 = w.player.hurts;
-  for (t = 0; t < HZ * maxS && w.fleas.pool.count > 0 && w.player.deaths === 0; t++) {
-    const p = w.player;
-    const held: number[] = [];
-    let mx = 0;
-    let fl = w.fleas.pool.active[0]!;
-    for (let i = 1; i < w.fleas.pool.count; i++) if (Math.abs(w.fleas.pool.active[i]!.x - p.x) < Math.abs(fl.x - p.x)) fl = w.fleas.pool.active[i]!;
-    seen[t % 64] = fl.state;
-    const st = seen[(t - Math.min(t, sk.react)) % 64]!;
-    let orb = -1;
-    let od = 1e9;
-    for (let i = 0; i < w.fleas.orbs.count; i++) {
-      const o = w.fleas.orbs.active[i]!;
-      const d = o.x - p.x;
-      if ((d > 0 ? o.vx < 0 : o.vx > 0) && Math.abs(d) < Math.abs(od)) {
-        od = d;
-        orb = i;
-      }
-    }
-    const dx = fl.x - p.x;
-    if (orb >= 0 && Math.abs(od) < 46) {
-      p.facing = od > 0 ? 1 : -1;
-      if (t - last > 10) {
-        held.push(A.Slash);
-        last = t;
-      }
-    } else if (sk.heal && p.wisps <= 8 && p.dust >= CONFIG.player.healCost && p.onGround && w.fleas.orbs.count === 0) {
-      held.push(A.Heal);
-    } else if (Math.abs(dx) < 34) {
-      p.facing = dx > 0 ? 1 : -1;
-      if (t - last > 14) {
-        held.push(A.Slash);
-        last = t;
-      }
-    } else if (st !== LState.Tell || Math.abs(dx) > 200) {
-      mx = dx > 0 ? 1 : -1;
-    }
-    step(w, inp, held, mx);
-  }
-  return { s: t / HZ, hits: w.player.hurts - h0, won: w.fleas.pool.count === 0 };
 }
 
 describe('the Static Flea (batch 47)', () => {

@@ -6,6 +6,7 @@ import { ITEM_BALLOON, ITEM_BATTERY, ITEM_CLOAK, ITEM_DRYER, ITEM_FOIL, ITEM_GLO
 import { MuMove } from '../../src/game/muFight';
 import { PMove } from '../../src/game/prism';
 import { RState } from '../../src/game/roach';
+import { LState } from '../../src/game/flea';
 import { Weapon } from '../../src/game/player';
 import { R4, R7 } from '../../src/game/rooms';
 import { Mode, Role, WState, type Member } from '../../src/game/warden';
@@ -541,3 +542,124 @@ export function prismFight(w: World, inp: Input, sk: Skill, maxS = 300) {
   }
   return { s: t / HZ, hits: w.player.hurts, died: w.player.deaths > 0, won: pr.done };
 }
+
+// ---- Static Flea and Roach Sentinel (batches 47-48; moved from their tests in batch 52) ----
+
+// The fairness bot: walk at the nearest flea; an orb coming within reach: slash it (a pop),
+// or jump it when it is above slash height; slash a flea in reach; heal when low. It sees the
+// flea's state `react` steps late (it acts on the pose it saw).
+export function fleaBot(w: World, inp: Input, sk: Skill, maxS = 60): { s: number; hits: number; won: boolean } {
+  const seen = new Uint8Array(64);
+  let last = -99;
+  let t = 0;
+  const h0 = w.player.hurts;
+  for (t = 0; t < HZ * maxS && w.fleas.pool.count > 0 && w.player.deaths === 0; t++) {
+    const p = w.player;
+    const held: number[] = [];
+    let mx = 0;
+    let fl = w.fleas.pool.active[0]!;
+    for (let i = 1; i < w.fleas.pool.count; i++) if (Math.abs(w.fleas.pool.active[i]!.x - p.x) < Math.abs(fl.x - p.x)) fl = w.fleas.pool.active[i]!;
+    seen[t % 64] = fl.state;
+    const st = seen[(t - Math.min(t, sk.react)) % 64]!;
+    let orb = -1;
+    let od = 1e9;
+    for (let i = 0; i < w.fleas.orbs.count; i++) {
+      const o = w.fleas.orbs.active[i]!;
+      const d = o.x - p.x;
+      if ((d > 0 ? o.vx < 0 : o.vx > 0) && Math.abs(d) < Math.abs(od)) {
+        od = d;
+        orb = i;
+      }
+    }
+    const dx = fl.x - p.x;
+    if (orb >= 0 && Math.abs(od) < 46) {
+      p.facing = od > 0 ? 1 : -1;
+      if (t - last > 10) {
+        held.push(A.Slash);
+        last = t;
+      }
+    } else if (sk.heal && p.wisps <= 8 && p.dust >= CONFIG.player.healCost && p.onGround && w.fleas.orbs.count === 0) {
+      held.push(A.Heal);
+    } else if (Math.abs(dx) < 34) {
+      p.facing = dx > 0 ? 1 : -1;
+      if (t - last > 14) {
+        held.push(A.Slash);
+        last = t;
+      }
+    } else if (st !== LState.Tell || Math.abs(dx) > 200) {
+      mx = dx > 0 ? 1 : -1;
+    }
+    step(w, inp, held, mx);
+  }
+  return { s: t / HZ, hits: w.player.hurts - h0, won: w.fleas.pool.count === 0 };
+}
+
+// The fairness bot: its back is the way in. Facing it, walk up and jump over it while it walks
+// or rests (not while it rears or slams: then back off beyond the strike); behind it, slash
+// its back while it turns; when it rests or staggers, slash whatever side is near. It sees the
+// roach's state `react` steps late. Heals when low and safe.
+// A solid within 30 px ahead at body height, low enough to jump (top within 90 px up).
+function solidAhead(w: World, dir: number): boolean {
+  const p = w.player;
+  const s = w.room.solids;
+  const x = p.x + dir * (CONFIG.player.bodyHalfW + 30);
+  for (let i = 0; i < s.length; i += 4) {
+    const top = s[i + 1]!;
+    if (top >= p.y - 1 || top < p.y - 90) continue;
+    if (x > s[i]! && x < s[i]! + s[i + 2]!) return true;
+  }
+  return false;
+}
+
+export function roachBot(w: World, inp: Input, sk: Skill, maxS = 90): { s: number; hits: number; won: boolean } {
+  const seen = new Uint8Array(64);
+  const seenDir = new Int8Array(64);
+  let last = -99;
+  let t = 0;
+  const h0 = w.player.hurts;
+  const keep = CONFIG.roach.halfW + CONFIG.roach.slamPx + CONFIG.player.coreR + 24;
+  let vault = 0;
+  for (t = 0; t < HZ * maxS && w.roaches.pool.count > 0 && w.player.deaths === 0; t++) {
+    const p = w.player;
+    const r = w.roaches.pool.active[0]!;
+    seen[t % 64] = r.state;
+    seenDir[t % 64] = r.dir;
+    const j = (t - Math.min(t, sk.react)) % 64;
+    const st = seen[j]!;
+    const facing = (p.x - r.x) * seenDir[j]! > 0;
+    const dx = r.x - p.x;
+    const ad = Math.abs(dx);
+    const toward = dx > 0 ? 1 : -1;
+    const held: number[] = [];
+    let mx = 0;
+    const open = st === RState.Rest || st === RState.Stagger || !facing;
+    if (!p.onGround) {
+      // Over it: keep going to land behind, holding Jump while rising.
+      mx = vault;
+      if (p.vy < 0) held.push(A.Jump);
+    } else if (open) {
+      vault = 0;
+      if (ad > CONFIG.roach.halfW + 14) mx = toward;
+      else if (t - last > 12) {
+        p.facing = toward;
+        held.push(A.Slash);
+        last = t;
+      }
+    } else if (st === RState.Tell || st === RState.Slam) {
+      if (ad < keep + 30) mx = -toward;
+    } else if (sk.heal && p.wisps <= 8 && p.dust >= CONFIG.player.healCost && ad > keep) held.push(A.Heal);
+    else if (ad < CONFIG.roach.halfW + 60) {
+      vault = toward;
+      held.push(A.Jump);
+      mx = toward;
+    } else mx = toward;
+    // Batch 52: a solid a jump high in the way (R12's paper balls): hop it.
+    if (mx !== 0 && p.onGround && !held.includes(A.Jump) && solidAhead(w, mx)) {
+      held.push(A.Jump);
+      vault = mx;
+    }
+    step(w, inp, held, mx);
+  }
+  return { s: t / HZ, hits: w.player.hurts - h0, won: w.roaches.pool.count === 0 };
+}
+

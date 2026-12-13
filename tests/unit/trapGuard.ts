@@ -7,11 +7,14 @@ import type { World } from '../../src/game/world';
 // while it snaps, and cross while it lies flat re-arming. Batch 46: a static spark (batch 43)
 // cycles on its own: cross only early in its rest, else wait outside its reach (the snap rule
 // waited beside it for ever). Returns the move to use instead of mx.
-const TR = CONFIG.traps;
+const TR = { ...CONFIG.traps, aboveFloorPx: 40 };
 export function trapMove(w: World, mx: number): number {
   if (mx === 0) return 0;
   const dir = mx > 0 ? 1 : -1;
   const p = w.player;
+  // Batch 52: traps lie on the floor; a walker on a ledge above passes over them (the guard
+  // held one on R1's cache ledge for ever, waiting on a snap below it).
+  if (p.y < w.room.floorY - TR.aboveFloorPx) return mx;
   const tr = w.room.traps;
   for (let i = 0; i < w.traps.count; i++) {
     const dx = (tr[i * 2]! - p.x) * dir;

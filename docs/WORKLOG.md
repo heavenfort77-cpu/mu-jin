@@ -1645,3 +1645,27 @@ Sweeps (t2sweep.test.ts): one run per profile flipped between win and loss with 
 - tests: muPhase4 "from phase 4 a dock pause sends a Roach Sentinel ..." (switch forced on),
   "switched off ... no sentinel comes".
 - Local: npm run check exit 0, unit 445/445.
+
+## Batch 52 (2026-12-13, T3): T3 length and sweeps
+- tests/unit/routeT3.ts and t3run.test.ts: the whole T3 walked. T2's route plus R12 (from R9's
+  slot) and R11 (back to R1 from the hub; up the block, the cache ledge, the dash to the lid).
+  972.1 s walker time. Splits: T0 part 379.6, Warden 14.3+103.8, Pin/R4/R8 70.5, R8 loop
+  41.6, to R6 and the Prism 64.7, R9 and R12 89.3, R10 and home 47.7, R11 58.5, Mu (4 phases,
+  sentinels off) 84.2, ending 17.8.
+  Guess: T3/T0 walker time 2.06; if a player's T0 is 15-20 min, T3 is about 31-41 min,
+  short of the owner's 60-80 min target. Unknown until a player plays it. Owner call.
+- Test-tool fixes found by the route: the trap guard compared x only, so a walker on R1's cache
+  ledge waited for ever on the tape snap below it; it now ignores floor traps when he stands
+  more than 40 px up. T0/T1/T2 routes unchanged (472.2, 762.7, 863.4 s). The R1 segment clears
+  the mites within 400 px of the ledge (they bump the walker off it).
+- tests/unit/t3sweep.test.ts: every build x three skills x 5 starts against the new enemies.
+  Flea nest (R11's four fleas, flat floor): 90 of 90 clears, 7.5-9.5 s, 0-5 hits. R12's two
+  sentinels: knight and mage 15/15; needle, rogue, mix, archer 10/15 (expert 0/5, average and
+  novice 5/5); clears take 90-120 s of 120. The expert losing where slower bots win is a bot
+  artifact (the roach bot among R12's paper), not a balance reading: open item.
+  Bots moved: fleaBot and roachBot into bots.ts (numbers unchanged); roachBot hops obstacles.
+- Run 94 (7095e78, batches 44-46): checks PASS (unit 418/418, e2e 38/38). Perf: mu4 PASS
+  (fps 1.01 pooled, p95 <= 1.6 ms, worst <= 5.0 ms, heap flat, spots 2-6, no deaths), mu 0.99
+  PASS, stress 1.04 PASS, Warden 0.93 FAIL (code untouched since batch 31), runner-cap control
+  FAIL as always. The 0.93 moves between scenes on unchanged code (runs 89, 93, 94): owner call.
+- Local: npm run check exit 0, unit 458/458, page 6252.3 kB.
