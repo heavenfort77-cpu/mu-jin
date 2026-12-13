@@ -1709,6 +1709,58 @@ export const CONFIG = {
       folds: [['#1f2a3a', '#33455e', '#6a83a3'], ['#3a302a', '#5a4a3e', '#9a8470'], ['#3a1c1c', '#5a2c2c', '#a45a50'], ['#2b2b2e', '#48484d', '#8a8a92']],
       fg: '#070606',
     },
+    // Batches 85-89: small pieces in felt, one atlas under the loading card. Off = the box
+    // prototypes (discs, flat strips).
+    bits: {
+      on: true,
+      // The soft glow under an item lying in the world: rgb and strength.
+      glowRgb: '255,236,190',
+      glowAlpha: 0.45,
+      // Item colours: bottle-cap side and top, lit metal; button [body, rim, holes]; penny
+      // [body, rim, lit]; paperclip steel; tissue [paper, folds]; shaving wood and paint;
+      // watch gear [brass, hub, lit]; dryer sheet and its fold; wool sock [body, ribs, toe];
+      // battery [body, band]; balloon [rubber, shine, knot]; rubber band; bead thread, bead and
+      // its deep; spoon [chrome, shine]; glow-star sticker and its glow rgb; foil [base, lit, dark].
+      capSide: '#8a8f96',
+      capTop: '#b23a2e',
+      metalLit: '#f4f6f8',
+      button: ['#c8b08a', '#8a7454', '#3a2e20'],
+      copper: ['#b0683a', '#7a4424', '#f0b080'],
+      steel: '#c8d0d8',
+      tissue: ['#f2f0ea', '#b8b4aa'],
+      wood: '#d8b07a',
+      paint: '#e0b020',
+      brass: ['#b08a3a', '#8a6a2a', '#f0d080'],
+      sheet: 'rgba(236,240,248,0.92)',
+      sheetFold: '#c8ccd6',
+      wool: ['#8a8a90', '#6a6a70', '#a83a3a'],
+      battery: ['#3a3c44', '#c8a030'],
+      balloon: ['#c43a3a', '#f08a7a', '#8a2222'],
+      rubber: '#b08a5a',
+      thread: '#a89a84',
+      bead: '#9ad8f0',
+      beadDeep: '#2a6a8a',
+      chrome: ['#c8d0d8', '#ffffff'],
+      star: '#d8f0a0',
+      starRgb: '200,255,160',
+      foil: ['#a8b0b8', '#e8eef4', '#6a7078'],
+      // A Dust cache: [core, deep, mid, light, rim] like the dustball's felt, and its thread.
+      cache: ['#6a6458', '#8a8474', '#c8bca4', '#f2dfb8', '#fff4dc'],
+      cacheThread: '#b03a30',
+      // The Remnant: its cold glow rgb and the ghost dustball's strength 0-1.
+      remnantRgb: '170,200,255',
+      remnantAlpha: 0.6,
+      // Lens bolts and flea orbs: glow rgb.
+      boltRgb: '200,236,255',
+      orbRgb: '159,216,255',
+      // Hit puff fibres.
+      fibre: 'rgba(240,230,210,0.85)',
+      // Sticky tape [deep, body, lit edge] over the pale backlight; dust stuck in it.
+      tape: ['rgba(200,176,120,0.85)', 'rgba(236,222,180,0.85)', '#fffaf0'],
+      speck: '#5f6466',
+      // Mu's wheel: [tyre, tread, hub, spokes, hub shine].
+      wheel: ['#202328', '#3e434a', '#d8dce0', '#8a9098', '#ffffff'],
+    },
     // Batches 80-84: the remaining creatures in felt, one atlas under the loading card. Off =
     // the box prototypes. Looks are [core, deep, mid, light, rim] like the approved mite.
     critters: {

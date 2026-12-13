@@ -7,7 +7,8 @@
 
 import { CONFIG } from '../config';
 import type { BakeCache, Canvas2D, Ctx2D } from '../core/bake';
-import { setMuSprite } from './muArt';
+import { Gain } from './gains';
+import { setMuSprite, setMuWheel } from './muArt';
 import { RoomId, type RoomDef } from './rooms';
 
 const F = CONFIG.felt;
@@ -2241,6 +2242,494 @@ const CRIT_BOX: readonly (readonly [number, number, number])[] = [
   [56, 90, 8], [56, 90, 8], [56, 8, 6],
 ];
 
+// Batches 85-89: small pieces in felt, one atlas under the loading card (CONFIG.felt.bits). Each
+// cell is a square or a box drawn about its centre; items are the real things they are named for.
+// Item icons, box 22 x 22 centred: each is a small found thing with a soft glow under it.
+function itemGlow(g: Ctx2D): void {
+  const gl = g.createRadialGradient(0, 0, 1, 0, 0, 11);
+  gl.addColorStop(0, `rgba(${F.bits.glowRgb},${F.bits.glowAlpha})`);
+  gl.addColorStop(1, `rgba(${F.bits.glowRgb},0)`);
+  g.fillStyle = gl;
+  g.fillRect(-11, -11, 22, 22);
+}
+function bakeItem(g: Ctx2D, gain: number, r: () => number): void {
+  const B = F.bits;
+  itemGlow(g);
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  switch (gain) {
+    case Gain.Shell: {
+      // Bottle-cap shell: a crimped cap, painted top, a lit rim.
+      g.fillStyle = B.capSide;
+      g.beginPath();
+      for (let k = 0; k <= 12; k++) g.lineTo(-8 + k * (16 / 12), 4 + (k % 2) * 1.5);
+      g.lineTo(7, -1);
+      g.lineTo(-7, -1);
+      g.closePath();
+      g.fill();
+      g.fillStyle = B.capTop;
+      g.beginPath();
+      g.ellipse(0, -1.5, 7.5, 3, 0, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = B.metalLit;
+      g.lineWidth = 0.8;
+      g.beginPath();
+      g.ellipse(0, -1.5, 7.5, 3, 0, Math.PI, Math.PI * 1.8);
+      g.stroke();
+      break;
+    }
+    case Gain.Button: {
+      g.fillStyle = B.button[0]!;
+      g.beginPath();
+      g.arc(0, 0, 7, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = B.button[1]!;
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.arc(0, 0, 5.5, 0, Math.PI * 2);
+      g.stroke();
+      g.fillStyle = B.button[2]!;
+      for (let k = 0; k < 4; k++) {
+        g.beginPath();
+        g.arc((k % 2 ? 1.6 : -1.6), (k < 2 ? -1.6 : 1.6), 0.9, 0, Math.PI * 2);
+        g.fill();
+      }
+      break;
+    }
+    case Gain.Penny: {
+      g.fillStyle = B.copper[0]!;
+      g.beginPath();
+      g.ellipse(0, 0, 7.5, 7, 0, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = B.copper[1]!;
+      g.lineWidth = 1;
+      g.beginPath();
+      g.arc(0, 0, 6, 0, Math.PI * 2);
+      g.stroke();
+      g.strokeStyle = B.copper[2]!;
+      g.beginPath();
+      g.arc(0, 0, 6.8, Math.PI * 1.1, Math.PI * 1.6);
+      g.stroke();
+      break;
+    }
+    case Gain.Paperclip: {
+      g.strokeStyle = B.steel;
+      g.lineWidth = 1.3;
+      g.beginPath();
+      g.moveTo(-2, 5);
+      g.lineTo(-2, -5);
+      g.arc(0.5, -5, 2.5, Math.PI, 0);
+      g.lineTo(3, 6);
+      g.arc(-0.5, 6, 3.5, 0, Math.PI);
+      g.lineTo(-4, -6);
+      g.arc(-0.5, -6.5, 3.5, Math.PI, 0);
+      g.stroke();
+      break;
+    }
+    case Gain.Cloak: {
+      // Tissue: a soft crumpled square, folds in shadow.
+      g.fillStyle = B.tissue[0]!;
+      g.beginPath();
+      g.moveTo(-8, -5);
+      g.quadraticCurveTo(-2, -8, 7, -6);
+      g.quadraticCurveTo(9, 0, 6, 6);
+      g.quadraticCurveTo(-1, 8, -7, 5);
+      g.quadraticCurveTo(-9, 0, -8, -5);
+      g.fill();
+      g.strokeStyle = B.tissue[1]!;
+      g.lineWidth = 0.8;
+      g.beginPath();
+      g.moveTo(-5, -3);
+      g.lineTo(2, 1);
+      g.lineTo(5, -2);
+      g.moveTo(-3, 4);
+      g.lineTo(1, 2);
+      g.stroke();
+      break;
+    }
+    case Gain.Shaving: {
+      // Pencil shaving: a curled fan of wood with a painted frill.
+      g.fillStyle = B.wood;
+      g.beginPath();
+      g.moveTo(0, 2);
+      g.arc(0, 2, 8, Math.PI * 1.05, Math.PI * 1.95);
+      g.closePath();
+      g.fill();
+      g.strokeStyle = B.paint;
+      g.lineWidth = 1.6;
+      g.beginPath();
+      for (let k = 0; k <= 10; k++) {
+        const a = Math.PI * (1.05 + 0.09 * k);
+        g.lineTo(Math.cos(a) * (8 + (k % 2)), 2 + Math.sin(a) * (8 + (k % 2)));
+      }
+      g.stroke();
+      g.strokeStyle = 'rgba(80,50,20,0.5)';
+      g.lineWidth = 0.6;
+      g.beginPath();
+      for (let k = 1; k < 5; k++) {
+        const a = Math.PI * (1.05 + 0.18 * k);
+        g.moveTo(0, 2);
+        g.lineTo(Math.cos(a) * 7, 2 + Math.sin(a) * 7);
+      }
+      g.stroke();
+      break;
+    }
+    case Gain.WatchGear: {
+      g.fillStyle = B.brass[0]!;
+      g.beginPath();
+      for (let k = 0; k < 20; k++) {
+        const a = (k / 20) * Math.PI * 2;
+        const R = k % 2 ? 7.5 : 6;
+        g.lineTo(Math.cos(a) * R, Math.sin(a) * R);
+      }
+      g.closePath();
+      g.fill();
+      g.fillStyle = B.brass[1]!;
+      g.beginPath();
+      g.arc(0, 0, 4.2, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = F.eye;
+      g.beginPath();
+      g.arc(0, 0, 1.4, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = B.brass[2]!;
+      g.lineWidth = 0.8;
+      g.beginPath();
+      g.arc(0, 0, 5.8, Math.PI * 1.1, Math.PI * 1.6);
+      g.stroke();
+      break;
+    }
+    case Gain.Dryer: {
+      // Dryer sheet: a pale translucent sheet, dimpled, one corner turned.
+      g.fillStyle = B.sheet;
+      g.beginPath();
+      g.moveTo(-8, -6);
+      g.lineTo(8, -7);
+      g.lineTo(7, 6);
+      g.lineTo(-7, 7);
+      g.closePath();
+      g.fill();
+      g.fillStyle = 'rgba(160,170,190,0.5)';
+      for (let k = 0; k < 14; k++) g.fillRect(-6 + r() * 12, -5 + r() * 10, 0.9, 0.9);
+      g.fillStyle = B.sheetFold;
+      g.beginPath();
+      g.moveTo(7, 6);
+      g.lineTo(2, 6.5);
+      g.lineTo(6.5, 1);
+      g.closePath();
+      g.fill();
+      break;
+    }
+    case Gain.Robe: {
+      // A wool sock: knitted ribs, a darker heel and toe.
+      g.fillStyle = B.wool[0]!;
+      g.beginPath();
+      g.moveTo(-4, -8);
+      g.lineTo(2, -8);
+      g.lineTo(2, 1);
+      g.quadraticCurveTo(8, 1, 8, 5);
+      g.quadraticCurveTo(8, 8, 3, 8);
+      g.lineTo(-2, 8);
+      g.quadraticCurveTo(-5, 8, -4, 3);
+      g.closePath();
+      g.fill();
+      g.strokeStyle = B.wool[1]!;
+      g.lineWidth = 0.7;
+      g.beginPath();
+      for (let y = -7; y < -3; y += 1.5) {
+        g.moveTo(-4, y);
+        g.lineTo(2, y);
+      }
+      g.stroke();
+      g.fillStyle = B.wool[2]!;
+      g.beginPath();
+      g.arc(6, 5, 2.4, 0, Math.PI * 2);
+      g.fill();
+      break;
+    }
+    case Gain.Battery: {
+      g.fillStyle = B.battery[0]!;
+      g.fillRect(-4, -7, 8, 14);
+      g.fillStyle = B.battery[1]!;
+      g.fillRect(-4, -2, 8, 4);
+      g.fillStyle = B.metalLit;
+      g.fillRect(-1.5, -8.5, 3, 1.5);
+      g.fillRect(-3, -6, 1, 12);
+      break;
+    }
+    case Gain.Balloon: {
+      // A torn balloon scrap with its knot.
+      g.fillStyle = B.balloon[0]!;
+      g.beginPath();
+      g.moveTo(-7, -4);
+      g.quadraticCurveTo(0, -9, 7, -3);
+      g.lineTo(5, 0);
+      g.lineTo(7, 3);
+      g.quadraticCurveTo(0, 6, -6, 3);
+      g.lineTo(-4, 0);
+      g.closePath();
+      g.fill();
+      g.fillStyle = B.balloon[1]!;
+      g.beginPath();
+      g.ellipse(-2, -4, 3, 1.2, -0.3, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = B.balloon[2]!;
+      g.beginPath();
+      g.arc(0, 6, 1.8, 0, Math.PI * 2);
+      g.fill();
+      break;
+    }
+    case Gain.Rubber: {
+      g.strokeStyle = B.rubber;
+      g.lineWidth = 1.8;
+      g.beginPath();
+      g.ellipse(0, 0, 7.5, 5, 0.3, 0, Math.PI * 2);
+      g.stroke();
+      break;
+    }
+    case Gain.Goggles: {
+      // Two glass beads on a thread.
+      g.strokeStyle = B.thread;
+      g.lineWidth = 0.8;
+      g.beginPath();
+      g.moveTo(-8, 1);
+      g.quadraticCurveTo(0, -2, 8, 1);
+      g.stroke();
+      for (let s = -1; s <= 1; s += 2) {
+        const gr = g.createRadialGradient(s * 4 - 1, -1, 0.5, s * 4, 0, 4);
+        gr.addColorStop(0, '#ffffff');
+        gr.addColorStop(0.4, B.bead);
+        gr.addColorStop(1, B.beadDeep);
+        g.fillStyle = gr;
+        g.beginPath();
+        g.arc(s * 4, 0, 3.6, 0, Math.PI * 2);
+        g.fill();
+      }
+      break;
+    }
+    case Gain.Spoon: {
+      g.fillStyle = B.chrome[0]!;
+      g.beginPath();
+      g.ellipse(-4, 0, 4.2, 3, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillRect(-1, -0.8, 9, 1.6);
+      g.fillStyle = B.chrome[1]!;
+      g.beginPath();
+      g.ellipse(-4.5, -0.8, 2, 1, 0, 0, Math.PI * 2);
+      g.fill();
+      break;
+    }
+    case Gain.Glowstar: {
+      g.globalCompositeOperation = 'lighter';
+      const gl = g.createRadialGradient(0, 0, 1, 0, 0, 10);
+      gl.addColorStop(0, `rgba(${B.starRgb},0.6)`);
+      gl.addColorStop(1, `rgba(${B.starRgb},0)`);
+      g.fillStyle = gl;
+      g.fillRect(-10, -10, 20, 20);
+      g.globalCompositeOperation = 'source-over';
+      g.fillStyle = B.star;
+      g.beginPath();
+      for (let p = 0; p < 10; p++) {
+        const R = p % 2 === 0 ? 7 : 3;
+        const a = -Math.PI / 2 + (p * Math.PI) / 5;
+        g.lineTo(Math.cos(a) * R, Math.sin(a) * R);
+      }
+      g.closePath();
+      g.fill();
+      break;
+    }
+    case Gain.Foil: {
+      // A crinkled foil wrapper: facets of silver.
+      const pts = [-8, -3, -3, -7, 4, -6, 8, -1, 5, 6, -2, 7, -7, 3];
+      g.fillStyle = B.foil[0]!;
+      g.beginPath();
+      for (let p = 0; p < pts.length; p += 2) g.lineTo(pts[p]!, pts[p + 1]!);
+      g.closePath();
+      g.fill();
+      for (let p = 0; p < pts.length; p += 4) {
+        g.fillStyle = r() < 0.5 ? B.foil[1]! : B.foil[2]!;
+        g.beginPath();
+        g.moveTo((r() - 0.5) * 3, (r() - 0.5) * 3);
+        g.lineTo(pts[p]!, pts[p + 1]!);
+        g.lineTo(pts[(p + 2) % pts.length]!, pts[(p + 3) % pts.length]!);
+        g.closePath();
+        g.fill();
+      }
+      break;
+    }
+    default: {
+      g.fillStyle = B.thread;
+      g.beginPath();
+      g.arc(0, 0, 6, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  g.lineCap = 'butt';
+  g.lineJoin = 'miter';
+}
+const ITEM_GAINS: readonly number[] = [Gain.Shell, Gain.Button, Gain.Penny, Gain.Paperclip, Gain.Cloak, Gain.Shaving, Gain.WatchGear, Gain.Dryer, Gain.Robe, Gain.Battery, Gain.Balloon, Gain.Rubber, Gain.Goggles, Gain.Spoon, Gain.Glowstar, Gain.Foil];
+
+// A Dust cache (box 34 x 28, centre): three clumps of saved dust bundled with a red thread.
+function bakeCache(g: Ctx2D, r: () => number): void {
+  const c = F.bits.cache;
+  const parts = [[-5, 3, 8], [6, 4, 7], [0, -4, 8]] as const;
+  for (const [x, y, R] of parts) {
+    g.fillStyle = bodyGrad(g, x, y, R, c);
+    g.beginPath();
+    g.arc(x, y, R, 0, Math.PI * 2);
+    g.fill();
+    fuzzRim(g, x, y, R, R, c, 40, 2.2, r);
+  }
+  g.strokeStyle = F.bits.cacheThread;
+  g.lineWidth = 1.2;
+  g.beginPath();
+  g.ellipse(0, 1, 12, 4, 0.1, 0, Math.PI * 2);
+  g.moveTo(10, 3);
+  g.quadraticCurveTo(14, 6, 13, 10);
+  g.stroke();
+}
+// The Remnant (box 40 x 40, centre): his own lost dust, a pale ghost of the dustball in a cold glow.
+function bakeRemnant(g: Ctx2D, list: Stroke[]): void {
+  const R = F.bits;
+  const gl = g.createRadialGradient(0, 0, 2, 0, 0, 20);
+  gl.addColorStop(0, `rgba(${R.remnantRgb},0.55)`);
+  gl.addColorStop(1, `rgba(${R.remnantRgb},0)`);
+  g.fillStyle = gl;
+  g.fillRect(-20, -20, 40, 40);
+  g.save();
+  g.globalAlpha = R.remnantAlpha;
+  const k = CONFIG.remnant.drawR / F.fluffR;
+  g.scale(k, k);
+  bakeDustball(g, 0, 0, 8, list);
+  g.restore();
+  g.globalCompositeOperation = 'source-atop';
+  g.fillStyle = `rgba(${R.remnantRgb},0.35)`;
+  g.fillRect(-20, -20, 40, 40);
+  g.globalCompositeOperation = 'source-over';
+}
+// A glow bead (Lens bolt, flea orb): core, colour, fade; box d x d.
+function bakeGlow(g: Ctx2D, d: number, core: string, rgb: string, crackle: boolean, r: () => number): void {
+  const R = d / 2;
+  const gl = g.createRadialGradient(0, 0, 0.5, 0, 0, R);
+  gl.addColorStop(0, core);
+  gl.addColorStop(0.3, `rgba(${rgb},0.9)`);
+  gl.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = gl;
+  g.fillRect(-R, -R, d, d);
+  if (!crackle) return;
+  g.strokeStyle = core;
+  g.lineWidth = 0.7;
+  g.beginPath();
+  for (let k = 0; k < 4; k++) {
+    const a = r() * Math.PI * 2;
+    g.moveTo(Math.cos(a) * R * 0.2, Math.sin(a) * R * 0.2);
+    g.lineTo(Math.cos(a + 0.3) * R * 0.5, Math.sin(a + 0.3) * R * 0.5);
+    g.lineTo(Math.cos(a) * R * 0.8, Math.sin(a) * R * 0.8);
+  }
+  g.stroke();
+}
+// A hit puff (box 32, centre): a soft flash ringed with loose fibres.
+function bakePuff(g: Ctx2D, r: () => number): void {
+  const gl = g.createRadialGradient(0, 0, 1, 0, 0, 14);
+  gl.addColorStop(0, 'rgba(255,250,235,0.8)');
+  gl.addColorStop(1, 'rgba(255,250,235,0)');
+  g.fillStyle = gl;
+  g.fillRect(-16, -16, 32, 32);
+  g.strokeStyle = F.bits.fibre;
+  g.lineWidth = 0.8;
+  g.beginPath();
+  for (let k = 0; k < 14; k++) {
+    const a = r() * Math.PI * 2;
+    const d = 8 + r() * 5;
+    const x = Math.cos(a) * d;
+    const y = Math.sin(a) * d;
+    g.moveTo(x, y);
+    g.quadraticCurveTo(x + (r() - 0.5) * 4, y + (r() - 0.5) * 4, x + Math.cos(a) * 3, y + Math.sin(a) * 3);
+  }
+  g.stroke();
+}
+// Sticky tape tile (box 64 x 16, top-left origin): glossy translucent tape with a sheen line,
+// dust and fibres stuck in it; tiles end to end.
+function bakeTape(g: Ctx2D, r: () => number): void {
+  const T = F.bits.tape;
+  const gr = g.createLinearGradient(0, 0, 0, 16);
+  gr.addColorStop(0, T[1]!);
+  gr.addColorStop(1, T[0]!);
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 64, 16);
+  g.fillStyle = T[2]!;
+  g.fillRect(0, 0, 64, 1.5);
+  g.fillStyle = 'rgba(255,255,255,0.35)';
+  g.fillRect(0, 4, 64, 1);
+  g.fillStyle = F.bits.speck;
+  for (let k = 0; k < 7; k++) {
+    g.beginPath();
+    g.ellipse(4 + r() * 56, 5 + r() * 8, 1.2 + r() * 1.8, 0.8 + r(), r() * 3, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.strokeStyle = F.bits.speck;
+  g.lineWidth = 0.6;
+  g.beginPath();
+  for (let k = 0; k < 4; k++) {
+    const x = 4 + r() * 56;
+    const y = 5 + r() * 8;
+    g.moveTo(x, y);
+    g.quadraticCurveTo(x + 3, y - 2, x + 6 + r() * 4, y + (r() - 0.5) * 3);
+  }
+  g.stroke();
+  g.fillStyle = 'rgba(0,0,0,0.25)';
+  g.fillRect(0, 14.5, 64, 1.5);
+}
+// Mu's wheel (box 2R, centre): a rubber tyre with tread notches, a pale hub, three spokes.
+function bakeWheel(g: Ctx2D): void {
+  const R = CONFIG.tells.muWheelR;
+  const W = F.bits.wheel;
+  g.fillStyle = W[0]!;
+  g.beginPath();
+  g.arc(0, 0, R, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = W[1]!;
+  g.lineWidth = 1.2;
+  g.beginPath();
+  for (let k = 0; k < 12; k++) {
+    const a = (k / 12) * Math.PI * 2;
+    g.moveTo(Math.cos(a) * (R - 2.2), Math.sin(a) * (R - 2.2));
+    g.lineTo(Math.cos(a) * R, Math.sin(a) * R);
+  }
+  g.stroke();
+  g.fillStyle = W[2]!;
+  g.beginPath();
+  g.arc(0, 0, R * 0.55, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = W[3]!;
+  g.lineWidth = 1.6;
+  g.beginPath();
+  for (let k = 0; k < 3; k++) {
+    const a = (k / 3) * Math.PI * 2;
+    g.moveTo(0, 0);
+    g.lineTo(Math.cos(a) * R * 0.5, Math.sin(a) * R * 0.5);
+  }
+  g.stroke();
+  g.fillStyle = W[4]!;
+  g.beginPath();
+  g.arc(-R * 0.25, -R * 0.3, R * 0.15, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = 'rgba(255,255,255,0.25)';
+  g.lineWidth = 1;
+  g.beginPath();
+  g.arc(0, 0, R - 0.6, Math.PI * 1.1, Math.PI * 1.6);
+  g.stroke();
+}
+// The bits atlas's cells after the 16 items: ids, then each cell's box w, h.
+export const Bit = { Cache: 16, Remnant: 17, Bolt: 18, BigBolt: 19, Orb: 20, Puff: 21, Tape: 22, Wheel: 23 } as const;
+const BIT_BOX: readonly (readonly [number, number])[] = [
+  ...ITEM_GAINS.map(() => [22, 22] as const),
+  [34, 28], [40, 40], [16, 16], [26, 26], [18, 18], [32, 32], [64, 16], [CONFIG.tells.muWheelR * 2 + 2, CONFIG.tells.muWheelR * 2 + 2],
+];
+// Gain id → item cell (-1: not an item icon).
+const ITEM_CELL = new Int8Array(64).fill(-1);
+for (let i = 0; i < ITEM_GAINS.length; i++) ITEM_CELL[ITEM_GAINS[i]!] = i;
+
 // Mu's body in body px (origin at the body box's top left, front to the left, wheels left to
 // the per-frame draw). The approved parts: lid with its one specular line, the dark bumper
 // low at the front, the stereo lens glass, the dust-bin window glowing with the family
@@ -2394,6 +2883,7 @@ export class FeltArt {
   bakeSprites(): void {
     if (F.hairArtOn) this.bakeHair();
     if (F.critters.on) this.bakeCritters();
+    if (F.bits.on) this.bakeBits();
     if (F.mu.on) this.bakeMu();
     const c = this.dustCell;
     const k = F.dustK * F.artScale;
@@ -2625,6 +3115,96 @@ export class FeltArt {
     ctx.drawImage(a, this.critCell[o]!, this.critCell[o + 1]!, this.critCell[o + 2]!, this.critCell[o + 3]!, -(bw / 2 + pad), -(bh + pad), bw + 2 * pad, bh + 2 * pad);
     ctx.restore();
     return 1;
+  }
+  // @hot-end
+
+  // Batches 85-89: the small pieces (items, caches, the Remnant, bolts, orbs, hit puffs, tape,
+  // Mu's wheel), one atlas in shelves; cell x, y, w, h (px) then box w, h (box px).
+  bits: Canvas2D | null = null;
+  private readonly bitCell = new Float32Array(BIT_BOX.length * 4);
+  private readonly bitBox = new Float32Array(BIT_BOX.length * 2);
+
+  bakeBits(): void {
+    const S = F.artScale;
+    const maxW = 512;
+    let x = 0;
+    let y = 0;
+    let rowH = 0;
+    for (let id = 0; id < BIT_BOX.length; id++) {
+      const [bw, bh] = BIT_BOX[id]!;
+      const cw = Math.ceil(bw * S);
+      const ch = Math.ceil(bh * S);
+      if (x + cw > maxW) {
+        x = 0;
+        y += rowH;
+        rowH = 0;
+      }
+      this.bitCell.set([x, y, cw, ch], id * 4);
+      this.bitBox.set([bw, bh], id * 2);
+      x += cw;
+      rowH = Math.max(rowH, ch);
+    }
+    this.bits = this.cache.add('felt.bits', maxW, y + rowH, (g) => {
+      const cell = (id: number, fn: (r: () => number) => void, topLeft = false): void => {
+        const o = id * 4;
+        g.save();
+        g.beginPath();
+        g.rect(this.bitCell[o]!, this.bitCell[o + 1]!, this.bitCell[o + 2]!, this.bitCell[o + 3]!);
+        g.clip();
+        if (topLeft) g.translate(this.bitCell[o]!, this.bitCell[o + 1]!);
+        else g.translate(this.bitCell[o]! + this.bitCell[o + 2]! / 2, this.bitCell[o + 1]! + this.bitCell[o + 3]! / 2);
+        g.scale(S, S);
+        fn(rng(F.seed + 700 + id * 13));
+        g.restore();
+      };
+      for (let i = 0; i < ITEM_GAINS.length; i++) cell(i, (r) => bakeItem(g, ITEM_GAINS[i]!, r));
+      cell(Bit.Cache, (r) => bakeCache(g, r));
+      cell(Bit.Remnant, () => bakeRemnant(g, this.list));
+      cell(Bit.Bolt, (r) => bakeGlow(g, 16, '#ffffff', F.bits.boltRgb, false, r));
+      cell(Bit.BigBolt, (r) => bakeGlow(g, 26, '#ffffff', F.bits.boltRgb, false, r));
+      cell(Bit.Orb, (r) => bakeGlow(g, 18, '#ffffff', F.bits.orbRgb, true, r));
+      cell(Bit.Puff, (r) => bakePuff(g, r));
+      cell(Bit.Tape, (r) => bakeTape(g, r), true);
+      cell(Bit.Wheel, () => bakeWheel(g));
+    });
+    const o = Bit.Wheel * 4;
+    setMuWheel(this.bits, this.bitCell[o]!, this.bitCell[o + 1]!, this.bitCell[o + 2]!, this.bitBox[Bit.Wheel * 2]!);
+  }
+
+  // @hot
+  // Bit cell id centred at (x, y), scaled by k. Returns draw calls.
+  drawBit(ctx: CanvasRenderingContext2D, id: number, x: number, y: number, k: number): number {
+    const a = this.bits;
+    if (a === null) return 0;
+    const o = id * 4;
+    const w = this.bitBox[id * 2]! * k;
+    const h = this.bitBox[id * 2 + 1]! * k;
+    ctx.drawImage(a, this.bitCell[o]!, this.bitCell[o + 1]!, this.bitCell[o + 2]!, this.bitCell[o + 3]!, x - w / 2, y - h / 2, w, h);
+    return 1;
+  }
+  // An item lying in the world (gain id) centred at (x, y); 0 if it has no icon.
+  drawItem(ctx: CanvasRenderingContext2D, gain: number, x: number, y: number): number {
+    const c = ITEM_CELL[gain]!;
+    if (c < 0) return 0;
+    return this.drawBit(ctx, c, x, y, 1);
+  }
+  // A sticky-tape strip over (x, y, w, h): the tile end to end, the last one cut.
+  drawTape(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): number {
+    const a = this.bits;
+    if (a === null) return 0;
+    const o = Bit.Tape * 4;
+    const tw = this.bitBox[Bit.Tape * 2]!;
+    const sx = this.bitCell[o]!;
+    const sy = this.bitCell[o + 1]!;
+    const sw = this.bitCell[o + 2]!;
+    const sh = this.bitCell[o + 3]!;
+    let calls = 0;
+    for (let k = 0; k < w; k += tw) {
+      const part = Math.min(tw, w - k);
+      ctx.drawImage(a, sx, sy, (sw * part) / tw, sh, x + k, y, part, h);
+      calls++;
+    }
+    return calls;
   }
   // @hot-end
 

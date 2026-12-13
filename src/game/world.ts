@@ -20,7 +20,7 @@ import { Den } from './den';
 import { Warden } from './warden';
 import { Prism } from './prism';
 import { Narration } from './narration';
-import { bakesSolids, Crit, deskArt, FeltArt, liveSolid, solidTones } from './felt';
+import { bakesSolids, Bit as BitCell, Crit, deskArt, FeltArt, liveSolid, solidTones } from './felt';
 import { Doc, Species } from './doc';
 import { Gain, GAIN_KEYS } from './gains';
 import { Gear, ITEM_BALLOON, ITEM_BATTERY, ITEM_CARDS, ITEM_CLOAK, ITEM_DRYER, ITEM_FOIL, ITEM_GLOWSTAR, ITEM_GOGGLES, ITEM_ROBE, ITEM_RUBBER, ITEM_SHAVING, ITEM_SPOON, ITEM_WATCH, itemOfGain, Way } from './gear';
@@ -1849,6 +1849,11 @@ export class World {
       const hh = h[i + 3]!;
       ctx.fillStyle = W.colSpikeLight;
       ctx.fillRect(x0 - 6, y0 - 14, w + 12, hh + 14);
+      // Batch 88: the felt tape tile end to end over the backlight (the gate's pale light stays).
+      if (this.art !== null && this.art.bits !== null) {
+        calls += 1 + this.art.drawTape(ctx, x0, y0 + 2, w, hh - 2);
+        continue;
+      }
       ctx.fillStyle = TR.colStrip;
       ctx.fillRect(x0, y0 + 2, w, hh - 2);
       ctx.fillStyle = TR.colStripEdge;
@@ -2007,6 +2012,14 @@ export class World {
     }
     const o = this.fleas.orbs.active;
     const m = this.fleas.orbs.count;
+    if (m > 0 && this.art !== null && this.art.bits !== null) {
+      // Batch 88: felt spark orbs.
+      for (let i = 0; i < m; i++) {
+        const q = o[i]!;
+        this.art.drawBit(ctx, BitCell.Orb, q.px + (q.x - q.px) * alpha, q.py + (q.y - q.py) * alpha - FL.orbR, 1);
+      }
+      return n + m;
+    }
     if (m > 0) {
       ctx.fillStyle = FL.colOrb;
       ctx.beginPath();
@@ -2141,6 +2154,8 @@ export class World {
     if (this.remnantRoom !== this.room.id) return 0;
     const x = this.remnantX;
     const y = this.remnantY - RM.floatPx + Math.sin((this.bobT / HZ) * RM.bobHz * Math.PI * 2) * RM.bobPx;
+    // Batch 87: the felt Remnant, a ghost of his own dust in a cold glow.
+    if (this.art !== null && this.art.bits !== null) return this.art.drawBit(ctx, BitCell.Remnant, x, y, 1);
     ctx.fillStyle = RM.colRemnant;
     ctx.beginPath();
     ctx.arc(x, y, RM.drawR, 0, Math.PI * 2);
@@ -2155,6 +2170,14 @@ export class World {
   private drawBolts(ctx: CanvasRenderingContext2D, alpha: number): number {
     if (this.bolts.count === 0) return 0;
     const a = this.bolts.active;
+    // Batch 88: felt bolts, glowing glass beads.
+    if (this.art !== null && this.art.bits !== null) {
+      for (let i = 0; i < this.bolts.count; i++) {
+        const o = a[i]!;
+        this.art.drawBit(ctx, o.big === 1 ? BitCell.BigBolt : BitCell.Bolt, o.px + (o.x - o.px) * alpha, o.py + (o.y - o.py) * alpha, 1);
+      }
+      return this.bolts.count;
+    }
     ctx.fillStyle = L.colBolt;
     ctx.beginPath();
     for (let i = 0; i < this.bolts.count; i++) {
@@ -2180,6 +2203,14 @@ export class World {
       if (this.gains[id] === 1) continue;
       const x = it[i]!;
       const y = it[i + 1]! - K.itemR - 2 + Math.sin(this.bobT * 0.08 + i) * 2;
+      // Batch 85: the felt item (the real thing it is named for).
+      if (this.art !== null && this.art.bits !== null) {
+        const c = this.art.drawItem(ctx, id, x, y);
+        if (c > 0) {
+          calls += c;
+          continue;
+        }
+      }
       const armor = id === Gain.Shell || id === Gain.Cloak;
       ctx.fillStyle = id === Gain.Shell ? K.colShell : id === Gain.Cloak ? CONFIG.rogue.colCloak : id >= Gain.Shaving ? CONFIG.rogue.colTrinket : K.colTrinket;
       ctx.strokeStyle = K.colItemRim;
@@ -2242,8 +2273,14 @@ export class World {
     const PR = CONFIG.progress;
     let calls = 0;
     ctx.fillStyle = PR.colCache;
+    const bits = this.art !== null && this.art.bits !== null;
     for (let i = 0; i < c.length; i += 3) {
       if (this.gains[c[i + 2]!] === 1) continue;
+      // Batch 86: the felt cache, a bundle of saved dust.
+      if (bits) {
+        calls += this.art!.drawBit(ctx, BitCell.Cache, c[i]!, c[i + 1]! - PR.cacheR, 1);
+        continue;
+      }
       ctx.beginPath();
       ctx.arc(c[i]!, c[i + 1]! - PR.cacheR, PR.cacheR, 0, Math.PI * 2);
       ctx.arc(c[i]! - PR.cacheR * 0.7, c[i + 1]! - PR.cacheR * 0.6, PR.cacheR * 0.6, 0, Math.PI * 2);
@@ -2452,6 +2489,17 @@ export class World {
   private drawBursts(ctx: CanvasRenderingContext2D): number {
     if (this.bursts.count === 0) return 0;
     const a = this.bursts.active;
+    // Batch 88: a felt puff behind the lines, growing and fading with the burst.
+    let puffs = 0;
+    if (this.art !== null && this.art.bits !== null) {
+      for (let i = 0; i < this.bursts.count; i++) {
+        const o = a[i]!;
+        const k = 1 - o.life / this.burstSteps;
+        ctx.globalAlpha = 1 - k;
+        puffs += this.art.drawBit(ctx, BitCell.Puff, o.x, o.y, 0.6 + k * 0.8);
+      }
+      ctx.globalAlpha = 1;
+    }
     ctx.strokeStyle = J.colBurst;
     ctx.lineWidth = J.burstW;
     ctx.beginPath();
@@ -2469,7 +2517,7 @@ export class World {
       }
     }
     ctx.stroke();
-    return 1;
+    return 1 + puffs;
   }
 
   // Target recoil, drawn only (batch 11): width and height factors into this.fx for t steps

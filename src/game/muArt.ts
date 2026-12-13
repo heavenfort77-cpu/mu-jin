@@ -15,6 +15,19 @@ let muSprite: CanvasImageSource | null = null;
 let muCellW = 0;
 let muCellH = 0;
 let muScale = 1;
+// Batch 89: Mu's felt wheel in the bits atlas (cell x, y, size px; box size room px).
+let wheelSprite: CanvasImageSource | null = null;
+let wheelSx = 0;
+let wheelSy = 0;
+let wheelPx = 0;
+let wheelBox = 0;
+export function setMuWheel(img: CanvasImageSource, sx: number, sy: number, px: number, box: number): void {
+  wheelSprite = img;
+  wheelSx = sx;
+  wheelSy = sy;
+  wheelPx = px;
+  wheelBox = box;
+}
 export function setMuSprite(c: CanvasImageSource, w: number, h: number, scale: number): void {
   muSprite = c;
   muCellW = w;
@@ -115,9 +128,21 @@ export function drawMuBody(ctx: CanvasRenderingContext2D, x: number, floorY: num
 }
 
 // Two wheels at the body's lower corners, each with spoke marks that turn with the angle.
+// Batch 89: with the felt wheel baked, each is the tyre sprite turned by the angle.
 function drawWheels(ctx: CanvasRenderingContext2D, bx: number, floorY: number, a: number): number {
   const r = T.muWheelR;
   const cy = floorY - r;
+  if (wheelSprite !== null) {
+    const d = wheelBox;
+    for (let i = -1; i <= 1; i += 2) {
+      ctx.save();
+      ctx.translate(bx + i * (C.muW / 2 - C.wheelInsetPx), cy);
+      ctx.rotate(a);
+      ctx.drawImage(wheelSprite, wheelSx, wheelSy, wheelPx, wheelPx, -d / 2, -d / 2, d, d);
+      ctx.restore();
+    }
+    return 2;
+  }
   const ca = Math.cos(a) * r;
   const sa = Math.sin(a) * r;
   for (let i = -1; i <= 1; i += 2) {

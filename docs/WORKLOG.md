@@ -2199,3 +2199,18 @@ letter per solid). Shared helpers place far things on a room-wide grid, so scree
 - Tool (own commit): tools/art/critters renders each creature's looks at play size on its room.
 - Local: npm run check PASS (unit 478 passed, 1 skipped; hotcheck 0 failures); e2e warden set,
   perfFight, r5 r6, prism, r9, flea, roach, r12 8/8 PASS.
+
+## Batches 85-89 (2026-12-14, session 17): small pieces in felt
+- FeltArt.bakeBits(): one atlas under the loading card (CONFIG.felt.bits, on). Off = the box
+  prototypes.
+- 85 Items: each the real thing it is named for, with a soft glow under it: bottle-cap Shell,
+  button, penny, paperclip, tissue (Cloak), pencil shaving, watch gear, dryer sheet, wool sock
+  (Robe), battery, balloon scrap, rubber band, two glass beads (Goggles), spoon, glow-star, foil.
+- 86 Dust caches: three clumps of saved dust bundled with a red thread.
+- 87 The Remnant: a pale ghost of his own dustball in a cold glow.
+- 88 Effects: Lens bolts and big bolts as glowing beads, flea orbs with a crackle, a hit puff
+  of loose fibres behind the burst lines (grows and fades with it); sticky-tape strips as a
+  glossy tile with stuck dust, end to end over the pale backlight (readability gate kept).
+- 89 Mu's wheels: a rubber tyre with treads, pale hub and three spokes, turned by the wheel angle.
+- Tool (own commit): tools/art/bits renders them at play size on R8.
+- Local: npm run check PASS (unit 478 passed, 1 skipped; hotcheck 0 failures); full e2e 44/44 PASS.
