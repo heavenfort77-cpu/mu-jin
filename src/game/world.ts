@@ -2288,6 +2288,8 @@ export class World {
     if (!p.barrierUp) return calls;
     const x = p.px + (p.x - p.px) * alpha;
     const y = p.py + (p.y - p.py) * alpha - p.bodyH / 2;
+    // Batch 98: the felt halo of charged wool.
+    if (CONFIG.felt.kit.ringOn && this.art !== null && this.art.kit !== null) return calls + this.art.drawKit(ctx, Kit.Ring, x, y, 1);
     ctx.strokeStyle = CONFIG.mage.colBarrier;
     ctx.lineWidth = 2;
     ctx.beginPath();

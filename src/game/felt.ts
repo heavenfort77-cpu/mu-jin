@@ -2868,9 +2868,11 @@ function bakeMuBody(g: Ctx2D, list: Stroke[]): void {
 }
 
 // Batches 97+: the kit atlas (the last box shapes in felt). Cell ids and each cell's box, game px.
-export const Kit = { Pin: 0, Wire: 1 } as const;
+export const Kit = { Pin: 0, Wire: 1, Ring: 2 } as const;
+// The ring's radius: the barrier's old line (player core + 7).
+const RING_R = CONFIG.player.coreR + 7;
 const KIT_BOX: readonly (readonly [number, number])[] = [
-  [32, 14], [32, 16],
+  [32, 14], [32, 16], [RING_R * 2 + 10, RING_R * 2 + 10],
 ];
 
 // A soft warm glow under a thing on the floor, centred at (0, 0), half-width hw.
@@ -2960,6 +2962,45 @@ function bakeWire(g: Ctx2D): void {
       g.quadraticCurveTo(12, 6, 15, 4);
     }
     g.stroke();
+  }
+}
+
+// Batch 98: the Robe's barrier, centred: a halo of short charged wool fibres lying along the
+// old ring's line, a faint glow inside, a few bright static glints. Lit from the upper left.
+function bakeRing(g: Ctx2D, r: () => number): void {
+  const K = F.kit;
+  const R = RING_R;
+  const gl = g.createRadialGradient(0, 0, R * 0.55, 0, 0, R + 4);
+  gl.addColorStop(0, `rgba(${K.ringGlowRgb},0)`);
+  gl.addColorStop(0.75, `rgba(${K.ringGlowRgb},${K.ringGlowAlpha})`);
+  gl.addColorStop(1, `rgba(${K.ringGlowRgb},0)`);
+  g.fillStyle = gl;
+  g.beginPath();
+  g.arc(0, 0, R + 4, 0, Math.PI * 2);
+  g.fill();
+  g.lineCap = 'round';
+  const la = F.lightAngle;
+  for (let i = 0; i < K.ringStrokes; i++) {
+    const a = r() * Math.PI * 2;
+    const rr = R + (r() - 0.5) * 3;
+    const len = 0.18 + r() * 0.22;
+    const lit = Math.cos(a - la);
+    g.strokeStyle = K.ringWool[lit > 0.4 ? 2 : lit > -0.3 ? 1 : 0]!;
+    g.globalAlpha = 0.55 + r() * 0.4;
+    g.lineWidth = 0.7 + r() * 0.6;
+    const curl = (r() - 0.5) * 3;
+    g.beginPath();
+    g.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    g.quadraticCurveTo(Math.cos(a + len / 2) * (rr + curl), Math.sin(a + len / 2) * (rr + curl), Math.cos(a + len) * rr, Math.sin(a + len) * rr);
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+  g.fillStyle = K.ringWool[2]!;
+  for (let i = 0; i < 6; i++) {
+    const a = r() * Math.PI * 2;
+    g.beginPath();
+    g.arc(Math.cos(a) * R, Math.sin(a) * R, 0.9, 0, Math.PI * 2);
+    g.fill();
   }
 }
 
@@ -3245,6 +3286,7 @@ export class FeltArt {
       rowH = Math.max(rowH, bh);
     }
     this.kit = this.cache.add('felt.kit', Math.ceil(rowW * S), Math.ceil((y + rowH + 2) * S), (g) => {
+      const r = rng(F.seed + 97);
       g.scale(S, S);
       for (let id = 0; id < KIT_BOX.length; id++) {
         g.save();
@@ -3254,6 +3296,7 @@ export class FeltArt {
         g.translate(c[id * 4]! + c[id * 4 + 2]! / 2, c[id * 4 + 1]! + c[id * 4 + 3]! / 2);
         if (id === Kit.Pin) bakePin(g);
         else if (id === Kit.Wire) bakeWire(g);
+        else if (id === Kit.Ring) bakeRing(g, r);
         g.restore();
       }
     });

@@ -2115,6 +2115,13 @@ export const CONFIG = {
       // Steel (dark, mid, lit) and copper (dark, mid, lit).
       steel: ['#5d636b', '#b9bec6', '#f4f6f8'],
       copper: ['#6e3a1c', '#c8743a', '#f2b27a'],
+      // Batch 98: the Robe's barrier as a halo of charged wool round his core.
+      ringOn: true,
+      // Wool (deep, mid, lit) in the barrier's blue; strokes baked; glow (r,g,b) and alpha.
+      ringWool: ['#5d9ccc', '#9fd7ff', '#effaff'],
+      ringStrokes: 90,
+      ringGlowRgb: '159,215,255',
+      ringGlowAlpha: 0.22,
       // A soft glow under a thing lying on the floor (r,g,b), alpha.
       glowRgb: '255,226,170',
       glowAlpha: 0.35,
