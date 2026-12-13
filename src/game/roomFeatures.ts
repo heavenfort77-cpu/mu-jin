@@ -3,6 +3,7 @@
 // the state (gains); these are the checks and the drawing, free of allocations.
 
 import { CONFIG } from '../config';
+import { Kit, type FeltArt } from './felt';
 import { DOOR_CABLES, DOOR_CRACK, DOOR_CRACK_CABLES, DOOR_OPEN, GATE_OPEN_X, isCrack, type RoomDef } from './rooms';
 
 const F = CONFIG.features;
@@ -64,7 +65,7 @@ function drawCable(ctx: CanvasRenderingContext2D, cx: number, cy: number, cut: b
   }
 }
 
-export function drawFeatures(ctx: CanvasRenderingContext2D, room: RoomDef, t: number, cableACut: boolean, cableBCut: boolean, nearDoor: number, cordCut = false, cords = true): number {
+export function drawFeatures(ctx: CanvasRenderingContext2D, room: RoomDef, t: number, cableACut: boolean, cableBCut: boolean, nearDoor: number, cordCut = false, cords = true, art: FeltArt | null = null): number {
   let calls = 0;
   const u = room.updrafts;
   if (u.length > 0) {
@@ -110,13 +111,18 @@ export function drawFeatures(ctx: CanvasRenderingContext2D, room: RoomDef, t: nu
     calls++;
   }
   if (room.vent !== undefined) {
-    // The duct grille: a dark slot with three bars (box prototype).
+    // The duct grille: felt when the kit atlas is baked (batch 101), else a dark slot with
+    // three bars (box prototype).
     const v = room.vent;
-    ctx.fillStyle = F.colVent;
-    ctx.fillRect(v[0]!, v[1]!, v[2]!, v[3]! * 0.5);
-    ctx.fillStyle = F.colCable;
-    for (let k = 1; k < 4; k++) ctx.fillRect(v[0]! + (v[2]! * k) / 4 - 1, v[1]!, 2, v[3]! * 0.5);
-    calls += 4;
+    if (CONFIG.felt.kit.grilleOn && art !== null && art.kit !== null) {
+      calls += art.drawKitBox(ctx, Kit.Grille, v[0]!, v[1]!, v[2]!, v[3]! * 0.5);
+    } else {
+      ctx.fillStyle = F.colVent;
+      ctx.fillRect(v[0]!, v[1]!, v[2]!, v[3]! * 0.5);
+      ctx.fillStyle = F.colCable;
+      for (let k = 1; k < 4; k++) ctx.fillRect(v[0]! + (v[2]! * k) / 4 - 1, v[1]!, 2, v[3]! * 0.5);
+      calls += 4;
+    }
   }
   if (room.cordX !== undefined) {
     ctx.fillStyle = F.colCable;

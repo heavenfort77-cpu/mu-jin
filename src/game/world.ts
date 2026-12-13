@@ -1787,7 +1787,7 @@ export class World {
     const felt = this.art !== null && this.art.roomReady(room);
     if (felt) calls += this.art!.drawRoom(ctx, room, cx);
     calls += this.drawRoom(ctx, felt);
-    calls += drawFeatures(ctx, room, this.bobT, this.gains[Gain.CableA] === 1, this.arena.cableCut, this.nearDoor, room.cordGain !== undefined && this.gains[room.cordGain] === 1, this.cordsDoorOpen());
+    calls += drawFeatures(ctx, room, this.bobT, this.gains[Gain.CableA] === 1, this.arena.cableCut, this.nearDoor, room.cordGain !== undefined && this.gains[room.cordGain] === 1, this.cordsDoorOpen(), this.art);
     calls += this.traps.draw(ctx, room, this.art);
     calls += this.arena.draw(ctx, room);
     calls += this.den.draw(ctx, room);

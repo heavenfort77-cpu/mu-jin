@@ -2871,6 +2871,7 @@ function bakeMuBody(g: Ctx2D, list: Stroke[]): void {
 export const Kit = {
   Pin: 0, Wire: 1, Ring: 2, Web: 3,
   SparkStub: 4, SparkTip: 5, SparkTipTell: 6, VentFrame: 7, VentLouvre: 8, SnapFlat: 9, SnapEnd: 10,
+  Grille: 11,
 } as const;
 const TRP = CONFIG.traps;
 // The ring's radius: the barrier's old line (player core + 7).
@@ -2879,6 +2880,8 @@ const KIT_BOX: readonly (readonly [number, number])[] = [
   [32, 14], [32, 16], [RING_R * 2 + 10, RING_R * 2 + 10], [128, 16],
   // The trap pieces, at the old boxes' sizes (traps.ts draw).
   [TRP.sparkHalfW * 2 - 10, 5], [10, 6], [10, 6], [TRP.ventHalfW * 2, TRP.ventH], [TRP.ventHalfW * 2, TRP.ventH], [TRP.snapHalfW * 2 - 8, 4], [10, 4],
+  // The duct grille, the hub's slot (rooms.ts skipVent: w x h/2).
+  [CONFIG.skip.ventHalfW * 2, CONFIG.skip.ventH * 0.5],
 ];
 
 // A soft warm glow under a thing on the floor, centred at (0, 0), half-width hw.
@@ -3147,6 +3150,35 @@ function bakeSnapTape(g: Ctx2D, w: number, h: number, r: () => number): void {
   g.globalAlpha = 0.6;
   g.fillRect(-w / 2 + 2, -h / 2 + 0.6, w - 4, 0.7);
   g.globalAlpha = 1;
+}
+
+// Batch 101: the duct grille, centred, w x h: a dark throat with warm air glowing up from
+// inside, a metal rim, three bars lit from below (the only light here comes up the duct).
+function bakeGrille(g: Ctx2D, w: number, h: number): void {
+  const K = F.kit;
+  const M = K.ventMetal;
+  g.fillStyle = CONFIG.features.colVent;
+  g.beginPath();
+  g.roundRect(-w / 2, -h / 2, w, h, 3);
+  g.fill();
+  const gl = g.createLinearGradient(0, -h / 2, 0, h / 2);
+  gl.addColorStop(0, `rgba(${K.grilleGlowRgb},0)`);
+  gl.addColorStop(1, `rgba(${K.grilleGlowRgb},${K.grilleGlowAlpha})`);
+  g.fillStyle = gl;
+  g.fillRect(-w / 2 + 3, -h / 2 + 2, w - 6, h - 4);
+  g.strokeStyle = M[1]!;
+  g.lineWidth = 2;
+  g.beginPath();
+  g.roundRect(-w / 2 + 1, -h / 2 + 1, w - 2, h - 2, 3);
+  g.stroke();
+  for (let k = 1; k < 4; k++) {
+    const x = -w / 2 + (w * k) / 4;
+    const bar = g.createLinearGradient(0, -h / 2, 0, h / 2);
+    bar.addColorStop(0, M[0]!);
+    bar.addColorStop(1, M[2]!);
+    g.fillStyle = bar;
+    g.fillRect(x - 1.5, -h / 2 + 1, 3, h - 2);
+  }
 }
 
 // Batch 93: the ending's atlas cells, in order (see FeltArt.bakeEnding).
@@ -3448,6 +3480,7 @@ export class FeltArt {
         else if (id === Kit.VentFrame) bakeVentFrame(g, c[id * 4 + 2]!, c[id * 4 + 3]!);
         else if (id === Kit.VentLouvre) bakeVentLouvre(g, c[id * 4 + 2]!, c[id * 4 + 3]!);
         else if (id === Kit.SnapFlat || id === Kit.SnapEnd) bakeSnapTape(g, c[id * 4 + 2]!, c[id * 4 + 3]!, r);
+        else if (id === Kit.Grille) bakeGrille(g, c[id * 4 + 2]!, c[id * 4 + 3]!);
         g.restore();
       }
     });

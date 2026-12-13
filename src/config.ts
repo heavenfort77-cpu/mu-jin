@@ -2137,6 +2137,11 @@ export const CONFIG = {
       ventMetal: ['#33373c', '#6a7078', '#a9b0b8'],
       tapeRgb: '238,230,204',
       tapeAlpha: 0.88,
+      // Batch 101: the hub's duct grille at the ceiling (warm air rises through it): a dark
+      // throat with a faint warm glow, three bars lit from below.
+      grilleOn: true,
+      grilleGlowRgb: '255,170,110',
+      grilleGlowAlpha: 0.28,
       // A soft glow under a thing lying on the floor (r,g,b), alpha.
       glowRgb: '255,226,170',
       glowAlpha: 0.35,
