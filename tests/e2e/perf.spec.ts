@@ -66,9 +66,16 @@ async function measure(page: import('@playwright/test').Page, scene: Scene, roun
   });
   const on: Snap[] = [];
   const offs: Snap[] = [];
+  // Batch 66: pair order alternates (off,on | on,off | ...), so the runner's drift within a
+  // sample falls on both sides alike. Runs 85-113: drift vs on/off pair ratio corr 0.51.
   for (let i = 0; i < PAIRS; i++) {
-    offs.push(await window1(page, true, `r${round} ${scene}`));
-    on.push(await window1(page, false, `r${round} ${scene}`));
+    if (i % 2 === 0) {
+      offs.push(await window1(page, true, `r${round} ${scene}`));
+      on.push(await window1(page, false, `r${round} ${scene}`));
+    } else {
+      on.push(await window1(page, false, `r${round} ${scene}`));
+      offs.push(await window1(page, true, `r${round} ${scene}`));
+    }
   }
   const b = await page.evaluate(() => {
     const g = (window as unknown as W).__game;
