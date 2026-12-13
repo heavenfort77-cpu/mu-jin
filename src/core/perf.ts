@@ -66,10 +66,8 @@ export class PerfMeter {
     this.soakT1 = this.t0;
     this.soakFrames++;
     if (ms > this.soakWorst) this.soakWorst = ms;
-    if (ms > CONFIG.perf.longFrameLogMs) {
-      this.soakLong++;
-      if (this.onLongFrame !== null) this.onLongFrame(ms, this.markCode, this.markT, now);
-    }
+    if (ms > CONFIG.perf.longFrameLogMs) this.soakLong++;
+    if (ms > CONFIG.perf.logFrameMs && this.onLongFrame !== null) this.onLongFrame(ms, this.markCode, this.markT, now);
   }
 
   mark(code: number, now: number): void {

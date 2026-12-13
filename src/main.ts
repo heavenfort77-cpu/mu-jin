@@ -226,6 +226,36 @@ speech.voiceOn = save.data.settings.voice;
 world.reduceMotion = save.data.settings.reduceFlash;
 ui.setVoiceLabel(speech.voiceOn);
 
+// Batch 54: event marks for the long-frame log (codes read in tests/e2e/perf.spec.ts):
+// 1 a sentinel spawned, 2 Mu changed move, 3 a mite came, 4 a sound played, 5 a speech line
+// started, 6 a fleck burst. Counters kept as numbers (no allocation per step).
+const MK_ROACH = 1;
+const MK_MU = 2;
+const MK_MITE = 3;
+const MK_SFX = 4;
+const MK_SPEECH = 5;
+let mkRoaches = 0;
+let mkMuState = -1;
+let mkMites = 0;
+let mkSfx = 0;
+let mkSpeech = -1;
+function markEvents(now: number): void {
+  const rc = world.roaches.pool.count;
+  if (rc > mkRoaches) perf.mark(MK_ROACH, now);
+  mkRoaches = rc;
+  const ms = world.mu.state;
+  if (ms !== mkMuState) perf.mark(MK_MU * 100 + ms, now);
+  mkMuState = ms;
+  const mc = world.mites.pool.count;
+  if (mc > mkMites) perf.mark(MK_MITE, now);
+  mkMites = mc;
+  if (sfx.played > mkSfx) perf.mark(MK_SFX, now);
+  mkSfx = sfx.played;
+  const sp = speech.current;
+  if (sp !== mkSpeech && sp !== -1) perf.mark(MK_SPEECH, now);
+  mkSpeech = sp;
+}
+
 perf.onLongFrame = (ms, codes, times, now) => {
   const recent: string[] = [];
   for (let i = 0; i < codes.length; i++) if (now - (times[i] ?? 0) < 200 && (codes[i] ?? 0) > 0) recent.push(String(codes[i]));
@@ -348,7 +378,8 @@ function startPlay(): void {
 
 // The Compress test room with Compress owned (dev; also a test hook).
 // #mu3 (batch 30): R7's nest with every T1 gain, so the Mu fight has three phases.
-function enterMu3(dash = false): void {
+// cords (batch 53): the full-game fight has all four of Mu's power cords cut.
+function enterMu3(dash = false, cords = true): void {
   coldOpen.skip();
   // Start from no gains or gear: perfFight re-enters these sets in turn (batch 31; a
   // WardenDone left from #mu3 kept the Warden crumbled, CI run 81).
@@ -357,6 +388,22 @@ function enterMu3(dash = false): void {
   world.arena.setProgress(true, true, true);
   for (const g of [Gain.CableA, Gain.Cling, Gain.Shield, Gain.MatriarchDone, Gain.Compress, Gain.WardenDone, Gain.Pin]) world.gains[g] = 1;
   if (dash) world.gains[Gain.Dash] = 1;
+  if (cords) for (const g of [Gain.CordR4, Gain.CordR6, Gain.CordR9, Gain.CordR12]) world.gains[g] = 1;
+  world.applyGains();
+  world.player.weapon = 0;
+  world.applyLoadout();
+  world.enterAtNest(RoomId.R7);
+  bakeRoomNow();
+  inWorld = true;
+}
+
+// Batch 54: the rush's Mu for the perf run: the T0 kit (wall-jump, Thimble Shield), no cords.
+function enterRush(): void {
+  coldOpen.skip();
+  world.gains.fill(0);
+  world.gear.setMask(0);
+  world.arena.setProgress(true, true, true);
+  for (const g of [Gain.CableA, Gain.Cling, Gain.Shield, Gain.MatriarchDone]) world.gains[g] = 1;
   world.applyGains();
   world.player.weapon = 0;
   world.applyLoadout();
@@ -502,6 +549,7 @@ function step(dt: number): void {
     world.narrateQuiet = speech.tellActive;
     world.doc.speaking = speech.current === Speaker.Narrator;
     world.step(input);
+    markEvents(performance.now());
     // The Ability button shows once a weapon gives a move (decision 50); DOM write on change only.
     const abilityOn = world.abilityOwned();
     if (abilityOn !== input.abilityVisible) input.setAbilityVisible(abilityOn);
@@ -800,10 +848,13 @@ const game = {
   // dev: the real heaviest scenes for the perf runs (batch 31): 'mu' = the three-phase Mu
   // fight held in phase 3, 'warden' = the Warden fight held in its late mode; a bot plays.
   // Batch 45: 'mu4' = the four-phase fight (Draft Dash owned) held in phase 4.
-  perfFight: (kind: 'mu' | 'mu4' | 'warden') => {
+  // Batch 54: 'rush' = the four-room rush's Mu (T0 kit, no cords cut: pace, heavy hits,
+  // Roach Sentinels from phase 1), held in its last phase.
+  perfFight: (kind: 'mu' | 'mu4' | 'warden' | 'rush') => {
     mode = 'game';
     speech.stopAll();
-    if (kind === 'mu' || kind === 'mu4') enterMu3(kind === 'mu4');
+    if (kind === 'rush') enterRush();
+    else if (kind === 'mu' || kind === 'mu4') enterMu3(kind === 'mu4');
     else {
       enterWardenSet();
       const r4 = ROOMS[RoomId.R4]!;

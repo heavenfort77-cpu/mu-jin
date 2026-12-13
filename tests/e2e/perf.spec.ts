@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { boot, type W } from './helpers';
 
-type Scene = 'reference' | 'stress' | 'mu' | 'warden' | 'mu4';
+type Scene = 'reference' | 'stress' | 'mu' | 'warden' | 'mu4' | 'rush';
 type Snap = { p95: number; worst: number; frames: number; long: number; heapGrowthMb: number; heapMb: number; calls: number; fps: number; emaFps: number };
 type Sample = { scene: Scene; round: number; fps: number; offFps: number; ratio: number; pairs: string; p95: number; worst: number; long: number; heapGrowthMb: number; calls: number; frames: number; sfx: number; audio: string; proof: boolean; proofLine: string };
 
@@ -19,8 +19,14 @@ const HALF_S = 2.5;
 const PAIRS = 4;
 const ROUNDS = 3;
 // Batch 46: 'mu4', the four-phase Mu (Draft Dash owned) held in phase 4 (Spot Clean rings).
-const SCENES: Scene[] = ['reference', 'stress', 'mu', 'warden', 'mu4'];
-const HEAVY: Scene[] = ['stress', 'mu', 'warden', 'mu4'];
+// Batch 54: 'rush', the four-room rush's Mu (T0 kit, no power cords cut: sentinels from phase
+// 1), held in its last phase; 'mu' and 'mu4' have all four cords cut (the full-game fights).
+const SCENES: Scene[] = ['reference', 'stress', 'mu', 'warden', 'mu4', 'rush'];
+const HEAVY: Scene[] = ['stress', 'mu', 'warden', 'mu4', 'rush'];
+// Batch 54: the game's long-frame log ('[long-frame]' console lines, frames over
+// CONFIG.perf.logFrameMs with the event marks of the 200 ms before), tagged with the window.
+let label = 'boot';
+const longLines: string[] = [];
 
 async function untilGameTime(page: import('@playwright/test').Page, s: number): Promise<void> {
   const t0 = await page.evaluate(() => (window as unknown as W).__game.gameTime());
@@ -28,7 +34,8 @@ async function untilGameTime(page: import('@playwright/test').Page, s: number): 
 }
 
 // One window: drawing on or off for HALF_S of game time; the perf meter's soak covers it.
-async function window1(page: import('@playwright/test').Page, off: boolean): Promise<Snap> {
+async function window1(page: import('@playwright/test').Page, off: boolean, tag = ''): Promise<Snap> {
+  label = `${tag} ${off ? 'off' : 'on'}`;
   await page.evaluate((o) => {
     const g = (window as unknown as W).__game;
     g.perfDrawOff(o);
@@ -46,9 +53,10 @@ async function measure(page: import('@playwright/test').Page, scene: Scene, roun
   await page.evaluate((s) => {
     const g = (window as unknown as W).__game;
     g.perfDrawOff(false);
-    if (s === 'mu' || s === 'warden' || s === 'mu4') g.perfFight(s);
+    if (s === 'mu' || s === 'warden' || s === 'mu4' || s === 'rush') g.perfFight(s);
     else g.setScene(s);
   }, scene);
+  label = `r${round} ${scene} settle`;
   await untilGameTime(page, SETTLE_S);
   const a = await page.evaluate(() => {
     const g = (window as unknown as W).__game;
@@ -58,8 +66,8 @@ async function measure(page: import('@playwright/test').Page, scene: Scene, roun
   const on: Snap[] = [];
   const offs: Snap[] = [];
   for (let i = 0; i < PAIRS; i++) {
-    offs.push(await window1(page, true));
-    on.push(await window1(page, false));
+    offs.push(await window1(page, true, `r${round} ${scene}`));
+    on.push(await window1(page, false, `r${round} ${scene}`));
   }
   const b = await page.evaluate(() => {
     const g = (window as unknown as W).__game;
@@ -69,11 +77,12 @@ async function measure(page: import('@playwright/test').Page, scene: Scene, roun
   const f = b.st.fight;
   // Proof the heavy fights were really played: in the last phase, the fight on, no deaths.
   const proof =
-    scene === 'mu' ? f.muOn && f.muPhase === f.muPhases && f.muPhases === 3 && f.deaths === 0 && f.botSteps > 0
+    scene === 'rush' ? f.muOn && f.muPhase === f.muPhases && f.muPhases === 2 && f.deaths === 0 && f.botSteps > 0
+    : scene === 'mu' ? f.muOn && f.muPhase === f.muPhases && f.muPhases === 3 && f.deaths === 0 && f.botSteps > 0
     : scene === 'mu4' ? f.muOn && f.muPhase === f.muPhases && f.muPhases === 4 && f.deaths === 0 && f.botSteps > 0
     : scene === 'warden' ? f.wardenOn && f.deaths === 0 && f.botSteps > 0
     : true;
-  const proofLine = scene === 'mu' || scene === 'mu4' ? `muOn=${f.muOn} phase=${f.muPhase}/${f.muPhases} heat=${f.muHeat.toFixed(1)} spots=${f.muSpots} deaths=${f.deaths}` : scene === 'warden' ? `wardenOn=${f.wardenOn} hp=${f.wardenHp.toFixed(0)} deaths=${f.deaths}` : '';
+  const proofLine = scene === 'mu' || scene === 'mu4' || scene === 'rush' ? `muOn=${f.muOn} phase=${f.muPhase}/${f.muPhases} heat=${f.muHeat.toFixed(1)} spots=${f.muSpots} deaths=${f.deaths}` : scene === 'warden' ? `wardenOn=${f.wardenOn} hp=${f.wardenHp.toFixed(0)} deaths=${f.deaths}` : '';
   const mean = (xs: number[]) => xs.reduce((x, y) => x + y, 0) / xs.length;
   const fps = mean(on.map((x) => x.fps));
   const offFps = mean(offs.map((x) => x.fps));
@@ -124,6 +133,10 @@ const median = (xs: number[]): number => {
 
 test('perf gate: real heaviest fights and stress, drawing on vs off at the same moment, interleaved rounds', async ({ page }) => {
   const blankBefore = await blankFps(page);
+  page.on('console', (m) => {
+    const t = m.text();
+    if (t.startsWith('[long-frame]')) longLines.push(`${label}: ${t.slice(13)}`);
+  });
   await boot(page, '?tier=desktop&pr=1.5&perf=1');
   const gpu = await page.evaluate(() => {
     const c = document.createElement('canvas').getContext('webgl');
@@ -179,6 +192,8 @@ test('perf gate: real heaviest fights and stress, drawing on vs off at the same 
     ['blank-page control >= 58 fps (runner not capped)', ctrl >= 58],
     ['real GPU', !software],
   ];
+  for (const l of longLines.slice(0, 60)) console.log(`PERFRUN longframe ${l}`);
+  console.log(`PERFRUN longframes total ${longLines.length} (marks: 1 sentinel, 2xx Mu move xx, 3 mite, 4 sound, 5 speech)`);
   for (const [n, ok] of gates) console.log(`GATE ${ok ? 'PASS' : 'FAIL'} ${n}`);
   expect(gates.filter((g) => !g[1]).map((g) => g[0])).toEqual([]);
 });

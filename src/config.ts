@@ -49,6 +49,9 @@ export const CONFIG = {
     lineRefreshMs: 500,
     // Frames over this many ms are logged with what happened just before.
     longFrameLogMs: 100,
+    // Batch 54: frames over this many ms are also logged (console, read by the perf run) with
+    // the event marks of the 200 ms before; the count above (long=) stays at longFrameLogMs.
+    logFrameMs: 25,
   },
 
   camera: {

@@ -1740,3 +1740,17 @@ Sweeps (t2sweep.test.ts): one run per profile flipped between win and loss with 
   the first sample only points at a first use (guess, not proven). Next batch, before any other:
   split perf scenes (full-game Mu, all cords cut; rush Mu, none cut), log frames over 25 ms with
   the 200 ms of events before, name the cause, then fix.
+
+## Batch 54 (2026-12-13, measurement only): find run 97's 33.3 ms frame
+- Owner (14:28): "when i say speed runner. i mean not to let them reach mu in 4 room easily."
+  Read as: the barrier goes on reaching Mu (the door), with one hard skip left for runners.
+  That is batch 55; rule 23 puts this perf batch first.
+- Found: perf.mark() had no callers and onLongFrame fired only over 100 ms, so run 97's
+  33.3 ms frame left no trace. Now: main.ts marks events each step (1 sentinel spawned, 2xx
+  Mu's move changed to xx, 3 mite came, 4 sound played, 5 speech line started);
+  CONFIG.perf.logFrameMs 25 logs frames over 25 ms with the marks of the 200 ms before
+  (long= still counts frames over 100 ms); perf.spec prints them tagged by sample and window.
+- Scenes: 'mu' and 'mu4' get all four cords cut again (the full-game fights, as before batch
+  53); new heavy scene 'rush' (T0 kit, no cords: pace, heavy hits, sentinels from phase 1),
+  held in its last phase (proof: 2 phases).
+- Local: npm run check exit 0, unit 466/466 (+1 skipped: the runner tool), page 6255.2 kB.
