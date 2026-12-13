@@ -17,6 +17,8 @@ export const SFX_NAMES = [
   'webTear', 'tapeSnap', 'ventGust', 'larvaSqueak', 'bossDown', 'muSuck', 'muClog',
   'moteTick', 'crackSqueeze', 'larvaWind', 'hairWhirr', 'stepRush', 'flurryStab',
   'airDash', 'fishLunge', 'prismBeam', 'blinkZip', 'arcCrackle', 'focusBeam', 'wardTick', 'roachSlam',
+  // Batch 90: the sound audit's gaps.
+  'orbBounce', 'shellTick', 'glassClink', 'glassShatter', 'clingCatch', 'heatSizzle',
 ] as const satisfies readonly (keyof typeof CONFIG.sfx)[];
 export type SfxName = (typeof SFX_NAMES)[number];
 

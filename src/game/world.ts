@@ -642,7 +642,7 @@ export class World {
       if (r.y < b[1]! || r.y - RO.h > b[1]! + b[3]!) continue;
       r.hitBy = id;
       if (!this.roaches.lands(r, this.player.x)) {
-        this.sfx.play(S.feltPuff);
+        this.sfx.play(S.shellTick);
         if (bolt) return true;
         continue;
       }
@@ -816,7 +816,10 @@ export class World {
     // Batch 44: the Goggles and the Foil slow the drain; the Archer 2-piece speeds the pips.
     if (++this.drainSteps >= this.drainEvery / p.drainK) {
       this.drainSteps = 0;
-      if (p.dust > 0) p.dust--;
+      if (p.dust > 0) {
+        p.dust--;
+        this.sfx.play(S.heatSizzle);
+      }
     }
     if (!this.arena.lensOwned || p.pips >= L.pipsMax) return;
     if (++this.sunSteps >= this.pipSteps / p.pipK) {
@@ -1376,7 +1379,7 @@ export class World {
     if (this.prism.hitBox(b, id, nn) === 0) return false;
     const y = this.room.floorY - CONFIG.prism.h / 2;
     this.fleckBurst(this.prism.x, y);
-    this.paid(bolt, nn, this.prism.x, y);
+    this.paid(bolt, nn, this.prism.x, y, S.glassClink);
     return true;
   }
 

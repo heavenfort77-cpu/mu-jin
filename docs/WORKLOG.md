@@ -2214,3 +2214,29 @@ letter per solid). Shared helpers place far things on a room-wide grid, so scree
 - 89 Mu's wheels: a rubber tyre with treads, pale hub and three spokes, turned by the wheel angle.
 - Tool (own commit): tools/art/bits renders them at play size on R8.
 - Local: npm run check PASS (unit 478 passed, 1 skipped; hotcheck 0 failures); full e2e 44/44 PASS.
+
+## Batch 90 (2026-12-14, session 17): sound audit, the gaps filled
+Audit of every creature, boss and move against its cues (script over src/game: each state
+change and hit path, and which S.* it plays). Already covered: mite, hairball family, silverfish
+(tell, lunge), Static Flea (tell, shot), Roach (tell, slam), Warden (wind-up, slam, larva wind,
+squeak on return, curl pop, down), Prism (tells, beams, down), Mu (every move and phase-4 grit),
+traps, player moves (slash, flurry, step-through, compress, slam, dash, blink, arc, beam, heal,
+jump, wall-jump, drift). Gaps found and filled (presets are proposals in CONFIG.sfx):
+- orbBounce: a flea orb bouncing (was silent). Critical, 1-4 kHz.
+- shellTick: a roach shell turning a front hit (was the felt puff, same as a dust puff). Critical.
+- glassClink: a hit on the Prism (was the felt thud). Critical.
+- glassShatter: the Prism shattering, with the boss-down tone (was the generic tone alone).
+- clingCatch: Static Cling catching a wall (was silent).
+- heatSizzle: a sunbeam taking a Dust (was silent). Critical.
+- feltLand now plays in play on a landing at 4 px/step or more (was the cold open only), and
+  feltStep (a preset that never played) patters every 0.3 s while walking: CONFIG.audio
+  stepsOn / stepEveryS / landMinVy (proposals; switch off if the patter clutters the narration).
+- tests/unit/sfx90.test.ts (7): each heard at its moment; sfx.test.ts band test covers the four
+  critical ones. Local: npm run check PASS (unit 495 passed, 1 skipped); e2e core loop, drift,
+  prism, flea, roach, r10 6/6 PASS.
+
+## Batch 91 (2026-12-14, session 17): narrator clip check
+- tools/audio/clip_report.test.ts lists every line the game can play (event lines, sequences,
+  fill pools, other 'n.' keys in the code) against clips/narrator. Result: 291 placed, 291 with a
+  clip, 0 without; index 291 keys, every one has its mp3; no clip unplaced. The batch-61
+  proposal lines are not placed (waiting for the owner), so they need no clip yet.

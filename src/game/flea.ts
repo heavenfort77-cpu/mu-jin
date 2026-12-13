@@ -184,6 +184,7 @@ export class Fleas {
         o.y = top;
         o.vy = -o.vy * F.orbBounceK;
         o.bounces++;
+        cueAt(S.orbBounce, o.x);
       } else o.y = ny;
       if (--o.life <= 0 || o.bounces > F.orbBounces || o.y > room.h + 40) this.orbs.release(o);
     }

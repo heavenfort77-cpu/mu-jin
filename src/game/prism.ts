@@ -167,6 +167,7 @@ export class Prism {
 
   private shatter(): void {
     cue(S.bossDown);
+    cue(S.glassShatter);
     this.hp = 0;
     this.done = true;
     this.fightOn = false;

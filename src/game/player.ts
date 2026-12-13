@@ -199,6 +199,9 @@ export class Player {
   private buffer = 0;
   private rising = false;
   private readonly sfx: SfxSink;
+  // Batch 90: steps since the last footstep, and the footstep spacing in steps.
+  private stepTick = 0;
+  private readonly stepEvery = Math.max(1, Math.round(CONFIG.audio.stepEveryS * CONFIG.loop.stepHz));
   readonly slashActiveSteps = steps(P.slashActiveS);
   readonly slashCoolSteps = steps(P.slashCooldownS);
   readonly comboWindowSteps = steps(CONFIG.combo.windowS);
@@ -373,8 +376,18 @@ export class Player {
       this.drifting = false;
     }
     if (this.clinging && this.vy > P.wallSlide) this.vy = P.wallSlide;
+    const wasGround = this.onGround;
+    const fallV = this.vy;
     this.moveX(this.vx, room);
     this.moveY(this.vy, room);
+    // Batch 90: the felt land on touching down, and footsteps while walking (CONFIG.audio).
+    if (this.onGround && !wasGround && !this.slamming && fallV >= CONFIG.audio.landMinVy) this.sfx.play(S.feltLand);
+    if (CONFIG.audio.stepsOn && this.onGround && this.vx !== 0 && !this.compressed) {
+      if (++this.stepTick >= this.stepEvery) {
+        this.stepTick = 0;
+        this.sfx.play(S.feltStep);
+      }
+    } else this.stepTick = 0;
     if (this.slamming && this.onGround) this.slamLand();
     if (this.onGround) this.markSafe(room);
     this.stepStatic(room);
@@ -544,6 +557,7 @@ export class Player {
   // Static Cling (batch 13): touching a wall in the air while falling slides down it; Jump
   // then springs off it, up and away. Pressing away from the wall lets go.
   private stepCling(input: Input, free: boolean, room: RoomDef): void {
+    const was = this.clinging;
     this.clinging = false;
     this.wallSide = 0;
     if (!this.cling || this.onGround || !free || this.slamming) return;
@@ -564,7 +578,11 @@ export class Player {
       this.sfx.play(S.feltJump);
       return;
     }
-    if (this.vy >= 0) this.clinging = true;
+    if (this.vy >= 0) {
+      // Batch 90: the catch on the wall.
+      if (!was) this.sfx.play(S.clingCatch);
+      this.clinging = true;
+    }
   }
 
   // Which side a wall touches the body on (-1 left, 1 right, 0 none): a solid's side or a

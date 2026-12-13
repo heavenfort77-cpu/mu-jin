@@ -176,6 +176,11 @@ export const CONFIG = {
     sfxGapS: { tellSmall: 0.25, popKill: 0.1, hitThud: 0.06, moteTick: 0.03, hairWhirr: 0.12 } as Readonly<Record<string, number>>,
     // Batch 34: a rolling hairball's whirr repeats this often, s.
     rollWhirrS: 0.25,
+    // Batch 90 (proposals): footsteps on (a soft patter while walking on the ground), one
+    // every stepEveryS; a landing plays the felt land at a fall speed of landMinVy px/step or more.
+    stepsOn: true,
+    stepEveryS: 0.3,
+    landMinVy: 4,
     // Enemy and trap sounds play at full level within this many px of the dustball.
     cueFullPx: 480,
     // ...and fade to silence at this distance (one screen; batch 25).
@@ -404,6 +409,20 @@ export const CONFIG = {
     // Batch 48 (proposal): the Roach Sentinel's slam, a low thud with a 1-4 kHz gust hiss.
     roachSlam: { peak: 0.45, layers: [{ wave: 'sine', f0: 140, f1: 60, dur: 0.22, gain: 1, attack: 0.005 }, { wave: 'saw', f0: 1200, f1: 2800, dur: 0.3, gain: 0.35, attack: 0.04 }] },
     bossDown: { peak: 0.4, layers: [{ wave: 'tri', f0: 880, f1: 220, dur: 0.9, gain: 1, attack: 0.02, vibHz: 5, vibCents: 30 }, { wave: 'sine', f0: 1760, f1: 440, dur: 0.7, gain: 0.3, attack: 0.02 }] },
+    // Batch 90 (proposals, the sound audit's gaps). A flea's spark orb bouncing on the floor:
+    // a bright blip (gameplay-critical: where the orb is).
+    orbBounce: { peak: 0.3, layers: [{ wave: 'sq', f0: 2300, f1: 1800, dur: 0.035, gain: 0.6 }, { wave: 'sine', f0: 640, f1: 520, dur: 0.05, gain: 0.6 }] },
+    // A Roach Sentinel's shell turning a hit from the front: a hard chitin click (was the felt
+    // puff, the same as a dust puff; gameplay-critical: the hit did not land).
+    shellTick: { peak: 0.4, layers: [{ wave: 'tri', f0: 3200, f1: 2600, dur: 0.03, gain: 1, attack: 0.002 }, { wave: 'sq', f0: 1800, f1: 1500, dur: 0.02, gain: 0.35 }, { wave: 'sine', f0: 420, f1: 300, dur: 0.05, gain: 0.5 }] },
+    // The Sunbeam Prism hit: a glass clink, two bell partials (was the felt thud).
+    glassClink: { peak: 0.35, layers: [{ wave: 'sine', f0: 2400, f1: 2380, dur: 0.22, gain: 1, attack: 0.002 }, { wave: 'sine', f0: 3150, f1: 3120, dur: 0.16, gain: 0.5, attack: 0.002 }, { wave: 'tri', f0: 600, f1: 500, dur: 0.05, gain: 0.4 }] },
+    // The Prism shattering (with the boss-down tone): falling glass, four clinks in a row.
+    glassShatter: { peak: 0.4, layers: [{ wave: 'sine', f0: 3000, f1: 2900, dur: 0.12, gain: 1, attack: 0.002 }, { wave: 'sine', f0: 2400, f1: 2350, dur: 0.12, gain: 0.8, delay: 0.05 }, { wave: 'sine', f0: 3600, f1: 3500, dur: 0.1, gain: 0.7, delay: 0.11 }, { wave: 'sine', f0: 2000, f1: 1950, dur: 0.14, gain: 0.6, delay: 0.18 }, { wave: 'tri', f0: 320, f1: 120, dur: 0.3, gain: 0.5 }] },
+    // Static Cling catching a wall: a short fibre snag.
+    clingCatch: { peak: 0.25, layers: [{ wave: 'tri', f0: 2000, f1: 1600, dur: 0.03, gain: 0.7 }, { wave: 'sine', f0: 500, f1: 420, dur: 0.05, gain: 0.6 }] },
+    // A sunbeam's heat taking a Dust: a small sizzle tick (gameplay-critical: Dust lost).
+    heatSizzle: { peak: 0.3, layers: [{ wave: 'tri', f0: 3400, f1: 3000, dur: 0.06, gain: 0.8, vibHz: 30, vibCents: 80 }, { wave: 'sine', f0: 1200, f1: 1100, dur: 0.05, gain: 0.4 }] },
   },
 
   colours: {
