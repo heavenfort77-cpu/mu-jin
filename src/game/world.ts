@@ -2079,10 +2079,17 @@ export class World {
       if (need > 0) tellPose(kind, o.t / HZ, need / HZ, o.dir, p);
       else restPose(p);
       const x = o.px + (o.x - o.px) * alpha + p[P_DX]!;
-      ctx.fillStyle = o.flash < B.flashSteps ? W.colDustCore : p[P_FLASH]! > 0 ? look.colTellFlash : s === BState.Dizzy ? look.colDizzy : look.col;
       const f = this.recoil(o.flash);
       const rx = o.r * p[P_SX]! * f[0]!;
       const ry = o.r * p[P_SY]! * f[1]!;
+      // Batch 70: the felt atlas (look 2 hurt, 1 tell flash, 3 dizzy, 0 rest); a roll turns it.
+      if (this.art !== null && this.art.hair !== null) {
+        const v = o.flash < B.flashSteps ? 2 : p[P_FLASH]! > 0 ? 1 : s === BState.Dizzy ? 3 : 0;
+        const spin = s === BState.Roll ? x / o.r : 0;
+        calls += this.art.drawHair(ctx, o.kind, v, x, o.y - ry + p[P_DY]!, rx, ry, spin);
+        continue;
+      }
+      ctx.fillStyle = o.flash < B.flashSteps ? W.colDustCore : p[P_FLASH]! > 0 ? look.colTellFlash : s === BState.Dizzy ? look.colDizzy : look.col;
       ctx.beginPath();
       ctx.ellipse(x, o.y - ry + p[P_DY]!, rx, ry, 0, 0, Math.PI * 2);
       ctx.fill();

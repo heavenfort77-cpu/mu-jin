@@ -568,8 +568,9 @@ export class FeltArt {
   }
 
   // Under the loading card at boot: the dustball (20 health levels), the mite (2 faces x 3
-  // crouch levels) and the documentary finish plate.
+  // crouch levels) and the documentary finish plate; the hairball family when switched on.
   bakeSprites(): void {
+    if (F.hairArtOn) this.bakeHair();
     const c = this.dustCell;
     const k = F.dustK * F.artScale;
     this.dust = this.cache.add('felt.dust', c * 20, c, (g) => {
@@ -608,6 +609,77 @@ export class FeltArt {
       g.globalAlpha = 1;
     });
   }
+
+  // Batch 70 (owner 2026-12-14: "do up all graphics and audio"): the hairball family as one
+  // atlas, under the loading card. Row = kind (hairball, Elite, Matriarch), column = look
+  // (rest, tell flash, hurt flash, dizzy); the flashes are tints baked in, so play only copies.
+  hair: Canvas2D | null = null;
+  readonly hairCell = [0, 0, 0];
+  readonly hairR = [CONFIG.hairball.r, CONFIG.elite.r, CONFIG.matriarch.r];
+  private hairY = [0, 0, 0];
+
+  bakeHair(): void {
+    const H = F.hair;
+    const S = F.artScale;
+    let h = 0;
+    let w = 0;
+    for (let k = 0; k < 3; k++) {
+      // Room for the loose strands, the Elite's crown and the Matriarch's thimble.
+      this.hairCell[k] = Math.ceil(this.hairR[k]! * H.cellK * 2 * S);
+      this.hairY[k] = h;
+      h += this.hairCell[k]!;
+      w = Math.max(w, this.hairCell[k]! * 4);
+    }
+    const tints = [null, null, null, null] as (string | null)[];
+    this.hair = this.cache.add('felt.hair', w, h, (g) => {
+      for (let k = 0; k < 3; k++) {
+        const c = this.hairCell[k]!;
+        const look = k === 1 ? CONFIG.elite : k === 2 ? CONFIG.matriarch : CONFIG.hairball;
+        tints[1] = look.colTellFlash;
+        tints[2] = CONFIG.world.colDustCore;
+        tints[3] = look.colDizzy;
+        for (let v = 0; v < 4; v++) {
+          const x0 = v * c;
+          const y0 = this.hairY[k]!;
+          g.save();
+          g.beginPath();
+          g.rect(x0, y0, c, c);
+          g.clip();
+          g.translate(x0 + c / 2, y0 + c / 2);
+          g.scale(S, S);
+          bakeHairball(g, 0, 0, this.hairR[k]!, k, F.seed + 51 + k);
+          g.restore();
+          const t = tints[v] ?? null;
+          if (t === null) continue;
+          g.save();
+          g.globalCompositeOperation = 'source-atop';
+          g.globalAlpha = H.tintK[v]!;
+          g.fillStyle = t;
+          g.fillRect(x0, y0, c, c);
+          g.restore();
+        }
+      }
+    });
+  }
+
+  // @hot
+  // One hairball of kind k in look v, centred at (x, y), radii rx, ry in room px, turned by
+  // spin (radians; rolling). Returns draw calls.
+  drawHair(ctx: CanvasRenderingContext2D, k: number, v: number, x: number, y: number, rx: number, ry: number, spin: number): number {
+    if (this.hair === null) return 0;
+    const c = this.hairCell[k]!;
+    const R = this.hairR[k]!;
+    const half = (c / F.artScale) / 2;
+    const sx = rx / R;
+    const sy = ry / R;
+    ctx.save();
+    ctx.translate(x, y);
+    if (spin !== 0) ctx.rotate(spin);
+    ctx.drawImage(this.hair, v * c, this.hairY[k]!, c, c, -half * sx, -half * sy, 2 * half * sx, 2 * half * sy);
+    ctx.restore();
+    return 1;
+  }
+  // @hot-end
 
   // A room starts baking on entry (carpet rooms; R6's desk when its sample is switched on).
   startRoom(room: RoomDef): void {

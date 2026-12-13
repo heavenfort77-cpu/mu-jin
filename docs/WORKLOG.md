@@ -2116,3 +2116,13 @@ Owner, 21:43: "find the problem. don keep fucking guessing and what else not pla
   (r1 mu4 settle 31.7 ms, world part 1 player 31.1; not named). Rehearsal 5660 / 6217 / 5821 ms, then the
   settle wait never saw 10 frames in a row at 25 ms or less (longest settle frame 251-319 ms), so all 3
   capped at 8.0 s (gate FAIL). Blank-page control FAIL as always.
+
+## Batch 70 (2026-12-14, session 16): felt hairball family in the game
+Owner, 00:53: "do up all graphics and audio b4 talking about Frame rate". Frame-rate work paused; batch 69's
+open items stay in the handoff.
+- FeltArt.bakeHair(): hairball, Elite, Matriarch (the batch-22 bakeHairball sample) baked once under the
+  loading card into one atlas, 4 looks per kind (rest, tell flash, hurt flash, dizzy) as baked tints, so
+  play only copies (CONFIG.felt.hair.cellK, tintK). World.drawHairballs draws from it; a rolling hairball
+  turns with its travel. CONFIG.felt.hairArtOn true (off = the old ellipses). Tells stay poses (decision 137).
+- Render tool tools/art/hair/hair_sample.test.ts (R1 carpet, 1.5x, dustball for scale).
+- Local: unit 477/477; e2e hairball, elite arena, perfFight PASS.

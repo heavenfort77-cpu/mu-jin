@@ -1651,9 +1651,14 @@ export const CONFIG = {
       // Out-of-focus foreground at the bottom edge.
       fg: '#0e0907',
     },
-    // Proposal (batch 22 sample, waiting for the owner): felt hairballs. Off until approved.
-    hairArtOn: false,
+    // Felt hairballs (batch 22 sample; batch 70 puts them in the game, owner 2026-12-14: "do up
+    // all graphics and audio"). Off = the old flat ellipses.
+    hairArtOn: true,
     hair: {
+      // Atlas cell size per kind, as a multiple of the body diameter (room for crown, thimble).
+      cellK: 1.6,
+      // Tint strength baked into each look: rest, tell flash, hurt flash, dizzy.
+      tintK: [0, 0.55, 0.6, 0.35],
       ball: { core: '#3a2a22', deep: '#5b4334', mid: '#8a6a52', light: '#c4a586', rim: '#f0dcbf' },
       elite: { core: '#2a1710', deep: '#4f2a1c', mid: '#7c4430', light: '#b77a5a', rim: '#f0c9a8' },
       matriarch: { core: '#4a4644', deep: '#76716c', mid: '#a39d96', light: '#d9d3cb', rim: '#fff2df' },
