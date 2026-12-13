@@ -417,8 +417,9 @@ export class MuFight {
   }
 
   // Contact with the dustball's core: wisps to take (0 none). Only moves with a tell hurt:
-  // the Sweep dash and the edge brush are standard hits; otherwise Mu's body only shoves
-  // (the world pushes him out); standing on its top is safe.
+  // the Sweep dash (ahead of its centre, CONFIG.mu.dashFrontOnly) and the edge brush are
+  // standard hits; otherwise Mu's body only shoves (the world pushes him out); standing on
+  // its top is safe.
   contact(p: Player, floorY: number): number {
     if (!this.on || this.state === MuMove.Overheat || this.state === MuMove.Intro) return 0;
     const cy = p.coreY();
@@ -438,7 +439,9 @@ export class MuFight {
     }
     if (Math.abs(p.x - this.x) > C.muW / 2 + P.coreR) return 0;
     if (cy + P.coreR < top) return 0;
-    return this.state === MuMove.Dash ? U.dashWisps : 0;
+    if (this.state !== MuMove.Dash) return 0;
+    if (U.dashFrontOnly && (p.x - this.x) * this.dir < 0) return 0;
+    return U.dashWisps;
   }
 
   // Overlapping the body from the side (not on top): the x to push him out to, or NaN.

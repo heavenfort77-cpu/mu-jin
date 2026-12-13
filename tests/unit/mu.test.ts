@@ -192,3 +192,52 @@ describe('the Mu fight (batch 16, GDD 9)', () => {
     expect(mu.yMapR.samples + mu.xMap.samples).toBe(0);
   });
 });
+
+// Batch 32: two faults the T1 sweep found at R7's right wall.
+describe('Mu at the wall (batch 32)', () => {
+  const U = CONFIG.mu;
+  const half = CONFIG.coldOpen.muW / 2;
+  const hw = CONFIG.player.bodyHalfW;
+  it("a dash hurts only ahead of Mu's centre: driving off, its back hits nothing", () => {
+    const { w } = inFight();
+    const mu = w.mu;
+    const p = w.player;
+    mu.state = MuMove.Dash;
+    mu.dir = -1;
+    mu.x = R7.w - half;
+    p.place(mu.x + half - 4, R7.floorY);
+    expect(mu.contact(p, R7.floorY)).toBe(0);
+    p.place(mu.x - half + 4, R7.floorY);
+    expect(mu.contact(p, R7.floorY)).toBe(U.dashWisps);
+    // Mutation: the old whole-body hit comes back with the switch off.
+    const u = U as unknown as { dashFrontOnly: boolean };
+    u.dashFrontOnly = false;
+    try {
+      p.place(mu.x + half - 4, R7.floorY);
+      expect(mu.contact(p, R7.floorY)).toBe(U.dashWisps);
+    } finally {
+      u.dashFrontOnly = true;
+    }
+  });
+  it("Mu's body at the wall never shoves him past the wall: he is squeezed up onto its top", () => {
+    const { w, inp } = inFight();
+    const mu = w.mu;
+    const p = w.player;
+    mu.state = MuMove.Idle;
+    mu.t = -9999;
+    mu.x = R7.w - half;
+    mu.px = mu.x;
+    p.place(R7.w - hw - 2, R7.floorY);
+    const hurts = p.hurts;
+    for (let i = 0; i < 30; i++) {
+      step(w, inp, [], -1);
+      expect(p.x).toBeLessThanOrEqual(R7.w - hw);
+    }
+    expect(p.y).toBe(R7.floorY - CONFIG.coldOpen.muH);
+    // On its top a dash toward the wall cannot touch him.
+    mu.state = MuMove.Dash;
+    mu.dir = 1;
+    expect(mu.contact(p, R7.floorY)).toBe(0);
+    expect(p.hurts).toBe(hurts);
+  });
+});

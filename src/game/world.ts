@@ -831,7 +831,17 @@ export class World {
     if (w > 0) p.hurt(w, mu.x);
     else {
       const sx = mu.shoveX(p, room.floorY);
-      if (sx === sx && !this.inSolid(sx, p.y - 1)) p.x = sx;
+      // Batch 32: never past the room's walls (a shove at R7's wall pinned him in it, under
+      // Mu's top). With no room on his side he is squeezed up onto its top, where nothing hurts.
+      if (sx === sx && !this.inSolid(sx, p.y - 1)) {
+        p.x = sx;
+        p.clampToRoom(room);
+        if (p.x !== sx) {
+          p.y = room.floorY - CONFIG.coldOpen.muH;
+          p.vy = 0;
+          p.onGround = true;
+        }
+      }
     }
     const g = mu.gritAt(p);
     if (g >= 0) {

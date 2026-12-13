@@ -881,6 +881,10 @@ export const CONFIG = {
     // Contact: only the dash hurts (4w, it has a tell); otherwise Mu's body shoves him aside
     // without damage (no tell, so no hit: fairness rule). Standing on its top is safe.
     dashWisps: 4,
+    // Batch 32 (studio fix, owner may veto): the dash hurts only ahead of Mu's centre in the
+    // way it drives; a dustball at its back as it drives off is not hit (its tell points
+    // away). false brings back the old whole-body hit.
+    dashFrontOnly: true,
     // Suction (decision 130): while dashing it pulls a drifting dustball in front of it,
     // px per step, within this range, px; letting go of Jump escapes.
     suckPx: 1.4,

@@ -884,6 +884,12 @@ export class Player {
       else this.x = rx + rw + hw;
       this.vx = 0;
     }
+    this.clampToRoom(room);
+  }
+
+  // Keep the body inside the room's walls (past them only where the room has an exit).
+  clampToRoom(room: RoomDef): void {
+    const hw = P.bodyHalfW;
     const minX = room.exitL >= 0 ? -hw : hw;
     const maxX = room.exitR >= 0 ? room.w + hw : room.w - hw;
     if (this.x < minX) this.x = minX;
