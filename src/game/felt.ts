@@ -2867,6 +2867,102 @@ function bakeMuBody(g: Ctx2D, list: Stroke[]): void {
   g.fillRect(tx + 2, -C.turretH * 0.72, tw - 4, C.turretH * 0.32);
 }
 
+// Batches 97+: the kit atlas (the last box shapes in felt). Cell ids and each cell's box, game px.
+export const Kit = { Pin: 0, Wire: 1 } as const;
+const KIT_BOX: readonly (readonly [number, number])[] = [
+  [32, 14], [32, 16],
+];
+
+// A soft warm glow under a thing on the floor, centred at (0, 0), half-width hw.
+function floorGlow(g: Ctx2D, hw: number, hh: number): void {
+  const K = F.kit;
+  g.save();
+  g.scale(1, hh / hw);
+  const gl = g.createRadialGradient(0, 0, 1, 0, 0, hw);
+  gl.addColorStop(0, `rgba(${K.glowRgb},${K.glowAlpha})`);
+  gl.addColorStop(1, `rgba(${K.glowRgb},0)`);
+  g.fillStyle = gl;
+  g.fillRect(-hw, -hw, hw * 2, hw * 2);
+  g.restore();
+}
+
+// Batch 97: the Safety Pin lying on its side, centred, 32 x 14: the coil at the left, the two
+// wires, the clasp head at the right; steel lit from the upper left.
+function bakePin(g: Ctx2D): void {
+  const St = F.kit.steel;
+  floorGlow(g, 16, 5);
+  g.lineCap = 'round';
+  // Lower wire (the bar), then the pin wire above it, crossing into the clasp.
+  for (let pass = 0; pass < 2; pass++) {
+    g.strokeStyle = pass === 0 ? St[0]! : St[1]!;
+    g.lineWidth = pass === 0 ? 2.2 : 1.2;
+    g.beginPath();
+    g.moveTo(-11, 2.5);
+    g.lineTo(9, 2.5);
+    g.moveTo(-11, -1);
+    g.lineTo(10, -2.6);
+    g.stroke();
+  }
+  g.strokeStyle = St[2]!;
+  g.lineWidth = 0.7;
+  g.beginPath();
+  g.moveTo(-9, 1.9);
+  g.lineTo(5, 1.9);
+  g.stroke();
+  // The coil: one and a half turns.
+  g.strokeStyle = St[0]!;
+  g.lineWidth = 2.2;
+  g.beginPath();
+  g.ellipse(-12, 0.8, 3, 3.4, 0, 0, Math.PI * 2);
+  g.stroke();
+  g.strokeStyle = St[1]!;
+  g.lineWidth = 1.2;
+  g.beginPath();
+  g.ellipse(-12, 0.8, 3, 3.4, 0, Math.PI * 0.6, Math.PI * 2.3);
+  g.stroke();
+  g.strokeStyle = St[2]!;
+  g.lineWidth = 0.7;
+  g.beginPath();
+  g.arc(-12.6, -0.4, 2.2, Math.PI * 1.05, Math.PI * 1.55);
+  g.stroke();
+  // The clasp head: a folded cap over both wire ends.
+  const cap = g.createLinearGradient(8, -5, 14, 5);
+  cap.addColorStop(0, St[2]!);
+  cap.addColorStop(0.5, St[1]!);
+  cap.addColorStop(1, St[0]!);
+  g.fillStyle = cap;
+  g.beginPath();
+  g.roundRect(7.5, -5, 6.5, 9.5, 2.2);
+  g.fill();
+  g.strokeStyle = St[0]!;
+  g.lineWidth = 0.6;
+  g.stroke();
+}
+
+// Batch 97: the Copper Wire lying coiled, centred, 32 x 16: four loops, two loose tails.
+function bakeWire(g: Ctx2D): void {
+  const Cu = F.kit.copper;
+  floorGlow(g, 16, 5);
+  g.lineCap = 'round';
+  for (let pass = 0; pass < 3; pass++) {
+    g.strokeStyle = Cu[pass]!;
+    g.lineWidth = pass === 0 ? 2.4 : pass === 1 ? 1.4 : 0.6;
+    g.beginPath();
+    g.moveTo(-15, 5);
+    g.quadraticCurveTo(-12, 4, -9, 3);
+    for (let k = 0; k < 4; k++) {
+      const cx = -6 + k * 4.5;
+      if (pass === 2) g.moveTo(cx - 3.5, -2.5);
+      g.ellipse(cx, 0, 4.2, 5, 0.25, pass === 2 ? Math.PI * 1.1 : 0, pass === 2 ? Math.PI * 1.5 : Math.PI * 2);
+    }
+    if (pass < 2) {
+      g.moveTo(9, 3);
+      g.quadraticCurveTo(12, 6, 15, 4);
+    }
+    g.stroke();
+  }
+}
+
 // Batch 93: the ending's atlas cells, in order (see FeltArt.bakeEnding).
 export const EndCell = { Shaft: 0, Handle: 1, Broom: 2, Pool: 3, Mote: 4, Ma: 5, Pa: 6, Kid: 7 } as const;
 // A family member's cell, game px (room for the fluff and each one's feature).
@@ -3083,6 +3179,7 @@ export class FeltArt {
     if (F.bits.on) this.bakeBits();
     if (F.mu.on) this.bakeMu();
     if (F.ending.on) this.bakeEnding();
+    this.bakeKit();
     const c = this.dustCell;
     const k = F.dustK * F.artScale;
     this.dust = this.cache.add('felt.dust', c * 20, c, (g) => {
@@ -3121,6 +3218,72 @@ export class FeltArt {
       g.globalAlpha = 1;
     });
   }
+
+  // Batches 97+: the kit atlas (CONFIG.felt.kit), cells packed in rows; rects in game px.
+  kit: Canvas2D | null = null;
+  private readonly kitCell = new Float32Array(KIT_BOX.length * 4);
+
+  bakeKit(): void {
+    const S = F.artScale;
+    const c = this.kitCell;
+    const rowW = 256;
+    let x = 0;
+    let y = 0;
+    let rowH = 0;
+    for (let id = 0; id < KIT_BOX.length; id++) {
+      const [bw, bh] = KIT_BOX[id]!;
+      if (x + bw > rowW) {
+        x = 0;
+        y += rowH + 2;
+        rowH = 0;
+      }
+      c[id * 4] = x;
+      c[id * 4 + 1] = y;
+      c[id * 4 + 2] = bw;
+      c[id * 4 + 3] = bh;
+      x += bw + 2;
+      rowH = Math.max(rowH, bh);
+    }
+    this.kit = this.cache.add('felt.kit', Math.ceil(rowW * S), Math.ceil((y + rowH + 2) * S), (g) => {
+      g.scale(S, S);
+      for (let id = 0; id < KIT_BOX.length; id++) {
+        g.save();
+        g.beginPath();
+        g.rect(c[id * 4]!, c[id * 4 + 1]!, c[id * 4 + 2]!, c[id * 4 + 3]!);
+        g.clip();
+        g.translate(c[id * 4]! + c[id * 4 + 2]! / 2, c[id * 4 + 1]! + c[id * 4 + 3]! / 2);
+        if (id === Kit.Pin) bakePin(g);
+        else if (id === Kit.Wire) bakeWire(g);
+        g.restore();
+      }
+    });
+  }
+
+  // @hot
+  // Kit cell id centred at (x, y), its box scaled by k. Returns draw calls.
+  drawKit(ctx: CanvasRenderingContext2D, id: number, x: number, y: number, k: number): number {
+    const a = this.kit;
+    if (a === null) return 0;
+    const c = this.kitCell;
+    const S = F.artScale;
+    const o = id * 4;
+    const w = c[o + 2]! * k;
+    const h = c[o + 3]! * k;
+    ctx.drawImage(a, c[o]! * S, c[o + 1]! * S, c[o + 2]! * S, c[o + 3]! * S, x - w / 2, y - h / 2, w, h);
+    return 1;
+  }
+
+  // Kit cell id stretched into a box (x, y top left, w x h). Returns draw calls.
+  drawKitBox(ctx: CanvasRenderingContext2D, id: number, x: number, y: number, w: number, h: number): number {
+    const a = this.kit;
+    if (a === null) return 0;
+    const c = this.kitCell;
+    const S = F.artScale;
+    const o = id * 4;
+    ctx.drawImage(a, c[o]! * S, c[o + 1]! * S, c[o + 2]! * S, c[o + 3]! * S, x, y, w, h);
+    return 1;
+  }
+  // @hot-end
 
   // Batch 93: the ending as one atlas under the loading card: the sunbeam shaft tile, the
   // broom handle tile (both stretched to the floor), the broom head, the floor pool, a mote

@@ -2106,6 +2106,19 @@ export const CONFIG = {
       // Out-of-focus foreground at the bottom edge.
       fg: '#0e0907',
     },
+    // Batches 97+: the last box shapes in felt, one atlas (felt.kit) under the loading card,
+    // one switch per piece (off = the box prototype). Values are studio proposals.
+    kit: {
+      // Batch 97: the Safety Pin and the Copper Wire where they lie on the floor.
+      pinOn: true,
+      wireOn: true,
+      // Steel (dark, mid, lit) and copper (dark, mid, lit).
+      steel: ['#5d636b', '#b9bec6', '#f4f6f8'],
+      copper: ['#6e3a1c', '#c8743a', '#f2b27a'],
+      // A soft glow under a thing lying on the floor (r,g,b), alpha.
+      glowRgb: '255,226,170',
+      glowAlpha: 0.35,
+    },
     // Batch 93: the ending in felt (sunbeam shaft, motes, floor pool, the family, the broom).
     // One atlas under the loading card. Off = the box prototype. Values are studio proposals.
     ending: {

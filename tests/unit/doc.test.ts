@@ -3,7 +3,7 @@ import { CONFIG } from '../../src/config';
 import { BakeCache } from '../../src/core/bake';
 import { Input } from '../../src/core/input';
 import { Doc, Species } from '../../src/game/doc';
-import { FeltArt } from '../../src/game/felt';
+import { FeltArt, Kit } from '../../src/game/felt';
 import { R1 } from '../../src/game/rooms';
 import { World } from '../../src/game/world';
 
@@ -176,5 +176,28 @@ describe('species cards for the T2/T3 creatures (batch 94)', () => {
     f!.y = w.player.y;
     w.step(new Input());
     expect(w.doc.saw(Species.Fish)).toBe(true);
+  });
+});
+
+// Batches 97+: the kit atlas bakes and every cell is one drawImage.
+describe('kit atlas (batches 97+)', () => {
+  it('bakes every kit cell; each draws as one drawImage', () => {
+    const g = globalThis as unknown as { OffscreenCanvas?: unknown };
+    const old = g.OffscreenCanvas;
+    g.OffscreenCanvas = StubCanvas;
+    try {
+      const art = new FeltArt(new BakeCache());
+      art.bakeSprites();
+      expect(art.kit).not.toBeNull();
+      const c = new StubCanvas(1, 1).getContext() as unknown as CanvasRenderingContext2D;
+      StubCanvas.calls = [];
+      for (const id of Object.values(Kit)) {
+        expect(art.drawKit(c, id, 100, 100, 1)).toBe(1);
+        expect(art.drawKitBox(c, id, 100, 100, 20, 10)).toBe(1);
+      }
+      expect(StubCanvas.calls.filter((k) => k === 'drawImage').length).toBe(Object.values(Kit).length * 2);
+    } finally {
+      g.OffscreenCanvas = old;
+    }
   });
 });

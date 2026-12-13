@@ -20,7 +20,7 @@ import { Den } from './den';
 import { Warden } from './warden';
 import { Prism } from './prism';
 import { Narration } from './narration';
-import { bakesSolids, Bit as BitCell, Crit, deskArt, FeltArt, liveSolid, solidTones } from './felt';
+import { bakesSolids, Bit as BitCell, Crit, deskArt, FeltArt, Kit, liveSolid, solidTones } from './felt';
 import { Doc, Species } from './doc';
 import { Gain, GAIN_KEYS } from './gains';
 import { Gear, ITEM_BALLOON, ITEM_BATTERY, ITEM_CARDS, ITEM_CLOAK, ITEM_DRYER, ITEM_FOIL, ITEM_GLOWSTAR, ITEM_GOGGLES, ITEM_ROBE, ITEM_RUBBER, ITEM_SHAVING, ITEM_SPOON, ITEM_WATCH, itemOfGain, Way } from './gear';
@@ -2256,7 +2256,12 @@ export class World {
       ctx.stroke();
       calls += 2;
     }
-    if (this.pinX >= 0) calls += this.drawPin(ctx, this.pinX, this.room.floorY - K.itemR - 2 + Math.sin(this.bobT * 0.08) * 2);
+    if (this.pinX >= 0) {
+      const y = this.room.floorY - K.itemR - 2 + Math.sin(this.bobT * 0.08) * 2;
+      // Batch 97: the felt Safety Pin where it lies (the HUD icon stays the line drawing).
+      if (CONFIG.felt.kit.pinOn && this.art !== null && this.art.kit !== null) calls += this.art.drawKit(ctx, Kit.Pin, this.pinX, y, 1);
+      else calls += this.drawPin(ctx, this.pinX, y);
+    }
     return calls;
   }
 
@@ -2267,9 +2272,13 @@ export class World {
     const p = this.player;
     let calls = 0;
     if (this.wireX >= 0) {
-      ctx.fillStyle = CONFIG.mage.colWire;
-      ctx.fillRect(this.wireX - 14, this.room.floorY - 6, 28, 4);
-      calls++;
+      // Batch 97: the felt Copper Wire where it lies.
+      if (CONFIG.felt.kit.wireOn && this.art !== null && this.art.kit !== null) calls += this.art.drawKit(ctx, Kit.Wire, this.wireX, this.room.floorY - 7, 1);
+      else {
+        ctx.fillStyle = CONFIG.mage.colWire;
+        ctx.fillRect(this.wireX - 14, this.room.floorY - 6, 28, 4);
+        calls++;
+      }
     }
     if (this.beamShowT > 0) {
       ctx.fillStyle = CONFIG.archer.colBeam;
