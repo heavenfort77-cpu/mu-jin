@@ -386,6 +386,64 @@ describe('kit atlas (batches 97+)', () => {
     }
   });
 
+  // Batch 111: the Lens pips and the hub's Mu glimpse are kit images (no circles or boxes).
+  it('pips and the glimpse draw from the kit', () => {
+    const g = globalThis as unknown as { OffscreenCanvas?: unknown };
+    const old = g.OffscreenCanvas;
+    g.OffscreenCanvas = StubCanvas;
+    try {
+      const w = new World() as unknown as { art: FeltArt; player: { pips: number }; glimpseT: number; drawPips: (c: CanvasRenderingContext2D) => number; drawGlimpse: (c: CanvasRenderingContext2D) => number };
+      w.art = new FeltArt(new BakeCache());
+      w.art.bakeSprites();
+      setMuFx(w.art);
+      const c = new StubCanvas(1, 1).getContext() as unknown as CanvasRenderingContext2D;
+      const shapes = (): number => StubCanvas.calls.filter((k) => k === 'fillRect' || k === 'arc' || k === 'lineTo' || k === 'ellipse').length;
+      w.player.pips = 2;
+      StubCanvas.calls = [];
+      w.drawPips(c);
+      expect(shapes()).toBe(0);
+      w.glimpseT = 10;
+      StubCanvas.calls = [];
+      w.drawGlimpse(c);
+      expect(shapes()).toBe(0);
+      expect(StubCanvas.calls.filter((k) => k === 'drawImage').length).toBeGreaterThan(2);
+    } finally {
+      g.OffscreenCanvas = old;
+    }
+  });
+
+  // Batch 111: a room change holds the fade at black until the new room's felt is baked, so the
+  // box fallback never shows under the lifting fade.
+  it('room fade lifts only once the new room is baked', () => {
+    const g = globalThis as unknown as { OffscreenCanvas?: unknown };
+    const old = g.OffscreenCanvas;
+    g.OffscreenCanvas = StubCanvas;
+    try {
+      const w = new World() as unknown as { art: FeltArt; fadeT: number; fadeHolds: number; room: typeof R1; enter: (r: typeof R1, x: number) => void; startFade: (r: typeof R1, x: number, respawn: boolean) => void; step: (i: Input) => void };
+      w.art = new FeltArt(new BakeCache());
+      w.art.bakeSprites();
+      w.enter(R1, 300);
+      while (!w.art.bakeStep(R1));
+      w.startFade(R3, 200, false);
+      const inp = new Input();
+      const half = Math.round(CONFIG.world.roomFadeS * CONFIG.loop.stepHz);
+      let lifted = 0;
+      for (let i = 0; i < 400 && w.fadeT >= 0; i++) {
+        w.step(inp);
+        if (w.fadeT > half) {
+          lifted++;
+          expect(w.room).toBe(R3);
+          expect(w.art.roomReady(R3)).toBe(true);
+        }
+      }
+      expect(w.fadeT).toBe(-1);
+      expect(lifted).toBeGreaterThan(0);
+      expect(w.fadeHolds).toBeGreaterThan(0);
+    } finally {
+      g.OffscreenCanvas = old;
+    }
+  });
+
   // Batch 105: each weapon's HUD icon is one felt drawImage (the Lens adds its pips; the Wire
   // shows its own coil even before the Lens is owned).
   it('HUD weapon icons draw from the kit', () => {
@@ -400,7 +458,7 @@ describe('kit atlas (batches 97+)', () => {
       const gear = (w as unknown as { drawGear: (x: CanvasRenderingContext2D) => number }).drawGear.bind(w);
       const imgs = (): number => StubCanvas.calls.filter((k) => k === 'drawImage').length;
       const strokes = (): number => StubCanvas.calls.filter((k) => k === 'stroke').length;
-      for (const [weap, lens, want] of [[Weapon.Pin, false, 1], [Weapon.Shield, false, 1], [Weapon.Wire, false, 1], [Weapon.Needle, false, 0], [Weapon.Needle, true, 1], [Weapon.Lens, true, 1]] as const) {
+      for (const [weap, lens, want] of [[Weapon.Pin, false, 1], [Weapon.Shield, false, 1], [Weapon.Wire, false, 1], [Weapon.Needle, false, 0], [Weapon.Needle, true, 1], [Weapon.Lens, true, 1 + CONFIG.lens.pipsMax]] as const) {
         w.player.weapon = weap;
         w.arena.lensOwned = lens;
         StubCanvas.calls = [];

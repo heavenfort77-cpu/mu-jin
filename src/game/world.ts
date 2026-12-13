@@ -9,6 +9,7 @@ import { A, type Input } from '../core/input';
 import { Pool, type Pooled } from '../core/pool';
 import { cueSfx, S, setListener, type SfxSink } from '../core/sfx';
 import { drawHubBack, drawHubLive, drawNest } from './hubArt';
+import { drawMuBody, MuLook } from './muArt';
 import { Arena } from './arena';
 import { BState, Hairballs, Kind, KINDS, type Strand } from './hairballs';
 import { Mites, MState, type Mite } from './mites';
@@ -198,6 +199,10 @@ export class World {
   roomChanges = 0;
   // Room change fade: steps into the current fade, or -1 when none.
   fadeT = -1;
+  // Batch 111: Mu's look in the hub glimpse (made once).
+  private readonly glimpseLook = new MuLook();
+  // Steps the fade held at black for a felt room to finish baking (batch 111).
+  fadeHolds = 0;
   onRest: ((roomId: number) => void) | null = null;
   // The Remnant (GDD 4): room id (-1 none), where it waits (ground x, y) and its Dust.
   remnantRoom = -1;
@@ -453,6 +458,12 @@ export class World {
   }
 
   private stepFade(): void {
+    // Batch 111: hold at full black until the new room's felt is baked (one screen per step),
+    // so its box fallback never shows under the lifting fade.
+    if (this.fadeT === this.fadeSteps && this.art !== null && this.art.roomPending(this.room)) {
+      this.fadeHolds++;
+      return;
+    }
     this.fadeT++;
     if (this.fadeT === this.fadeSteps) {
       this.enter(this.pendingRoom, this.pendingX, this.pendingY);
@@ -2110,7 +2121,12 @@ export class World {
       if (this.art !== null && this.art.mites !== null) {
         const crouch = (1 - p[P_SY]!) / (1 - CONFIG.tells.miteSy);
         this.art.drawMite(ctx, x + p[P_DX]!, y, m.dir, crouch, f[0]!, f[1]!);
-        if (p[P_FLASH]! > 0) {
+        if (p[P_FLASH]! > 0 && this.art.kit !== null && CONFIG.felt.kit.fxOn) {
+          // Batch 111: the closing flash as a white bloom over the same oval.
+          ctx.globalAlpha = CONFIG.felt.miteFlashAlpha;
+          this.art.drawKitBox(ctx, Kit.FlashOval, x + p[P_DX]! - w / 2, y - h, w, h);
+          ctx.globalAlpha = 1;
+        } else if (p[P_FLASH]! > 0) {
           ctx.globalAlpha = CONFIG.felt.miteFlashAlpha;
           ctx.fillStyle = CONFIG.felt.miteFlash;
           ctx.beginPath();
@@ -2129,6 +2145,19 @@ export class World {
   private drawBits(ctx: CanvasRenderingContext2D, alpha: number): number {
     let calls = 0;
     const mo = this.motes.active;
+    // Batch 111: dust motes as warm puffs and flecks as sparks, same places and sizes.
+    if (this.art !== null && this.art.kit !== null && CONFIG.felt.kit.fxOn) {
+      for (let i = 0; i < this.motes.count; i++) {
+        const o = mo[i]!;
+        calls += this.art.drawKitBox(ctx, Kit.Mote, o.px + (o.x - o.px) * alpha - 5, o.py + (o.y - o.py) * alpha - 9, 10, 10);
+      }
+      const fl = this.flecks.active;
+      for (let i = 0; i < this.flecks.count; i++) {
+        const f = fl[i]!;
+        calls += this.art.drawKitBox(ctx, Kit.Fleck, f.px + (f.x - f.px) * alpha - 2, f.py + (f.y - f.py) * alpha - 2, 4, 4);
+      }
+      return calls;
+    }
     if (this.motes.count > 0) {
       ctx.fillStyle = W.colMote;
       ctx.beginPath();
@@ -2375,6 +2404,29 @@ export class World {
     const C = CONFIG.coldOpen;
     const gx = this.room.w - 520;
     const gw = 260;
+    // Batch 111: the glimpse through a torn gap: the approved Mu sprite, scaled, scanning.
+    if (this.art !== null && this.art.kit !== null && CONFIG.felt.kit.fxOn) {
+      const k = 1 - this.glimpseT / this.glimpseSteps;
+      const mx = gx + gw + 60 - (gw + 120) * k;
+      // The gap: the crack cell turned on its side (its torn edges along the top and bottom).
+      ctx.save();
+      ctx.translate(gx, PR.glimpseY + 10);
+      ctx.rotate(-Math.PI / 2);
+      let n = this.art.drawKitBox(ctx, Kit.Crack, 0, 0, 50, gw);
+      ctx.restore();
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(gx + 4, PR.glimpseY - 38, gw - 8, 46);
+      ctx.clip();
+      ctx.translate(mx, PR.glimpseY);
+      ctx.scale(PR.glimpseK, PR.glimpseK);
+      const look = this.glimpseLook;
+      look.face = -1;
+      look.slit = true;
+      n += drawMuBody(ctx, 0, 0, look);
+      ctx.restore();
+      return n;
+    }
     ctx.fillStyle = PR.colGap;
     ctx.fillRect(gx, PR.glimpseY - 40, gw, 50);
     const k = 1 - this.glimpseT / this.glimpseSteps;
@@ -2476,6 +2528,12 @@ export class World {
   // The Lens's charge pips under its icon.
   private drawPips(ctx: CanvasRenderingContext2D): number {
     const p = this.player;
+    // Batch 111: glowing beads, lit or empty, same places.
+    if (this.art !== null && this.art.kit !== null && CONFIG.felt.kit.fxOn) {
+      const d = L.pipR * 2 + 1;
+      for (let k = 0; k < L.pipsMax; k++) this.art.drawKitBox(ctx, k < p.pips ? Kit.Pip : Kit.PipEmpty, L.iconX + (k - 1) * L.pipGap - d / 2, L.iconY + L.iconR + L.pipGap - d / 2, d, d);
+      return L.pipsMax;
+    }
     for (let k = 0; k < L.pipsMax; k++) {
       ctx.fillStyle = k < p.pips ? L.colPip : L.colPipEmpty;
       ctx.beginPath();

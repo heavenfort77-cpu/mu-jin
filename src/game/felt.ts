@@ -3108,6 +3108,7 @@ export const Kit = {
   Wisp: 52, Fibre: 53, SparkA: 54, SparkB: 55, SnapArc: 56, Strand: 57, Dart: 58, Snare: 59,
   Crack: 60, Backlight: 61, MuLens: 62, MuLensRed: 63, MuSlit: 64, MuIntake: 65, MuIntakeGlow: 66,
   MuClog: 67, MuGlint: 68,
+  Mote: 69, Fleck: 70, Pip: 71, PipEmpty: 72, FlashOval: 73,
 } as const;
 // Batch 107: a slab tile's size and the lip rows the tiles below it skip, px.
 export const SLAB_W = 256;
@@ -3151,6 +3152,8 @@ const KIT_BOX: readonly (readonly [number, number])[] = [
   [32, 8], [4, 8], [36, CONFIG.traps.sparkReachUpPx + 4], [36, CONFIG.traps.sparkReachUpPx + 4], [CONFIG.traps.snapHalfW * 2, CONFIG.traps.snapReachUpPx], [10, 10], [10, 10], [32, 16],
   [16, 64], [32, 16], [16, 16], [16, 16], [8, 6], [26, 12], [26, 12],
   [26, 12], [24, 24],
+  // Batch 111: a dust mote (pickup), a fleck, a Lens pip lit and empty, the mite's tell flash.
+  [10, 10], [4, 4], [8, 8], [8, 8], [32, 20],
 ];
 
 // A soft warm glow under a thing on the floor, centred at (0, 0), half-width hw.
@@ -4195,6 +4198,37 @@ function bakeFx(g: Ctx2D, id: number, w: number, h: number, r: () => number): vo
     g.beginPath();
     g.roundRect(-w / 2 + 0.5, -h / 2 + 0.5, w - 1, h - 1, 3);
     g.stroke();
+  } else if (id === Kit.Mote) {
+    // A warm puff of dust with a lit core.
+    oval('242,223,184', 0.5, w / 2, h / 2);
+    for (let k = 0; k < 24; k++) fibre((r() - 0.5) * 2, (r() - 0.5) * 2, 2 + r() * 2.5, r() * Math.PI * 2, k % 2 ? CONFIG.world.colMote : '#fff8ea', 0.6);
+    g.fillStyle = '#fff8ea';
+    g.beginPath();
+    g.arc(0, 0, 1.6, 0, Math.PI * 2);
+    g.fill();
+  } else if (id === Kit.Fleck) {
+    oval('255,242,216', 1, w / 2, h / 2);
+  } else if (id === Kit.Pip || id === Kit.PipEmpty) {
+    const lit = id === Kit.Pip;
+    if (lit) oval('255,233,168', 0.6, w / 2, h / 2);
+    const pg = g.createRadialGradient(-1, -1, 0.3, 0, 0, w / 2 - 1);
+    pg.addColorStop(0, lit ? '#fffbe8' : 'rgba(255,233,168,0.35)');
+    pg.addColorStop(1, lit ? CONFIG.lens.colPip : 'rgba(255,233,168,0.12)');
+    g.fillStyle = pg;
+    g.beginPath();
+    g.arc(0, 0, w / 2 - 1.5, 0, Math.PI * 2);
+    g.fill();
+  } else if (id === Kit.FlashOval) {
+    // The tell's closing flash: a white bloom over the body's oval.
+    g.save();
+    g.scale(1, h / w);
+    const fg = g.createRadialGradient(0, 0, 0, 0, 0, w / 2);
+    fg.addColorStop(0, 'rgba(255,255,255,1)');
+    fg.addColorStop(0.75, 'rgba(255,255,255,0.9)');
+    fg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = fg;
+    g.fillRect(-w / 2, -w / 2, w, w);
+    g.restore();
   } else if (id === Kit.MuGlint) {
     oval('255,255,255', 0.5, w / 4, w / 4);
     for (const [sx, sy] of [[w / 2, 1.2], [1.2, w / 2]] as const) {
@@ -5259,6 +5293,11 @@ export class FeltArt {
     this.chunksDone++;
     this.bakeSteps++;
     return this.chunksDone >= this.chunks;
+  }
+
+  // Batch 111: a felt room still baking its screens (false for rooms with no bake).
+  roomPending(room: RoomDef): boolean {
+    return this.roomId === room.id && this.chunks > 0 && this.chunksDone < this.chunks;
   }
 
   roomReady(room: RoomDef): boolean {
