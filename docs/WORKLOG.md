@@ -2404,3 +2404,8 @@ jump, wall-jump, drift). Gaps found and filled (presets are proposals in CONFIG.
   scene (s2p1 r2 232.7 ms) with no draws of ours before them: the runner's display, not the
   game. +0ms frames: CpuProfiler::StartProfiling (the trace tool).
 - Re-ran run 152's perf jobs for uncapped runners (fps still unjudged).
+- Rerun of run 152's perf (same commit): runners capped again (blank page 22.8-24.2 fps median;
+  shard 2's settle wait logged an 820 ms frame). Three runs in a row (150, 152, rerun) cannot
+  judge fps. Long frames logged there (shard 1 r1 stress step rest 26.7 ms on the scene's first
+  frame; shard 2 r2 mu step part 1 75.3 ms, r3 rush draw part 0 67.1 ms) are on those runners
+  and not yet traced. Next: the owner's S25 (rule 30), or a run whose blank-page control passes.
