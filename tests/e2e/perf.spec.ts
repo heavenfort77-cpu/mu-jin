@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { boot, type W } from './helpers';
 
-type Scene = 'reference' | 'stress' | 'mu' | 'warden';
+type Scene = 'reference' | 'stress' | 'mu' | 'warden' | 'mu4';
 type Snap = { p95: number; worst: number; frames: number; long: number; heapGrowthMb: number; heapMb: number; calls: number; fps: number; emaFps: number };
 type Sample = { scene: Scene; round: number; fps: number; offFps: number; ratio: number; pairs: string; p95: number; worst: number; long: number; heapGrowthMb: number; calls: number; frames: number; sfx: number; audio: string; proof: boolean; proofLine: string };
 
@@ -18,8 +18,9 @@ const SETTLE_S = 6;
 const HALF_S = 2.5;
 const PAIRS = 4;
 const ROUNDS = 3;
-const SCENES: Scene[] = ['reference', 'stress', 'mu', 'warden'];
-const HEAVY: Scene[] = ['stress', 'mu', 'warden'];
+// Batch 46: 'mu4', the four-phase Mu (Draft Dash owned) held in phase 4 (Spot Clean rings).
+const SCENES: Scene[] = ['reference', 'stress', 'mu', 'warden', 'mu4'];
+const HEAVY: Scene[] = ['stress', 'mu', 'warden', 'mu4'];
 
 async function untilGameTime(page: import('@playwright/test').Page, s: number): Promise<void> {
   const t0 = await page.evaluate(() => (window as unknown as W).__game.gameTime());
@@ -45,7 +46,7 @@ async function measure(page: import('@playwright/test').Page, scene: Scene, roun
   await page.evaluate((s) => {
     const g = (window as unknown as W).__game;
     g.perfDrawOff(false);
-    if (s === 'mu' || s === 'warden') g.perfFight(s);
+    if (s === 'mu' || s === 'warden' || s === 'mu4') g.perfFight(s);
     else g.setScene(s);
   }, scene);
   await untilGameTime(page, SETTLE_S);
@@ -69,9 +70,10 @@ async function measure(page: import('@playwright/test').Page, scene: Scene, roun
   // Proof the heavy fights were really played: in the last phase, the fight on, no deaths.
   const proof =
     scene === 'mu' ? f.muOn && f.muPhase === f.muPhases && f.muPhases === 3 && f.deaths === 0 && f.botSteps > 0
+    : scene === 'mu4' ? f.muOn && f.muPhase === f.muPhases && f.muPhases === 4 && f.deaths === 0 && f.botSteps > 0
     : scene === 'warden' ? f.wardenOn && f.deaths === 0 && f.botSteps > 0
     : true;
-  const proofLine = scene === 'mu' ? `muOn=${f.muOn} phase=${f.muPhase}/${f.muPhases} heat=${f.muHeat.toFixed(1)} deaths=${f.deaths}` : scene === 'warden' ? `wardenOn=${f.wardenOn} hp=${f.wardenHp.toFixed(0)} deaths=${f.deaths}` : '';
+  const proofLine = scene === 'mu' || scene === 'mu4' ? `muOn=${f.muOn} phase=${f.muPhase}/${f.muPhases} heat=${f.muHeat.toFixed(1)} spots=${f.muSpots} deaths=${f.deaths}` : scene === 'warden' ? `wardenOn=${f.wardenOn} hp=${f.wardenHp.toFixed(0)} deaths=${f.deaths}` : '';
   const mean = (xs: number[]) => xs.reduce((x, y) => x + y, 0) / xs.length;
   const fps = mean(on.map((x) => x.fps));
   const offFps = mean(offs.map((x) => x.fps));
@@ -153,7 +155,7 @@ test('perf gate: real heaviest fights and stress, drawing on vs off at the same 
 
   // p95, worst and heap: every sample of every heavy scene must pass.
   const heavy = samples.filter((x) => HEAVY.includes(x.scene));
-  const fights = samples.filter((x) => x.scene === 'mu' || x.scene === 'warden');
+  const fights = samples.filter((x) => x.scene === 'mu' || x.scene === 'warden' || x.scene === 'mu4');
   const all = (n: string, ok: (x: Sample) => boolean): [string, boolean] => {
     const bad = heavy.filter((x) => !ok(x)).map((x) => `r${x.round} ${x.scene}`);
     return [`${n} (every heavy sample${bad.length ? '; fails: ' + bad.join(', ') : ''})`, bad.length === 0];
