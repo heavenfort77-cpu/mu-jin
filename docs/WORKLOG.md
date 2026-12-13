@@ -1797,3 +1797,8 @@ Sweeps (t2sweep.test.ts): one run per profile flipped between win and loss with 
 - Batch 56: the long-frame line now adds steps=, step= ms (world=, sound= for speech, music
   and UI tick), draw= ms and worldDraws= (1 = the first world draw). No game change.
 - Local: npm run check exit 0, unit 469/469 (+1 skipped), page 6256.6 kB.
+- Run 102 (5230819): checks FAIL, perf skipped. cause: "TestTimeoutError: Test timed out in
+  5000ms" in tests/unit/t2run.test.ts (5151 ms on the runner, 2289 ms locally): the four
+  walked-route tests ran under vitest's default 5 s wall-clock limit, and batch 55 made the
+  walks longer / removed by: ROUTE_TEST_LIMIT_MS = 60000 (route.ts) on t0run, t1run, t2run
+  and t3run; the walks stay capped in game steps, no assertion changed / proof: run 103.

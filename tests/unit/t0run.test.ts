@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../../src/config';
 import { RepeatGate, S, setCueSink, SFX_NAMES, silentSfx } from '../../src/core/sfx';
-import { endingToHub, muT0, newWalk, R, t0ToUpperFloor, ventToMu } from './route';
+import { endingToHub, muT0, newWalk, R, t0ToUpperFloor, ventToMu, ROUTE_TEST_LIMIT_MS } from './route';
 import { HUB, RoomId } from '../../src/game/rooms';
 
 // Batch 18: the whole T0 route, walked (no teleports): hub → R1 (Elite, Lens, cable B) →
@@ -33,5 +33,5 @@ describe('T0 end to end (batch 18)', () => {
     // The small tell never repeats faster than its gap allows.
     expect(heard[S.tellSmall]! / (R.t / HZ)).toBeLessThanOrEqual(1 / CONFIG.audio.sfxGapS.tellSmall!);
     console.log('T0 walked route (bot cannot be hurt): s', (R.t / HZ).toFixed(1), 'deaths', w.deathsTotal, 'doors', w.doorsUsed);
-  });
+  }, ROUTE_TEST_LIMIT_MS);
 });

@@ -40,6 +40,11 @@ export function step(held: number[] = [], moveX = 0) {
 export function idle(n: number) {
   for (let i = 0; i < n; i++) step();
 }
+// Hang guard for the walked-route tests, in ms of real time. Every walk is already capped
+// in game steps; vitest's default 5 s was a wall-clock limit on a 14-25 min walked game
+// (CI run 102: the T2 route took 5151 ms on the runner and timed out; 2289 ms locally).
+export const ROUTE_TEST_LIMIT_MS = 60000;
+
 // Walk toward x on the current floor, jumping and drifting over anything in the way and
 // slashing now and then; returns when within 6 px or the room changes.
 export function walkTo(x: number, max = HZ * 60) {

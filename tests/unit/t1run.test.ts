@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../../src/config';
 import { R7, RoomId } from '../../src/game/rooms';
 import { muFight3 } from './bots';
-import { endingToHub, newWalk, R, t0ToUpperFloor, t1Rooms, ventToMu, walkTo } from './route';
+import { endingToHub, newWalk, R, t0ToUpperFloor, t1Rooms, ventToMu, walkTo, ROUTE_TEST_LIMIT_MS } from './route';
 
 // Batch 32: the whole T1 walked (no teleports), the T1 length check. The T0 route to the
 // hub's upper floor, then R4 (the crawl, the Warden, Compress, the Pin), the crack into R8
@@ -39,5 +39,5 @@ describe('T1 end to end (batch 32)', () => {
     endingToHub();
     lap('ending');
     console.log(`T1 walked route (walker cannot be hurt): s ${(R.t / HZ).toFixed(1)} | ${split.join(' | ')}`);
-  });
+  }, ROUTE_TEST_LIMIT_MS);
 });

@@ -5,7 +5,7 @@ import { R7 } from '../../src/game/rooms';
 import { ITEM_COUNT } from '../../src/game/gear';
 import { AVERAGE, muFight3 } from './bots';
 import * as route from './route';
-import { endingToHub, newWalk, R, t0ToUpperFloor, t1Rooms } from './route';
+import { endingToHub, newWalk, R, t0ToUpperFloor, t1Rooms, ROUTE_TEST_LIMIT_MS } from './route';
 import { hubToR5, ledgeDash, r10Loop, r5ShaftToR6, r6Home, r6Prism, r9Loop } from './routeT2';
 
 // Batch 46: the whole T2 walked (no teleports), the T2 length check. The T1 route to the hub's
@@ -63,5 +63,5 @@ describe('T2 end to end (batch 46)', () => {
     for (const g of T2_GAINS) expect(w.gains[g], `gain ${g}`).toBe(1);
     expect(ITEM_COUNT).toBe(16);
     console.log(`T2 walked route (walker cannot be hurt): s ${(R.t / HZ).toFixed(1)} | ${split.join(' | ')}`);
-  });
+  }, ROUTE_TEST_LIMIT_MS);
 });

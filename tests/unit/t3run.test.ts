@@ -3,7 +3,7 @@ import { CONFIG } from '../../src/config';
 import { Gain } from '../../src/game/gains';
 import { AVERAGE, muFight3 } from './bots';
 import * as route from './route';
-import { endingToHub, newWalk, R, t0ToUpperFloor, t1Rooms } from './route';
+import { endingToHub, newWalk, R, t0ToUpperFloor, t1Rooms, ROUTE_TEST_LIMIT_MS } from './route';
 import { hubCrackToMu, hubToR5, ledgeDash, r10Loop, r5ShaftToR6, r6Home, r6Prism, r9Loop } from './routeT2';
 import { r11Loop, r12Loop } from './routeT3';
 
@@ -67,5 +67,5 @@ describe('T3 end to end (batch 52)', () => {
     lap('ending');
     for (const g of T3_GAINS) expect(w.gains[g], `gain ${g}`).toBe(1);
     console.log(`T3 walked route (walker cannot be hurt): s ${(R.t / HZ).toFixed(1)} | ${split.join(' | ')}`);
-  });
+  }, ROUTE_TEST_LIMIT_MS);
 });
