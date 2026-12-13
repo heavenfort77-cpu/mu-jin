@@ -646,17 +646,20 @@ function frame(now: number): void {
     if (phase === 'tap') return;
     // Own work starts when this callback runs, not at the rAF timestamp (the frame's vsync
     // time): CI run 7 counted the browser's pre-callback work as ours (15.9 ms, empty scene).
+    // Batch 59 (measurement): read before the timed span starts, so the heap reading cannot
+    // add to a frame's own work (run 106 logged 26.7 ms and 223.6 ms frames with step and
+    // draw near 0).
+    if (perfOn) {
+      world.secMs.fill(0);
+      world.drawMs.fill(0);
+      ftHeap0 = heapNow();
+    }
     perf.begin(performance.now());
     ftSteps = 0;
     ftStepMs = 0;
     ftWorldMs = 0;
     ftSoundMs = 0;
     ftDrawMs = 0;
-    if (perfOn) {
-      world.secMs.fill(0);
-      world.drawMs.fill(0);
-      ftHeap0 = heapNow();
-    }
     const drew = loop.frame(now, hooks);
     if (!drew) return;
     perf.end(performance.now());

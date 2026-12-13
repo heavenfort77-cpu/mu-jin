@@ -1860,3 +1860,28 @@ Sweeps (t2sweep.test.ts): one run per profile flipped between win and loss with 
   300 s test limit; the condition (the caption is the test line) and every expect are
   unchanged / proof: run 106. Not ruled out: batch 58 slowing the cold open's lines; run
   106's duration for this test will show it.
+
+## Run 106 read; batch 59 (2026-12-13, measurement only)
+- Run 106 (e9acca9): checks PASS (unit 469/469, e2e 42 passed; the pause-menu narrator test
+  took 1.0 min: 7.4 s in runs 103-104, over 60 s in 105, so since batch 58 the cold open's
+  lines get the voice before the test's line; the test now allows either order).
+- Long frame A, proven and removed. cause: "PERFRUN warm draw under the card: world=18.30ms
+  coldOpen=2.50ms text=273.60ms": the first canvas text of the page (font matching) /
+  removed by: batch 58 / proof: run 106 has no r1 mu settle line (143-162 ms in runs 101,
+  103, 104).
+- Run 106 FAIL lines: worst (r2 mu 26.7 ms); fps rush 0.88 pooled; "no frame over 25 ms
+  after boot (3 logged)"; blank-page control. PASS: p95, heap, fps stress 0.98 / mu 0.98 /
+  warden 1.01 / mu4 1.00, fights 9 of 9, sounds 9 of 9, warm draw, GPU.
+- The 3 logged frames:
+  "r1 warden settle: 73.7ms | step=0.6ms draw=73.1ms worldDraws=579 drawParts=69.8/3.2/0.1/0.0"
+  (the room part of the draw on the first frame in the Warden's room; not seen in runs
+  101-104; not named);
+  "r1 rush off: 223.6ms | steps=1 step=0.2ms draw=0.0ms heap=3kB" and
+  "r2 mu on: 26.7ms | steps=3 step=0.0ms draw=0.2ms heap=4kB": the frame's span is long but
+  step and draw are near 0. Not named. Two candidates: the heap reading batch 57a put inside
+  the timed span, or the runner stalling. The rush fps 0.88 is the sample with the 223.6 ms
+  frame.
+- Long frame B (runs 97, 103: 33-36 ms inside world.step, three-phase Mu scene) has not
+  recurred since the parts split went in (runs 104, 106). Not named.
+- Batch 59: the heap reading moves to before the timed span. No game change.
+- Local: npm run check exit 0, unit 469/469 (+1 skipped), page 6258.1 kB.
