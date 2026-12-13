@@ -2281,3 +2281,16 @@ jump, wall-jump, drift). Gaps found and filled (presets are proposals in CONFIG.
   shows the silverfish card). Local: npm run check PASS (unit 501, 1 skipped); e2e save, prism,
   flea, roach, r5 r6, r12, ending 7/7 PASS.
 - Tool (own commit): tools/art/cards writes card_<name>.png at 1.5x; widest line 222 of 240 px.
+
+## Batch 95 (2026-12-14, session 18): narration for the later half
+- STRINGS: n.f.r5/r6/r9/r10/r11/r12 .3-.6 (24 fill lines; six per room now) and n.seq.fish/flea/
+  roach/prism .setup/.tense/.pay .1-.3 (36 lines). All proposals, marked (P) by narrator-doc.
+- narration.ts: SEQ_NAMES + fish, flea, roach (seqNear on their nearest distance, paid off by
+  w.fishKills / fleaKills / roachKills, new in world.ts) and prism (seqFight on the Prism's fight;
+  the Prism left the beast sequence). CONFIG.narration seqFish/Flea/RoachSee/ClosePx (close just
+  outside each notice range).
+- Clips: narrator_clips.py --take K --seeds 8 --kbps 32 --only <60 keys>: 60 OK, pitch spread mean
+  3.67 st (min 2.56); clip report: 351 placed, 351 with a clip, 0 missing, 0 unplaced.
+- Tests: unit 4 new (pools >= 6; the three creature sequences in order; another kind's kill does
+  not pay off the fish; the Prism's own sequence, beast quiet). Local: npm run check PASS (unit
+  505, 1 skipped); e2e narrator files, captions, narrator pause, cold open 5/5 PASS.
