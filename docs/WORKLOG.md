@@ -2019,3 +2019,24 @@ Sweeps (t2sweep.test.ts): one run per profile flipped between win and loss with 
   (r1 0.93, r2 0.88: on below off in all 8 pairs of both orders, so not drift; r3 1.01).
   Stress read 1.04 (run 113) and 1.07 (run 114) on the same code.
 - Batch 67b: the trace job traces 6 fresh pages (the long frame comes in some runs only).
+
+## Batch 68 (2026-12-13, session 15): perf on 3 parallel runners (test tool only)
+- Owner's call 2026-12-13 19:57: "the perf gate split across 3 parallel runners".
+- ci.yml: perf is a matrix of 3 macOS shards (fail-fast off), each running the whole perf
+  spec with PERF_SHARD=n and uploading perf-out/shard-n.json. New job perf-pool (ubuntu,
+  needs checks and perf, runs even if a shard failed) pools the fps gate.
+- perf.spec.ts: with PERF_SHARD set, every other gate (p95, worst, heap, fights, sounds, warm
+  draw, long frames, blank control, real GPU) stays in each shard, so 3 pages are checked
+  instead of 1; the fps gate is left out there and written to the shard file. Without
+  PERF_SHARD (local) the spec is as before.
+- scripts/perf-pool.mjs: per heavy scene, mean on / mean off over all 9 samples (36 pairs)
+  >= 0.95, same formula; fails if a shard is missing or a scene lacks samples.
+- Checked locally: fed runs 113, 114, 115 as shards 1-3, it gives back each run's own
+  per-scene ratio (stress 1.04/1.07/0.93, rush 0.94/0.96/1.01) and pools to stress 1.01,
+  mu 1.01, warden 0.99, mu4 1.06, rush 0.97, prism 1.06 (all PASS). 2 of 3 shards: FAIL
+  "2 of 3"; none: FAIL, exit 1; mu on x0.9 in all shards: FAIL 0.91, exit 1.
+- Status script also prints PERFPOOL lines. Backups /tmp/*_before_68.
+- Run 116 (36d8580, before batch 68): trace 12 entries, 0 long. Perf: fps all PASS (stress
+  1.00, mu 1.02, warden 1.01, mu4 0.96, rush 1.01, prism 1.01); FAIL worst (r1 mu4) and
+  long frames 2: r1 mu4 on 33.7 ms (draw 33.1, mark 3 mite); r1 prism settle 63.5 ms (sound
+  24.6, world 14.3, draw 24.3, mark 200). First-fight-entry long frames again; not named.

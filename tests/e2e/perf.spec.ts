@@ -1,3 +1,4 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { boot, type W } from './helpers';
 
@@ -18,6 +19,12 @@ const SETTLE_S = 6;
 const HALF_S = 2.5;
 const PAIRS = 4;
 const ROUNDS = 3;
+// Batch 68 (owner's call 2026-12-13 19:57: "the perf gate split across 3 parallel runners"):
+// in CI each of 3 macOS jobs runs this whole spec with PERF_SHARD=1..3. Every per-sample and
+// per-page gate stays here, in every shard. The fps gate moves to scripts/perf-pool.mjs,
+// which pools each heavy scene's 9 samples (36 pairs) from the 3 shards' perf-out files,
+// threshold unchanged. Without PERF_SHARD (local runs) the fps gate stays here, 3 samples.
+const SHARD = process.env.PERF_SHARD ?? '';
 // Batch 46: 'mu4', the four-phase Mu (Draft Dash owned) held in phase 4 (Spot Clean rings).
 // Batch 54: 'rush', the four-room rush's Mu (T0 kit, no power cords cut: sentinels from phase
 // 1), held in its last phase; 'mu' and 'mu4' have all four cords cut (the full-game fights).
@@ -192,7 +199,7 @@ test('perf gate: real heaviest fights and stress, drawing on vs off at the same 
     // swings 0.77-1.25 on this runner and a 20 s sample of the 4-call reference 0.97-1.03
     // (CI run 84), finer than 0.95 can resolve per sample. Chosen after run 84; first
     // judged on the next run.
-    ...HEAVY.map((sc): [string, boolean] => {
+    ...(SHARD !== '' ? ([] as Scene[]) : HEAVY).map((sc): [string, boolean] => {
       const xs = samples.filter((x) => x.scene === sc);
       const on = xs.reduce((a, x) => a + x.fps, 0) / xs.length;
       const off = xs.reduce((a, x) => a + x.offFps, 0) / xs.length;
@@ -208,6 +215,18 @@ test('perf gate: real heaviest fights and stress, drawing on vs off at the same 
   ];
   for (const l of longLines.slice(0, 60)) console.log(`PERFRUN longframe ${l}`);
   console.log(`PERFRUN longframes total ${longLines.length} (marks: 1 sentinel, 2xx Mu move xx, 3 mite, 4 sound, 5 speech, 7 clip file arrived; batch 63: steps, step ms (bot, world, post, sound, rest), draw ms, worldDraws, clips fetched)`);
+  if (SHARD !== '') {
+    // The pooling job's input: every heavy sample's on and off fps, and whether the GPU was real.
+    const out = { shard: Number(SHARD), rounds: ROUNDS, software, scenes: Object.fromEntries(HEAVY.map((sc) => [sc, samples.filter((x) => x.scene === sc).map((x) => ({ round: x.round, on: x.fps, off: x.offFps }))])) };
+    mkdirSync('perf-out', { recursive: true });
+    writeFileSync(`perf-out/shard-${SHARD}.json`, JSON.stringify(out));
+    for (const sc of HEAVY) {
+      const xs = samples.filter((x) => x.scene === sc);
+      const on = xs.reduce((a, x) => a + x.fps, 0) / xs.length;
+      const off = xs.reduce((a, x) => a + x.offFps, 0) / xs.length;
+      console.log(`PERFRUN shard ${SHARD} fps ${sc} ${xs.length} samples: ${f(on)}/${f(off)} = ${f(on / off)} (gated pooled over 3 shards by perf-pool)`);
+    }
+  }
   for (const [n, ok] of gates) console.log(`GATE ${ok ? 'PASS' : 'FAIL'} ${n}`);
   expect(gates.filter((g) => !g[1]).map((g) => g[0])).toEqual([]);
 });

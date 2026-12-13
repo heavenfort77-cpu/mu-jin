@@ -10,5 +10,5 @@ if [ $# -eq 0 ]; then
 fi
 $GH api "repos/$R/actions/runs/$1/jobs" --jq '.jobs[] | "\(.id) \(.name) \(.status)/\(.conclusion // "-")"' | while read -r id name rest; do
   echo "== $name $rest"
-  $GH api "repos/$R/actions/jobs/$id/logs" 2>/dev/null | sed -E 's/^[0-9T:.Z-]+ //' | grep -E '^(HOTCHECK|SINGLEFILE|SECRETSCAN|TYPECHECK|PERFRUN|GATE)|Tests +[0-9]|Test Files|[0-9]+ (passed|failed|flaky)|✘|Error:|##\[error\]' | head -60 || true
+  $GH api "repos/$R/actions/jobs/$id/logs" 2>/dev/null | sed -E 's/^[0-9T:.Z-]+ //' | grep -E '^(HOTCHECK|SINGLEFILE|SECRETSCAN|TYPECHECK|PERFRUN|PERFPOOL|GATE)|Tests +[0-9]|Test Files|[0-9]+ (passed|failed|flaky)|✘|Error:|##\[error\]' | head -60 || true
 done

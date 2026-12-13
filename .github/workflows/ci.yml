@@ -54,6 +54,12 @@ jobs:
     needs: checks
     runs-on: macos-latest
     timeout-minutes: 25
+    # Batch 68 (owner's call 2026-12-13): 3 parallel shards, each the whole perf spec; the
+    # fps gate is pooled over all 3 by perf-pool below. Every other gate runs in each shard.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -64,7 +70,7 @@ jobs:
       - name: perf (real GPU, heaviest scene vs reference)
         shell: bash
         run: |
-          npx playwright test --project=perf 2>&1 | tee perf.log
+          PERF_SHARD=${{ matrix.shard }} npx playwright test --project=perf 2>&1 | tee perf.log
           status=${PIPESTATUS[0]}
           fails=$(grep -c '^GATE FAIL' perf.log || true)
           echo "GATE FAIL lines: $fails"
@@ -73,7 +79,35 @@ jobs:
         if: always()
         shell: bash
         run: |
-          { echo '### perf (macOS)'; echo '```'; grep -hE '^(PERFRUN|GATE)' perf.log || echo 'no perf lines'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo '### perf (macOS) shard ${{ matrix.shard }}'; echo '```'; grep -hE '^(PERFRUN|GATE)' perf.log || echo 'no perf lines'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: shard file for the pooled fps gate
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-shard-${{ matrix.shard }}
+          path: perf-out/
+          if-no-files-found: ignore
+          retention-days: 5
+  perf-pool:
+    needs: [checks, perf]
+    if: ${{ always() && needs.checks.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: perf-shard-*
+          path: perf-out
+          merge-multiple: true
+      - name: fps gate pooled over the 3 perf shards
+        shell: bash
+        run: |
+          node scripts/perf-pool.mjs perf-out 3 2>&1 | tee pool.log
+          status=${PIPESTATUS[0]}
+          { echo '### perf pooled'; echo '```'; cat pool.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
   drift:
     if: ${{ inputs.drift }}
     runs-on: macos-latest
