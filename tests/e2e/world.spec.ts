@@ -445,3 +445,14 @@ test('roach: the test room plays; a roach slams and its gust draws without error
   expect((await st(page)).world.room).toBe(106);
   noErrors(errors);
 });
+
+// Batch 49: R11 Toy Box (toy blocks, brick beds, a flea nest, the chimney) draws and runs.
+test('r11: the toy box draws and runs without errors', async ({ page }) => {
+  const errors = await boot(page);
+  await page.evaluate(() => (window as unknown as W).__game.dashTest());
+  await waitSteps(page, 10);
+  await page.evaluate(() => (window as unknown as W).__game.enterRoom(10, 300));
+  await waitSteps(page, 180);
+  expect((await st(page)).world.room).toBe(10);
+  noErrors(errors);
+});

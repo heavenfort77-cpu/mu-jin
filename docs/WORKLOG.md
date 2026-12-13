@@ -1598,3 +1598,21 @@ Sweeps (t2sweep.test.ts): one run per profile flipped between win and loss with 
   e2e "roach" (CI).
 - Run 94 (7095e78): checks PASS (unit 418/418, e2e 38/38); perf running.
 - Local: npm run check exit 0, unit 435/435, page 6250.1 kB.
+
+## Batch 49 (2026-12-13, T3): R11 Toy Box
+- R1: the toy box lid (R1_LID_X 2480, 120 wide, 210 px up), 60 px above the cache ledge and
+  300 px past its end: only Draft Dash reaches it. Its keyhole is a crack (DOOR_CRACK): a
+  pellet goes in (R1 → R11). Proof (toybox.test.ts): jump and drift from the ledge's end
+  lands below it, jump plus dash lands on it; the keyhole ignores Up, takes a pellet.
+- R11 Toy Box (id 10, 2 screens, proposal): toy blocks a jump high (60-70 px) between two brick
+  beds (160 and 200 px, jumped); a Static Flea nest (4 fleas, three on blocks); a tall block
+  against the back wall with a hanging toy shelf 120 px in front of it, 50 px off the floor:
+  a wall-jump chimney to its top and the room's Dust cache (new gain CacheR11, 35). Out by a
+  crack at the floor's start onto the lid. Nest inside the keyhole. Doc chapter X, music
+  'tangle' (proposals).
+- Layout errors found by the walker test and fixed before commit: a 100 px block (a jump
+  rises about 90) and a chimney that could not be reached from the floor.
+- No armor or trinket here: all 16 already have spots (Knight R1, Rogue R8, Mage R9, Archer
+  R6 and R10). GDD 7's "last set pieces" for R11 has nothing left to hold; owner call.
+- tests/unit/toybox.test.ts (4); e2e "r11" (CI).
+- Local: npm run check exit 0, unit 439/439, page 6251.0 kB.

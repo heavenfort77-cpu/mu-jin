@@ -8,7 +8,7 @@ import { CONFIG } from '../config';
 import type { StringKey } from '../config';
 import { Gain } from './gains';
 
-export const RoomId = { Hub: 0, R1: 1, R3: 2, R7: 3, R4: 4, R8: 5, R5: 6, R6: 7, R9: 8, R10: 9 } as const;
+export const RoomId = { Hub: 0, R1: 1, R3: 2, R7: 3, R4: 4, R8: 5, R5: 6, R6: 7, R9: 8, R10: 9, R11: 10 } as const;
 export type RoomIdT = (typeof RoomId)[keyof typeof RoomId];
 
 export interface Glyph {
@@ -203,6 +203,9 @@ export const HUB: RoomDef = {
 // then a lint nest outside the gate of the Hairball Elite's arena, the last screen, with
 // cable B on its back wall (batch 9; the third mite pack made way for the arena).
 const R1W = W * 4;
+// Batch 49: the toy box's lid (R1 → R11 keyhole).
+export const R1_LID_X = 2480;
+export const R1_LID_Y = FLOOR - 210;
 const ARENA_X = 3040;
 // Where the gate sits while open: far outside the room, so nothing collides with it.
 export const GATE_OPEN_X = -10000;
@@ -221,6 +224,9 @@ export const R1: RoomDef = {
     // wall-jump reaches it (the revisit spot for Knight gear, decision 86).
     560, 170, 200, 16,
     760, 170, 22, 230,
+    // Batch 49: the toy box's lid edge, 60 px above the cache ledge and 300 px past its end:
+    // only Draft Dash reaches it; its keyhole takes a pellet (R1 → R11, GDD 7).
+    R1_LID_X, R1_LID_Y, 120, 12,
   ),
   hazards: Float32Array.of(
     1350, FLOOR - 18, 220, 18,
@@ -251,6 +257,8 @@ export const R1: RoomDef = {
     2150, FLOOR - 70, 60, 70, RoomId.R3, 90, R3_MOUTH_Y, DOOR_OPEN,
     // Batch 40: a gap behind the canopy's loops into the bookshelf (R1 → R5 by wall-jump, GDD 7).
     580, 170 - 70, 50, 70, RoomId.R5, 120, FLOOR, DOOR_OPEN,
+    // Batch 49: the toy box's keyhole on the lid (a pellet squeezes in; R1 → R11).
+    R1_LID_X + 60 - CRACK_W / 2, R1_LID_Y - CRACK_H, CRACK_W, CRACK_H, RoomId.R11, 120, FLOOR, DOOR_CRACK,
   ),
   updrafts: Float32Array.of(),
   artSolids: 0,
@@ -736,7 +744,50 @@ export const R10: RoomDef = {
   traps: Float32Array.of(),
 };
 
-export const ROOMS: readonly RoomDef[] = [HUB, R1, R3, R7, R4, R8, R5, R6, R9, R10];
+// Batch 49 (T3): R11 Toy Box, 2 screens. Box prototype. In through the keyhole on R1's toy
+// box lid (Draft Dash, then Compress). Toy blocks stand on the floor between brick beds
+// (hazards); a Static Flea nest sits on the blocks. The tallest block stands against the back
+// wall; a toy shelf hangs 120 px in front of it, 50 px off the floor (he walks in under it):
+// a wall-jump chimney (as R5's shaft) up to the block's top, where the room's Dust cache
+// lies. Out by a crack at the floor's start back onto the lid. A nest inside the keyhole.
+const R11W = W * 2;
+export const R11_TOWER_X = W * 2 - 120;
+export const R11_TOWER_Y = 200;
+export const R11: RoomDef = {
+  ...R8,
+  id: RoomId.R11,
+  w: R11W,
+  solids: Float32Array.of(
+    0, FLOOR, R11W, H - FLOOR,
+    // Toy blocks, each a jump high (a jump rises about 90 px).
+    330, FLOOR - 60, 120, 60,
+    760, FLOOR - 70, 120, 70,
+    1320, FLOOR - 70, 120, 70,
+    // The hanging toy shelf, then the tall block against the back wall (a 120 px chimney).
+    R11_TOWER_X - 140, R11_TOWER_Y + 40, 20, FLOOR - 50 - R11_TOWER_Y - 40,
+    R11_TOWER_X, R11_TOWER_Y, 120, FLOOR - R11_TOWER_Y,
+  ),
+  // Brick beds between the blocks.
+  hazards: Float32Array.of(520, FLOOR - 18, 160, 18, 1040, FLOOR - 18, 200, 18),
+  mites: Float32Array.of(),
+  hairballs: Float32Array.of(),
+  silverfish: Float32Array.of(),
+  fleas: Float32Array.of(390, FLOOR - 60, 820, FLOOR - 70, 1380, FLOOR - 70, 1560, FLOOR),
+  sunbeams: Float32Array.of(),
+  nestX: 200,
+  exitL: -1,
+  exitR: -1,
+  doors: Float32Array.of(
+    // The crack back out onto R1's lid.
+    40, FLOOR - CRACK_H, CRACK_W, CRACK_H, RoomId.R1, R1_LID_X + 20, R1_LID_Y, DOOR_CRACK,
+  ),
+  webs: Int16Array.of(),
+  items: Float32Array.of(),
+  caches: Float32Array.of(R11_TOWER_X + 60, R11_TOWER_Y, Gain.CacheR11),
+  traps: Float32Array.of(),
+};
+
+export const ROOMS: readonly RoomDef[] = [HUB, R1, R3, R7, R4, R8, R5, R6, R9, R10, R11];
 
 // Compress test room (batch 24, dev only: ?room=compress or #compress, never saved). Id 101 is
 // outside the real rooms and has no stamp or chapter card. Left to right: a hairball to
