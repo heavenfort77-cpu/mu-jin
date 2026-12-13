@@ -193,7 +193,7 @@ test('perf gate: real heaviest fights and stress, drawing on vs off at the same 
     ['real GPU', !software],
   ];
   for (const l of longLines.slice(0, 60)) console.log(`PERFRUN longframe ${l}`);
-  console.log(`PERFRUN longframes total ${longLines.length} (marks: 1 sentinel, 2xx Mu move xx, 3 mite, 4 sound, 5 speech)`);
+  console.log(`PERFRUN longframes total ${longLines.length} (marks: 1 sentinel, 2xx Mu move xx, 3 mite, 4 sound, 5 speech; batch 56: steps, step ms (world, sound), draw ms, worldDraws)`);
   for (const [n, ok] of gates) console.log(`GATE ${ok ? 'PASS' : 'FAIL'} ${n}`);
   expect(gates.filter((g) => !g[1]).map((g) => g[0])).toEqual([]);
 });

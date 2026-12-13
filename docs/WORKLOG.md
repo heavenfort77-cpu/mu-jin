@@ -1780,3 +1780,20 @@ Sweeps (t2sweep.test.ts): one run per profile flipped between win and loss with 
 - Tests changed on purpose: rooms.test (door needs the cords; the old single-column skip test
   is now "the first column rises to its top"), r8run and sfx34 (the crack needs the cords).
 - Local: npm run check exit 0, unit 469/469 (+1 skipped), page 6256.2 kB.
+
+## Run 101 read; batch 56 (2026-12-13, measurement only): where a long frame's time goes
+- Run 101 (accbf36): checks PASS (unit 469/469, e2e 42 passed). Perf: p95 PASS, worst PASS
+  (highest 15.7 ms, r2 mu), heap PASS, fights 9 of 9, sounds 9 of 9, real GPU PASS. FAIL:
+  warden fps 0.93 pooled (r1 0.96, r2 0.93, r3 0.91; stress 0.98, mu 1.00, mu4 1.05, rush
+  1.00) and the blank-page control (22.4 fps, fails every run).
+- Run 97's 33.3 ms frame (r1 mu, timed window) did not recur: no frame over 25 ms in any
+  timed window of run 101. Its cause is not named.
+- Long frames logged: boot 43.7 ms (no marks); r1 mu settle 142.9 ms after marks 200,4. The
+  second is the first frame after the run's first jump into the world (reference and stress
+  are arena scenes; marks 200 and 4 are raised by the first world step). r1 warden (first R4
+  backdrop) and r2/r3 mu logged none. Guess, not proven: first-ever world step or draw
+  (first draw of the sprite atlases, the finish layer and a new backdrop; or the first
+  music/speech step in game mode). The log could not tell step from draw.
+- Batch 56: the long-frame line now adds steps=, step= ms (world=, sound= for speech, music
+  and UI tick), draw= ms and worldDraws= (1 = the first world draw). No game change.
+- Local: npm run check exit 0, unit 469/469 (+1 skipped), page 6256.6 kB.

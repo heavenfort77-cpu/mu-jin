@@ -256,10 +256,23 @@ function markEvents(now: number): void {
   mkSpeech = sp;
 }
 
+// Batch 56 (measurement): where a frame's own work went. Reset at the frame's start, added
+// to in step() and draw(), printed only in the long-frame log line.
+let ftSteps = 0;
+let ftStepMs = 0;
+let ftWorldMs = 0;
+let ftSoundMs = 0;
+let ftDrawMs = 0;
+// World frames drawn since the page loaded (1 = the first world draw).
+let worldDraws = 0;
+
 perf.onLongFrame = (ms, codes, times, now) => {
   const recent: string[] = [];
   for (let i = 0; i < codes.length; i++) if (now - (times[i] ?? 0) < 200 && (codes[i] ?? 0) > 0) recent.push(String(codes[i]));
-  console.warn('[long-frame] ' + ms.toFixed(1) + 'ms after marks ' + recent.join(','));
+  console.warn(
+    '[long-frame] ' + ms.toFixed(1) + 'ms after marks ' + recent.join(',') +
+      ' | steps=' + ftSteps + ' step=' + ftStepMs.toFixed(1) + 'ms (world=' + ftWorldMs.toFixed(1) + ' sound=' + ftSoundMs.toFixed(1) + ') draw=' + ftDrawMs.toFixed(1) + 'ms worldDraws=' + worldDraws,
+  );
 };
 
 function blocked(): boolean {
@@ -536,6 +549,8 @@ const hooks = { step: (dt: number) => step(dt), draw: (a: number) => draw(a) };
 function step(dt: number): void {
   if (loop.paused) return;
   if (throwOnce) testThrow();
+  const ft0 = performance.now();
+  ftSteps++;
   gameTime += dt;
   if (mode === 'arena' || phase === 'calibrate') arena.driveBot(input);
   else if (inWorld) perfBot.drive(world, input);
@@ -548,7 +563,9 @@ function step(dt: number): void {
     world.narrateOk = speech.canNarrate(gameTime);
     world.narrateQuiet = speech.tellActive;
     world.doc.speaking = speech.current === Speaker.Narrator;
+    const ftW = performance.now();
     world.step(input);
+    ftWorldMs += performance.now() - ftW;
     markEvents(performance.now());
     // The Ability button shows once a weapon gives a move (decision 50); DOM write on change only.
     const abilityOn = world.abilityOwned();
@@ -561,9 +578,13 @@ function step(dt: number): void {
     sfx.setHum(humFor(Math.abs(coldOpen.muX - coldOpen.x), coldOpen.muOnstage()));
   }
   else arena.step(input);
+  const ftA = performance.now();
   speech.update(gameTime);
   if (mode === 'game' && phase === 'play') stepMusic();
   ui.tick(gameTime);
+  const ft1 = performance.now();
+  ftSoundMs += ft1 - ftA;
+  ftStepMs += ft1 - ft0;
 }
 
 // The score follows the game (decision 146): room, fights, danger after attack tells, the
@@ -597,14 +618,17 @@ function draw(alpha: number): void {
     perf.drawCalls = 1;
     return;
   }
+  const ftD = performance.now();
   if (mode === 'game' && phase === 'play' && inWorld) {
     perf.drawCalls = world.draw(view.ctx, alpha, view.backingScale, input.touchUi);
+    worldDraws++;
   } else if (mode === 'game' && phase === 'play') {
     perf.drawCalls = coldOpen.draw(view.ctx, alpha, view.backingScale, input.touchUi);
   } else {
     arena.draw(view.ctx, alpha, view.backingScale);
     perf.drawCalls = arena.drawCalls;
   }
+  ftDrawMs += performance.now() - ftD;
 }
 
 function frame(now: number): void {
@@ -615,6 +639,11 @@ function frame(now: number): void {
     // Own work starts when this callback runs, not at the rAF timestamp (the frame's vsync
     // time): CI run 7 counted the browser's pre-callback work as ours (15.9 ms, empty scene).
     perf.begin(performance.now());
+    ftSteps = 0;
+    ftStepMs = 0;
+    ftWorldMs = 0;
+    ftSoundMs = 0;
+    ftDrawMs = 0;
     const drew = loop.frame(now, hooks);
     if (!drew) return;
     perf.end(performance.now());
