@@ -234,12 +234,15 @@ ui.setVoiceLabel(speech.voiceOn);
 
 // Batch 54: event marks for the long-frame log (codes read in tests/e2e/perf.spec.ts):
 // 1 a sentinel spawned, 2 Mu changed move, 3 a mite came, 4 a sound played, 5 a speech line
-// started, 6 a fleck burst. Counters kept as numbers (no allocation per step).
+// started, 6 a fleck burst, 7 a narrator clip file arrived (batch 63). Counters kept as
+// numbers (no allocation per step).
 const MK_ROACH = 1;
 const MK_MU = 2;
 const MK_MITE = 3;
 const MK_SFX = 4;
 const MK_SPEECH = 5;
+const MK_CLIP = 7;
+let mkClips = 0;
 let mkRoaches = 0;
 let mkMuState = -1;
 let mkMites = 0;
@@ -260,6 +263,8 @@ function markEvents(now: number): void {
   const sp = speech.current;
   if (sp !== mkSpeech && sp !== -1) perf.mark(MK_SPEECH, now);
   mkSpeech = sp;
+  if (voice.fetched > mkClips) perf.mark(MK_CLIP, now);
+  mkClips = voice.fetched;
 }
 
 // Batch 56 (measurement): where a frame's own work went. Reset at the frame's start, added
@@ -268,6 +273,10 @@ let ftSteps = 0;
 let ftStepMs = 0;
 let ftWorldMs = 0;
 let ftSoundMs = 0;
+// Batch 63 (measurement, run 111: step 44.1 ms with world 0.1 and sound 0.0): the bot and
+// input latch before the world, and the work after it (marks, hum, tells).
+let ftBotMs = 0;
+let ftPostMs = 0;
 let ftDrawMs = 0;
 // World frames drawn since the page loaded (1 = the first world draw).
 let worldDraws = 0;
@@ -283,7 +292,9 @@ perf.onLongFrame = (ms, codes, times, now) => {
   for (let i = 0; i < codes.length; i++) if (now - (times[i] ?? 0) < 200 && (codes[i] ?? 0) > 0) recent.push(String(codes[i]));
   console.warn(
     '[long-frame] ' + ms.toFixed(1) + 'ms after marks ' + recent.join(',') +
-      ' | steps=' + ftSteps + ' step=' + ftStepMs.toFixed(1) + 'ms (world=' + ftWorldMs.toFixed(1) + ' sound=' + ftSoundMs.toFixed(1) + ') draw=' + ftDrawMs.toFixed(1) + 'ms worldDraws=' + worldDraws +
+      ' | steps=' + ftSteps + ' step=' + ftStepMs.toFixed(1) + 'ms (bot=' + ftBotMs.toFixed(1) + ' world=' + ftWorldMs.toFixed(1) + ' post=' + ftPostMs.toFixed(1) + ' sound=' + ftSoundMs.toFixed(1) +
+      ' rest=' + (ftStepMs - ftBotMs - ftWorldMs - ftPostMs - ftSoundMs).toFixed(1) + ') draw=' + ftDrawMs.toFixed(1) + 'ms worldDraws=' + worldDraws +
+      ' clips=' + voice.fetched + '/' + NARRATOR_KEYS.length + ' clipsDecoded=' + voice.decoded +
       ' parts=' + Array.from(world.secMs, (x) => x.toFixed(1)).join('/') + ' drawParts=' + Array.from(world.drawMs, (x) => x.toFixed(1)).join('/') + ' heap=' + ((heapNow() - ftHeap0) / 1024).toFixed(0) + 'kB',
   );
 };
@@ -568,6 +579,7 @@ function step(dt: number): void {
   if (mode === 'arena' || phase === 'calibrate') arena.driveBot(input);
   else if (inWorld) perfBot.drive(world, input);
   input.latch(dt);
+  ftBotMs += performance.now() - ft0;
   if (input.pressed[A.Pause] && phase === 'play') {
     setMenu(!menuOpen);
     return;
@@ -578,14 +590,16 @@ function step(dt: number): void {
     world.doc.speaking = speech.current === Speaker.Narrator;
     const ftW = performance.now();
     world.step(input);
-    ftWorldMs += performance.now() - ftW;
-    markEvents(performance.now());
+    const ftP = performance.now();
+    ftWorldMs += ftP - ftW;
+    markEvents(ftP);
     // The Ability button shows once a weapon gives a move (decision 50); DOM write on change only.
     const abilityOn = world.abilityOwned();
     if (abilityOn !== input.abilityVisible) input.setAbilityVisible(abilityOn);
     sfx.setHum(humFor(Math.abs(world.mu.x - world.player.x), world.mu.on));
     speech.tellActive = world.mites.anyTell() || world.fish.anyTell() || world.fleas.anyTell() || world.roaches.anyTell() || world.prism.anyTell() || world.hairballs.anyTell() || world.traps.anyTell() || world.mu.anyTell() || world.warden.anyWindup();
     speech.fightPeak = speech.tellActive && (world.mu.on || world.den.fightOn || world.arena.fightOn || world.warden.fightOn || world.prism.fightOn);
+    ftPostMs += performance.now() - ftP;
   } else if (mode === 'game' && phase === 'play') {
     coldOpen.step(input, dt, gameTime);
     sfx.setHum(humFor(Math.abs(coldOpen.muX - coldOpen.x), coldOpen.muOnstage()));
@@ -664,6 +678,8 @@ function frame(now: number): void {
     ftStepMs = 0;
     ftWorldMs = 0;
     ftSoundMs = 0;
+    ftBotMs = 0;
+    ftPostMs = 0;
     ftDrawMs = 0;
     const drew = loop.frame(now, hooks);
     if (!drew) return;
