@@ -2122,6 +2122,13 @@ export const CONFIG = {
       ringStrokes: 90,
       ringGlowRgb: '159,215,255',
       ringGlowAlpha: 0.22,
+      // Batch 99: cobwebs as silk sheets (stretched over each web's box, overhang px above and
+      // below for the sag), silk colour (r,g,b), silk alpha, caught dust specks.
+      webOn: true,
+      webOverhangPx: 3,
+      silkRgb: '232,230,220',
+      silkAlpha: 0.7,
+      webSpecks: 7,
       // A soft glow under a thing lying on the floor (r,g,b), alpha.
       glowRgb: '255,226,170',
       glowAlpha: 0.35,

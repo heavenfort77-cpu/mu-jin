@@ -2868,11 +2868,11 @@ function bakeMuBody(g: Ctx2D, list: Stroke[]): void {
 }
 
 // Batches 97+: the kit atlas (the last box shapes in felt). Cell ids and each cell's box, game px.
-export const Kit = { Pin: 0, Wire: 1, Ring: 2 } as const;
+export const Kit = { Pin: 0, Wire: 1, Ring: 2, Web: 3 } as const;
 // The ring's radius: the barrier's old line (player core + 7).
 const RING_R = CONFIG.player.coreR + 7;
 const KIT_BOX: readonly (readonly [number, number])[] = [
-  [32, 14], [32, 16], [RING_R * 2 + 10, RING_R * 2 + 10],
+  [32, 14], [32, 16], [RING_R * 2 + 10, RING_R * 2 + 10], [128, 16],
 ];
 
 // A soft warm glow under a thing on the floor, centred at (0, 0), half-width hw.
@@ -3000,6 +3000,56 @@ function bakeRing(g: Ctx2D, r: () => number): void {
     const a = r() * Math.PI * 2;
     g.beginPath();
     g.arc(Math.cos(a) * R, Math.sin(a) * R, 0.9, 0, Math.PI * 2);
+    g.fill();
+  }
+}
+
+// Batch 99: a cobweb sheet, centred, 128 x 16 (stretched over each web's box plus overhang):
+// two anchor threads, crossing strands that sag, a faint film between, caught dust specks.
+function bakeWeb(g: Ctx2D, r: () => number): void {
+  const K = F.kit;
+  const w = 128;
+  const h = 16;
+  const top = -h / 2 + K.webOverhangPx;
+  const bot = h / 2 - K.webOverhangPx;
+  g.fillStyle = `rgba(${K.silkRgb},${K.silkAlpha * 0.12})`;
+  g.fillRect(-w / 2, top, w, bot - top);
+  g.lineCap = 'round';
+  g.strokeStyle = `rgba(${K.silkRgb},${K.silkAlpha})`;
+  g.lineWidth = 0.8;
+  g.beginPath();
+  g.moveTo(-w / 2, top);
+  g.quadraticCurveTo(0, top + 1.5, w / 2, top);
+  g.moveTo(-w / 2, bot);
+  g.quadraticCurveTo(0, bot + 2.5, w / 2, bot);
+  g.stroke();
+  g.lineWidth = 0.55;
+  // Strands from the top thread to anywhere below, at uneven angles, some broken short.
+  for (let i = 0; i < 26; i++) {
+    const d = -w / 2 + r() * w;
+    const e = d + (r() - 0.5) * 34;
+    const sag = 1 + r() * 2.5;
+    const end = r() < 0.2 ? 0.45 + r() * 0.3 : 1;
+    g.globalAlpha = 0.35 + r() * 0.5;
+    g.beginPath();
+    g.moveTo(d, top);
+    g.quadraticCurveTo((d + e) / 2, top + (bot - top) * 0.5 * end + sag, d + (e - d) * end, top + (bot - top) * end);
+    g.stroke();
+  }
+  // Loose threads hanging under the bottom one.
+  for (let i = 0; i < 5; i++) {
+    const d = -w / 2 + 8 + r() * (w - 16);
+    g.globalAlpha = 0.4 + r() * 0.3;
+    g.beginPath();
+    g.moveTo(d, bot + 1);
+    g.quadraticCurveTo(d + 1, bot + K.webOverhangPx * 0.6, d - 0.5, bot + K.webOverhangPx * 0.9);
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+  for (let i = 0; i < K.webSpecks; i++) {
+    g.fillStyle = i % 2 === 0 ? F.dust.mid : F.dust.light;
+    g.beginPath();
+    g.arc(-w / 2 + 6 + r() * (w - 12), top + 1 + r() * (bot - top - 2), 0.8 + r() * 0.9, 0, Math.PI * 2);
     g.fill();
   }
 }
@@ -3297,6 +3347,7 @@ export class FeltArt {
         if (id === Kit.Pin) bakePin(g);
         else if (id === Kit.Wire) bakeWire(g);
         else if (id === Kit.Ring) bakeRing(g, r);
+        else if (id === Kit.Web) bakeWeb(g, r);
         g.restore();
       }
     });

@@ -2627,6 +2627,17 @@ export class World {
     if (wb.length === 0) return 0;
     const C = CONFIG.compress;
     const s = room.solids;
+    // Batch 99: felt silk sheets over each web's box.
+    if (CONFIG.felt.kit.webOn && this.art !== null && this.art.kit !== null) {
+      const o = CONFIG.felt.kit.webOverhangPx;
+      let calls = 0;
+      for (let i = 0; i < wb.length; i++) {
+        const k = wb[i]! * 4;
+        if (s[k + 1]! >= WEB_GONE / 2) continue;
+        calls += this.art.drawKitBox(ctx, Kit.Web, s[k]!, s[k + 1]! - o, s[k + 2]!, s[k + 3]! + o * 2);
+      }
+      return calls;
+    }
     ctx.strokeStyle = C.colWeb;
     ctx.lineWidth = 1;
     ctx.beginPath();
