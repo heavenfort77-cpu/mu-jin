@@ -2071,3 +2071,16 @@ Owner, 21:43: "find the problem. don keep fucking guessing and what else not pla
   "gpu rehearsal ran in full" (17 entries, draws counted, silent, not capped).
   Local (software GPU, 2 cores): 17 entries, 7440 steps, 744 draws, 5701 ms; cold-open test and the five
   fight-set e2e tests pass. Real-GPU loading time: unknown until the CI run.
+- Run 123 (ef7001f, perf): rehearsal 17 entries, 744 draws, sounds 0, but capped at 8.0 s in the settle
+  wait (gate FAIL). Pooled fps PASS all six. Non-boot long frames 2/1/1 (r1 mu4 on 28.7, r1 prism settle
+  26.7 and 26.5, r1 prism on 46.8); none in Mu or Warden (runs 117/118: 3 and 3). Not done.
+- Run 124 (ef7001f, trace), longest r1 GPU task, before (run 122) -> after: prism 867-1154 -> 34/53/62 ms;
+  warden 336/390 -> 6/148/6 ms; mu 372-448 -> 180/339/412 ms (at +4-9 s, still there); mu4 10-84 ms.
+  Remaining r1 long frames: mu +3014 ms (53.5 ms, thread CPU 0.3, no GPU event in it), mu4 +3793 (50.7,
+  CPU 3.9), rush +19910 (32.3, CPU 2.4, GPU 30 ms raster). Mu's remaining GPU work is not named yet (no
+  long frame landed on it, so no GPU breakdown was printed). r2 reference shows 254-381 ms GPU tasks in
+  2 of 3 shards (new, not named).
+- Owner 22:36: "trim sheets, channel packing, mixed lighting. use to lower frame rate issue". The game is
+  Canvas 2D with no material textures or live lights; the 2D analogue that targets the measured cause is
+  a sprite atlas (trim-sheet idea): fight sprites and effects baked once under the card, drawn as image
+  copies in play, so far fewer kinds of GPU pipeline are needed. Not built; measure Mu's GPU work first.
