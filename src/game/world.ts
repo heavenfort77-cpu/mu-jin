@@ -127,6 +127,9 @@ export class World {
   // zeroed by it: 0 before play, 1 player, 2 enemies, 3 room fights, 4 Mu, 5 hits, 6 room
   // things and pickups, 7 narration, 8 effects and camera. Read only by the long-frame log.
   readonly secMs = new Float64Array(9);
+  // Batch 58a (measurement): ms per part of draw(): 0 the room and everything in it, 1 the
+  // finish layer, 2 the documentary layer (stamp, cards), 3 HUD, gear, Mu's bar, chapter card.
+  readonly drawMs = new Float64Array(4);
   playSteps = 0;
   deathsTotal = 0;
   usedOther = false;
@@ -1732,6 +1735,9 @@ export class World {
     const room = this.room;
     const p = this.player;
     let calls = 0;
+    const dsec = this.drawMs;
+    let dt0 = performance.now();
+    let dt1 = dt0;
     const cx = Math.round((this.cam.viewX(alpha) + this.shakeX) * scale) / scale;
     const cy = Math.round((this.cam.viewY(alpha) + this.shakeY) * scale) / scale;
     ctx.setTransform(scale, 0, 0, scale, -cx * scale, -cy * scale);
@@ -1765,8 +1771,17 @@ export class World {
     calls += this.drawBarrier(ctx, alpha);
     calls += this.drawBursts(ctx);
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    dt1 = performance.now();
+    dsec[0]! += dt1 - dt0;
+    dt0 = dt1;
     if (this.art !== null) calls += this.art.drawFinish(ctx);
+    dt1 = performance.now();
+    dsec[1]! += dt1 - dt0;
+    dt0 = dt1;
     calls += this.doc.draw(ctx, cx, cy);
+    dt1 = performance.now();
+    dsec[2]! += dt1 - dt0;
+    dt0 = dt1;
     calls += this.drawHud(ctx);
     calls += this.drawGear(ctx);
     calls += this.arena.drawCard(ctx);
@@ -1775,6 +1790,7 @@ export class World {
     if (room.muGateX >= 0 && !this.ending.active()) calls += this.mu.drawHud(ctx);
     calls += this.ending.drawScreen(ctx, touch);
     calls += this.doc.drawChapter(ctx);
+    dsec[3]! += performance.now() - dt0;
     let fade = 0;
     if (this.fadeT >= 0) fade = this.fadeT < this.fadeSteps ? this.fadeT / this.fadeSteps : 2 - this.fadeT / this.fadeSteps;
     else if (p.state === PState.Hazard) fade = Math.min(1, p.stateT / p.hazardSteps) * 0.85;

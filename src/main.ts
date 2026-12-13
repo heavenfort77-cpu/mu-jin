@@ -278,7 +278,7 @@ perf.onLongFrame = (ms, codes, times, now) => {
   console.warn(
     '[long-frame] ' + ms.toFixed(1) + 'ms after marks ' + recent.join(',') +
       ' | steps=' + ftSteps + ' step=' + ftStepMs.toFixed(1) + 'ms (world=' + ftWorldMs.toFixed(1) + ' sound=' + ftSoundMs.toFixed(1) + ') draw=' + ftDrawMs.toFixed(1) + 'ms worldDraws=' + worldDraws +
-      ' parts=' + Array.from(world.secMs, (x) => x.toFixed(1)).join('/') + ' heap=' + ((heapNow() - ftHeap0) / 1024).toFixed(0) + 'kB',
+      ' parts=' + Array.from(world.secMs, (x) => x.toFixed(1)).join('/') + ' drawParts=' + Array.from(world.drawMs, (x) => x.toFixed(1)).join('/') + ' heap=' + ((heapNow() - ftHeap0) / 1024).toFixed(0) + 'kB',
   );
 };
 
@@ -653,6 +653,7 @@ function frame(now: number): void {
     ftDrawMs = 0;
     if (perfOn) {
       world.secMs.fill(0);
+      world.drawMs.fill(0);
       ftHeap0 = heapNow();
     }
     const drew = loop.frame(now, hooks);
