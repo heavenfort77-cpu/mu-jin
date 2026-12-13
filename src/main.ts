@@ -134,7 +134,7 @@ const musicParam = params.get('music');
 const musicFiles = new FetchAudioPack('music', Object.keys(MUSIC_LOOPS));
 const music = new Music(audio, musicFiles, MUSIC_LOOPS);
 // Mutated each step (no allocation): what the music director reads.
-const musicState: MusicState = { coldOpen: false, ending: false, muFight: false, bossFight: false, wardenFight: false, room: -1, danger: false };
+const musicState: MusicState = { coldOpen: false, ending: false, muFight: false, bossFight: false, wardenFight: false, prismFight: false, room: -1, danger: false };
 let dangerUntil = -1;
 let musicRoom = -1;
 let musicChapters = 0;
@@ -639,7 +639,8 @@ function stepMusic(): void {
   st.coldOpen = !inWorld;
   st.ending = inWorld && world.ending.active();
   st.muFight = inWorld && world.mu.on;
-  st.bossFight = inWorld && (world.den.fightOn || world.arena.fightOn || world.prism.fightOn);
+  st.bossFight = inWorld && (world.den.fightOn || world.arena.fightOn);
+  st.prismFight = inWorld && world.prism.fightOn;
   st.wardenFight = inWorld && world.warden.fightOn;
   st.room = inWorld ? world.room.id : RoomId.Hub;
   st.danger = gameTime < dangerUntil;

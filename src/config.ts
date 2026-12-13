@@ -268,24 +268,26 @@ export const CONFIG = {
     // Cues decoded right after the audio unlock.
     bootCues: ['theme', 'home', 'sting'] as readonly string[],
     // Cues that pick up where they left off when they come back (rooms, not fights).
-    resume: ['home', 'thicket', 'tangle', 'den', 'underbed'] as readonly string[],
+    resume: ['home', 'thicket', 'tangle', 'den', 'underbed', 'shelf', 'desk', 'cables', 'sill', 'toybox', 'bin'] as readonly string[],
     // (R8, batch 28: the Laundry Pile reuses 'home', the warm room cue, as a proposal.)
     // Each room's cue ('' = silence: R7 waits with Mu's hum until the fight).
-    // R5 and R6 (batch 40, proposals): the den's quiet climb, the thicket's open country; R9
-    // (batch 43) the dark under-bed cue.
-    roomCues: ['home', 'thicket', 'den', '', 'underbed', 'home', 'den', 'thicket', 'underbed', 'home', 'tangle', 'underbed'] as readonly string[],
+    // Batch 92 (owner's Gemini tracks, 2026-12-14): R5 shelf, R6 desk, R9 cables, R10 sill,
+    // R11 toybox, R12 bin (were the den, thicket, underbed, home, tangle, underbed stand-ins).
+    roomCues: ['home', 'thicket', 'den', '', 'underbed', 'home', 'shelf', 'desk', 'cables', 'sill', 'toybox', 'bin'] as readonly string[],
     // A room's cue while danger lasts ('' = no change).
     dangerCues: ['', 'tangle', '', '', '', 'tangle', '', 'tangle', 'tangle', '', 'tangle', 'tangle'] as readonly string[],
     // Seconds danger lasts after the last attack tell on screen.
     dangerHoldS: 8,
     // Cues decoded when a room is entered.
-    preloadByRoom: [['home'], ['thicket', 'tangle', 'boss'], ['den', 'boss'], ['mu', 'ending'], ['underbed', 'boss'], ['home', 'tangle'], ['den'], ['thicket', 'tangle', 'boss'], ['underbed', 'tangle'], ['home'], ['tangle'], ['underbed', 'tangle']] as readonly (readonly string[])[],
+    preloadByRoom: [['home'], ['thicket', 'tangle', 'boss'], ['den', 'boss'], ['mu', 'ending'], ['underbed', 'boss'], ['home', 'tangle'], ['shelf'], ['desk', 'tangle', 'prism'], ['cables', 'tangle'], ['sill'], ['toybox', 'tangle'], ['bin', 'tangle']] as readonly (readonly string[])[],
     // Cold open, ending, Mu fight, Warden fight, hairball fights (Elite and Matriarch).
     coldOpenCue: 'theme',
     endingCue: 'ending',
     muCue: 'mu',
     wardenCue: 'boss',
     bossCue: 'boss',
+    // Batch 92: the Sunbeam Prism fight's own cue (was the hairball fights' boss cue).
+    prismCue: 'prism',
     // The wonder sting's key, and its gain on the music bus; it plays on a chapter card.
     stingCue: 'sting',
     stingGain: 1.0,

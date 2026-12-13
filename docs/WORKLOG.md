@@ -2240,3 +2240,14 @@ jump, wall-jump, drift). Gaps found and filled (presets are proposals in CONFIG.
   fill pools, other 'n.' keys in the code) against clips/narrator. Result: 291 placed, 291 with a
   clip, 0 without; index 291 keys, every one has its mp3; no clip unplaced. The batch-61
   proposal lines are not placed (waiting for the owner), so they need no clip yet.
+
+## Batch 92 (2026-12-14, session 17): the owner's seven Gemini tracks in the game
+- Originals to assets-src/music/; scripts/music/prep_music.py CUES gains shelf, desk, cables, sill,
+  toybox, bin, prism (by title to prompt). Cut: all seams PASS, -18 LUFS (table in docs/MUSIC.md).
+- CONFIG.music: roomCues R5 shelf, R6 desk, R9 cables, R10 sill, R11 toybox, R12 bin; preload and
+  resume lists; prismCue 'prism' (new MusicState.prismFight, set from world.prism.fightOn in
+  main.ts; the hairball fights keep boss). Danger cues unchanged.
+- tests/unit/music.test.ts: the director picks the new cues; the made-cue list gains the seven.
+- Local: npm run check PASS (unit 495 passed, 1 skipped; music pack 17 files 4.77 MB); e2e music,
+  narrator clips, prism, r5 r6, r9, r10, r11, r12 10/10 PASS. Review file for the owner's ears:
+  "Mu-jin_music_seams_T2T3.mp3" (8 s either side of each seam, table order).

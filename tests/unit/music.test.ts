@@ -58,7 +58,7 @@ class Pack implements AsyncClipSource {
   }
 }
 const LOOPS = { home: { start: 0.5, end: 58.5 }, thicket: { start: 0.5, end: 50.5 }, tangle: { start: 0.5, end: 40.5 }, sting: { start: 0, end: 0 } };
-const ALL = ['theme', 'home', 'thicket', 'tangle', 'den', 'boss', 'mu', 'ending', 'underbed', 'sting'];
+const ALL = ['theme', 'home', 'thicket', 'tangle', 'den', 'boss', 'mu', 'ending', 'underbed', 'sting', 'shelf', 'desk', 'cables', 'sill', 'toybox', 'bin', 'prism'];
 
 function rig(keys: string[] = ALL): { ctx: Ctx; music: Music } {
   const ctx = new Ctx();
@@ -179,7 +179,7 @@ describe('music (decision 146, batch 23b)', () => {
   });
 
   it('the director: ending, cold open, Mu, Warden, hairball fights, danger, then the room', () => {
-    const s: MusicState = { coldOpen: false, ending: false, muFight: false, bossFight: false, wardenFight: false, room: RoomId.R1, danger: false };
+    const s: MusicState = { coldOpen: false, ending: false, muFight: false, bossFight: false, wardenFight: false, prismFight: false, room: RoomId.R1, danger: false };
     const M = CONFIG.music;
     expect(cueFor(s)).toBe('thicket');
     expect(cueFor({ ...s, danger: true })).toBe('tangle');
@@ -187,6 +187,9 @@ describe('music (decision 146, batch 23b)', () => {
     expect(cueFor({ ...s, room: RoomId.R7 })).toBe('');
     expect(cueFor({ ...s, danger: true, bossFight: true })).toBe(M.bossCue);
     expect(cueFor({ ...s, room: RoomId.R4, wardenFight: true })).toBe(M.wardenCue);
+    // Batch 92: the Prism fight and the T2/T3 rooms have their own cues.
+    expect(cueFor({ ...s, room: RoomId.R6, prismFight: true, danger: true })).toBe('prism');
+    expect([RoomId.R5, RoomId.R6, RoomId.R9, RoomId.R10, RoomId.R11, RoomId.R12].map((room) => cueFor({ ...s, room }))).toEqual(['shelf', 'desk', 'cables', 'sill', 'toybox', 'bin']);
     expect(cueFor({ ...s, room: RoomId.R7, muFight: true })).toBe(M.muCue);
     expect(cueFor({ ...s, coldOpen: true, room: RoomId.Hub })).toBe(M.coldOpenCue);
     expect(cueFor({ ...s, room: RoomId.R7, muFight: true, ending: true })).toBe(M.endingCue);
@@ -195,7 +198,7 @@ describe('music (decision 146, batch 23b)', () => {
   it('every cue the game can ask for is one the prep script makes, in every room list', () => {
     const made = new Set(ALL);
     const M = CONFIG.music;
-    const asked = [...M.roomCues, ...M.dangerCues, ...M.bootCues, ...M.resume, ...M.preloadByRoom.flat(), M.coldOpenCue, M.endingCue, M.muCue, M.wardenCue, M.bossCue, M.stingCue];
+    const asked = [...M.roomCues, ...M.dangerCues, ...M.bootCues, ...M.resume, ...M.preloadByRoom.flat(), M.coldOpenCue, M.endingCue, M.muCue, M.wardenCue, M.bossCue, M.prismCue, M.stingCue];
     for (const k of asked) if (k !== '') expect(made.has(k), k).toBe(true);
     expect(M.roomCues.length).toBe(Object.keys(RoomId).length);
     expect(M.dangerCues.length).toBe(Object.keys(RoomId).length);

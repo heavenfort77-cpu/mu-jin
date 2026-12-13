@@ -34,6 +34,15 @@ CUES = [
     ('ending', 'sunlight_on_the_floor'),
     ('underbed', 'the_ancient_lung'),
     ('sting', 'morning_ascent'),
+    # Batch 92 (session 17): the T2/T3 rooms and the Prism fight, Gemini, prompts in
+    # claude/Music-Prompts-T2-T3.md (mapped by title to prompt).
+    ('shelf', 'parchment_staircase'),
+    ('desk', 'canyon_on_the_desk'),
+    ('cables', 'twelve-gauge_canopy'),
+    ('sill', 'where_the_light_stays'),
+    ('toybox', 'winding_key_in_the_dark'),
+    ('bin', 'crumpled_intentions'),
+    ('prism', 'the_prism_s_reach'),
 ]
 # Cues cut as a one-shot instead of a loop.
 ONE_SHOT = {'sting'}

@@ -268,6 +268,7 @@ export interface MusicState {
   muFight: boolean;
   bossFight: boolean;
   wardenFight: boolean;
+  prismFight: boolean;
   room: number;
   danger: boolean;
 }
@@ -279,6 +280,7 @@ export function cueFor(s: MusicState): string {
   if (s.coldOpen) return M.coldOpenCue;
   if (s.muFight) return M.muCue;
   if (s.wardenFight) return M.wardenCue;
+  if (s.prismFight) return M.prismCue;
   if (s.bossFight) return M.bossCue;
   if (s.danger) {
     const d = M.dangerCues[s.room];

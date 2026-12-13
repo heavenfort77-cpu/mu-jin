@@ -12,4 +12,11 @@ export const MUSIC_LOOPS: Readonly<Record<string, { readonly start: number; read
   ending: { start: 0.5, end: 52.50202 },
   underbed: { start: 0.5, end: 45.30399 },
   sting: { start: 0, end: 0 },
+  shelf: { start: 0.5, end: 40.50218 },
+  desk: { start: 0.5, end: 40.39816 },
+  cables: { start: 0.5, end: 52.6844 },
+  sill: { start: 0.5, end: 48.92909 },
+  toybox: { start: 0.5, end: 40.50009 },
+  bin: { start: 0.5, end: 64.49807 },
+  prism: { start: 0.5, end: 56.97422 },
 };
