@@ -2267,3 +2267,17 @@ jump, wall-jump, drift). Gaps found and filled (presets are proposals in CONFIG.
   caught). Local: npm run check PASS (unit 497, 1 skipped); e2e ending, cold open, mu3 3/3 PASS.
 - Tool (own commit): tools/art/ending writes ending_spill/light/steps/broom.png at 1.5x and
   ending_family_3x.png.
+
+## Batch 94 (2026-12-14, session 18): species cards for the T2/T3 creatures
+- src/game/doc.ts: Species gains Fish 7, Flea 8, Roach 9, Prism 10. Premortem: bits 8+ of seen
+  are chapters (8 + room id), so kinds 7-10 go in a second field seen2 (save key doc2, bit kind-7).
+  Doc.load(flags) / store(flags) replace main.ts's direct 'doc' reads; a missing doc2 (saves from
+  before batch 94) loads as 0. Doc.saw(kind) reads either field.
+- world.ts sightings(): nearest silverfish, flea, roach within cardSeePx; the Prism when its fight
+  starts (beside n.fish/flea/roach.first and n.prism.intro in narration.ts).
+- Card texts 7-10: proposals in the narrator's voice (config STRINGS doc.card.*.7-10).
+- Tests: unit 4 new (cards show once and set no chapter bit, R1/R3/R7 chapters still show; old
+  save loads new kinds unseen and keeps old bits, new save round-trips; strings exist; the world
+  shows the silverfish card). Local: npm run check PASS (unit 501, 1 skipped); e2e save, prism,
+  flea, roach, r5 r6, r12, ending 7/7 PASS.
+- Tool (own commit): tools/art/cards writes card_<name>.png at 1.5x; widest line 222 of 240 px.
