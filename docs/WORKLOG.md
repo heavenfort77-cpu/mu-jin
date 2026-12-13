@@ -2311,3 +2311,24 @@ jump, wall-jump, drift). Gaps found and filled (presets are proposals in CONFIG.
 - Tests: unit 'kit atlas' (every cell bakes, one drawImage each). Local per batch: npm run check
   PASS (unit 506, 1 skipped); covering e2e rogue/mage/warden/prism 5/5, mage 1/1, compress/
   warden/r8 5/5, core/drift/r8/r9/r12 5/5, core/keyboard/cold open/ending/calibration 5/5.
+
+## Batches 102-105 (2026-12-14, session 19): the last basic shapes
+- 102 (9c0bc9e, tool df86b0c): the cold open's family (the ending's warm felt Ma, Kid, Pa) and
+  dustball (hero sprite, world centre) in felt, CONFIG.felt.coldOpenOn. Mu was already the
+  approved sprite (drawMuBody). familySpacePx 23 -> 28 and dustStartX 290 -> 300 so the wider
+  felt bodies don't overlap; timings unchanged. Hook state().cold.felt; e2e cold open checks
+  cold.felt and errorShown (mutation-checked: switch off fails). Hero hash aad500d6c49f.
+- 103 (226360c, tool b9785dd): Mu's bin window shows the warm family, CONFIG.felt.mu.binKinOn
+  (off = the approved 2026-12-05 look). Mu atlas bca42f26f30e -> 927763fd7346; 2041 px changed,
+  box x 84-148 y 60-85 in each row, inside the window (x 77-154, y 49-88). e2e mu3, mu4, cold
+  open, ending 4/4.
+- 104 (e3b6ef3, tool 19b3b11): doorways (burrow mouth, frayed felt rim), cable A and Mu's cords
+  (felt jacket cropped to length, one drawImage; cut: frayed copper ends), the hub's shortcut
+  plug, CONFIG.felt.kit.doorOn / cableOn / plugOn. Up arrow and cracks unchanged. New unit test
+  'room features draw in felt' (mutation-checked doorOn, cableOn). e2e 8/8.
+- 105 (e450db3, tool c918578): HUD icons (Needle, Lens, Thimble Shield, Safety Pin, Copper Wire)
+  in the kit, CONFIG.felt.kit.iconsOn; Lens pips unchanged; the Wire now shows its own coil (it
+  showed the Needle's line, and only once the Lens was owned). Unit test 'HUD weapon icons'
+  (mutation-checked). Local: npm run check PASS (unit 508, 1 skipped); e2e 9/9.
+- Found, not done: the hub backdrop (radiator, Mu's dock door, its cable plugs and four power-cord
+  plugs) is still drawHubBack's box shapes, in the cold open and in the world.
