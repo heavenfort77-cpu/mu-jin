@@ -1154,6 +1154,10 @@ export const CONFIG = {
     // 0.25/s the Needle bot overheats Mu in 155 s (batch 16; at 1.5 the bot died once).
     heatPerHit: 1.2,
     turretK: 2,
+    // Batch 124 (owner 2026-12-14 15:09, option B): the turret counts turretK only while Mu sits
+    // at its dock (the dock pause, n.mu.hint.dock: "Its crown most of all"); otherwise it counts
+    // as the body. Off: the turret always counts turretK.
+    turretDockOnly: true,
     // Heat per phase (the full bar is this times the phases), and venting, per s.
     // Batch 118b (owner 2026-12-14 12:58: "a 5 min boss fight is too long", lower for all): 50,
     // the Mix wins four phases in 142 s (90 gave 295 s; 56 cost the Archer bot two deaths).
@@ -3415,6 +3419,9 @@ export const STRINGS = {
   'n.mu.hint.see': 'The machine reads the floor in red light. Above its own crown, it sees nothing.',
   'n.mu.hint.fall': 'Dust that falls from above settles where no brush can reach. On the machine itself, for instance.',
   'n.mu.hint.dock': 'When the machine returns to feed, it holds very still. Its crown most of all.',
+  // Batch 124 (owner 2026-12-14 15:09: every new skill or tell is taught or hinted by the
+  // narrator): once, at the first turret hit during a dock pause. Proposal (browser voice).
+  'n.mu.prey.crown': 'A lion lowers its guard to feed. Struck at the dock, the machine\'s crown takes twice the heat.',
   // Batch 116 (owner 2026-12-14: "narrator to drop hint like documentary on how prey defeat
   // predator"): outlast field notes (proposals).
   'n.mu.prey.outlast': 'Prey rarely wins by force. It wins by making the hunter spend itself, lunge after lunge.',

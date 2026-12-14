@@ -171,6 +171,9 @@ export class MuFight {
   learnedAims = 0;
   bodyHits = 0;
   turretHits = 0;
+  // Batch 124: turret hits while docked (they count turretK), and true while Mu sits at its dock.
+  dockTurretHits = 0;
+  atDock = false;
   minTellSeen = 1e9;
 
   // @hot
@@ -268,6 +271,7 @@ export class MuFight {
     this.on = false;
     this.state = MuMove.Off;
     this.t = 0;
+    this.atDock = false;
     this.heat = 0;
     this.phase = 1;
     this.phases = phases;
@@ -369,6 +373,7 @@ export class MuFight {
       }
     } else if (s === MuMove.Dock) {
       if (this.drive(room.dockX, U.driveSpeed * this.pace)) {
+        this.atDock = true;
         if (this.t >= this.dockStay) {
           this.sinceDock = 0;
           this.go(MuMove.Idle);
@@ -570,7 +575,7 @@ export class MuFight {
   }
 
   // Needle-hits n on a box (x, y, w, h) from swing id: Heat on the body, double on the
-  // turret. True if it landed.
+  // turret (batch 124: only while docked, CONFIG.mu.turretDockOnly). True if it landed.
   // crit: needle-hits added from behind (Rogue 2-piece; GDD 6: the Rogue backstabs the filter).
   // kind: HitKind (batch 117c: a Lens bolt or a Focus beam heats Mu its own way).
   hitBox(b: Float32Array, id: number, n: number, floorY: number, crit = 0, fromX = 0, kind: number = HitKind.Strike): boolean {
@@ -607,7 +612,10 @@ export class MuFight {
       this.cookT = Math.round(AR.muCookS * HZ);
     }
     if (kind === HitKind.Arc) this.shortCircuit();
-    this.addHeat(((back ? n + crit : n) + extra) * U.heatPerHit * (onTurret ? U.turretK : 1));
+    // Batch 124: with turretDockOnly the turret counts turretK only during the dock pause.
+    const crown = onTurret && (!U.turretDockOnly || this.atDock);
+    if (onTurret && this.atDock) this.dockTurretHits++;
+    this.addHeat(((back ? n + crit : n) + extra) * U.heatPerHit * (crown ? U.turretK : 1));
     return true;
   }
 
@@ -881,6 +889,7 @@ export class MuFight {
   private go(s: number): void {
     this.state = s;
     this.t = 0;
+    this.atDock = false;
     if (s === MuMove.Spot) this.ringsThrown = 0;
     if (s === MuMove.DashTell || s === MuMove.FlickTell || s === MuMove.EdgeTell || s === MuMove.SpotTell) cue(S.muDashTell);
     else if (s === MuMove.Dash) cue(S.muDash);

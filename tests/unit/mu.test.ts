@@ -8,6 +8,7 @@ import { laneMax, MuMove } from '../../src/game/muFight';
 import { R7 } from '../../src/game/rooms';
 import { World } from '../../src/game/world';
 import { muFight3 } from './bots';
+import { NL } from '../../src/game/narration';
 // Batch 115: R7's right wall is the table leg (CONFIG.mu.legPx), not the room's end.
 const R7_RIGHT = R7.w - CONFIG.mu.legPx;
 
@@ -58,7 +59,9 @@ describe('the Mu fight (batch 16, GDD 9)', () => {
     expect(w.mu.phases).toBe(2);
   });
 
-  it('Heat: the turret counts double, it vents but never below the phase floor; phase 2 at half', () => {
+  // Batch 124 (owner 2026-12-14, option B): the turret counts double only while docked.
+  it('Heat: the turret counts double only at the dock, it vents but never below the phase floor; phase 2 at half', () => {
+    expect(U.turretDockOnly).toBe(true);
     const { w } = inFight();
     const b = new Float32Array(4);
     const top = R7.floorY - C.muH;
@@ -68,15 +71,56 @@ describe('the Mu fight (batch 16, GDD 9)', () => {
     expect(w.mu.hitBox(b, 1001, 1, R7.floorY)).toBe(false);
     w.mu.state = MuMove.Idle;
     expect(w.mu.hitBox(b, 1001, 1, R7.floorY)).toBe(true);
-    expect(w.mu.heat).toBeCloseTo(U.heatPerHit * U.turretK);
+    expect(w.mu.heat).toBeCloseTo(U.heatPerHit);
+    expect(w.mu.dockTurretHits).toBe(0);
+    w.mu.state = MuMove.Dock;
+    w.mu.atDock = true;
+    expect(w.mu.hitBox(b, 1004, 1, R7.floorY)).toBe(true);
+    expect(w.mu.heat).toBeCloseTo(U.heatPerHit * (1 + U.turretK));
+    expect(w.mu.dockTurretHits).toBe(1);
+    w.mu.state = MuMove.Idle;
+    w.mu.atDock = false;
     b.set([w.mu.x - 10, top + 20, 20, 8]);
     expect(w.mu.hitBox(b, 1002, 3, R7.floorY)).toBe(true);
-    expect(w.mu.heat).toBeCloseTo(U.heatPerHit * (U.turretK + 3));
+    expect(w.mu.heat).toBeCloseTo(U.heatPerHit * (1 + U.turretK + 3));
     w.mu.heat = U.heatPerPhase - 0.5;
     expect(w.mu.hitBox(b, 1003, 1, R7.floorY)).toBe(true);
     expect(w.mu.phase).toBe(2);
     for (let i = 0; i < HZ * 60; i++) w.mu.step(R7, w.player, w.mites);
     expect(w.mu.heat).toBeGreaterThanOrEqual(U.heatPerPhase);
+  });
+
+  // Batch 124: atDock is true only while Mu sits at its dock (the pause), not on the drive back.
+  it('atDock: true only during the dock pause; the dock hint plays on the first arrival, the crown line on the first docked turret hit', () => {
+    const { w } = inFight();
+    let drivingDocked = 0;
+    let docked = 0;
+    let after = 0;
+    for (let i = 0; i < HZ * 90 && w.mu.docks < 2; i++) {
+      w.mu.step(R7, w.player, w.mites);
+      const s = w.mu.state;
+      if (s === MuMove.Dock && w.mu.x !== R7.dockX && w.mu.atDock) drivingDocked++;
+      if (s === MuMove.Dock && w.mu.x === R7.dockX && w.mu.atDock) docked++;
+      if (s !== MuMove.Dock && w.mu.atDock) after++;
+    }
+    expect([w.mu.docks, drivingDocked, docked > 0, after]).toEqual([2, 0, true, 0]);
+    // The hint does not wait on an unhit turret (batch 115's timer did).
+    const f = inFight();
+    f.w.mu.turretHits = 5;
+    let k = 0;
+    while (!f.w.mu.atDock && k++ < HZ * 60) f.w.mu.step(R7, f.w.player, f.w.mites);
+    expect(f.w.mu.atDock).toBe(true);
+    const n = f.w.narration;
+    f.w.step(new Input());
+    expect(n.pendingAt[NL.MuHintDock]! >= 0 || n.said[NL.MuHintDock] === 1).toBe(true);
+    expect(n.pendingAt[NL.MuPreyCrown]).toBeLessThan(0);
+    const b = new Float32Array(4);
+    const tx = f.w.mu.x + f.w.mu.dir * C.turretOffPx;
+    b.set([tx - 10, R7.floorY - C.muH - 10, 20, 8]);
+    expect(f.w.mu.atDock).toBe(true);
+    expect(f.w.mu.hitBox(b, 2001, 1, R7.floorY)).toBe(true);
+    f.w.step(new Input());
+    expect(n.pendingAt[NL.MuPreyCrown]! >= 0 || n.said[NL.MuPreyCrown] === 1).toBe(true);
   });
 
   // Batch 120d: a missed move's strain that overheats Mu ends the move in Overheat (the dash,

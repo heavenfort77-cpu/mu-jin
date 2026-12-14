@@ -68,6 +68,8 @@ export const NL = {
   MuPreyShock: 105,
   // Batch 121: a shield charge that a cord-fed heavy dash went through.
   MuPreySurge: 106,
+  // Batch 124: the first turret hit during a dock pause (the turret counts double then).
+  MuPreyCrown: 107,
 } as const;
 
 export const LINES: readonly NLine[] = [
@@ -178,6 +180,7 @@ export const LINES: readonly NLine[] = [
   line('n.mu.prey.sting'),
   line('n.mu.prey.shock'),
   line('n.mu.prey.surge'),
+  line('n.mu.prey.crown'),
 ];
 
 // Documentary sequences (decision 146): setup, tension, payoff, tied to play. Three variants
@@ -837,9 +840,13 @@ export class Narration {
     if (m.on && m.phase === m.spotPhase && this.muPhase !== m.phase) this.mark(NL.MuPhase4);
     // Batch 115: while the turret is unhit, one blind-spot hint per CONFIG.narration.muHintS;
     // the ride hint after the first dash that hits him. Each plays once (held during tells).
+    // Batch 124: the dock hint plays when Mu first sits at its dock (the turret counts double
+    // only then), turret hit or not; the crown line after the first docked turret hit.
     this.muFightT = m.on ? this.muFightT + 1 : 0;
     const hint = Math.floor(this.muFightT / (N.muHintS * HZ));
-    if (m.on && m.turretHits === 0 && hint >= 1 && this.muFightT % (N.muHintS * HZ) === 0) this.mark(hint === 1 ? NL.MuHintSee : hint === 2 ? NL.MuHintFall : NL.MuHintDock);
+    if (m.on && m.turretHits === 0 && (hint === 1 || hint === 2) && this.muFightT % (N.muHintS * HZ) === 0) this.mark(hint === 1 ? NL.MuHintSee : NL.MuHintFall);
+    if (m.on && m.atDock) this.mark(NL.MuHintDock);
+    if (m.on && m.dockTurretHits > 0) this.mark(NL.MuPreyCrown);
     if (m.on && m.state === MuMove.Dash && w.player.hurts > this.muHurts && w.player.cause === Cause.Mu) this.mark(NL.MuHintRide);
     this.muHurts = w.player.hurts;
     // Batch 116 (outlast): after three missed lunges; once the misses alone reach half a phase.
