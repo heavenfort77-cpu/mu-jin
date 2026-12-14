@@ -8,7 +8,7 @@ import { MuMove } from '../../src/game/muFight';
 import { Weapon } from '../../src/game/player';
 import { DOOR_CRACK, DOOR_CRACK_CABLES, HUB, HUB_UPPER_Y, R1, R3, R4, R7, R8, RoomId, skipColX, type RoomDef } from '../../src/game/rooms';
 import { World } from '../../src/game/world';
-import { AVERAGE, Monitor, wardenFight } from './bots';
+import { AVERAGE, Monitor, muFight3, wardenFight } from './bots';
 import { type Hop, planSkip, runChain, skipSteps } from './skipRunner';
 import { trapMove } from './trapGuard';
 // Batch 115: R7's right wall is the table leg (CONFIG.mu.legPx), not the room's end.
@@ -294,31 +294,24 @@ export function muT0() {
   const w = R.w;
   walkTo(R7.muGateX + 120);
   expect(w.mu.on).toBe(true);
-  let last = -99;
-  for (let i = 0; i < HZ * 900 && !w.mu.overheated; i++) {
-    const p = w.player;
-    const mu = w.mu;
-    const dx = mu.x - p.x;
-    const ad = Math.abs(dx);
-    const toward = dx > 0 ? 1 : -1;
-    const held: number[] = [];
-    let mx = 0;
-    // Batch 115: jump as the giant's front comes and hold Jump (carried onto its lip).
-    if (mu.state === MuMove.Dash && Math.sign(-dx) === mu.dir && ad - CO.muW / 2 < 135) {
-      if (p.onGround) held.push(A.Jump);
-    } else if (mu.state === MuMove.Bump || mu.state === MuMove.Dock) {
-      if (ad > CO.muW / 2 + 30) mx = toward;
-      else if (i - last > 20) {
-        p.facing = toward;
-        held.push(A.Slash);
-        last = i;
-      }
-    } else if (ad < CO.muW / 2 + 140) {
-      mx = -toward;
-      if (p.x < R7.muGateX + 70 || p.x > R7_RIGHT - 40) mx = toward;
-    }
-    if (!p.onGround && (p.vy < 0 || (mu.state === MuMove.Dash && Math.sign(-dx) === mu.dir))) held.push(A.Jump);
-    step(held, mx);
+  // Batch 120c: the current fight bot (bots.ts), still unhurtable like the rest of the walk.
+  // The old one rode the lip and slashed only in rests: 903 s, Heat 2 of 300 (strain +75,
+  // 97 swallowed mites vented it back).
+  // He opens up the gate wall (wall-jumps, 30 s of game time a round, at most two) until Mu
+  // flicks grit at him once: the fight bot stays close and low, so Mu's moves at a dustball
+  // above it (the flick, its brush cue) never came.
+  for (let r = 0; r < 2 && w.mu.flicks === 0; r++) climb(-1, -1e4);
+  expect(w.mu.flicks).toBeGreaterThan(0);
+  const orig = w.step;
+  w.step = (i: Input) => {
+    w.player.iframes = 1e9;
+    orig.call(w, i);
+    R.t++;
+  };
+  try {
+    muFight3(w, R.inp, 900, AVERAGE);
+  } finally {
+    w.step = orig;
   }
   expect(w.mu.overheated).toBe(true);
 }
