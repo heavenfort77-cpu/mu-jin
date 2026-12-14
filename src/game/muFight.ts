@@ -236,7 +236,7 @@ export class MuFight {
     const k = 1 + U.cordPaceK * uncut;
     const tell = (s: number): number => Math.max(steps(U.cordTellMinS), steps(s / k));
     this.pace = k;
-    this.dustK = Math.max(0, 1 - U.cordDustK * uncut);
+    this.dustK = Math.max(U.cordDustMin, 1 - U.cordDustK * uncut);
     const heavy = uncut >= U.cordHeavyAt;
     this.dashW = heavy ? U.dashWisps * 2 : U.dashWisps;
     this.gritW = heavy ? U.gritWisps * 2 : U.gritWisps;
@@ -328,6 +328,9 @@ export class MuFight {
         // Batch 116 (owner 2026-12-14, outlast): a dash aimed at him that never touched him
         // strains the motor. A back-off dash aims at nothing and adds none.
         if (U.outlastOn && !this.backing && !this.moveHit) this.strain(U.missHeat);
+        // Batch 120d: a strain that overheats it ends the move there (the next state used to
+        // replace Overheat, so Mu fought on marked overheated and overheated again).
+        if (this.overheated) return;
         // Batch 117a: a recoil from a shield block shakes it off with no rest (the block trades
         // the punish window of a rest for its Heat burst; with a rest, blocks won in 80 s).
         if (this.recoil) {
@@ -351,6 +354,7 @@ export class MuFight {
       if (this.t >= this.edgeSteps) {
         // Batch 116d (outlast): a brush up the wall that never touched him strains the motor.
         if (U.outlastOn && !this.moveHit) this.strain(U.missHeat * U.strainMoveK);
+        if (this.overheated) return;
         this.go(MuMove.Idle);
       }
     } else if (s === MuMove.Dock) {
@@ -370,6 +374,7 @@ export class MuFight {
       } else if (this.t >= this.suckSteps) {
         // Batch 116d (outlast): full suction that caught nothing strains the motor.
         if (U.outlastOn) this.strain(U.missHeat * U.strainMoveK);
+        if (this.overheated) return;
         this.go(MuMove.Bump);
       }
     } else if (s === MuMove.SpotTell) {

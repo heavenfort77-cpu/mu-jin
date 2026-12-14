@@ -79,6 +79,33 @@ describe('the Mu fight (batch 16, GDD 9)', () => {
     expect(w.mu.heat).toBeGreaterThanOrEqual(U.heatPerPhase);
   });
 
+  // Batch 120d: a missed move's strain that overheats Mu ends the move in Overheat (the dash,
+  // edge and suction ends used to set their next state over it: on the T0 route Mu fought on
+  // marked overheated and sighed twice). It stays in Overheat until it switches off.
+  it('a missed move that overheats Mu stays overheated until it switches off', () => {
+    for (const mv of [MuMove.Dash, MuMove.Edge, MuMove.Suck]) {
+      const { w } = inFight();
+      const mu = w.mu as unknown as Record<string, number | boolean>;
+      w.mu.heat = w.mu.heatMax() - 0.01;
+      mu.state = mv;
+      mu.moveHit = false;
+      mu.backing = false;
+      mu.recoil = false;
+      mu.gulp = false;
+      mu.target = w.mu.x;
+      mu.t = mv === MuMove.Edge ? (mu.edgeSteps as number) : mv === MuMove.Suck ? (mu.suckSteps as number) : 0;
+      w.player.x = w.mu.x + 2000;
+      w.mu.step(R7, w.player, w.mites);
+      expect(w.mu.overheated, `move ${mv}`).toBe(true);
+      expect(w.mu.state, `move ${mv}`).toBe(MuMove.Overheat);
+      for (let i = 0; i < HZ * 30 && w.mu.on; i++) {
+        w.mu.step(R7, w.player, w.mites);
+        if (w.mu.on) expect(w.mu.state, `move ${mv} step ${i}`).toBe(MuMove.Overheat);
+      }
+      expect(w.mu.on, `move ${mv}`).toBe(false);
+    }
+  });
+
   it('after the skip Mu has one phase: half the Heat overheats it', () => {
     const { w } = inFight(false);
     expect(w.gains[Gain.Skip]).toBe(1);
