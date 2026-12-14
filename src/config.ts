@@ -1471,6 +1471,25 @@ export const CONFIG = {
     chargeVx: 8,
     chargeHits: 2,
     chargeCoolS: 0.9,
+    // Batch 117a (owner 2026-12-14: each Way heats Mu its own way; the Knight anchors): a shield
+    // charge facing Mu that meets its dash front blocks it (no hit; the dash stops in a Bump)
+    // and one facing its intake braces against Max Suction (no gulp; the suction ends). Each
+    // adds a Heat burst, and Mu recoils away from him (no free hits at its face: stopped in
+    // place, it gave a 50 s win) and does not rest. Switch; values are proposals tuned by bots.
+    muBlockOn: true,
+    // How far Mu recoils from a block or a brace, px (it backs off at dash speed, no rest).
+    muRecoilPx: 320,
+    // The block's shock ends his charge and throws him back at this many times hurtVx, with
+    // hurtVy (0: he holds his ground).
+    muBlockKnock: 2,
+    // The shell rings after a block or a brace: no charge for this long, s (the next dash is
+    // jumped; blocking every dash shortened Mu's cycle and won the fight in about 2 minutes).
+    muBlockCoolS: 4,
+    // Heat per blocked dash (bots, Knight 3 phases: 6 won in 50 s; 2 with the cooldown below
+    // gives 202-215 s, against 254 s jumping every dash).
+    muBlockHeat: 2,
+    // Heat per braced Max Suction.
+    muBraceHeat: 2,
     // Armor per Knight piece (the Shell, each Knight trinket) and the DR cap.
     armorPer: 25,
     drCap: 0.6,
@@ -3337,6 +3356,8 @@ export const STRINGS = {
   // predator"): outlast field notes (proposals).
   'n.mu.prey.outlast': 'Prey rarely wins by force. It wins by making the hunter spend itself, lunge after lunge.',
   'n.mu.prey.warm': 'Every lunge that closes on empty air costs the hunter. This one is running warm.',
+  // Batch 117a (the Knight's Way, proposal): played once, at the first shield block or brace.
+  'n.mu.prey.brace': 'The beetle cannot outrun the shrew. So it sets its shell, and lets the shrew break its teeth.',
   'n.mu.hint.ride': 'Dust on the floor is swept away. Dust in the air is pushed along, onto the bumper.',
   'n.ast.land': 'He lands. On the floor. Where the floor was. Astonishing.',
   'n.ast.door': 'He presses upward, and a passage opens. As it always has. Remarkable.',

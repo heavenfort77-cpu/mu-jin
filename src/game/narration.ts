@@ -58,6 +58,8 @@ export const NL = {
   MuHintSee: 96, MuHintFall: 97, MuHintDock: 98, MuHintRide: 99,
   // Batch 116: outlast, how prey wears a hunter down.
   MuPreyOutlast: 100, MuPreyWarm: 101,
+  // Batch 117a: the Knight's Way.
+  MuPreyBrace: 102,
 } as const;
 
 export const LINES: readonly NLine[] = [
@@ -163,6 +165,7 @@ export const LINES: readonly NLine[] = [
   line('n.mu.hint.ride'),
   line('n.mu.prey.outlast'),
   line('n.mu.prey.warm'),
+  line('n.mu.prey.brace'),
 ];
 
 // Documentary sequences (decision 146): setup, tension, payoff, tied to play. Three variants
@@ -830,6 +833,7 @@ export class Narration {
     // Batch 116 (outlast): after three missed lunges; once the misses alone reach half a phase.
     if (m.on && m.strainHeat >= CONFIG.mu.missHeat * 3) this.mark(NL.MuPreyOutlast);
     if (m.on && m.strainHeat >= CONFIG.mu.heatPerPhase / 2) this.mark(NL.MuPreyWarm);
+    if (m.on && m.shieldBlocks > 0) this.mark(NL.MuPreyBrace);
     if (m.clogs > this.muClogs && this.muClogs === 0) this.mark(NL.MuClog);
     this.muClogs = m.clogs;
     this.muPhase = m.phase;

@@ -148,6 +148,10 @@ export class MuFight {
   sucks = 0;
   gulps = 0;
   clogs = 0;
+  // Batch 117a: dashes blocked and suctions braced by a shield charge.
+  shieldBlocks = 0;
+  // Batch 117a: the current dash is a recoil from a block (it ends without a rest).
+  private recoil = false;
   pelletHeld = 0;
   learnedAims = 0;
   bodyHits = 0;
@@ -311,7 +315,12 @@ export class MuFight {
         // Batch 116 (owner 2026-12-14, outlast): a dash aimed at him that never touched him
         // strains the motor. A back-off dash aims at nothing and adds none.
         if (U.outlastOn && !this.backing && !this.moveHit) this.strain(U.missHeat);
-        this.go(MuMove.Bump);
+        // Batch 117a: a recoil from a shield block shakes it off with no rest (the block trades
+        // the punish window of a rest for its Heat burst; with a rest, blocks won in 80 s).
+        if (this.recoil) {
+          this.recoil = false;
+          this.go(MuMove.Idle);
+        } else this.go(MuMove.Bump);
       }
     } else if (s === MuMove.Bump) {
       if (this.t >= this.bumpSteps) this.go(MuMove.Idle);
@@ -727,6 +736,28 @@ export class MuFight {
     this.line = 'mu.clog';
     this.go(MuMove.Clog);
     this.addHeat(U.clogHeat);
+    return true;
+  }
+
+  // Batch 117a (the Knight's Way, CONFIG.knight.muBlockOn): a shield charge facing it met the
+  // dash front (blocked) or the intake (braced). The motor takes a Heat burst and Mu recoils
+  // away from him (a back-off dash: it hurts nothing behind it, then rests). True if it was a
+  // dash or a suction.
+  shieldBlock(room: RoomDef): boolean {
+    const s = this.state;
+    if (!this.on || (s !== MuMove.Dash && s !== MuMove.Suck)) return false;
+    const KN = CONFIG.knight;
+    this.shieldBlocks++;
+    this.gulp = false;
+    this.moveHit = true;
+    const t = this.x - this.dir * KN.muRecoilPx;
+    const min = laneMin(room);
+    const max = laneMax(room);
+    this.target = t < min ? min : t > max ? max : t;
+    this.backing = true;
+    this.recoil = true;
+    this.go(MuMove.Dash);
+    this.addHeat(s === MuMove.Dash ? KN.muBlockHeat : KN.muBraceHeat);
     return true;
   }
 

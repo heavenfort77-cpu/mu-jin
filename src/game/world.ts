@@ -1255,7 +1255,20 @@ export class World {
     if (mu.overheated && this.roaches.pool.count > 0) this.roaches.pool.releaseAll();
     const w = mu.contact(p, room.floorY);
     p.cause = Cause.Mu;
-    if (w > 0) {
+    // Batch 117a (the Knight's Way): a shield charge facing Mu's front blocks its dash or braces
+    // against its suction.
+    if (w > 0 && CONFIG.knight.muBlockOn && p.weapon === Weapon.Shield && p.dashT > 0 && p.slashFacing === -mu.dir && mu.shieldBlock(room)) {
+      this.blocks++;
+      this.sfx.play(S.feltPuff);
+      p.dashCool = Math.max(p.dashCool, Math.round(CONFIG.knight.muBlockCoolS * HZ));
+      if (CONFIG.knight.muBlockKnock > 0) {
+        // The shock ends his charge (the charge sets his speed while it lasts).
+        p.dashT = 0;
+        p.vx = (p.x < mu.x ? -1 : 1) * CONFIG.player.hurtVx * CONFIG.knight.muBlockKnock;
+        p.vy = CONFIG.player.hurtVy;
+        p.onGround = false;
+      }
+    } else if (w > 0) {
       p.hurt(w, mu.x);
       mu.noteHit();
     }
