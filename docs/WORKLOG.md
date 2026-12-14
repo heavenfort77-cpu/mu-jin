@@ -2618,3 +2618,24 @@ the only fresh-player tester; music credited as Gemini.
   logo, splash, tap, cold open, all 12 rooms and Mu's fight; again with music/thicket.mp3 and
   narrator/n.open.home.mp3 blocked.
 - 136: docs/STORE.md (page settings, text, credits, AI disclosure, devlog).
+
+## Batch 137 (2026-12-14): owner playtest fixes
+Owner 22:21: "no explaination on jump and drift"; "some of the trap are almost at the edge of
+drift too much of a difficulty"; "the captions block sight". Chose: captions "fit to bar, bar
+grows"; traps: floor vent, sparking wires, gaps drifted across; jump line approved.
+- cause: narrator caption sized to the window (19 px, 80vw) wrapped to 3 lines on a 780x360
+  phone and covered 57 px (19%) of play / removed by: captions sized to the view (CONFIG.captions)
+  inside the letterbox bars (narrator bottom, Mu top); bars grow to hold 2 lines (doc.barPx);
+  bars come in for either speaker / proof: captions.spec 3 of 3 (780x360, 1366x768, 1920x1080).
+- cause: drift lesson waited for a free voice after a fall: measured 0.1-5.4 s after his first
+  landing; jump had no narrator line / removed by: drift lesson offered on the first hub step;
+  drift plate follows him in the air until his first drift; n.tut.jump in the cold open at
+  7.5 s if he has not jumped (Edwin take K, 377 of 377 clips) / proof: teachEarly.test 3 of 3
+  (both lesson tests fail with their trigger switched off).
+- cause: crossing windows (drift launch points that clear a live hazard): R1 vent 15 of 22 px
+  (hanging fibre wall 28 px from its pull), R1 strip 2600 (280 wide) 95 px, R9 sparks 105 px /
+  removed by: vent 890 -> 930, ventPullReachPx 50 -> 20; strip 280 -> 200; sparkReachUpPx
+  60 -> 45 / proof: crossings.test (new gate, driftWindowPx 150 or 0.6 of a shorter launch
+  surface): vent 90 of 92, strip 175, sparks 180 each.
+- Tests changed with the game: traps.test "near" inside the new reach; coldOpen.test counts
+  the jump lesson apart; teach.test counts cold-open lines as played; glyphStack 4 plates.

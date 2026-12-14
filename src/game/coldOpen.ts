@@ -90,6 +90,8 @@ export class ColdOpen {
   private readonly speech: SpeechQueue;
   private readonly sfx: SfxSink;
   private saidHome = false;
+  // Batch 137: the jump lesson, once, if he has not jumped by CONFIG.coldOpen.jumpLineS.
+  private saidJump = false;
   private overMu = false;
   private readonly muPose = newPose();
   private readonly look = new MuLook();
@@ -122,6 +124,7 @@ export class ColdOpen {
     this.dashIndex = 0;
     this.swallowed = 0;
     this.saidHome = false;
+    this.saidJump = false;
     this.heat.reset();
     for (let i = 0; i < FAMILY; i++) {
       // Curled up in the hub's lint nest (decision 133).
@@ -159,6 +162,10 @@ export class ColdOpen {
           this.saidHome = true;
           this.speech.say(Speaker.Narrator, 'n.open.home', now);
           this.sfx.play(S.chirpHappy);
+        } else if (!this.saidJump && !this.jumped && this.t >= C.jumpLineS && this.speech.idle()) {
+          this.saidJump = true;
+          this.speech.waiveNarratorGap();
+          this.speech.say(Speaker.Narrator, 'n.tut.jump', now);
         }
         if (this.t >= C.muArriveS) this.go(Phase.Enter, now);
         break;

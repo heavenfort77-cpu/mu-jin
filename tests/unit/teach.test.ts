@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { STRINGS, type StringKey } from '../../src/config';
 import { MuMove } from '../../src/game/muFight';
 import { LINES, SEQ_LINES } from '../../src/game/narration';
+import { SCRIPT } from '../../src/script/narrator';
 import { NOT_SKILLS, NOT_TELLS, TEACH, TEACH_GAPS } from '../../src/game/teach';
 import { CONFIG } from '../../src/config';
 import { Input } from '../../src/core/input';
@@ -16,7 +17,8 @@ import { Build, inMuFight, wearBuild } from './bots';
 // Batch 124 (owner 2026-12-14 15:09): every new skill or tell is taught or hinted by the
 // narrator, like a documentary. A new Mu move or player method fails here until it has a
 // narrator line in TEACH (or is named plumbing in NOT_SKILLS / NOT_TELLS).
-const played = new Set<string>([...LINES.map((l) => l.key), ...SEQ_LINES.flat(2)]);
+// Batch 137: the cold open plays its own lines (the jump lesson among them).
+const played = new Set<string>([...LINES.map((l) => l.key), ...SEQ_LINES.flat(2), ...SCRIPT.filter((l) => l.trigger.startsWith('coldopen.')).map((l) => l.key)]);
 
 describe('the narrator teaches every skill and tell (batch 124)', () => {
   it('every Mu move is a taught tell, a listed gap or not a tell', () => {

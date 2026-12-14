@@ -24,7 +24,7 @@ function overlap(a: Rect, b: Rect): boolean {
 }
 
 describe('follow glyphs stack (batch 135)', () => {
-  it('heavy, wall-jump and heal glyphs at once: three plates, none overlapping', () => {
+  it('heavy, wall-jump, drift (batch 137) and heal glyphs at once: four plates, none overlapping', () => {
     const w = new World();
     w.enter(HUB, HUB.nestX + 300);
     const p = w.player;
@@ -38,7 +38,7 @@ describe('follow glyphs stack (batch 135)', () => {
     p.hurts = 1;
     p.dust = CONFIG.player.healCost;
     const r = plates(w);
-    expect(r.length).toBe(3);
+    expect(r.length).toBe(4);
     for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) expect(overlap(r[i]!, r[j]!)).toBe(false);
   });
 });

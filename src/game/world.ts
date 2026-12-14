@@ -2066,6 +2066,7 @@ export class World {
     const p = this.player;
     const g = this.room.glyphs;
     let calls = 0;
+    let driftShown = false;
     ctx.font = HINT_FONT;
     ctx.textAlign = 'center';
     for (let i = 0; i < g.length; i++) {
@@ -2073,6 +2074,7 @@ export class World {
       if (p.used[gl.use] === 1) continue;
       if (Math.abs(p.x - gl.x) > W.glyphRangePx) continue;
       calls += drawPlate(ctx, str(touch ? gl.touchKey : gl.key), gl.x, gl.y);
+      if (gl.use === 1) driftShown = true;
     }
     // Batch 135: the glyphs that follow him stack upward, one plate apart, so two at once
     // (hurt with Static Cling new, say) never print over each other.
@@ -2095,6 +2097,12 @@ export class World {
     // Wall-jump glyph: once Static Cling is owned, until the first wall-jump.
     if (p.cling && p.wallJumps === 0 && p.state === PState.Play && !p.onGround) {
       calls += drawPlate(ctx, str(touch ? 'glyph.wallTouch' : 'glyph.wall'), p.x, gy);
+      gy -= W.glyphStackPx;
+    }
+    // Batch 137 (owner playtest 22:21: "no explanation on jump and drift"): in the air, until
+    // the first drift, unless the room's own drift glyph is up.
+    if (p.used[1] === 0 && !p.onGround && !driftShown && p.state === PState.Play) {
+      calls += drawPlate(ctx, str(touch ? 'glyph.driftTouch' : 'glyph.drift'), p.x, gy);
       gy -= W.glyphStackPx;
     }
     // Heal glyph: once hurt with a heal's worth of Dust, until the first heal.

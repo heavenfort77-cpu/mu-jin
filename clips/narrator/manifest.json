@@ -2943,6 +2943,14 @@
   "spoken": "Now hold Slash. He gathers himself, and the blow comes down heavy.",
   "take": "K"
  },
+ "n.tut.jump": {
+  "pitch_spread_st": 3.78,
+  "seconds": 4.68,
+  "seed": 4,
+  "sig": "301e72c3a694",
+  "spoken": "Even the smallest dust can leave the ground. A tap of Jump, and he is airborne.",
+  "take": "K"
+ },
  "n.tut.slam": {
   "pitch_spread_st": 3.67,
   "seconds": 4.87,

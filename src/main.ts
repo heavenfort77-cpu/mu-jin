@@ -230,6 +230,7 @@ input.attach(root, touch);
 const tierParam = params.get('tier');
 if (tierParam === 'desktop' || tierParam === 'phone') view.lock(tierParam as Rung, Number(params.get('pr') ?? '1.5'));
 view.fit();
+layoutCaptions();
 
 if (!save.boot() && !sandboxWarden && !sandboxCompress && !sandboxRogue && !sandboxMu3 && !sandboxMu4 && !sandboxDash && !sandboxMage && !sandboxFlea && !sandboxRoach) ui.showNotice(str('save.failed'), 0, 8);
 speech.voiceOn = save.data.settings.voice;
@@ -618,7 +619,8 @@ function step(dt: number): void {
   if (mode === 'game' && phase === 'play' && inWorld) {
     world.narrateOk = speech.canNarrate(gameTime);
     world.narrateQuiet = speech.tellActive;
-    world.doc.speaking = speech.current === Speaker.Narrator;
+    // Batch 137: the bars hold either caption (narrator below, Mu above), so both bring them in.
+    world.doc.speaking = speech.current !== -1;
     const ftW = performance.now();
     world.step(input);
     const ftP = performance.now();
@@ -1024,10 +1026,32 @@ window.addEventListener('resize', () => {
   resizeTimer = window.setTimeout(() => {
     const before = view.backingScale;
     view.fit();
+    layoutCaptions();
     if (view.backingScale !== before && phase !== 'tap') rebake();
     checkOrientation();
   }, 120);
 });
+
+// Batch 137 (owner playtest 22:21, "the captions block sight"; chose "fit to bar, bar grows"):
+// captions are sized to the game view and sit inside its letterbox bars, the narrator's in the
+// bottom bar and Mu's in the top one. Where two lines do not fit a bar (phones), the bars grow.
+// Runs on load and resize only (it reads layout).
+function layoutCaptions(): void {
+  const C = CONFIG.captions;
+  const r = canvas.getBoundingClientRect();
+  if (r.height <= 0) return;
+  const font = Math.max(C.minFontPx, Math.min(C.maxFontPx, Math.round(r.height * C.fontK)));
+  const box = Math.ceil(font * C.lineK * C.lines + C.padPx * 2);
+  const barCss = Math.max(CONFIG.doc.bar * (r.height / CONFIG.view.height), box + C.marginPx * 2);
+  world.doc.barPx = Math.ceil((barCss * CONFIG.view.height) / r.height);
+  const st = root.style;
+  st.setProperty('--cap-font', font + 'px');
+  st.setProperty('--cap-w', Math.round(r.width - C.marginPx * 4) + 'px');
+  st.setProperty('--cap-x', Math.round(r.left + r.width / 2) + 'px');
+  st.setProperty('--cap-bottom', Math.round(window.innerHeight - r.bottom + (barCss - box) / 2) + 'px');
+  st.setProperty('--cap-top', Math.round(r.top + (barCss - box) / 2) + 'px');
+  st.setProperty('--cap-h', box + 'px');
+}
 
 // Batch 134 (CONFIG.intro): the V logo, then the splash under a see-through "Tap to begin"
 // card. The test harness scenes (?scene=) keep the plain card.
@@ -1259,6 +1283,8 @@ const game = {
   muToPhase: (n: number) => world.mu.toPhase(n),
   // Batch 93: dev and tests: overheat a running Mu fight now (the ending starts as in play).
   muOverheat: () => world.mu.overheatNow(),
+  // Batch 137: the letterbox bars' height now, logical px (captions sit inside them).
+  docBar: () => world.doc.barPx,
   enterRoom: (id: number, x: number, y?: number) => {
     mode = 'game';
     world.enter(ROOMS[id]!, x, y);

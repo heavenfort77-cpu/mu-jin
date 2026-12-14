@@ -48,6 +48,9 @@ export class Doc {
   on = false;
   // Letterbox 0..1, and steps left to hold it after a line.
   boxK = 0;
+  // Batch 137: the bars' height, logical px; main raises it on small screens so two caption
+  // lines fit inside the bottom bar (CONFIG.doc.bar at least).
+  barPx: number = D.bar;
   private holdT = 0;
   private stampT = -1;
   private stampRoom = 0;
@@ -142,7 +145,7 @@ export class Doc {
   draw(ctx: CanvasRenderingContext2D, camX: number, camY: number): number {
     let calls = 0;
     if (this.boxK > 0) {
-      const h = D.bar * this.boxK;
+      const h = this.barPx * this.boxK;
       ctx.fillStyle = D.barCol;
       ctx.fillRect(0, 0, VW, h);
       ctx.fillRect(0, VH - h, VW, h);

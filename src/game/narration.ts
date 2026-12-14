@@ -352,6 +352,8 @@ export class Narration {
   private cableSeenArmed = false;
   // Steps falling without drifting (the drift tutorial line).
   private tutFallT = 0;
+  // Batch 137: the drift lesson is offered once on the first hub step, before any fall needs it.
+  private driftOffered = false;
   // Batch 29: Warden fight and crumble seen, cracks used, step-throughs, Cloak misses, flurries;
   // the last ground jump's take-off (y -1e9: none in flight).
   private wardenFight = false;
@@ -1010,7 +1012,11 @@ export class Narration {
       this.tut(NL.TutCombo, slashed && !comboed, comboed);
       this.tut(NL.TutHeavy, comboed && p.used[5] === 0, p.used[5] === 1);
       this.tutFallT = p.used[1] === 0 && !p.onGround && p.vy > 0 ? this.tutFallT + 1 : 0;
-      this.tut(NL.TutDrift, this.tutFallT >= N.tutFallS * HZ, p.used[1] === 1);
+      // Batch 137: measured, the lesson came 0.1-5.4 s after his first landing (it waits for a
+      // free voice after a fall); it is now also offered on his first hub step, before any fall.
+      const offer = !this.driftOffered && w.room.id === RoomId.Hub;
+      if (offer) this.driftOffered = true;
+      this.tut(NL.TutDrift, offer || this.tutFallT >= N.tutFallS * HZ, p.used[1] === 1);
       // Batch 29: Compress once owned, the step-through with the Pin in hand, the flurry once
       // the whole set is worn; each until first used.
       const folded = p.used[6] === 1;

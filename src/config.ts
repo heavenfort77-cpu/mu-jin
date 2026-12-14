@@ -537,6 +537,9 @@ export const CONFIG = {
     heatBinPx: 48,
     // Seconds of play before Mu rolls in.
     muArriveS: 13,
+    // Batch 137 (owner 22:21 "no explanation on jump", line approved): the jump lesson n.tut.jump
+    // this many s into the rest, once the home line is over, if he has not jumped.
+    jumpLineS: 7.5,
     // Pause after each beat before the next, s.
     beatGapS: 1.2,
     // Quiet after the predator line ends before the imu line, s. The two closing lines are
@@ -1386,6 +1389,12 @@ export const CONFIG = {
   // Batch 19: dust traps (owner decision 142: every trap gets rid of dust; falling never
   // hurts dust). Values are proposals; every tell is at least 0.4 s and on the trap itself.
   traps: {
+    // Batch 137 (owner 2026-12-14 22:21: traps "almost at the edge of drift"): each floor
+    // hazard and gap over a hazard can be cleared by a drift jump launched anywhere in a
+    // window at least this wide, px (tests/unit/crossings.test.ts; studio target).
+    driftWindowPx: 150,
+    // ... or this share of a launch surface shorter than that (a narrow toy block).
+    driftWindowShare: 0.6,
     maxPerRoom: 8,
     // Vents start this many steps apart in a room.
     staggerSteps: 50,
@@ -1402,7 +1411,9 @@ export const CONFIG = {
     // Suction: column height above the grille, reach beyond its edges, sideways pull and
     // downward pull per step, px; within catch height over the grille he is taken.
     ventColumnPx: 200,
-    ventPullReachPx: 50,
+    // Batch 137 (owner playtest 22:21, crossings.test): 50 left a 22 px run-up between R1's
+    // hanging fibre wall and the pull; 20 with the vent at 930 lets 90 of 92 px launch over it.
+    ventPullReachPx: 20,
     ventPullPx: 1.6,
     ventPullDownPx: 1.2,
     ventCatchPx: 30,
@@ -1427,7 +1438,8 @@ export const CONFIG = {
     sparkTellS: 0.6,
     sparkOnS: 0.5,
     sparkHalfW: 26,
-    sparkReachUpPx: 60,
+    // Batch 137: 60 left a 105 px drift window over R9's sparks; 45 gives 180 px.
+    sparkReachUpPx: 45,
     colWire: '#b8733f',
     colSparkTell: '#ffd27a',
     colSpark: '#bfe8ff',
@@ -3213,6 +3225,21 @@ export const CONFIG = {
     colFade: '#000000',
   },
 
+  // Batch 137 (owner 22:21 "the captions block sight", chose "fit to bar, bar grows"):
+  // caption size and place, from the game view's size on screen (main.ts layoutCaptions).
+  captions: {
+    // Font size: this share of the view's height on screen, within min and max, CSS px.
+    fontK: 0.024,
+    minFontPx: 12,
+    maxFontPx: 19,
+    // Line height as a share of the font size, and the lines a bar must hold.
+    lineK: 1.2,
+    lines: 2,
+    // Padding inside the caption box and the margin between it and the bar's edges, CSS px.
+    padPx: 2,
+    marginPx: 3,
+  },
+
   // Batch 134 (owner 2026-12-14 21:40 "add in a logo at the start of a stylish V in tune
   // with the game theme and a splashart menu"): src/core/intro.ts. Values are proposals.
   intro: {
@@ -3375,6 +3402,8 @@ export const STRINGS = {
   'n.tut.combo': 'Slash, slash, slash. Three in a row, and the third lands hardest.',
   'n.tut.heavy': 'Now hold Slash. He gathers himself, and the blow comes down heavy.',
   'n.tut.drift': 'Jump, and keep holding Jump. Dust does not fall like a stone. It drifts.',
+  // Batch 137 (owner 2026-12-14 22:21, approved): the cold open's jump lesson.
+  'n.tut.jump': 'Even the smallest dust can leave the ground. A tap of Jump, and he is airborne.',
   // Batch 29: tutorial lines for the T1 moves (decision 150 extended). Proposals.
   'n.tut.compress': 'Down, and Ability. He packs himself into a pellet, small enough for the smallest cracks.',
   'n.tut.step': 'With the pin in hand, press Ability. He darts straight through whatever stands in front.',

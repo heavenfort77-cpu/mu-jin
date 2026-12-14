@@ -53,7 +53,8 @@ describe('dust traps (batch 19, decision 142)', () => {
   });
 
   it('suction pulls a dustball beside the grille in; out of reach it is safe', () => {
-    const near = make(VENT + TR.ventHalfW + 30);
+    // Batch 137: inside the pull (ventPullReachPx is 20 now, was 50).
+    const near = make(VENT + TR.ventHalfW + TR.ventPullReachPx / 2);
     const far = make(VENT + TR.ventHalfW + TR.ventPullReachPx + 60);
     for (const m of [near, far]) {
       for (let i = 0; i < HZ * 4 && m.w.traps.state[0] !== TrapState.Active; i++) m.w.step(m.inp);

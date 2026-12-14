@@ -267,7 +267,8 @@ export const R1: RoomDef = {
   ),
   hazards: Float32Array.of(
     1350, FLOOR - 18, 220, 18,
-    2600, FLOOR - 18, 280, 18,
+    // Batch 137 (owner playtest 22:21): 280 wide left a 95 px drift window; 200 gives 175.
+    2600, FLOOR - 18, 200, 18,
   ),
   mites: Float32Array.of(
     470, 540, 610, 680,
@@ -311,7 +312,8 @@ export const R1: RoomDef = {
   caches: Float32Array.of(2120, FLOOR - 150, Gain.CacheR1),
   // A vent past the first sunbeam, and a tape snap under the high ledge, clear of the drift
   // landing after the first strip (proposals).
-  traps: Float32Array.of(890, 0, 2110, 1),
+  // Batch 137: the vent 890 -> 930, so its pull clears the hanging fibre wall's run-up.
+  traps: Float32Array.of(930, 0, 2110, 1),
   muGateX: -1,
   muTopSolid: -1,
   dockX: -1,
