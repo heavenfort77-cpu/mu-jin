@@ -18,7 +18,8 @@ test('narrator clips: files beside the page, each fetched once in the background
   expect(await page.locator('script[data-audio]').count()).toBe(0);
   await page.waitForFunction((n) => (window as unknown as W).__game.state().clipsFetched >= n, NARRATOR_KEYS.length, { timeout: 90_000 });
   const s = await st(page);
-  expect(s.clipsDecoded).toBe(3);
+  // Batch 138: four cold-open clips (n.open.*) are decoded at boot; the jump lesson is the fourth.
+  expect(s.clipsDecoded).toBe(4);
   expect(s.clipsFetchFailed).toBe(0);
   expect(asked.size).toBe(NARRATOR_KEYS.length);
   expect(Math.max(...asked.values())).toBe(1);
@@ -39,7 +40,8 @@ test('narrator clips: a blocked clip is retried once and the cold open plays on'
   await expect(page.locator('.caption.narrator')).toBeVisible({ timeout: 30_000 });
   await waitSteps(page, 60);
   const s = await st(page);
-  expect(s.clipsDecoded).toBe(2);
+  // The other three cold-open clips (batch 138: four in all).
+  expect(s.clipsDecoded).toBe(3);
   expect(tries).toBe(2);
   noErrors(errors.filter((e) => !e.includes('n.open.home') && !e.includes('ERR_FAILED')));
 });

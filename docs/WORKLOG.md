@@ -2654,3 +2654,5 @@ grows"; traps: floor vent, sparking wires, gaps drifted across; jump line approv
   and played as a clip 0 times in framework.spec (clipsPlayed 3 of 4, CI run 158 failed it):
   renamed n.tut.jump -> n.open.jump so it is decoded at boot with the cold open's lines;
   framework.spec expects 4 cold-open clips / proof: framework.spec "imu line" passes, 4 of 4.
+- CI run 159 (63b8580): narratorFiles.spec expected 3 boot-decoded clips (2 with one blocked);
+  the jump lesson is now the fourth n.open. clip: 4 and 3. Test-only commit.
