@@ -27,6 +27,36 @@ describe('save', () => {
     expect(b.data.flags['cableA']).toBe(1);
     expect(b.data.bench).toBe('hub');
   });
+  it('soft changes wait for the next write or flush (batch 140)', () => {
+    const st = new Mem();
+    const a = new SaveStore(st);
+    a.boot();
+    expect(a.flush()).toBe(false);
+    expect(a.writes).toBe(0);
+    a.data.flags['nar0'] = 5;
+    a.soft();
+    expect(a.dirty).toBe(true);
+    expect(st.m.has(CONFIG.save.storageKey)).toBe(false);
+    expect(a.flush()).toBe(true);
+    expect(a.dirty).toBe(false);
+    expect(a.writes).toBe(1);
+    expect(a.flush()).toBe(false);
+    a.data.flags['nar0'] = 7;
+    a.soft();
+    // A hard save carries the waiting change and clears the mark.
+    expect(a.write()).toBe(true);
+    expect(a.dirty).toBe(false);
+    const b = new SaveStore(st);
+    b.boot();
+    expect(b.data.flags['nar0']).toBe(7);
+  });
+  it('a failed write keeps the soft change waiting (batch 140)', () => {
+    const a = new SaveStore(new Broken());
+    a.boot();
+    a.soft();
+    expect(a.flush()).toBe(false);
+    expect(a.dirty).toBe(true);
+  });
   it('reports blocked or missing storage (decision 78) without throwing', () => {
     const a = new SaveStore(new Broken());
     expect(a.boot()).toBe(false);

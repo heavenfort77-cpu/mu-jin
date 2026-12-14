@@ -2665,3 +2665,28 @@ grows"; traps: floor vent, sparking wires, gaps drifted across; jump line approv
   rest of two caption lines and shrinks the view to make room (captionStripPx); the caption
   sits in bar plus strip / proof: captions.spec 4 of 4 incl. 780x273 (docBar 40); with batch
   138's code it fails at 780x273 (docBar 78).
+
+## Batch 140 (2026-12-15): the open items after the merge (owner 06:41 "solve the open portion")
+- cause: CI runs 161 (d6df2e8) and 162 (b187d82) each logged one long frame in Mu's fight
+  ("r1 mu4 off": 152.2 ms and 73.8 ms) with all of it in world.secMs[7] (parts
+  .../151.2/0.0 and .../73.4/0.0), the section that holds impact, leaveRemnant and narrate.
+  narrate's callback (world.onNarrate) wrote the save to localStorage whenever a narrator
+  "first" mask changed; doc.onSeen did the same in the hit section. Probe on b187d82 (Chrome,
+  setItem timed): 6 storage writes inside 3200 steps of the mu4 fight, 4 from onNarrate and 2
+  from doc.onSeen. Storage writes are synchronous. Not proven: that the write itself took the
+  74/152 ms on the runner (0.0-0.3 ms here); it is the only non-arithmetic call in that section /
+  removed by: SaveStore.soft() marks those two changes as waiting; they are written by the
+  next hard save (gains, rest, loadout, remnant: unchanged, decisions 73 and 75) or by flush()
+  on the pause menu, a room change under the fade, a hidden tab and pagehide / proof:
+  saveQuiet.spec (0 writes through 600 fight steps with a change waiting, 1 write on pause,
+  1 on hidden tab; with onNarrate's write put back it fails), save.test 2 new cases.
+- Not fixed, cause unknown: run 162 shard 1 "r1 stress off" 27.3 ms, all in arena.step
+  (rest=27.2), no event mark, seen once in runs 160-162. The same runs' blank-page control
+  was 24-27 fps (runner capped), so it stays "not proven" either way.
+- cause: the touch Pause button showed the menu title "Paused" (about 52 px of text in a
+  44 px box), and "Ability" (46.5 px) was wider than a button shrunk to 44 px by batch 138 /
+  removed by: the button shows a "II" mark with aria-label "Pause" (strings pause.button,
+  pause.buttonMark); button labels scale with the button (min(15px, --btn * 0.26)) / proof:
+  saveQuiet.spec "every touch button label fits" at 844x390 (failed before: Slash 39.7 of 40
+  with a 4 px margin, Ability 46.5 of 40).
+- Local: check 7 of 7 (unit 579), e2e saveQuiet + framework + touchBand + captions 25 of 25.

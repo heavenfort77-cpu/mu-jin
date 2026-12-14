@@ -111,6 +111,8 @@ let calibRounds = 0;
 let lastPerfLine = 0;
 let rotateBlock = false;
 let throwOnce = false;
+// Batch 140: world.roomChanges at the last soft-save flush.
+let flushRoomChanges = 0;
 
 const ui = new Ui(root, {
   resume: () => setMenu(false),
@@ -184,7 +186,8 @@ world.onGain = (key) => {
 };
 world.doc.onSeen = () => {
   world.doc.store(save.data.flags);
-  save.write();
+  // Batch 140: soft, like the narrator's firsts (called from the world step).
+  save.soft();
 };
 world.onMuLine = (key) => {
   speech.say(Speaker.Mu, key, gameTime);
@@ -220,7 +223,9 @@ world.onNarrate = (key) => {
     f['nar1'] = m1;
     f['nar2'] = m2;
     f['nar3'] = m3;
-    save.write();
+    // Batch 140: a soft change. This runs inside the world step (often mid-fight) and a
+    // storage write is synchronous; it goes out with the next save or flush.
+    save.soft();
   }
 };
 
@@ -332,6 +337,8 @@ function setMenu(on: boolean): void {
   menuOpen = on;
   ui.showPause(on);
   syncPause();
+  // Batch 140: soft save changes go out while the simulation is stopped.
+  if (on) save.flush();
 }
 
 function checkOrientation(): void {
@@ -628,6 +635,11 @@ function step(dt: number): void {
     const ftP = performance.now();
     ftWorldMs += ftP - ftW;
     markEvents(ftP);
+    // Batch 140: soft save changes go out on a room change, under the fade's black.
+    if (world.roomChanges !== flushRoomChanges) {
+      flushRoomChanges = world.roomChanges;
+      save.flush();
+    }
     // The Ability button shows once a weapon gives a move (decision 50); DOM write on change only.
     const abilityOn = world.abilityOwned();
     if (abilityOn !== input.abilityVisible) input.setAbilityVisible(abilityOn);
@@ -1020,6 +1032,11 @@ document.addEventListener('visibilitychange', () => {
   hidden = document.hidden;
   if (!hidden) arena.bake.probeAll();
   syncPause();
+  // Batch 140: soft save changes go out when the tab is hidden (phones often never fire pagehide).
+  if (hidden) save.flush();
+});
+window.addEventListener('pagehide', () => {
+  save.flush();
 });
 
 let resizeTimer = 0;
@@ -1333,6 +1350,9 @@ const game = {
     return save.write();
   },
   flags: () => ({ ...save.data.flags }),
+  // Batch 140 (read-only): storage writes done, and whether a soft change is waiting.
+  saveWrites: () => save.writes,
+  saveDirty: () => save.dirty,
   saveCode: () => save.code(),
   loadCode: (c: string) => save.loadCode(c),
   newGame: () => save.clear(),

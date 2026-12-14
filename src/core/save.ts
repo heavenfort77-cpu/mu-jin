@@ -119,6 +119,11 @@ export class SaveStore {
   data: SaveData = freshSave();
   // False when the boot probe failed: the game shows the save.failed notice (decision 78).
   available = false;
+  // Batch 140: true while a soft change (a narrator first, a field-guide sighting) waits for
+  // the next write; storage is synchronous, so those never write in the middle of play.
+  dirty = false;
+  // Storage writes done (read by tests: flat through a fight).
+  writes = 0;
   private readonly storage: StorageLike | null;
 
   constructor(storage: StorageLike | null) {
@@ -152,10 +157,24 @@ export class SaveStore {
     if (this.storage === null || !this.available) return false;
     try {
       this.storage.setItem(CONFIG.save.storageKey, JSON.stringify(this.data));
+      this.writes++;
+      this.dirty = false;
       return true;
     } catch {
       return false;
     }
+  }
+
+  // A change that can wait (batch 140): kept in data, written by the next write() or flush().
+  soft(): void {
+    this.dirty = true;
+  }
+
+  // Writes waiting soft changes. Call where no play frame can be hurt: the pause menu, a
+  // room change under the fade, a hidden or closing tab. Returns true if it wrote.
+  flush(): boolean {
+    if (!this.dirty) return false;
+    return this.write();
   }
 
   code(): string {

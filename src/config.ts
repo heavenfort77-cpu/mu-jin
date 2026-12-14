@@ -3355,6 +3355,8 @@ export const STRINGS = {
   'save.codeLoaded': 'Save code loaded.',
   'save.copied': 'Save code copied.',
   'pause.title': 'Paused',
+  'pause.button': 'Pause',
+  'pause.buttonMark': 'II',
   'pause.resume': 'Resume',
   'pause.copyCode': 'Copy save code',
   'pause.loadCode': 'Load save code',

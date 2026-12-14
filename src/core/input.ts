@@ -222,15 +222,17 @@ export class Input {
     this.button(pad, 'btn-slash', A.Slash, 'Slash');
     this.abilityEl = this.button(pad, 'btn-ability', A.Ability, 'Ability');
     this.button(pad, 'btn-heal', A.Heal, 'Heal');
-    this.button(root, 'btn-pause', A.Pause, str('pause.title'));
+    // Batch 140: the button names its action with a short mark that fits its 44 px box
+    // (it showed the menu's title, "Paused", wider than the box).
+    this.button(root, 'btn-pause', A.Pause, str('pause.button'), str('pause.buttonMark'));
     this.setAbilityVisible(this.abilityVisible);
   }
 
-  private button(parent: HTMLElement, cls: string, a: number, label: string): HTMLElement {
+  private button(parent: HTMLElement, cls: string, a: number, label: string, shown: string = label): HTMLElement {
     const b = make('div', 'btn ' + cls, parent);
     b.setAttribute('aria-label', label);
     // Visible name on the button (decision 149): set once here, drawn by CSS.
-    b.setAttribute('data-label', label);
+    b.setAttribute('data-label', shown);
     b.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       capture(b, e.pointerId);
