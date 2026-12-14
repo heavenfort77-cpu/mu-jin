@@ -1156,7 +1156,8 @@ export const CONFIG = {
     turretK: 2,
     // Batch 124 (owner 2026-12-14 15:09, option B): the turret counts turretK only while Mu sits
     // at its dock (the dock pause, n.mu.hint.dock: "Its crown most of all"); otherwise it counts
-    // as the body. Off: the turret always counts turretK.
+    // as the body. Off: the turret always counts turretK. Owner 15:25, on the batch 124 numbers:
+    // "expert so better is fine" (the deck stays faster than the floor for experts).
     turretDockOnly: true,
     // Heat per phase (the full bar is this times the phases), and venting, per s.
     // Batch 118b (owner 2026-12-14 12:58: "a 5 min boss fight is too long", lower for all): 50,
