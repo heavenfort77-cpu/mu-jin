@@ -1615,6 +1615,14 @@
   "spoken": "The predator retreats to drink. Even gods must recharge.",
   "take": "K"
  },
+ "n.mu.hint.flick": {
+  "pitch_spread_st": 4.08,
+  "seconds": 5.78,
+  "seed": 6,
+  "sig": "7184f44b7b4a",
+  "spoken": "The archerfish spits at prey that holds still. When the side brush rises, grit is coming: keep moving.",
+  "take": "K"
+ },
  "n.mu.intro": {
   "pitch_spread_st": 2.95,
   "seconds": 5.5,
@@ -1653,6 +1661,14 @@
   "seed": 6,
   "sig": "69a6205a48a7",
   "spoken": "The beetle cannot outrun the shrew. The beetle digs in, shell first, and the shrew breaks a tooth.",
+  "take": "K"
+ },
+ "n.mu.prey.crown": {
+  "pitch_spread_st": 3.96,
+  "seconds": 5.3,
+  "seed": 6,
+  "sig": "cfecf0320e69",
+  "spoken": "A lion lowers its guard to feed. Struck at the dock, the machine's crown takes twice the heat.",
   "take": "K"
  },
  "n.mu.prey.flank": {
@@ -2743,6 +2759,14 @@
   "spoken": "Wearing the whole set, with Static full, hold Ability. The spark leaps from foe to foe.",
   "take": "K"
  },
+ "n.tut.charge": {
+  "pitch_spread_st": 3.72,
+  "seconds": 5.64,
+  "seed": 8,
+  "sig": "72f595e2f116",
+  "spoken": "With the thimble in hand, press Ability. He charges, shell first, into whatever stands there.",
+  "take": "K"
+ },
  "n.tut.combo": {
   "pitch_spread_st": 4.2,
   "seconds": 4.73,
@@ -2799,12 +2823,28 @@
   "spoken": "Now hold Slash. He gathers himself, and the blow comes down heavy.",
   "take": "K"
  },
+ "n.tut.slam": {
+  "pitch_spread_st": 3.67,
+  "seconds": 4.87,
+  "seed": 6,
+  "sig": "54c77fe66c47",
+  "spoken": "In the air, Down and Ability. A pellet drops like a stone, and lands like one.",
+  "take": "K"
+ },
  "n.tut.slash": {
   "pitch_spread_st": 3.41,
   "seconds": 4.73,
   "seed": 7,
   "sig": "2e2a5c6efb93",
   "spoken": "To survive here, the young dust must strike. Slash, and the needle flicks out.",
+  "take": "K"
+ },
+ "n.tut.static": {
+  "pitch_spread_st": 3.34,
+  "seconds": 5.4,
+  "seed": 4,
+  "sig": "339b651e33e2",
+  "spoken": "Carpet and wall slides charge his fluff. Slash just after a wall-jump, and the static bites.",
   "take": "K"
  },
  "n.tut.step": {

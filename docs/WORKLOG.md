@@ -2468,3 +2468,10 @@ jump, wall-jump, drift). Gaps found and filled (presets are proposals in CONFIG.
 - Owner 15:18 "do it": n.mu.hint.flick, n.tut.charge, n.tut.slam, n.tut.static (proposals,
   browser voice); n.mu.prey.crown kept. Proof: commit 5909dc7; teach.test 7/7, each trigger
   mutation-checked; unit 541 pass, 9 known fail; build, single file, secret scan PASS.
+
+## Batch 126: Edwin voices the five new lines (2026-12-14, session 28)
+- n.mu.prey.crown, n.mu.hint.flick, n.tut.charge, n.tut.slam, n.tut.static: Phonon Edwin
+  take K, 8 seeds, 32 kbps (4.9-5.8 s each). 361 of 367 lines voiced. Still browser voice,
+  never rendered: n.mu.hint.see/fall/dock/ride, n.mu.prey.outlast/warm (no manifest entry).
+  / proof: narration, speech, teach 55/55; unit 541 pass, 9 known fail; banned words,
+  typecheck, hotcheck, build, single file (458.4 kB), secret scan PASS; 361 mp3 in dist.
