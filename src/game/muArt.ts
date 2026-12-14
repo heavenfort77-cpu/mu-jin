@@ -62,7 +62,25 @@ export class MuLook {
   intake = 0;
   intakeGlow = false;
   plug = false;
+  // Batch 117b: the rear vent grille choked by a grille hit (glows).
+  choked = false;
 }
+
+// Batch 117b: the approved art's vent grille slat v while choked (CONFIG.rogue.muVentU, in
+// bakeMuBody's units): left x, top y, width, height into out.
+const VU = 700;
+export function ventSlat(bx: number, top: number, face: number, v: number, out: Float32Array): void {
+  const u = CONFIG.rogue.muVentU;
+  const k = C.muW / VU;
+  // From the front end (unit x 10) to the slat's near and far x, px.
+  const a = (u[0]! - 10) * k;
+  const w = u[2]! * k;
+  out[0] = face < 0 ? bx - C.muW / 2 + a : bx + C.muW / 2 - a - w;
+  out[1] = top + (u[1]! - 98 + v * u[4]!) * k;
+  out[2] = w;
+  out[3] = u[3]! * k;
+}
+const slat = new Float32Array(4);
 
 // @hot
 // Mu with its body centred on x, wheels on floorY. Draws only inside the body's box (plus
@@ -99,6 +117,16 @@ export function drawMuBody(ctx: CanvasRenderingContext2D, x: number, floorY: num
     calls += drawMuFx(ctx, fx, bx, top, floorY, face, lensX, lensY, k);
     ctx.restore();
     return calls;
+  }
+  const R = CONFIG.rogue;
+  if (k.choked && R.muGrilleOn && R.muGrilleDrawOn) {
+    // Batch 117b: the vent grille glows while a grille hit chokes it.
+    ctx.fillStyle = R.colGrilleChoked;
+    for (let v = 0; v < R.muVentU[5]!; v++) {
+      ventSlat(bx, top, face, v, slat);
+      ctx.fillRect(slat[0]!, slat[1]!, slat[2]!, slat[3]!);
+    }
+    calls += R.muVentU[5]!;
   }
   ctx.fillStyle = k.lensRed ? C.colLensTell : C.colLens;
   ctx.beginPath();
@@ -142,6 +170,14 @@ export function drawMuBody(ctx: CanvasRenderingContext2D, x: number, floorY: num
 function drawMuFx(ctx: CanvasRenderingContext2D, a: FeltArt, bx: number, top: number, floorY: number, face: number, lensX: number, lensY: number, k: MuLook): number {
   const lr = C.lensR + 2;
   let calls = a.drawKitBox(ctx, k.lensRed ? Kit.MuLensRed : Kit.MuLens, lensX - lr, lensY - lr, lr * 2, lr * 2);
+  const R = CONFIG.rogue;
+  if (k.choked && R.muGrilleOn && R.muGrilleDrawOn) {
+    // Batch 117b: the vent grille glows in the intake's lit felt while a grille hit chokes it.
+    for (let v = 0; v < R.muVentU[5]!; v++) {
+      ventSlat(bx, top, face, v, slat);
+      calls += a.drawKitBox(ctx, Kit.MuIntakeGlow, slat[0]!, slat[1]!, slat[2]!, slat[3]!);
+    }
+  }
   if (k.slit) calls += a.drawKitBox(ctx, Kit.MuSlit, bx + face * C.turretOffPx + k.slitOff - T.muSlitW / 2, top - C.turretH * 0.7 - 1, T.muSlitW, C.turretH * 0.3 + 2);
   if (k.intake > 0) {
     const w = M.intakeW * k.intake;

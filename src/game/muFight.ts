@@ -150,6 +150,9 @@ export class MuFight {
   clogs = 0;
   // Batch 117a: dashes blocked and suctions braced by a shield charge.
   shieldBlocks = 0;
+  // Batch 117b: grille hits; steps left with the vent choked.
+  grilleHits = 0;
+  ventStopT = 0;
   // Batch 117a: the current dash is a recoil from a block (it ends without a rest).
   private recoil = false;
   pelletHeld = 0;
@@ -523,6 +526,11 @@ export class MuFight {
 
   private vent(): void {
     if (this.state === MuMove.Overheat) return;
+    // Batch 117b: a grille hit chokes the vent.
+    if (this.ventStopT > 0) {
+      this.ventStopT--;
+      return;
+    }
     const f = this.floor();
     this.heat -= U.ventPerS / HZ;
     if (this.heat < f) this.heat = f;
@@ -543,9 +551,21 @@ export class MuFight {
     this.hitBy = id;
     if (onTurret) this.turretHits++;
     else this.bodyHits++;
-    const back = crit > 0 && (this.x - fromX) * this.dir > 0;
+    let back = crit > 0 && (this.x - fromX) * this.dir > 0;
+    // Batch 117b (the Rogue's Way): with the grille on, only a hit on the rear grille is a back
+    // hit; it chokes the vent.
+    const R = CONFIG.rogue;
+    if (back && R.muGrilleOn) {
+      const gx = this.x - this.dir * (C.muW / 2 - R.muGrillePx / 2);
+      back = !onTurret && b[0]! < gx + R.muGrillePx / 2 && b[0]! + b[2]! > gx - R.muGrillePx / 2;
+      if (back) {
+        this.grilleHits++;
+        this.ventStopT = Math.round(R.muVentStopS * HZ);
+      }
+    }
     if (back) this.crits++;
-    this.addHeat((back ? n + crit : n) * U.heatPerHit * (onTurret ? U.turretK : 1));
+    const extra = back && R.muGrilleOn ? R.muGrilleHits : 0;
+    this.addHeat((back ? n + crit + extra : n) * U.heatPerHit * (onTurret ? U.turretK : 1));
     return true;
   }
 
@@ -858,6 +878,7 @@ export class MuFight {
     if (s === MuMove.SpotTell) k.brush = Math.min(1, this.t / (this.spotTellSteps * 0.5));
     else if (s === MuMove.Spot) k.brush = this.spotFlare() ? 1 : 0.3;
     k.hot = s === MuMove.Overheat ? 1 : 0;
+    k.choked = this.ventStopT > 0;
     const x = this.px + (this.x - this.px) * alpha;
     calls += drawMuBody(ctx, x, room.floorY, k);
     // Batch 110: felt grit, bristle and air in the same places when the kit is baked.

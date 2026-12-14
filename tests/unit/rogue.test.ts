@@ -198,17 +198,19 @@ describe('Rogue gear (batch 27)', () => {
     expect(hp - m.hp).toBe(3);
     expect(wd.crits).toBe(1);
     // Mu: a hit on its back (it faces away from him) heats it more (GDD 6: backstab the filter).
+    // Batch 117b: on the grille end of its body (its rear quarter), where he lands from behind.
     const mu = new MuFight(1920, 540);
     mu.on = true;
     mu.state = MuMove.Idle;
     mu.x = 600;
     mu.dir = 1;
     const fy = 460;
-    const mb = Float32Array.of(560, fy - 40, 20, 30);
-    mu.hitBox(mb, 1, 1, fy, 1, 500);
+    const rear = mu.x - CONFIG.coldOpen.muW / 2;
+    const mb = Float32Array.of(rear + 10, fy - 40, 20, 30);
+    mu.hitBox(mb, 1, 1, fy, 1, rear - 20);
     const back = mu.heat;
     mu.dir = -1;
-    mu.hitBox(mb, 2, 1, fy, 1, 500);
+    mu.hitBox(mb, 2, 1, fy, 1, rear - 20);
     expect(back).toBeCloseTo(2 * (mu.heat - back));
     expect(mu.crits).toBe(1);
   });

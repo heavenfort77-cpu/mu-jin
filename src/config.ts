@@ -1579,6 +1579,24 @@ export const CONFIG = {
     colWire: '#c8743a',
   },
   rogue: {
+    // Batch 117b (owner 2026-12-14: each Way heats Mu its own way; the Rogue backstabs the
+    // filter): the grille end of Mu's body (its rear quarter, with the approved art's vent
+    // grille) is the target. A back hit (the Rogue's crit) counts only there, and it chokes the
+    // vent: no venting for muVentStopS. Switch (off: any hit behind its middle is a back hit,
+    // as before).
+    muGrilleOn: true,
+    // The grille end's width at the body's rear, px (it takes in the painted grille, 251 to
+    // 377 px behind Mu's middle).
+    muGrillePx: 320,
+    // No venting for this long after a grille hit, s.
+    muVentStopS: 3,
+    // Extra needle-hits per grille hit, on top of the crit (proposal 0: tuned by bots).
+    muGrilleHits: 0,
+    // While choked the approved art's vent grille glows (proposal, waits for approval): its 6
+    // slats in bakeMuBody's units (700 wide from the front end at x 10, lid top y 98).
+    muGrilleDrawOn: true,
+    muVentU: [520, 146, 80, 5, 10, 6],
+    colGrilleChoked: 'rgba(255,150,90,0.75)',
     // Safety Pin stab: reach added to each Needle swing, px (a thin, long stab).
     stabReachPx: 14,
     // Safety Pin stab: thickness added to each Needle swing, px (negative is thinner).
@@ -3357,6 +3375,8 @@ export const STRINGS = {
   'n.mu.prey.outlast': 'Prey rarely wins by force. It wins by making the hunter spend itself, lunge after lunge.',
   'n.mu.prey.warm': 'Every lunge that closes on empty air costs the hunter. This one is running warm.',
   // Batch 117a (the Knight's Way, proposal): played once, at the first shield block or brace.
+  // Batch 117b (the Rogue's Way, proposal): played once, at the first choked vent.
+  'n.mu.prey.flank': 'A hunter guards its jaws, not its back. The small ones learn where it breathes.',
   'n.mu.prey.brace': 'The beetle cannot outrun the shrew. So it sets its shell, and lets the shrew break its teeth.',
   'n.mu.hint.ride': 'Dust on the floor is swept away. Dust in the air is pushed along, onto the bumper.',
   'n.ast.land': 'He lands. On the floor. Where the floor was. Astonishing.',
