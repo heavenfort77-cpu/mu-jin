@@ -2475,3 +2475,9 @@ jump, wall-jump, drift). Gaps found and filled (presets are proposals in CONFIG.
   never rendered: n.mu.hint.see/fall/dock/ride, n.mu.prey.outlast/warm (no manifest entry).
   / proof: narration, speech, teach 55/55; unit 541 pass, 9 known fail; banned words,
   typecheck, hotcheck, build, single file (458.4 kB), secret scan PASS; 361 mp3 in dist.
+
+## Batch 127: Edwin voices the six unrendered Mu lines (2026-12-14, session 28)
+- Owner 15:43 "yea": n.mu.hint.see/fall/dock/ride, n.mu.prey.outlast/warm, take K, 8 seeds,
+  32 kbps (4.4-5.4 s each). 367 of 367 narrator lines voiced; none uses the browser voice.
+  / proof: unit 541 pass, 9 known fail; banned words, typecheck, hotcheck, build, single
+  file (458.5 kB), secret scan PASS; 367 mp3 in dist.

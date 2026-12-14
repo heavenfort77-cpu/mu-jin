@@ -1615,12 +1615,44 @@
   "spoken": "The predator retreats to drink. Even gods must recharge.",
   "take": "K"
  },
+ "n.mu.hint.dock": {
+  "pitch_spread_st": 3.4,
+  "seconds": 4.49,
+  "seed": 7,
+  "sig": "996720c95196",
+  "spoken": "When the machine returns to feed, it holds very still. Its crown most of all.",
+  "take": "K"
+ },
+ "n.mu.hint.fall": {
+  "pitch_spread_st": 3.95,
+  "seconds": 5.14,
+  "seed": 7,
+  "sig": "29ed19748ffd",
+  "spoken": "Dust that falls from above settles where no brush can reach. On the machine itself, for instance.",
+  "take": "K"
+ },
  "n.mu.hint.flick": {
   "pitch_spread_st": 4.08,
   "seconds": 5.78,
   "seed": 6,
   "sig": "7184f44b7b4a",
   "spoken": "The archerfish spits at prey that holds still. When the side brush rises, grit is coming: keep moving.",
+  "take": "K"
+ },
+ "n.mu.hint.ride": {
+  "pitch_spread_st": 3.77,
+  "seconds": 4.46,
+  "seed": 3,
+  "sig": "33aa121b3d2a",
+  "spoken": "Dust on the floor is swept away. Dust in the air is pushed along, onto the bumper.",
+  "take": "K"
+ },
+ "n.mu.hint.see": {
+  "pitch_spread_st": 3.43,
+  "seconds": 4.39,
+  "seed": 1,
+  "sig": "f5c8e7b79194",
+  "spoken": "The machine reads the floor in red light. Above its own crown, it sees nothing.",
   "take": "K"
  },
  "n.mu.intro": {
@@ -1679,6 +1711,14 @@
   "spoken": "A hunter guards the jaws, not the back. The small ones learn where the hunter breathes.",
   "take": "K"
  },
+ "n.mu.prey.outlast": {
+  "pitch_spread_st": 3.42,
+  "seconds": 5.4,
+  "seed": 1,
+  "sig": "23e96b8741cf",
+  "spoken": "Prey rarely wins by force. It wins by making the hunter spend itself, lunge after lunge.",
+  "take": "K"
+ },
  "n.mu.prey.shock": {
   "pitch_spread_st": 3.09,
   "seconds": 5.93,
@@ -1701,6 +1741,14 @@
   "seed": 5,
   "sig": "df7486566654",
   "spoken": "A shell stops teeth, not the current behind. While cords feed the hunter, even the beetle jumps.",
+  "take": "K"
+ },
+ "n.mu.prey.warm": {
+  "pitch_spread_st": 3.25,
+  "seconds": 4.44,
+  "seed": 6,
+  "sig": "1c2ed6651ce4",
+  "spoken": "Every lunge that closes on empty air costs the hunter. This one is running warm.",
   "take": "K"
  },
  "n.nest.first": {
