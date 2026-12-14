@@ -70,6 +70,8 @@ export const NL = {
   MuPreySurge: 106,
   // Batch 124: the first turret hit during a dock pause (the turret counts double then).
   MuPreyCrown: 107,
+  // Batch 125: the teach gaps (Mu's flick tell; shield charge, pellet slam, Static).
+  MuHintFlick: 108, TutCharge: 109, TutSlam: 110, TutStatic: 111,
 } as const;
 
 export const LINES: readonly NLine[] = [
@@ -181,6 +183,10 @@ export const LINES: readonly NLine[] = [
   line('n.mu.prey.shock'),
   line('n.mu.prey.surge'),
   line('n.mu.prey.crown'),
+  line('n.mu.hint.flick'),
+  line('n.tut.charge', false, N.tutRepeatS),
+  line('n.tut.slam', false, N.tutRepeatS),
+  line('n.tut.static', false, N.tutRepeatS),
 ];
 
 // Documentary sequences (decision 146): setup, tension, payoff, tied to play. Three variants
@@ -209,6 +215,7 @@ export const SEQ_LINES: readonly (readonly (readonly StringKey[])[])[] = SEQ_NAM
 const TUT: readonly number[] = [
   NL.TutSlash, NL.TutCombo, NL.TutHeavy, NL.TutDrift, NL.TutCompress, NL.TutStep, NL.TutFlurry,
   NL.TutDash, NL.TutBlink, NL.TutChain, NL.TutFlip, NL.TutBeam,
+  NL.TutCharge, NL.TutSlam, NL.TutStatic,
 ];
 // Scene-setting lines added after the first block (batch 29) go with it.
 // Batch 61: a bug death goes with the other deaths, first (one death marks one line).
@@ -847,6 +854,8 @@ export class Narration {
     if (m.on && m.turretHits === 0 && (hint === 1 || hint === 2) && this.muFightT % (N.muHintS * HZ) === 0) this.mark(hint === 1 ? NL.MuHintSee : NL.MuHintFall);
     if (m.on && m.atDock) this.mark(NL.MuHintDock);
     if (m.on && m.dockTurretHits > 0) this.mark(NL.MuPreyCrown);
+    // Batch 125: after the first flick (the narrator is quiet during the tell itself).
+    if (m.on && m.flicks > 0) this.mark(NL.MuHintFlick);
     if (m.on && m.state === MuMove.Dash && w.player.hurts > this.muHurts && w.player.cause === Cause.Mu) this.mark(NL.MuHintRide);
     this.muHurts = w.player.hurts;
     // Batch 116 (outlast): after three missed lunges; once the misses alone reach half a phase.
@@ -949,6 +958,11 @@ export class Narration {
       this.tut(NL.TutChain, p.mageFull && p.arcs === 0, p.arcs > 0);
       this.tut(NL.TutFlip, p.weapon === Weapon.Lens && p.pips > 0 && p.flips === 0, p.flips > 0);
       this.tut(NL.TutBeam, p.archerFull && p.beams === 0, p.beams > 0);
+      // Batch 125: the shield charge with the thimble in hand; the slam in the air once the
+      // fold is known; Static once there is enough for a pounce. Each until first used.
+      this.tut(NL.TutCharge, p.weapon === Weapon.Shield && p.charges === 0, p.charges > 0);
+      this.tut(NL.TutSlam, folded && p.slams === 0 && !p.onGround && p.vy > 0, p.slams > 0);
+      this.tut(NL.TutStatic, p.cling && p.static >= CONFIG.stat.pounceCost && p.pounces === 0, p.pounces > 0);
     }
     if (p.barrierSoaks > this.soaks && this.soaks === 0) this.mark(NL.RobeFirst);
     this.soaks = p.barrierSoaks;

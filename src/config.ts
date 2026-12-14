@@ -3421,6 +3421,12 @@ export const STRINGS = {
   'n.mu.hint.dock': 'When the machine returns to feed, it holds very still. Its crown most of all.',
   // Batch 124 (owner 2026-12-14 15:09: every new skill or tell is taught or hinted by the
   // narrator): once, at the first turret hit during a dock pause. Proposal (browser voice).
+  // Batch 125 (owner 2026-12-14 15:18 "do it": lines for the batch 124 teach gaps).
+  // Proposals (browser voice until approved and voiced).
+  'n.mu.hint.flick': 'The archerfish spits at prey that holds still. When the side brush rises, grit is coming: keep moving.',
+  'n.tut.charge': 'With the thimble in hand, press Ability. He charges, shell first, into whatever stands there.',
+  'n.tut.slam': 'In the air, Down and Ability. A pellet drops like a stone, and lands like one.',
+  'n.tut.static': 'Carpet and wall slides charge his fluff. Slash just after a wall-jump, and the static bites.',
   'n.mu.prey.crown': 'A lion lowers its guard to feed. Struck at the dock, the machine\'s crown takes twice the heat.',
   // Batch 116 (owner 2026-12-14: "narrator to drop hint like documentary on how prey defeat
   // predator"): outlast field notes (proposals).

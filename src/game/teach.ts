@@ -12,6 +12,7 @@ export const TEACH: Readonly<Record<string, readonly StringKey[]>> = {
   'mu.SpotTell': ['n.mu.phase4'],
   'mu.Dock': ['n.mu.dock', 'n.mu.hint.dock', 'n.mu.prey.crown'],
   'mu.Clog': ['n.mu.clog'],
+  'mu.FlickTell': ['n.mu.hint.flick'],
   // Player skills.
   'player.startSlash': ['n.tut.slash', 'n.tut.combo'],
   'player.stepCharge': ['n.tut.heavy'],
@@ -28,16 +29,15 @@ export const TEACH: Readonly<Record<string, readonly StringKey[]>> = {
   'player.stepBeam': ['n.tut.beam'],
 
   'player.stepHeal': ['n.seq.heal.setup.1'],
+  'player.shieldCharge': ['n.tut.charge'],
+  'player.slamLand': ['n.tut.slam'],
+  'player.stepStatic': ['n.tut.static'],
 };
 
 // Known gaps from the batch 124 audit: no narrator line teaches these yet. Each needs an
 // owner-approved line; the test fails once a gap gets an entry above and stays listed here.
-export const TEACH_GAPS: readonly string[] = [
-  'mu.FlickTell',
-  'player.shieldCharge',
-  'player.slamLand',
-  'player.stepStatic',
-];
+// Batch 125: all four got lines; the list stays for the next gap found.
+export const TEACH_GAPS: readonly string[] = [];
 
 // Player methods that are not skills: plumbing called by the skills above, and the warm-air
 // updraft (a place in the world, not a button; n.skip.duct and the room lines show it).
