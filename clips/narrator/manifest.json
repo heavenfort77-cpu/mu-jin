@@ -2943,7 +2943,7 @@
   "spoken": "Now hold Slash. He gathers himself, and the blow comes down heavy.",
   "take": "K"
  },
- "n.tut.jump": {
+ "n.open.jump": {
   "pitch_spread_st": 3.78,
   "seconds": 4.68,
   "seed": 4,

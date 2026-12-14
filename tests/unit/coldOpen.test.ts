@@ -76,8 +76,8 @@ describe('cold open (box prototype)', () => {
   it('narrator: 15 s gap before the predator line (decision 119); the imu line follows it within 3 s of its end', () => {
     const r = run(idle);
     // Batch 137: an idle player also hears the jump lesson once (its own test: teachEarly).
-    expect(r.log.lines.filter((l) => l.text === key('n.tut.jump')).length).toBe(1);
-    const n = r.log.lines.filter((l) => l.sp === 1 && l.text !== key('n.tut.jump'));
+    expect(r.log.lines.filter((l) => l.text === key('n.open.jump')).length).toBe(1);
+    const n = r.log.lines.filter((l) => l.sp === 1 && l.text !== key('n.open.jump'));
     expect(n.length).toBe(3);
     expect(n[1]!.t - n[0]!.t).toBeGreaterThanOrEqual(CONFIG.speech.narratorMinGapS);
     // The closing pair is one scripted beat: no long silence between them (owner play, 2026-12-12).

@@ -229,7 +229,9 @@ input.attach(root, touch);
 
 const tierParam = params.get('tier');
 if (tierParam === 'desktop' || tierParam === 'phone') view.lock(tierParam as Rung, Number(params.get('pr') ?? '1.5'));
+view.touch = touch;
 view.fit();
+layoutControls();
 layoutCaptions();
 
 if (!save.boot() && !sandboxWarden && !sandboxCompress && !sandboxRogue && !sandboxMu3 && !sandboxMu4 && !sandboxDash && !sandboxMage && !sandboxFlea && !sandboxRoach) ui.showNotice(str('save.failed'), 0, 8);
@@ -1026,11 +1028,25 @@ window.addEventListener('resize', () => {
   resizeTimer = window.setTimeout(() => {
     const before = view.backingScale;
     view.fit();
+    layoutControls();
     layoutCaptions();
     if (view.backingScale !== before && phase !== 'tap') rebake();
     checkOrientation();
   }, 120);
 });
+
+// Batch 138: the button diamond at the view's scale for it (view.btnK), inside the band the
+// view leaves free on the right of a touch screen. Load and resize only.
+function layoutControls(): void {
+  const I = CONFIG.input;
+  const k = view.btnK;
+  const st = document.documentElement.style;
+  st.setProperty('--jump', Math.round(I.jumpButtonPx * k) + 'px');
+  st.setProperty('--btn', Math.round(I.buttonPx * k) + 'px');
+  st.setProperty('--d-gap', Math.round(I.diamondGapPx * k) + 'px');
+  const m = view.bandPx > 0 ? Math.min(I.diamondMarginPx, Math.max(I.bandMarginPx, (view.bandPx - (I.buttonPx * 2 + I.jumpButtonPx + I.diamondGapPx * 2) * k) / 2)) : I.diamondMarginPx;
+  st.setProperty('--d-margin', Math.round(m) + 'px');
+}
 
 // Batch 137 (owner playtest 22:21, "the captions block sight"; chose "fit to bar, bar grows"):
 // captions are sized to the game view and sit inside its letterbox bars, the narrator's in the

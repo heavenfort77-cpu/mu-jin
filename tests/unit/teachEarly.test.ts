@@ -36,7 +36,7 @@ function coldOpen(jumpAtS: number) {
     c.step(inp, DT, now);
     sp.update(now);
   }
-  return lines.filter((l) => l.text === STRINGS['n.tut.jump']);
+  return lines.filter((l) => l.text === STRINGS['n.open.jump']);
 }
 
 describe('jump and drift are taught before they are needed (batch 137)', () => {

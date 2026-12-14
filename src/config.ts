@@ -113,6 +113,9 @@ export const CONFIG = {
     diamondGapPx: 10,
     // Margin of the diamond from the screen's right and bottom edges, in CSS px.
     diamondMarginPx: 24,
+    // Batch 138: on touch screens the diamond sits in a band right of the view, this far
+    // from the band's edges, CSS px (the margin above shrinks to it when the band is tight).
+    bandMarginPx: 8,
     // Hold time in s before Slash becomes the signature (GDD 3).
     slashHoldS: 0.35,
   },
@@ -537,8 +540,9 @@ export const CONFIG = {
     heatBinPx: 48,
     // Seconds of play before Mu rolls in.
     muArriveS: 13,
-    // Batch 137 (owner 22:21 "no explanation on jump", line approved): the jump lesson n.tut.jump
-    // this many s into the rest, once the home line is over, if he has not jumped.
+    // Batch 137 (owner 22:21 "no explanation on jump", line approved): the jump lesson
+    // n.open.jump this many s into the rest, once the home line is over, if he has not jumped.
+    // An n.open. key, so its clip is decoded at boot with the cold open's other lines.
     jumpLineS: 7.5,
     // Pause after each beat before the next, s.
     beatGapS: 1.2,
@@ -2692,6 +2696,10 @@ export const CONFIG = {
     cardText: '#f4ecdf',
     cardDim: 'rgba(244,236,223,0.85)',
     scalePx: 80,
+    // Batch 138: the scale bar and label need this much under the creature's feet, px; with
+    // less above the bottom letterbox bar they hang under the card, this far below it.
+    scaleUnderPx: 46,
+    scaleCardGapPx: 14,
   },
 
   // Batch 21: the narrator through play (decisions 116-122, 140, 141; script locked by the owner
@@ -3403,7 +3411,7 @@ export const STRINGS = {
   'n.tut.heavy': 'Now hold Slash. He gathers himself, and the blow comes down heavy.',
   'n.tut.drift': 'Jump, and keep holding Jump. Dust does not fall like a stone. It drifts.',
   // Batch 137 (owner 2026-12-14 22:21, approved): the cold open's jump lesson.
-  'n.tut.jump': 'Even the smallest dust can leave the ground. A tap of Jump, and he is airborne.',
+  'n.open.jump': 'Even the smallest dust can leave the ground. A tap of Jump, and he is airborne.',
   // Batch 29: tutorial lines for the T1 moves (decision 150 extended). Proposals.
   'n.tut.compress': 'Down, and Ability. He packs himself into a pellet, small enough for the smallest cracks.',
   'n.tut.step': 'With the pin in hand, press Ability. He darts straight through whatever stands in front.',

@@ -165,7 +165,7 @@ export class ColdOpen {
         } else if (!this.saidJump && !this.jumped && this.t >= C.jumpLineS && this.speech.idle()) {
           this.saidJump = true;
           this.speech.waiveNarratorGap();
-          this.speech.say(Speaker.Narrator, 'n.tut.jump', now);
+          this.speech.say(Speaker.Narrator, 'n.open.jump', now);
         }
         if (this.t >= C.muArriveS) this.go(Phase.Enter, now);
         break;

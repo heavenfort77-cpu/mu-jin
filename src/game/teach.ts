@@ -22,7 +22,7 @@ export const TEACH: Readonly<Record<string, readonly StringKey[]>> = {
   'player.startSlash': ['n.tut.slash', 'n.tut.combo'],
   'player.stepCharge': ['n.tut.heavy'],
   'player.stepDrift': ['n.tut.drift'],
-  'player.stepJump': ['n.tut.dash', 'n.tut.jump'],
+  'player.stepJump': ['n.tut.dash', 'n.open.jump'],
   'player.stepCling': ['n.walljump'],
   'player.stepCompress': ['n.tut.compress'],
   'player.stepThrough': ['n.tut.step'],

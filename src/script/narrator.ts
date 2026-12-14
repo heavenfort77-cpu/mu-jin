@@ -17,7 +17,7 @@ export const SCRIPT: readonly ScriptLine[] = [
   { trigger: 'coldopen.mu.learned', key: 'mu.pattern', speaker: 'mu' },
   { trigger: 'coldopen.mu.swallow', key: 'mu.collected', speaker: 'mu' },
   { trigger: 'coldopen.mu.leave', key: 'mu.dock', speaker: 'mu' },
-  { trigger: 'coldopen.jumphint', key: 'n.tut.jump', speaker: 'narrator' },
+  { trigger: 'coldopen.jumphint', key: 'n.open.jump', speaker: 'narrator' },
   { trigger: 'coldopen.after', key: 'n.open.predator', speaker: 'narrator' },
   { trigger: 'coldopen.imu', key: 'n.open.imu', speaker: 'narrator' },
   { trigger: 'world.nest.sweep', key: 'mu.collected', speaker: 'mu' },

@@ -19,6 +19,13 @@ export class View {
   portrait = false;
   // Locked by ?tier=desktop|phone&pr=1.5 in tests (studio rule: lock the tier in tests).
   locked = false;
+  // Batch 138 (owner playtest 2026-12-14: "on phones the touch buttons cover the right edge
+  // of the play area"): on touch screens the view keeps a band free on the right for the
+  // button diamond. btnK: the diamond's scale (1 = CONFIG.input sizes; never below the 44 px
+  // minimum target); bandPx: the free band's width, CSS px.
+  touch = false;
+  btnK = 1;
+  bandPx = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -39,13 +46,34 @@ export class View {
     this.portrait = h > w;
     const short = Math.min(w, h);
     this.hairTier = short <= CONFIG.view.phoneHairTierMaxShortSidePx ? 'phone' : 'desktop';
-    const s = Math.min(w / CONFIG.view.width, h / CONFIG.view.height);
+    let s = Math.min(w / CONFIG.view.width, h / CONFIG.view.height);
+    let left = 0;
+    if (this.touch && !this.portrait) {
+      // The diamond at scale k is dW * k wide plus a margin each side; it may shrink to the
+      // 44 px target, and below that the view shrinks instead.
+      const I = CONFIG.input;
+      const dW = I.buttonPx * 2 + I.jumpButtonPx + I.diamondGapPx * 2;
+      const dH = I.jumpButtonPx + I.buttonPx * 2 + I.diamondGapPx * 2;
+      const kMin = I.minTargetPx / I.buttonPx;
+      const need = (k: number) => dW * k + I.bandMarginPx * 2;
+      const spare = w - CONFIG.view.width * s;
+      if (spare < need(kMin)) s = Math.min((w - need(kMin)) / CONFIG.view.width, h / CONFIG.view.height);
+      const cwf = CONFIG.view.width * s;
+      // Centred if that leaves the full-size band; else pushed left until the band fits.
+      left = Math.max(0, Math.min((w - cwf) / 2, w - cwf - need(1)));
+      this.bandPx = w - left - cwf;
+      this.btnK = Math.max(kMin, Math.min(1, (this.bandPx - I.bandMarginPx * 2) / dW, (h - I.bandMarginPx * 2) / dH));
+    } else {
+      left = (w - CONFIG.view.width * s) / 2;
+      this.bandPx = 0;
+      this.btnK = 1;
+    }
     this.cssScale = s;
     const cw = Math.round(CONFIG.view.width * s);
     const ch = Math.round(CONFIG.view.height * s);
     this.canvas.style.width = cw + 'px';
     this.canvas.style.height = ch + 'px';
-    this.canvas.style.left = Math.round((w - cw) / 2) + 'px';
+    this.canvas.style.left = Math.round(left) + 'px';
     this.canvas.style.top = Math.round((h - ch) / 2) + 'px';
     const pw = Math.max(1, Math.round(cw * this.pixelRatio()));
     const ph = Math.max(1, Math.round(ch * this.pixelRatio()));

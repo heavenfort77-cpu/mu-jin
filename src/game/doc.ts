@@ -217,7 +217,13 @@ export class Doc {
     ctx.fillStyle = D.cardDim;
     ctx.fillText(STRINGS[C_A[k]!], c.x + 14, c.y + 72);
     ctx.fillText(STRINGS[C_B[k]!], c.x + 14, c.y + 92);
-    // The pointer line to the creature and the scale bar under it.
+    // The pointer line to the creature and the scale bar under it. Batch 138 (owner playtest
+    // 2026-12-14: the "1 mm" label touched the subtitle line): when the letterbox bar leaves
+    // no room under the creature's feet, the scale bar hangs under the card instead, where the
+    // pointer leaves it (above a big creature's body it would cover the body).
+    const under = y + D.scaleUnderPx <= VH - this.barPx;
+    const sx = under ? x : c.x + D.scalePx / 2 + 14;
+    const by = under ? y + 22 : c.y + c.h + D.scaleCardGapPx;
     ctx.strokeStyle = D.cardFrame;
     ctx.beginPath();
     ctx.moveTo(c.x + 60, c.y + c.h);
@@ -227,17 +233,17 @@ export class Doc {
     ctx.strokeStyle = D.cardText;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(x - s, y + 22);
-    ctx.lineTo(x + s, y + 22);
-    ctx.moveTo(x - s, y + 18);
-    ctx.lineTo(x - s, y + 26);
-    ctx.moveTo(x + s, y + 18);
-    ctx.lineTo(x + s, y + 26);
+    ctx.moveTo(sx - s, by);
+    ctx.lineTo(sx + s, by);
+    ctx.moveTo(sx - s, by - 4);
+    ctx.lineTo(sx - s, by + 4);
+    ctx.moveTo(sx + s, by - 4);
+    ctx.lineTo(sx + s, by + 4);
     ctx.stroke();
     ctx.font = D.stampFont;
     ctx.fillStyle = D.cardText;
     ctx.textAlign = 'center';
-    ctx.fillText(STRINGS['doc.scale'], x, y + 40);
+    ctx.fillText(STRINGS['doc.scale'], sx, by + 18);
     ctx.textAlign = 'left';
     return 12;
   }

@@ -2639,3 +2639,18 @@ grows"; traps: floor vent, sparking wires, gaps drifted across; jump line approv
   surface): vent 90 of 92, strip 175, sparks 180 each.
 - Tests changed with the game: traps.test "near" inside the new reach; coldOpen.test counts
   the jump lesson apart; teach.test counts cold-open lines as played; glyphStack 4 plates.
+
+## Batch 138 (2026-12-14): the two leftovers from the playtest (owner 23:09 "fix only these before merge")
+- cause: the doc scale bar and "1 mm" label sat 22-40 px under a creature's feet, inside the
+  bottom letterbox bar where the subtitle sits / removed by: when the bar leaves less than
+  CONFIG.doc.scaleUnderPx under the feet, the scale bar hangs under the species card instead
+  (above a big creature it would cover the body) / proof: docScale.test (fails with the move off).
+- cause: on touch screens the view was centred and the button diamond (232 px wide plus a
+  24 px margin) sat over its right edge / removed by: View.fit keeps a band right of the view
+  for the diamond: view pushed left first, diamond shrunk to fit (never below 44 px buttons),
+  then the view shrunk (780x360: view 606 px wide, was 640) / proof: touchBand.spec 3 of 3
+  (780x360, 780x310, 915x412); framework touch test still passes.
+- Batch 137 follow-up (needed for the merge): the jump lesson was fetched only when spoken
+  and played as a clip 0 times in framework.spec (clipsPlayed 3 of 4, CI run 158 failed it):
+  renamed n.tut.jump -> n.open.jump so it is decoded at boot with the cold open's lines;
+  framework.spec expects 4 cold-open clips / proof: framework.spec "imu line" passes, 4 of 4.
