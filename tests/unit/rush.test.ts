@@ -63,10 +63,11 @@ function slashCord(room: RoomDef): World {
   return w;
 }
 
-// Baselines (batch 53), wins of 20: expert, average, novice. A change either way fails here.
+// Baselines (batch 120b: uncut cords kept, a heavy dash goes through the shield, Dust floor
+// CONFIG.mu.cordDustMin), wins of 20: expert, average, novice. A change either way fails here.
 const RUSH_WINS: Record<string, number[]> = {
-  'needle-only': [1, 1, 1],
-  knight: [1, 6, 6],
+  'needle-only': [0, 0, 0],
+  knight: [6, 0, 0],
   lens: [0, 0, 0],
 };
 
@@ -96,7 +97,7 @@ describe("Mu's power cords (batch 53)", () => {
       expect(mu.pace).toBeCloseTo(1 + U.cordPaceK * u);
       expect(mu.pace).toBeLessThanOrEqual(1.4 + 1e-9);
       expect(mu.dashW).toBe(u >= U.cordHeavyAt ? U.dashWisps * 2 : U.dashWisps);
-      expect(mu.dustK).toBeCloseTo(Math.max(0, 1 - U.cordDustK * u));
+      expect(mu.dustK).toBeCloseTo(Math.max(U.cordDustMin, 1 - U.cordDustK * u));
       if (u === 0) {
         expect([mu.heatPer, mu.pace, mu.dashW, mu.gritW, mu.dustK]).toEqual([U.heatPerPhase, 1, U.dashWisps, U.gritWisps, 1]);
       }

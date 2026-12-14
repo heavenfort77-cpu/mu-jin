@@ -361,6 +361,8 @@ export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT, s
     const sucking = (mu.state === MuMove.SuckTell && mu.t >= sk.react) || mu.state === MuMove.Suck;
     const inFront = (p.x - mu.x) * mu.dir > 0;
     const knight = st.block === 1 && p.weapon === Weapon.Shield;
+    // Batch 120b: a cord-fed heavy dash goes through the shield; he jumps it like any build.
+    const knightDash = knight && (CONFIG.knight.muBlockHeavy || mu.dashW <= CONFIG.mu.dashWisps);
     const gapF = ad - CO.muW / 2 - CO.lipW - P.coreR;
     const open = mu.state === MuMove.Bump || mu.state === MuMove.Dock || mu.state === MuMove.Idle || mu.state === MuMove.Intro || mu.state === MuMove.Clog;
     let mite = -1;
@@ -438,13 +440,13 @@ export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT, s
       // caught close as one leaves, the jump above clears it while it is still low.
       if (ad < CO.muW / 2 + 170) mx = -toward;
       if (p.x < GATE + 40 || p.x > R7_RIGHT - 40) mx = 0;
-    } else if (knight && mu.state === MuMove.DashTell && Math.sign(-dx) === mu.dir && p.dashCool === 0) {
+    } else if (knightDash && mu.state === MuMove.DashTell && Math.sign(-dx) === mu.dir && p.dashCool === 0) {
       // Batch 117a: with the charge ready the Knight stands his ground for the dash, facing it;
       // one that starts close is met as its tell ends (read from the tell, as the jump below).
       // With it cooling he jumps the dash as every build does.
       p.facing = toward;
       if (mu.dashTellSteps() - mu.t <= DASH_LEAD && gapF < st.blockPx + st.bracePx && p.dashCool === 0) held.push(A.Ability);
-    } else if (knight && mu.state === MuMove.Dash && mu.t >= sk.react && Math.sign(-dx) === mu.dir && gapF < st.blockPx && p.dashCool === 0) {
+    } else if (knightDash && mu.state === MuMove.Dash && mu.t >= sk.react && Math.sign(-dx) === mu.dir && gapF < st.blockPx && p.dashCool === 0) {
       p.facing = toward;
       held.push(A.Ability);
     } else if (knight && sucking && inFront && gapF < st.bracePx && p.dashCool === 0 && !p.compressed) {

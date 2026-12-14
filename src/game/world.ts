@@ -1257,7 +1257,9 @@ export class World {
     p.cause = Cause.Mu;
     // Batch 117a (the Knight's Way): a shield charge facing Mu's front blocks its dash or braces
     // against its suction.
-    if (w > 0 && CONFIG.knight.muBlockOn && p.weapon === Weapon.Shield && p.dashT > 0 && p.slashFacing === -mu.dir && mu.shieldBlock(room)) {
+    // Batch 120b: a cord-fed heavy dash goes through the shield (CONFIG.knight.muBlockHeavy).
+    const blockable = CONFIG.knight.muBlockHeavy || mu.state !== MuMove.Dash || w <= CONFIG.mu.dashWisps;
+    if (w > 0 && blockable && CONFIG.knight.muBlockOn && p.weapon === Weapon.Shield && p.dashT > 0 && p.slashFacing === -mu.dir && mu.shieldBlock(room)) {
       this.blocks++;
       this.sfx.play(S.feltPuff);
       p.dashCool = Math.max(p.dashCool, Math.round(CONFIG.knight.muBlockCoolS * HZ));

@@ -1310,8 +1310,13 @@ export const CONFIG = {
     // GDD 4's heavy class) and its grit standard (4).
     cordHeavyAt: 3,
     // Each uncut cord takes this fraction off the Dust he gains in the fight (Mu's intake at
-    // full power swallows the dust knocked loose): none cut = 0.2x, so few heals.
+    // full power swallows the dust knocked loose): none cut = 0x before the floor below.
     cordDustK: 0.25,
+    // Batch 120b (owner 2026-12-14 13:17, option A: the rush barely doable): the Dust he gains
+    // never drops under this fraction, so the rush leaves a few heals. Rush sweep (180 fights):
+    // 0.02 won 1, 0.03-0.045 won 6 (3.3%), 0.05 won 60 (the Lens bot fits one more heal and
+    // wins 54 of 60: a cliff, so 0.03 keeps a margin). The full game (all cut) is 1x.
+    cordDustMin: 0.03,
     // R12's cord uncut: Roach Sentinels come out of the dock on each dock pause (roachOn:
     // from phase 4, for all).
     cordRoach: true,
@@ -1494,6 +1499,10 @@ export const CONFIG = {
     muBlockHeat: 6,
     // Heat per braced Max Suction.
     muBraceHeat: 6,
+    // Batch 120b (owner 2026-12-14 13:17, option A): false = a cord-fed heavy dash (cordHeavyAt
+    // or more cords uncut) goes through the shield; he jumps it like every build. Blocking it
+    // had won 58 of 60 rush fights. The brace and the full game's block are unchanged.
+    muBlockHeavy: false,
     // Armor per Knight piece (the Shell, each Knight trinket) and the DR cap.
     armorPer: 25,
     drCap: 0.6,
