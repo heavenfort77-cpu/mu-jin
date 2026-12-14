@@ -75,6 +75,8 @@ export const NL = {
   MuHintFlick: 108, TutCharge: 109, TutSlam: 110, TutStatic: 111,
   // Batch 130: the deck buck's hint; why Needle-only is slow (phase 2, no Way pieces).
   MuHintBuck: 112, MuHintNeedle: 113,
+  // Batch 131: the fourth wall, in place of the repeat death line (in this order, once each).
+  Wall1: 114, Wall2: 115, Wall3: 116, Wall4: 117,
 } as const;
 
 export const LINES: readonly NLine[] = [
@@ -192,6 +194,10 @@ export const LINES: readonly NLine[] = [
   line('n.tut.static', false, N.tutRepeatS),
   line('n.mu.hint.buck'),
   line('n.mu.hint.needle'),
+  line('n.death.wall.1'),
+  line('n.death.wall.2'),
+  line('n.death.wall.3'),
+  line('n.death.wall.4'),
 ];
 
 // Documentary sequences (decision 146): setup, tension, payoff, tied to play. Three variants
@@ -224,8 +230,11 @@ const TUT: readonly number[] = [
 ];
 // Scene-setting lines added after the first block (batch 29) go with it.
 // Batch 61: a bug death goes with the other deaths, first (one death marks one line).
+// Batch 131: a fourth-wall line takes the repeat death line's place, so it goes with the
+// deaths, ahead of the Remnant and room lines.
 const SCENE: readonly number[] = [
   NL.DeathBug,
+  NL.Wall1, NL.Wall2, NL.Wall3, NL.Wall4,
   ...LINES.map((_, i) => i).filter((i) => i <= NL.R4First),
   NL.R8First, NL.WardenIntro, NL.WardenDown, NL.PinGot, NL.MuPhase3,
   NL.R5First, NL.R6First, NL.R9First, NL.R10First, NL.R11First, NL.R12First, NL.PrismIntro,
@@ -361,6 +370,11 @@ export class Narration {
   private soaks = 0;
   private wards = 0;
   private vents = 0;
+  // Batch 131: World.gainsGot last seen, and deaths since it changed.
+  private gainsGot = 0;
+  noGainDeaths = 0;
+  // The fourth-wall line waiting for the respawn (-1 none).
+  private wallDue = -1;
 
   // Saved flags: four 31-bit masks (save keys nar0 to nar3; nar3 since batch 61).
   mask(i: number): number {
@@ -780,10 +794,25 @@ export class Narration {
     return true;
   }
 
+  // Batch 131: in place of the repeat death line, the next unsaid fourth-wall line once
+  // enough deaths have passed without a new gain (the lines go in order, so the said count
+  // is the next one's place).
+  private wallOrRepeat(): number {
+    if (!N.fourthWall) return NL.DeathRepeat;
+    const j = this.said[NL.Wall1]! + this.said[NL.Wall2]! + this.said[NL.Wall3]! + this.said[NL.Wall4]!;
+    if (j < N.fourthWallAt.length && this.noGainDeaths >= N.fourthWallAt[j]!) return NL.Wall1 + j;
+    return NL.DeathRepeat;
+  }
+
   private deathsAndHits(w: World): void {
     const p = w.player;
+    if (w.gainsGot !== this.gainsGot) {
+      this.gainsGot = w.gainsGot;
+      this.noGainDeaths = 0;
+    }
     if (p.deaths !== this.deaths) {
       this.deaths = p.deaths;
+      this.noGainDeaths++;
       const c = p.cause;
       const small = c === Cause.Mite || c === Cause.Hairball || c === Cause.Tape || c === Cause.Snap || c === Cause.Vent || c === Cause.Spark || c === Cause.Bug;
       let i = -1;
@@ -794,8 +823,14 @@ export class Narration {
       else if ((c === Cause.Tape || c === Cause.Snap) && this.said[NL.DeathTape] === 0) i = NL.DeathTape;
       else if (c === Cause.Vent && this.said[NL.HitVent] === 0) i = NL.HitVent;
       else if (this.said[NL.DeathFirst] === 0) i = NL.DeathFirst;
-      else i = NL.DeathRepeat;
-      this.mark(i);
+      else i = this.wallOrRepeat();
+      // A fourth-wall line waits for the respawn at the nest (owner plan 16:18).
+      if (i >= NL.Wall1 && i <= NL.Wall4) this.wallDue = i;
+      else this.mark(i);
+    }
+    if (this.wallDue >= 0 && p.state !== PState.Dead && w.fadeT < 0) {
+      this.mark(this.wallDue);
+      this.wallDue = -1;
     }
     if (p.hazardHits !== this.hazardHits) {
       this.hazardHits = p.hazardHits;
@@ -1025,6 +1060,7 @@ export class Narration {
     this.room = -1;
     this.roomChanges = w.roomChanges;
     this.deaths = p.deaths;
+    this.gainsGot = w.gainsGot;
     this.hazardHits = p.hazardHits;
     this.hurts = p.hurts;
     this.wallJumps = p.wallJumps;

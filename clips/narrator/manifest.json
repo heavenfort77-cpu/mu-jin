@@ -239,6 +239,38 @@
   "spoken": "He has landed on the tape. The tape was sticky. It is still sticky. Remarkable.",
   "take": "K"
  },
+ "n.death.wall.1": {
+  "pitch_spread_st": 3.96,
+  "seconds": 4.49,
+  "seed": 4,
+  "sig": "85d0391720e3",
+  "spoken": "Perhaps we could follow a different subject. There is a very promising crumb under the bed.",
+  "take": "K"
+ },
+ "n.death.wall.2": {
+  "pitch_spread_st": 3.6,
+  "seconds": 5.42,
+  "seed": 7,
+  "sig": "daf05630a7a6",
+  "spoken": "A note to the editor: we have filmed this death several times. Could we cut to the spiders?",
+  "take": "K"
+ },
+ "n.death.wall.3": {
+  "pitch_spread_st": 3.81,
+  "seconds": 4.18,
+  "seed": 1,
+  "sig": "b199a8f1300d",
+  "spoken": "I asked the crew about changing subjects. Apparently the dust has a contract.",
+  "take": "K"
+ },
+ "n.death.wall.4": {
+  "pitch_spread_st": 4.43,
+  "seconds": 4.61,
+  "seed": 4,
+  "sig": "ed65118c10ce",
+  "spoken": "We could film the vacuum instead. The vacuum, at least, finishes what it starts.",
+  "take": "K"
+ },
  "n.elite.bypass": {
   "pitch_spread_st": 2.96,
   "seconds": 3.86,

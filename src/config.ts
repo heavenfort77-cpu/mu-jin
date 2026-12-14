@@ -2725,6 +2725,12 @@ export const CONFIG = {
     astEvery: 4,
     // Deadpan death lines repeat at most this often, s.
     deathRepeatS: 120,
+    // Batch 131 (owner 2026-12-14 16:18): the fourth-wall lines n.death.wall.1-4 on (false:
+    // the repeat death line as before).
+    fourthWall: true,
+    // Deaths without a new gain at which the next fourth-wall line takes the repeat death
+    // line's place, one per entry, each once per save (owner 16:18: 3, 5, 7, 9).
+    fourthWallAt: [3, 5, 7, 9],
     // Mu's door counts as seen this close to the hub's right end, px.
     hubDoorPx: 600,
     // The first mites count as met this close, px.
@@ -3248,6 +3254,11 @@ export const STRINGS = {
   'n.nest.sweep': 'While he slept, the predator passed. What he left behind is now part of the machine.',
   'n.death.first': 'And so the dust is scattered. Fortunately, dust is famously good at coming back.',
   'n.death.repeat': 'Scattered again. The population remains stable at one.',
+  // Batch 131: the fourth wall (owner 16:18 approved these four).
+  'n.death.wall.1': 'Perhaps we could follow a different subject. There is a very promising crumb under the bed.',
+  'n.death.wall.2': 'A note to the editor: we have filmed this death several times. Could we cut to the spiders?',
+  'n.death.wall.3': 'I asked the crew about changing subjects. Apparently the dust has a contract.',
+  'n.death.wall.4': 'We could film the vacuum instead. The vacuum, at least, finishes what it starts.',
   'n.remnant.near': 'His own leavings, still warm. In the wild, nothing is wasted. Except, occasionally, this.',
   'n.remnant.broken': 'Reclaimed. A rare moment of thrift on the plains.',
   'n.remnant.lost': 'Gone. The plains keep what the plains are given.',

@@ -2542,3 +2542,19 @@ jump, wall-jump, drift). Gaps found and filled (presets are proposals in CONFIG.
   case; hint gate off fails the hint check.
   / proof: unit 553 pass, 1 known fail (tells cold-open); banned words, typecheck, hotcheck,
   build, single file (459.4 kB), secret scan PASS (7 of 7 ran); 369 of 369 lines voiced.
+
+## Batch 131: the fourth-wall lines (2026-12-14, session 28)
+- Owner 16:18: approved lines 1, 2, 3 and the spare; plan: once each, at the nest, at 3/5/7/9
+  deaths without a new gain, in place of n.death.repeat; CONFIG switch; SCENE pick group.
+- Lines n.death.wall.1-4 (NL 114-117; LINES 118 of the 124 the save masks hold), voiced in
+  Edwin take K (373 of 373). CONFIG.narration.fourthWall (on) and fourthWallAt [3, 5, 7, 9].
+- World.gainsGot counts new gains; the narrator counts deaths since it last changed. When a
+  death would get the repeat line and the count has reached the next entry, the next unsaid
+  wall line is held and marked once the dustball is back at the nest (not dead, no fade).
+  They sit at the front of SCENE with the death lines: behind the Remnant line the first one
+  lost its 8 s wait in the trace and went out a death late.
+- fourthWall.test (3, real deaths through the respawn): lines in order at deaths 3, 5, 7, 9,
+  each after the respawn at the nest; a gain restarts the count; switch off gives the repeat
+  line. Mutations (no threshold, no gain reset, switch ignored, said at death) each fail.
+  / proof: unit 556 pass, 1 known fail (tells cold-open); banned words, typecheck, hotcheck,
+  build, single file (460.6 kB), secret scan PASS (7 of 7 ran).

@@ -226,6 +226,8 @@ export class World {
   // Permanent gains beyond the Elite's (gains.ts); main saves each through onGain.
   readonly gains = new Uint8Array(GAIN_KEYS.length);
   onGain: ((key: string) => void) | null = null;
+  // Batch 131: new gains this session (the narrator counts deaths between them).
+  gainsGot = 0;
   // The door the dustball stands in (index into room.doors, or -1) and doors used.
   nearDoor = -1;
   doorsUsed = 0;
@@ -294,6 +296,7 @@ export class World {
   gain(id: number): void {
     if (this.gains[id] === 1) return;
     this.gains[id] = 1;
+    this.gainsGot++;
     this.stuckT = 0;
     this.applyGains();
     if (this.onGain !== null) this.onGain(GAIN_KEYS[id]!);
