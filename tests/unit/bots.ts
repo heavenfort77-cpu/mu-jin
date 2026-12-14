@@ -305,9 +305,12 @@ const RING_JUMP = 80;
 const RING_DASH = 46;
 // Jump this many steps before a ring leaves Mu's side when caught close to it (then dash).
 const SPAWN_LEAD = 6;
-// ... only this close to its side (a ring starts 20 px thick at its edge; farther, walking
-// away and the usual jump and dash serve).
-const LEAVE_PX = 50;
+// ... only this close to its side, past its lip, px: the band where a ring seen `react` steps
+// late is already inside RING_JUMP (batch 119: at 50 px a last ring thrown 131 px off him hit
+// the expert three times in one fight; farther, the usual jump and dash serve).
+function leavePx(react: number): number {
+  return CO.lipW + RING_JUMP + CONFIG.mu.spotSpeed * (react + 1);
+}
 // Batch 51: keep this far from a sentinel's face while it rears or slams, px.
 const ROACH_KEEP = CONFIG.roach.halfW + CONFIG.roach.slamPx + 40;
 // Batch 53, the rush (no Draft Dash, no Compress): GDD 9's other answers. Spot Clean: run to
@@ -400,7 +403,7 @@ export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT, s
       continue;
     }
     wallDir = 0;
-    if (ring === 0 && leaving && ad < CO.muW / 2 + LEAVE_PX && p.onGround && !p.compressed) {
+    if (ring === 0 && leaving && ad < CO.muW / 2 + leavePx(sk.react) && p.onGround && !p.compressed) {
       held.push(A.Jump);
       ring = 4;
     } else if (ring === 4) {

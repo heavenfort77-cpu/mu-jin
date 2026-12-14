@@ -7,6 +7,7 @@ import { Gain } from '../../src/game/gains';
 import { laneMax, MuMove } from '../../src/game/muFight';
 import { R7 } from '../../src/game/rooms';
 import { World } from '../../src/game/world';
+import { muFight3 } from './bots';
 // Batch 115: R7's right wall is the table leg (CONFIG.mu.legPx), not the room's end.
 const R7_RIGHT = R7.w - CONFIG.mu.legPx;
 
@@ -47,51 +48,6 @@ function inFight(cling = true) {
 // Mu-fight bot: keeps away; jumps a dash coming at it (lets go of Jump at the top, so it is
 // not sucked in); runs in and slashes Mu's body while it is stopped (bump, dock) or slow;
 // heals when low while Mu docks or is far; slashes mites in reach; stays on the floor.
-function fight(w: World, inp: Input, maxS = 600, cling = false) {
-  let t = 0;
-  let last = -99;
-  for (t = 0; t < HZ * maxS && w.mu.on && w.player.deaths === 0; t++) {
-    const p = w.player;
-    const mu = w.mu;
-    const dx = mu.x - p.x;
-    const ad = Math.abs(dx);
-    const toward = dx > 0 ? 1 : -1;
-    const held: number[] = [];
-    let mx = 0;
-    const open = mu.state === MuMove.Bump || mu.state === MuMove.Dock || mu.state === MuMove.Idle || mu.state === MuMove.Intro;
-    let mite = -1;
-    const ms = w.mites.pool.active;
-    for (let i = 0; i < w.mites.pool.count; i++) if (Math.abs(ms[i]!.x - p.x) < 60) mite = i;
-    if (mu.state === MuMove.Dash && Math.sign(-dx) === mu.dir && ad < 230) {
-      if (p.onGround) held.push(A.Jump);
-    } else if (mite >= 0 && t - last > 20) {
-      p.facing = ms[mite]!.x > p.x ? 1 : -1;
-      held.push(A.Slash);
-      last = t;
-    } else if (open && !(mu.state === MuMove.Idle && ad < C.muW / 2 + 60)) {
-      if (ad > C.muW / 2 + 30) mx = toward;
-      else if (t - last > 20) {
-        p.facing = toward;
-        held.push(A.Slash);
-        last = t;
-      }
-    } else if (ad < C.muW / 2 + 140) {
-      mx = -toward;
-      if (p.x < GATE + 70 || p.x > R7_RIGHT - 40) mx = toward;
-    }
-    if (!p.onGround && p.vy < 0) held.push(A.Jump);
-    if (p.wisps <= 10 && p.dust >= P.healCost && p.onGround && (mu.state === MuMove.Dock || ad > 320)) {
-      held.length = 0;
-      held.push(A.Heal);
-      mx = 0;
-    }
-    if (cling && mu.state === MuMove.Idle && t % 600 < 2 && p.onGround) {
-      held.length = 0;
-    }
-    step(w, inp, held, mx);
-  }
-  return t;
-}
 
 describe('the Mu fight (batch 16, GDD 9)', () => {
   it('walking past the gate shuts it and Mu names a habit from the run', () => {
@@ -143,7 +99,10 @@ describe('the Mu fight (batch 16, GDD 9)', () => {
         dockT = 0;
       }
     };
-    const t = fight(w, inp);
+    // Batch 119: the current fight bot (bots.ts). The batch-16 bot here jumped a dash at 230 px
+    // centre to centre, inside the giant's 550 px half-width since batch 115 (29 of its 36 hits
+    // were dash fronts); its only wins came from the pocket that batch 115 removed.
+    const t = muFight3(w, inp, 600);
     const mu = w.mu;
     const p = w.player;
     console.log('mu fight: s', (t / HZ).toFixed(1), 'heat', mu.heat.toFixed(1), 'phase', mu.phase, 'dashes', mu.dashes, 'flicks', mu.flicks, 'edges', mu.edges,
