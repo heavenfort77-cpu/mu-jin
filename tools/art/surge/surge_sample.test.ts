@@ -1,5 +1,5 @@
 // Batch 121: the heavy-dash cue through the game's own draw code, at play size
-// (CONFIG.felt.artScale) and 3x, felt body facing left with a dustball for scale: a dash tell
+// (CONFIG.felt.artScale) and 3x, felt body facing left with the dustball (his felt sprite) for scale: a dash tell
 // with no surge (cords cut), then the surge's two frames (cords uncut).
 // Outside the repo checks: npx vitest run -c tools/art/surge/vitest.config.ts --silent=false.
 import { writeFileSync } from 'node:fs';
@@ -35,8 +35,8 @@ it('surge sample', async () => {
       const k = new muArt.MuLook();
       k.face = -1; k.slit = true; k.lensRed = true; k.surge = row;
       muArt.drawMuBody(c, mx, fy, k);
-      c.fillStyle = '#b9ab98';
-      c.beginPath(); c.arc(mx - C.muW / 2 - C.lipW - 40, fy - CONFIG.player.coreR, CONFIG.player.coreR, 0, Math.PI * 2); c.fill();
+      // The dustball as the game draws him (felt, full health, at rest), feet on the floor.
+      if (art.drawDust(c, mx - C.muW / 2 - C.lipW - 50, fy - CONFIG.player.bodyH / 2, 20, 1, 1) === 0) throw new Error('dust sprite not baked');
       c.restore();
     }
     writeFileSync(`mu_surge_${tag}.png`, out.toBuffer('image/png'));
