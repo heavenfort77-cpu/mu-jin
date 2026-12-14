@@ -74,6 +74,8 @@ describe.skipIf(!process.env.WAYSEARCH)('strategy search per Way (batch 128)', (
     for (const b of ways) {
       if (only !== null && !only.includes(b)) continue;
       for (const [name, sk] of SKILLS) {
+        // Batch 132: SKILL=<name> searches one skill only.
+        if (process.env.SKILL && process.env.SKILL !== name) continue;
         const tried: { st: Strat; tune: Score }[] = [];
         for (const climb of [0, 1]) {
           for (const farm of b === Build.Mage ? [0, 1] : [0]) {
