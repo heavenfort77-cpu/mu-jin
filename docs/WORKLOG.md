@@ -2521,3 +2521,24 @@ jump, wall-jump, drift). Gaps found and filled (presets are proposals in CONFIG.
   Ways in band at once.
   / proof: unit 550 pass, 1 known fail; banned words, typecheck, hotcheck, build, single
   file (458.7 kB), secret scan PASS (7 of 7 ran).
+
+## Batch 130: the deck buck on (10 s), its hint, the Needle-only line (2026-12-14, session 28)
+- Owner 16:30: every Way but Needle-only within 3 min; Needle-only may take any length.
+  16:31: the narrator says why Needle-only is slow. 16:46 "ok" to both line drafts.
+- CONFIG.mu.deckBuckS 10 (decision beside it). Plans searched again with the buck on (4p at
+  10 and 20 s, 3p at 10 s; logs in session scratch). 10 s picked: at 20 s the Archer novice
+  took 176 s. Only the Archer novice (4p) still climbs; the rest play the floor.
+- Lines (voiced, Edwin take K): n.mu.hint.buck after the first buck; n.mu.hint.needle once per
+  fight at phase 2 with the needle and no Way piece. TEACH 'mu.SpotTell' gains the buck hint.
+- Sweeps: wins unchanged (4p 5/5 in 18 cells, 3p try 1 in 12). 4p mean s: Needle-only
+  321-334, Knight 110-124, Rogue and Mix 107, Mage 89, Archer 142-151. 3p: Needle-only 250,
+  Rogue and Mix 74, Knight 78-102.
+- t2sweep: decision 24's 1.25x band for the Mu fight replaced by the owner's 180 s cap for
+  every Way but Needle-only (Archer is 1.41x the Mix); mutation: cap 100 fails on Knight.
+- climbMu.test runs with the buck off (it checks climb mechanics; an always-climbing Archer
+  now loses with the buck on, as intended).
+- deckBuck.test (3): buck before phase 4 after 10 s on the deck, hint said; off gives neither;
+  the Needle line only for Needle-only. Mutations: needleOnly always true fails the Knight
+  case; hint gate off fails the hint check.
+  / proof: unit 553 pass, 1 known fail (tells cold-open); banned words, typecheck, hotcheck,
+  build, single file (459.4 kB), secret scan PASS (7 of 7 ran); 369 of 369 lines voiced.

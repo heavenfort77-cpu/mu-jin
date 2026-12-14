@@ -8,6 +8,7 @@
 
 import { CONFIG, STRINGS, type StringKey } from '../config';
 import { Gain } from './gains';
+import { Way } from './gear';
 import { Cause, PState, Weapon } from './player';
 import { isCrack, RoomId } from './rooms';
 import { Kind } from './hairballs';
@@ -72,6 +73,8 @@ export const NL = {
   MuPreyCrown: 107,
   // Batch 125: the teach gaps (Mu's flick tell; shield charge, pellet slam, Static).
   MuHintFlick: 108, TutCharge: 109, TutSlam: 110, TutStatic: 111,
+  // Batch 130: the deck buck's hint; why Needle-only is slow (phase 2, no Way pieces).
+  MuHintBuck: 112, MuHintNeedle: 113,
 } as const;
 
 export const LINES: readonly NLine[] = [
@@ -187,6 +190,8 @@ export const LINES: readonly NLine[] = [
   line('n.tut.charge', false, N.tutRepeatS),
   line('n.tut.slam', false, N.tutRepeatS),
   line('n.tut.static', false, N.tutRepeatS),
+  line('n.mu.hint.buck'),
+  line('n.mu.hint.needle'),
 ];
 
 // Documentary sequences (decision 146): setup, tension, payoff, tied to play. Three variants
@@ -316,6 +321,7 @@ export class Narration {
   // Batch 115: steps in the running Mu fight; the dustball's hit count last step.
   private muFightT = 0;
   private muHurts = 0;
+  private muPhaseSeen = 0;
   private fooled = 0;
   private docks = 0;
   private skip = 0;
@@ -766,6 +772,14 @@ export class Narration {
     return false;
   }
 
+  // Batch 130: the needle in hand and no piece of any Way worn.
+  private needleOnly(w: World): boolean {
+    const p = w.player;
+    if (p.weapon !== Weapon.Needle) return false;
+    for (let way: number = Way.Knight; way <= Way.Archer; way++) if (w.gear.pieces(way, w.gains, false) > 0) return false;
+    return true;
+  }
+
   private deathsAndHits(w: World): void {
     const p = w.player;
     if (p.deaths !== this.deaths) {
@@ -856,6 +870,14 @@ export class Narration {
     if (m.on && m.dockTurretHits > 0) this.mark(NL.MuPreyCrown);
     // Batch 125: after the first flick (the narrator is quiet during the tell itself).
     if (m.on && m.flicks > 0) this.mark(NL.MuHintFlick);
+    // Batch 130: after the first buck off the deck; once per fight at phase 2, when he fights
+    // with the needle and no Way's pieces (checked once, on the phase change).
+    if (m.on && m.deckBucks > 0) this.mark(NL.MuHintBuck);
+    if (!m.on) this.muPhaseSeen = 0;
+    else if (m.phase >= 2 && this.muPhaseSeen < 2) {
+      this.muPhaseSeen = m.phase;
+      if (this.needleOnly(w)) this.mark(NL.MuHintNeedle);
+    }
     if (m.on && m.state === MuMove.Dash && w.player.hurts > this.muHurts && w.player.cause === Cause.Mu) this.mark(NL.MuHintRide);
     this.muHurts = w.player.hurts;
     // Batch 116 (outlast): after three missed lunges; once the misses alone reach half a phase.

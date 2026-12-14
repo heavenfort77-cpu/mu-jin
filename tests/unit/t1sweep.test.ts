@@ -86,9 +86,9 @@ describe('T1 bot sweep (batch 32)', () => {
         // flat across skills); the Needle-only average and novice bots then run out of time
         // in all 5 tries. Same numbers with CONFIG.mu.cordsOn false (a bot change, not a
         // game change).
-        // Batch 128 (each Way plays its searched plan, WAY_STRAT3; turret double only at the
-        // dock): every profile overheats it on its first try (Needle-only about 250 s on the
-        // floor, Rogue and Mix 74 s, Knight 100-109 s).
+        // Batch 128/130 (each Way plays its searched plan, WAY_STRAT3; turret double only at
+        // the dock; deck buck 10 s): every profile overheats it on its first try (Needle-only
+        // about 250 s, Rogue and Mix 74 s, Knight 78-102 s).
         expect([r.won, r.tries]).toEqual([true, 1]);
       });
     }

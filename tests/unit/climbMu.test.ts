@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { CONFIG } from '../../src/config';
 import { Build, climbStats, EXPERT, inMuFight, muFight3, STRAT0 } from './bots';
 
 // Batch 123 (bot gaps): the Mu bot can climb to the deck and work the turret (STRAT0.climb),
@@ -11,6 +12,16 @@ function fight(build: number, climb: number, farm: number) {
 }
 
 describe('the Mu bot climbs and farms (batch 123)', () => {
+  // Batch 130: these check the bot's climb and farm mechanics with the deck buck off (with it
+  // on, an always-climbing bot is thrown off and loses; deckBuck.test.ts and the sweeps cover it).
+  const U = CONFIG.mu as { deckBuckS: number };
+  const buck = U.deckBuckS;
+  beforeAll(() => {
+    U.deckBuckS = 0;
+  });
+  afterAll(() => {
+    U.deckBuckS = buck;
+  });
   it('the Archer climbs to the deck and cooks the turret with the Focus beam', () => {
     const { w, s } = fight(Build.Archer, 1, 0);
     expect(w.mu.overheated).toBe(true);

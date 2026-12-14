@@ -76,10 +76,10 @@ const PRISM_WINS: Record<string, number[]> = {
 // Batch 53: re-measured after the bot began seeing Mu's dash `react` steps late (it was flat
 // across skills): 54 of 90 (was 47). Identical with CONFIG.mu.cordsOn false, so a bot change;
 // the full-game fight (all four cords cut) is the batch 46 fight.
-// Batch 128: each Way plays its searched plan (bots.ts WAY_STRAT), turret double only at the
-// dock (option B): every profile wins 5 of 5. Mean s, expert / average / novice: Needle-only
-// 122 / 132 / 123, Knight 78 / 79 / 109, Rogue and Mix 82 / 107 / 107, Mage 55 / 55 / 59,
-// Archer 76 / 76 / 78.
+// Batch 130: each Way plays its searched plan (bots.ts WAY_STRAT), turret double only at the
+// dock, deck buck 10 s: every profile wins 5 of 5. Mean s, expert / average / novice:
+// Needle-only 334 / 321 / 321, Knight 110 / 124 / 123, Rogue and Mix 107, Mage 89,
+// Archer 151 / 151 / 142.
 const MU4_WINS: Record<string, number[]> = {
   'needle-only': [5, 5, 5],
   knight: [5, 5, 5],
@@ -88,9 +88,10 @@ const MU4_WINS: Record<string, number[]> = {
   mage: [5, 5, 5],
   archer: [5, 5, 5],
 };
-// Batch 128, decision 24 (the band): a pure Way's mean fight time is at most BAND x the Mix's
-// at the same skill. Needle-only is exempt (decision 23: the hard run).
-const BAND = 1.25;
+// Batch 130 (owner 2026-12-14 16:30, in place of decision 24's 1.25x band for the Mu fight):
+// every Way but Needle-only overheats Mu within CAP_S mean at every skill; Needle-only may take
+// any length (decision 23: the hard run).
+const CAP_S = 180;
 const means: Record<string, number[]> = {};
 const out: string[] = [];
 
@@ -122,14 +123,15 @@ describe('T2 bot sweep (batch 46)', () => {
       expect(wins).toEqual(MU4_WINS[BUILD_NAMES[b]!]);
     });
   }
-  it('Mu four phases: each pure Way within the band of the Mix (decision 24)', () => {
-    const mix = means['mix']!;
-    expect(mix.length).toBe(SKILLS.length);
-    for (const way of ['knight', 'rogue', 'mage', 'archer']) {
+  it('Mu four phases: every Way but Needle-only within CAP_S (owner 16:30)', () => {
+    const over: string[] = [];
+    for (const way of ['knight', 'rogue', 'mix', 'mage', 'archer']) {
       const m = means[way]!;
       expect(m.length).toBe(SKILLS.length);
-      const over = m.map((s, i) => (s > BAND * mix[i]! ? `${way} ${SKILLS[i]![0]} ${(s / mix[i]!).toFixed(2)}x` : '')).filter((x) => x !== '');
-      expect(over).toEqual([]);
+      m.forEach((s, i) => {
+        if (s > CAP_S) over.push(`${way} ${SKILLS[i]![0]} ${s.toFixed(0)} s`);
+      });
     }
+    expect(over).toEqual([]);
   });
 });

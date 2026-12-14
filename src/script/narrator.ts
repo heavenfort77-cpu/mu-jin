@@ -104,6 +104,8 @@ export const SCRIPT: readonly ScriptLine[] = [
   { trigger: 'tut.charge.shield', key: 'n.tut.charge', speaker: 'narrator' },
   { trigger: 'tut.slam.air', key: 'n.tut.slam', speaker: 'narrator' },
   { trigger: 'tut.static.pounce', key: 'n.tut.static', speaker: 'narrator' },
+  { trigger: 'mu.deck.firstbuck', key: 'n.mu.hint.buck', speaker: 'narrator' },
+  { trigger: 'mu.phase2.needleonly', key: 'n.mu.hint.needle', speaker: 'narrator' },
   { trigger: 'mu.grille.firsthit', key: 'n.mu.prey.flank', speaker: 'narrator' },
   { trigger: 'mu.turret.firstcook', key: 'n.mu.prey.sting', speaker: 'narrator' },
   { trigger: 'mu.arc.firststall', key: 'n.mu.prey.shock', speaker: 'narrator' },

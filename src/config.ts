@@ -1344,9 +1344,11 @@ export const CONFIG = {
     spotWisps: 3,
     // In phase 4 every fourth move (moves 2, 6, 10...) is a Spot Clean.
     spotEvery: 4,
-    // Batch 129 (prototype, off until the owner picks): seconds on Mu's deck without a break
-    // before its next move is a Spot Clean that throws him off, in any phase; 0 is off.
-    deckBuckS: 0,
+    // Batch 129/130: seconds on Mu's deck without a break before its next move is a Spot Clean
+    // that throws him off, in any phase; 0 is off. Owner 2026-12-14 16:30: every Way but
+    // Needle-only within 3 min, Needle-only any length; 10 s picked (searched plans: the rest
+    // 88-150 s; at 20 s the Archer novice 176 s). Hint n.mu.hint.buck (owner 16:46 "ok").
+    deckBuckS: 10,
     // The turret slit spins this many times faster than its scan in a Spot Clean.
     spotSpinK: 4,
     colSpot: '#c9c2b4',
@@ -3433,6 +3435,9 @@ export const STRINGS = {
   'n.tut.slam': 'In the air, Down and Ability. A pellet drops like a stone, and lands like one.',
   'n.tut.static': 'Carpet and wall slides charge his fluff. Slash just after a wall-jump, and the static bites.',
   'n.mu.prey.crown': 'A lion lowers its guard to feed. Struck at the dock, the machine\'s crown takes twice the heat.',
+  // Batch 130 (owner 2026-12-14 16:46 "ok"): the deck buck's hint, and why Needle-only is slow.
+  'n.mu.hint.buck': 'The buffalo tolerates the oxpecker, briefly. Linger on the machine\'s back, and the machine throws him off.',
+  'n.mu.hint.needle': 'Ants fell beetles by biting for hours. With one needle and nothing else, so will he.',
   // Batch 116 (owner 2026-12-14: "narrator to drop hint like documentary on how prey defeat
   // predator"): outlast field notes (proposals).
   'n.mu.prey.outlast': 'Prey rarely wins by force. It wins by making the hunter spend itself, lunge after lunge.',

@@ -1615,6 +1615,14 @@
   "spoken": "The predator retreats to drink. Even gods must recharge.",
   "take": "K"
  },
+ "n.mu.hint.buck": {
+  "pitch_spread_st": 3.46,
+  "seconds": 5.81,
+  "seed": 5,
+  "sig": "2fceb62320f3",
+  "spoken": "The buffalo tolerates the oxpecker, briefly. Linger on the machine's back, and the machine throws him off.",
+  "take": "K"
+ },
  "n.mu.hint.dock": {
   "pitch_spread_st": 3.4,
   "seconds": 4.49,
@@ -1637,6 +1645,14 @@
   "seed": 6,
   "sig": "7184f44b7b4a",
   "spoken": "The archerfish spits at prey that holds still. When the side brush rises, grit is coming: keep moving.",
+  "take": "K"
+ },
+ "n.mu.hint.needle": {
+  "pitch_spread_st": 3.62,
+  "seconds": 4.97,
+  "seed": 7,
+  "sig": "8a5fbd312776",
+  "spoken": "Ants fell beetles by biting for hours. With one needle and nothing else, so will he.",
   "take": "K"
  },
  "n.mu.hint.ride": {

@@ -15,7 +15,9 @@ const VALID = Number(process.env.VALID ?? 10);
 const TRIES = Number(process.env.TRIES ?? 16);
 const TOP = 3;
 const FOUR = (process.env.PHASES ?? '4') !== '3';
-const LOG = FOUR ? '/tmp/waysearch.log' : '/tmp/waysearch3.log';
+// BUCK: CONFIG.mu.deckBuckS for the search (unset: as in CONFIG).
+const BUCK = process.env.BUCK;
+const LOG = `/tmp/waysearch${FOUR ? '' : '3'}${BUCK !== undefined ? '_b' + BUCK : ''}.log`;
 const SKILLS: [string, Skill][] = [
   ['expert', EXPERT],
   ['average', AVERAGE],
@@ -47,7 +49,8 @@ const better = (a: Score, b: Score): number => b.wins - a.wins || a.s - b.s;
 
 describe.skipIf(!process.env.WAYSEARCH)('strategy search per Way (batch 128)', () => {
   it('search, then validate on fresh starts', () => {
-    writeFileSync(LOG, `WAYSEARCH phases ${FOUR ? 4 : 3}, tune ${TUNE}, valid ${VALID}, knob sets ${TRIES + 1}\n`);
+    if (BUCK !== undefined) (CONFIG.mu as { deckBuckS: number }).deckBuckS = Number(BUCK);
+    writeFileSync(LOG, `WAYSEARCH buck ${CONFIG.mu.deckBuckS} s, phases ${FOUR ? 4 : 3}, tune ${TUNE}, valid ${VALID}, knob sets ${TRIES + 1}\n`);
     const only = process.env.BUILDS ? process.env.BUILDS.split(',').map(Number) : null;
     // The same knob sets for every Way and skill, so the plans differ only by what wins.
     const r = rng(128);

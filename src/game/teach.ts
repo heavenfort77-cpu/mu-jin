@@ -9,7 +9,8 @@ export const TEACH: Readonly<Record<string, readonly StringKey[]>> = {
   'mu.DashTell': ['n.mu.hint.ride'],
   'mu.EdgeTell': ['n.mu.phase2'],
   'mu.SuckTell': ['n.mu.phase3'],
-  'mu.SpotTell': ['n.mu.phase4'],
+  // Batch 130: the deck buck (a Spot Clean in any phase) has its own hint.
+  'mu.SpotTell': ['n.mu.phase4', 'n.mu.hint.buck'],
   'mu.Dock': ['n.mu.dock', 'n.mu.hint.dock', 'n.mu.prey.crown'],
   'mu.Clog': ['n.mu.clog'],
   'mu.FlickTell': ['n.mu.hint.flick'],
