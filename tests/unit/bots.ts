@@ -11,6 +11,8 @@ import { Weapon } from '../../src/game/player';
 import { R4, R7 } from '../../src/game/rooms';
 import { Mode, Role, WState, type Member } from '../../src/game/warden';
 import { World } from '../../src/game/world';
+// Batch 115: R7's right wall is the table leg (CONFIG.mu.legPx), not the room's end.
+const R7_RIGHT = R7.w - CONFIG.mu.legPx;
 
 // Batch 32: the fight bots shared by the boss tests and the T1 sweep (moved unchanged from
 // warden.test.ts and muPhase3.test.ts; the Mu bot gained a reaction delay and a heal switch,
@@ -267,7 +269,7 @@ const MU_BOT: Skill = { react: 0, heal: true };
 // Batch 53: the Mu bot's strategy knobs (the defaults are the bot as it was), so a search can
 // play it the way a speedrunner tunes one strategy (tests/unit/runner.test.ts).
 export interface Strat {
-  // Jump Mu's dash when it is this close, px.
+  // Jump Mu's dash when its front is this close, px (batch 115: then ride it on the air).
   dashJumpPx: number;
   // Walk in until this far off Mu's side before slashing, px.
   closePx: number;
@@ -286,7 +288,7 @@ export interface Strat {
   // Slash mites in reach (0: ignore them; they are the only Dust, and swallowed ones cool Mu).
   mites: number;
 }
-export const STRAT0: Strat = { dashJumpPx: 230, closePx: 30, slashGap: 20, mobGap: 20, roachGap: 14, keepPx: 140, healWisps: 10, healFarPx: 320, lensRange: 200, roachExtra: 40, mites: 1 };
+export const STRAT0: Strat = { dashJumpPx: 135, closePx: 30, slashGap: 20, mobGap: 20, roachGap: 14, keepPx: 140, healWisps: 10, healFarPx: 320, lensRange: 200, roachExtra: 40, mites: 1 };
 // The batch 16 fight bot plus Max Suction: in front of a suction tell or pull it folds into
 // a pellet when close and runs when far, and unfolds once the pull ends. With a reaction
 // delay it notices the suction tell only `react` steps after it starts.
@@ -307,6 +309,8 @@ const ROACH_KEEP = CONFIG.roach.halfW + CONFIG.roach.slamPx + 40;
 // rings (CONFIG.mu.spotH) until they are gone. Max Suction in front and close: jump onto Mu's
 // top (no pull there); farther: run. WALL_JUMP_PX: jump for the wall from this far off it.
 const WALL_JUMP_PX = 70;
+// Batch 115: jump this many steps before a close dash's tell ends.
+const DASH_LEAD = 8;
 const ON_TOP_PX = 120;
 
 function ringNear(w: World, x: number): number {
@@ -370,7 +374,7 @@ export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT, s
     if (noDash && (spotSeen || (wallDir !== 0 && rd < 1e9))) {
       // The rush's Spot Clean answer: the wall on his side of Mu, climbed and held.
       if (wallDir === 0) wallDir = p.x < mu.x ? -1 : 1;
-      const wallX = wallDir < 0 ? GATE + CONFIG.eliteArena.gateW : R7.w;
+      const wallX = wallDir < 0 ? GATE + CONFIG.eliteArena.gateW : R7_RIGHT;
       const off = Math.abs(wallX - p.x);
       mx = wallDir;
       if (p.onGround && off < WALL_JUMP_PX && inp.held[A.Jump] === 0) held.push(A.Jump);
@@ -414,12 +418,14 @@ export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT, s
       // Spinning: keep well off its sides (rings grow to full height and are dashed through);
       // caught close as one leaves, the jump above clears it while it is still low.
       if (ad < CO.muW / 2 + 170) mx = -toward;
-      if (p.x < GATE + 40 || p.x > R7.w - 40) mx = 0;
+      if (p.x < GATE + 40 || p.x > R7_RIGHT - 40) mx = 0;
     } else if (sucking && inFront && noFold) {
-      // The rush's Max Suction answer: onto its top when close, else run.
+      // The rush's Max Suction answer: onto its bumper lip when close (above the intake;
+      // batch 115, it was its 52 px top), else run.
+      const lipD = (p.x - mu.lipX()) * mu.dir;
       if (ad < CO.muW / 2 + ON_TOP_PX) {
-        mx = toward;
-        if (p.onGround) held.push(A.Jump);
+        mx = Math.abs(lipD) > 6 ? (lipD > 0 ? -mu.dir : mu.dir) : 0;
+        if (p.onGround && Math.abs(lipD) < 60 && !mu.onLip(p, R7.floorY)) held.push(A.Jump);
       } else mx = -toward;
     } else if (sucking && inFront) {
       if (p.compressed) held.push(A.Down);
@@ -427,7 +433,10 @@ export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT, s
       else mx = -toward;
     } else if (p.compressed) {
       if (t % 2 === 0) held.push(A.Jump);
-    } else if (mu.state === MuMove.Dash && mu.t >= sk.react && Math.sign(-dx) === mu.dir && ad < st.dashJumpPx) {
+    } else if (mu.state === MuMove.DashTell && Math.sign(-dx) === mu.dir && ad - CO.muW / 2 < st.dashJumpPx + 120 && mu.dashTellSteps() - mu.t <= DASH_LEAD) {
+      // Batch 115: a dash that starts close is jumped as its tell ends (read from the tell).
+      if (p.onGround) held.push(A.Jump);
+    } else if (mu.state === MuMove.Dash && mu.t >= sk.react && Math.sign(-dx) === mu.dir && ad - CO.muW / 2 < st.dashJumpPx) {
       // Batch 53: the dash is seen `react` steps after it starts (it was flat before).
       if (p.onGround) held.push(A.Jump);
     } else if (roachDanger) {
@@ -444,7 +453,7 @@ export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT, s
     } else if (p.weapon === Weapon.Lens && open) {
       // Batch 46: the Lens shoots from range: hold st.lensRange off its side and fire.
       if (ad > CO.muW / 2 + st.lensRange + 40) mx = toward;
-      else if (ad < CO.muW / 2 + st.lensRange - 40 && p.x > GATE + 70 && p.x < R7.w - 40) mx = -toward;
+      else if (ad < CO.muW / 2 + st.lensRange - 40 && p.x > GATE + 70 && p.x < R7_RIGHT - 40) mx = -toward;
       else if (t - last > st.slashGap) {
         p.facing = toward;
         held.push(A.Slash);
@@ -459,9 +468,11 @@ export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT, s
       }
     } else if (ad < CO.muW / 2 + st.keepPx) {
       mx = -toward;
-      if (p.x < GATE + 70 || p.x > R7.w - 40) mx = toward;
+      if (p.x < GATE + 70 || p.x > R7_RIGHT - 40) mx = toward;
     }
-    if (ring === 0 && !p.compressed && !p.onGround && p.vy < 0) held.push(A.Jump);
+    // Batch 115: hold Jump in front of a dash coming at him (carried on its air onto the lip).
+    const riding = (mu.state === MuMove.Dash || mu.state === MuMove.DashTell) && Math.sign(-dx) === mu.dir;
+    if (ring === 0 && !p.compressed && !p.onGround && (p.vy < 0 || riding)) held.push(A.Jump);
     if (ring === 0 && sk.heal && !sucking && p.wisps <= st.healWisps && p.dust >= P.healCost && p.onGround && (mu.state === MuMove.Dock || ad > st.healFarPx)) {
       held.length = 0;
       held.push(A.Heal);
@@ -482,6 +493,12 @@ export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT, s
 // it saw, the roll would reach it within JUMP_LEAD steps.
 const SEEN = 64;
 const JUMP_LEAD = 10;
+// Batch 115: a ball taller than a jump is ridden over on its bow wave: jump this many steps
+// before the tell ends (at the apex as the roll starts) and hold Jump until it has passed.
+export const BOW_LEAD = 18;
+export function bigRoll(r: number): boolean {
+  return CONFIG.bow.on && 2 * r > CONFIG.bow.minH;
+}
 const ROLL_TELL = [CONFIG.hairball.rollTellS, CONFIG.elite.rollTellS, CONFIG.matriarch.rollTellS];
 const ROLL_SPEED = [CONFIG.hairball.rollSpeed, CONFIG.elite.rollSpeed, CONFIG.matriarch.rollSpeed];
 export function hairFight(w: World, inp: Input, boss: () => Hairball | null, on: () => boolean, left: number, right: number, sk: Skill, maxS = 400) {
@@ -512,12 +529,17 @@ export function hairFight(w: World, inp: Input, boss: () => Hairball | null, on:
     const ms = w.mites.pool.active;
     for (let i = 0; i < w.mites.pool.count; i++) if (Math.abs(ms[i]!.x - p.x) < 70) mite = i;
     const opening = es === BState.Dizzy || (es === BState.Rest && ad < 150);
-    if (mite >= 0 && es !== BState.Roll && es !== BState.RollTell) {
+    // Batch 115: a roll that has passed him no longer stops him slashing mites.
+    const coming = -dx * hd[j]! > -(now.r + 15);
+    if (mite >= 0 && !(coming && (es === BState.Roll || es === BState.RollTell))) {
       p.facing = ms[mite]!.x > p.x ? 1 : -1;
       if (t - lastSlash > 20) {
         held.push(A.Slash);
         lastSlash = t;
       }
+    } else if (opening && !p.onGround && ad < now.r + 20 && bigRoll(now.r)) {
+      // Batch 115: above a stopped giant ball: steer off it, never land on it.
+      mx = -toward;
     } else if (opening) {
       mx = ad > now.r + 30 ? toward : 0;
       if (ad < now.r + 60 && t - lastSlash > 20) {
@@ -529,9 +551,10 @@ export function hairFight(w: World, inp: Input, boss: () => Hairball | null, on:
       // Steps until the roll reaches him, by what he saw.
       const tell = Math.round(ROLL_TELL[now.kind]! * HZ);
       const arrive = tell - ht[j]! + Math.max(0, ad - now.r - P.coreR) / ROLL_SPEED[now.kind]!;
-      if (p.onGround && arrive <= JUMP_LEAD && inp.held[A.Jump] === 0) held.push(A.Jump);
+      // Batch 115: a giant ball is jumped when its roll starts (below), not in the tell.
+      if (!bigRoll(now.r) && p.onGround && arrive <= JUMP_LEAD && inp.held[A.Jump] === 0) held.push(A.Jump);
     } else if (es === BState.Roll && Math.sign(-dx) === hd[j]) {
-      if (p.onGround && ad < 160) held.push(A.Jump);
+      if (p.onGround && ad < (bigRoll(now.r) ? now.r + 240 : 160)) held.push(A.Jump);
     } else if (es === BState.Roll) {
       mx = toward;
     } else if (es === BState.ShakeTell || es === BState.BurstTell || ad < 180) {
@@ -540,7 +563,8 @@ export function hairFight(w: World, inp: Input, boss: () => Hairball | null, on:
     } else if (es === BState.SpitTell) {
       mx = p.x > (left + right) / 2 ? -1 : 1;
     }
-    if (!p.onGround && (p.vy < 0 || es === BState.Roll)) held.push(A.Jump);
+    // Batch 115: hold Jump over a roll only while it is still coming at him.
+    if (!p.onGround && (p.vy < 0 || (es === BState.Roll && (coming || !bigRoll(now.r))))) held.push(A.Jump);
     if (sk.heal && p.wisps <= 8 && p.dust >= P.healCost && (es === BState.Dizzy || ad > 320) && p.onGround && mite < 0) {
       held.length = 0;
       held.push(A.Heal);

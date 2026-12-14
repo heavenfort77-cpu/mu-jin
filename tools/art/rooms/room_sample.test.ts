@@ -43,7 +43,7 @@ it('room sample', async () => {
       if (bakesSolids(room) && !liveSolid(room, k / 4)) continue;
       // Batch 107: felt slabs as the world draws them (plug, Mu's top and open gates skipped).
       if (CONFIG.felt.kit.slabOn) {
-        if (k === room.plugSolid * 4 || k === room.muTopSolid * 4 || so[k] < -9999) continue;
+        if (k === room.plugSolid * 4 || (room.muTopSolid >= 0 && k >= room.muTopSolid * 4 && k <= room.muTopSolid * 4 + 8) || so[k] < -9999) continue;
         art.drawSlab(bctx, slabFor(room), so[k], so[k + 1], so[k + 2], so[k + 3]);
         continue;
       }

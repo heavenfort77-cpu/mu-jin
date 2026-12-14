@@ -192,7 +192,7 @@ export class Prism {
     if (room.prismX === undefined || room.prismX < 0) return 0;
     const felt = art !== null && art.crit !== null;
     if (this.done) {
-      if (felt) return art.drawCrit(ctx, Crit.PrismShards, this.x, this.floorY, C.w, 8, 1);
+      if (felt) return art.drawCrit(ctx, Crit.PrismShards, this.x, this.floorY, C.w, (8 * C.h) / 90, 1);
       ctx.fillStyle = C.colShard;
       ctx.fillRect(this.x - C.w / 2, this.floorY - 8, C.w, 8);
       return 1;

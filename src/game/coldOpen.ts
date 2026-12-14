@@ -76,6 +76,8 @@ export class ColdOpen {
   wheelA = 0;
   dashIndex = 0;
   target = 0;
+  // Batch 115: carried on the air in front of this dash (one dodge per dash).
+  carried = false;
   firstTarget = 0;
   learnedTarget = 0;
   // Family members' x and y and swallowed flags.
@@ -161,12 +163,13 @@ export class ColdOpen {
         if (this.t >= C.muArriveS) this.go(Phase.Enter, now);
         break;
       case Phase.Enter:
-        if (this.driveMu(this.stageW * C.muStopFrac, C.muDriveSpeed)) this.go(Phase.Scan, now);
+        // Batch 115: the giant stops with its front as far right as the screen allows.
+        if (this.driveMu(this.clampTarget(this.stageW + C.muW), C.muDriveSpeed)) this.go(Phase.Scan, now);
         break;
       case Phase.Scan:
         this.learn(1);
         if (this.t >= C.scanS) {
-          this.target = this.clampTarget(this.x);
+          this.target = this.clampTarget(this.x + C.muW / 2);
           this.firstTarget = this.target;
           this.speech.say(Speaker.Mu, 'mu.detected', now);
           this.go(Phase.Tell, now);
@@ -185,7 +188,7 @@ export class ColdOpen {
         break;
       case Phase.Learn:
         if (this.t >= C.beatGapS) {
-          this.learnedTarget = this.clampTarget(this.heat.hottest(this.x));
+          this.learnedTarget = this.clampTarget(this.heat.hottest(this.x) + C.muW / 2);
           this.target = this.learnedTarget;
           this.speech.say(Speaker.Mu, 'mu.pattern', now);
           this.go(Phase.Tell, now);
@@ -254,10 +257,12 @@ export class ColdOpen {
     else if (p === Phase.Done && this.onDone !== null) this.onDone();
   }
 
-  // Dashes never reach the family's corner before the swallow beat.
+  // Dashes never reach the family's corner before the swallow beat. Batch 115: Mu is wider
+  // than the screen; it aims its front (left end) at a spot, keeps its turret on screen and the
+  // rest of its body runs off the right edge (CONFIG.coldOpen.muOnscreenPx).
   private clampTarget(x: number): number {
     const min = 300 + C.muW / 2;
-    const max = this.stageW - C.muW / 2 - 20;
+    const max = this.stageW - C.muOnscreenPx + C.muW / 2;
     return x < min ? min : x > max ? max : x;
   }
 
@@ -324,6 +329,26 @@ export class ColdOpen {
       this.vy = 0;
       this.onGround = true;
     }
+    // Batch 115: in the air in front of a dash, carried over its front bumper lip; then the
+    // lip is a platform that rides with Mu (as in the fight, CONFIG.mu.rideOn).
+    const lipY = this.floorY - C.lipH;
+    const lipX = this.muX + this.muDir * (C.muW / 2 + C.lipW / 2);
+    const ahead = (this.x - (this.muX + this.muDir * (C.muW / 2))) * this.muDir;
+    if (this.phase === Phase.Dash && !this.onGround && this.y <= lipY + 2 && ahead > -r && ahead < C.lipW + r + C.muDashSpeed) {
+      this.x = lipX;
+      if (!this.carried) {
+        this.carried = true;
+        this.dodges++;
+        this.learn(30);
+      }
+    } else if (this.phase !== Phase.Dash) this.carried = false;
+    const onLipX = Math.abs(this.x - lipX) < C.lipW / 2 + r * 0.5;
+    if (onLipX && this.vy >= 0 && this.y >= lipY && this.y - this.vy <= lipY + 1) {
+      this.y = lipY;
+      this.vy = 0;
+      this.onGround = true;
+      this.x += this.muX - this.muPX;
+    }
     // Landing on Mu's top counts as a dodge; Mu is a platform there.
     const top = this.floorY - C.muH;
     const over = Math.abs(this.x - this.muX) < C.muW / 2 + r * 0.5;
@@ -351,6 +376,8 @@ export class ColdOpen {
     const top = this.floorY - C.muH;
     if (this.stun > 0 || this.y <= top + 1) return;
     if (Math.abs(this.x - this.muX) >= C.muW / 2 + r) return;
+    // Batch 115: in the air above the lip in a dash he is carried, not bumped.
+    if (this.phase === Phase.Dash && !this.onGround && this.y <= this.floorY - C.lipH + 2) return;
     this.bumps++;
     this.stun = 18;
     this.sfx.play(S.muBump);

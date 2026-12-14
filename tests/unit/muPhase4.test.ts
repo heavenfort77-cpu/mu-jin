@@ -49,7 +49,8 @@ describe('Mu phase 4: Spot Clean (batch 45)', () => {
     for (const how of ['stand', 'jump', 'dash']) {
       const { w, inp } = spotNow();
       const p = w.player;
-      p.x = w.mu.x - 330;
+      // Batch 115: 235 px off Mu's side, as before (the giant's side is muW / 2 out).
+      p.x = w.mu.x - CONFIG.coldOpen.muW / 2 - 235;
       p.wisps = 40;
       const w0 = p.wisps;
       let ring = 0;

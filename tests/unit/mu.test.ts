@@ -4,9 +4,11 @@ import { recordSfx } from './sfxRec';
 import { CONFIG } from '../../src/config';
 import { A, Input } from '../../src/core/input';
 import { Gain } from '../../src/game/gains';
-import { MuMove } from '../../src/game/muFight';
+import { laneMax, MuMove } from '../../src/game/muFight';
 import { R7 } from '../../src/game/rooms';
 import { World } from '../../src/game/world';
+// Batch 115: R7's right wall is the table leg (CONFIG.mu.legPx), not the room's end.
+const R7_RIGHT = R7.w - CONFIG.mu.legPx;
 
 // Batch 16: the Mu fight (GDD 9, decisions 52-60, 114, 130).
 const U = CONFIG.mu;
@@ -75,7 +77,7 @@ function fight(w: World, inp: Input, maxS = 600, cling = false) {
       }
     } else if (ad < C.muW / 2 + 140) {
       mx = -toward;
-      if (p.x < GATE + 70 || p.x > R7.w - 40) mx = toward;
+      if (p.x < GATE + 70 || p.x > R7_RIGHT - 40) mx = toward;
     }
     if (!p.onGround && p.vy < 0) held.push(A.Jump);
     if (p.wisps <= 10 && p.dust >= P.healCost && p.onGround && (mu.state === MuMove.Dock || ad > 320)) {
@@ -104,7 +106,9 @@ describe('the Mu fight (batch 16, GDD 9)', () => {
     const { w } = inFight();
     const b = new Float32Array(4);
     const top = R7.floorY - C.muH;
-    b.set([w.mu.x - 10, top - 10, 20, 8]);
+    // Batch 115: the turret sits over Mu's front third.
+    const tx = w.mu.x + w.mu.dir * C.turretOffPx;
+    b.set([tx - 10, top - 10, 20, 8]);
     expect(w.mu.hitBox(b, 1001, 1, R7.floorY)).toBe(false);
     w.mu.state = MuMove.Idle;
     expect(w.mu.hitBox(b, 1001, 1, R7.floorY)).toBe(true);
@@ -157,22 +161,23 @@ describe('the Mu fight (batch 16, GDD 9)', () => {
   it('Mu learns: a dustball that keeps to one spot draws the dash there even when it stands elsewhere', () => {
     const { w, inp, lines } = inFight();
     const mu = w.mu;
-    // Stand still at x 900 for 8 s (Mu's dashes are jumped).
+    // Stand still at x 1300 for 8 s (Mu's dashes are jumped). Batch 115: both spots inside the
+    // giant Mu's lane (its centre's range starts past 1250).
     for (let i = 0; i < HZ * 8; i++) {
       const p = w.player;
       const d = mu.x - p.x;
       const jump = mu.state === MuMove.Dash && Math.sign(-d) === mu.dir && Math.abs(d) < 230 && p.onGround;
-      step(w, inp, jump ? [A.Jump] : [], p.x < 900 - 4 ? 1 : p.x > 900 + 4 ? -1 : 0);
+      step(w, inp, jump ? [A.Jump] : [], p.x < 1300 - 4 ? 1 : p.x > 1300 + 4 ? -1 : 0);
       p.iframes = 999;
     }
-    // Then wait far away at x 1500; the next dash aims near 900 and Mu is fooled.
+    // Then wait far away at x 2100; the next dash aims near 1300 and Mu is fooled.
     for (let i = 0; i < HZ * 12 && mu.learnedAims === 0; i++) {
       const p = w.player;
-      step(w, inp, [], p.x < 1500 ? 1 : 0);
+      step(w, inp, [], p.x < 2100 ? 1 : 0);
       p.iframes = 999;
     }
     expect(mu.learnedAims).toBeGreaterThan(0);
-    expect(Math.abs(mu.target - 900)).toBeLessThan(U.binPx * 2);
+    expect(Math.abs(mu.target - 1300)).toBeLessThan(U.binPx * 2);
     expect(lines).toContain('mu.pattern');
   });
 
@@ -207,7 +212,7 @@ describe('Mu at the wall (batch 32)', () => {
     const p = w.player;
     mu.state = MuMove.Dash;
     mu.dir = -1;
-    mu.x = R7.w - half;
+    mu.x = R7_RIGHT - half;
     p.place(mu.x + half - 4, R7.floorY);
     expect(mu.contact(p, R7.floorY)).toBe(0);
     p.place(mu.x - half + 4, R7.floorY);
@@ -222,22 +227,25 @@ describe('Mu at the wall (batch 32)', () => {
       u.dashFrontOnly = true;
     }
   });
-  it("Mu's body at the wall never shoves him past the wall: he is squeezed up onto its top", () => {
+  // Batch 115: at the giant Mu's size a dustball at the wall fits in the pocket under its
+  // bumper lip (it was squeezed up onto the 52 px body's top before).
+  it("Mu's body at the wall never shoves him past the wall: he keeps to the pocket under its lip", () => {
     const { w, inp } = inFight();
     const mu = w.mu;
     const p = w.player;
     mu.state = MuMove.Idle;
     mu.t = -9999;
-    mu.x = R7.w - half;
+    mu.x = laneMax(R7);
     mu.px = mu.x;
-    p.place(R7.w - hw - 2, R7.floorY);
+    p.place(R7_RIGHT - hw - 2, R7.floorY);
     const hurts = p.hurts;
     for (let i = 0; i < 30; i++) {
       step(w, inp, [], -1);
-      expect(p.x).toBeLessThanOrEqual(R7.w - hw);
+      expect(p.x).toBeLessThanOrEqual(R7_RIGHT - hw);
     }
-    expect(p.y).toBe(R7.floorY - CONFIG.coldOpen.muH);
-    // On its top a dash toward the wall cannot touch him.
+    expect(p.y).toBe(R7.floorY);
+    expect(p.hurts).toBe(hurts);
+    // In the pocket a dash toward the wall cannot touch him.
     mu.state = MuMove.Dash;
     mu.dir = 1;
     expect(mu.contact(p, R7.floorY)).toBe(0);

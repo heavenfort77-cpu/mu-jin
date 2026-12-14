@@ -99,8 +99,10 @@ describe('cold open (box prototype)', () => {
     const r2 = run(stay(420));
     expect(r1.bad).toEqual([]);
     expect(r2.bad).toEqual([]);
-    expect(r1.c.learnedTarget).toBeGreaterThan(720);
-    expect(r2.c.learnedTarget).toBeLessThan(520);
+    // Batch 115: Mu aims its front (its centre minus half its width) at the spot.
+    const half = CONFIG.coldOpen.muW / 2;
+    expect(r1.c.learnedTarget - half).toBeGreaterThan(r2.c.learnedTarget - half + 100);
+    expect(r2.c.learnedTarget - half).toBeLessThan(520);
     expect(r1.c.phase).toBe(Phase.Done);
     expect(r2.c.phase).toBe(Phase.Done);
   });
@@ -126,7 +128,10 @@ describe('cold open (box prototype)', () => {
     // Steps out of the family's corner into Mu's lane first (the dustball starts beside them).
     const jumper: Bot = (c, inp) => {
       if (c.x < 520 && c.phase < Phase.Dash) inp.keyHeld[A.Right] = 1;
-      if (c.phase === Phase.Dash && Math.abs(c.muX - c.x) < 200 && c.onGround) inp.queued[A.Jump] = 1;
+      // Batch 115: jumps as the tell ends with Mu's front near (it is carried over the lip,
+      // not over Mu).
+      const near = Math.abs(c.muX - CONFIG.coldOpen.muW / 2 - c.x) < 300;
+      if (c.phase === Phase.Tell && c.t >= CONFIG.coldOpen.dashTellS - 0.2 && near && c.onGround) inp.queued[A.Jump] = 1;
     };
     const r = run(jumper);
     expect(r.bad).toEqual([]);

@@ -65,7 +65,9 @@ describe('T1 bot sweep (batch 32)', () => {
         expect(r.fails).toEqual([]);
         // Baseline (batch 32): every profile beats the Warden but the Needle-only novice
         // (0.36 s reaction), who loses all 5 tries; a profile that stops winning fails.
-        expect(r.won).toBe(!(b === Build.Needle && sk === NOVICE));
+        // Batch 115 (the Warden at 230 tall, his slat a real slat's width): the Needle-only
+        // novice wins too, so every profile must win.
+        expect(r.won).toBe(true);
         if (sk === EXPERT) expect(r.hits).toBe(0);
       });
     }

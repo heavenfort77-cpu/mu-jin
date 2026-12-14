@@ -12,6 +12,7 @@ import { Cause, PState, Weapon } from './player';
 import { isCrack, RoomId } from './rooms';
 import { Kind } from './hairballs';
 import type { World } from './world';
+import { MuMove } from './muFight';
 
 const N = CONFIG.narration;
 const HZ = CONFIG.loop.stepHz;
@@ -53,6 +54,8 @@ export const NL = {
   DeathBug: 83, CordLocked: 84, CordOne: 85, CordAll: 86, TutDash: 87, TutBlink: 88,
   TutChain: 89, RobeFirst: 90, TutFlip: 91, TutBeam: 92, WardFirst: 93, SkipDuct: 94,
   MuPhase4: 95,
+  // Batch 115: the Goliath fight's hints (the giant's blind spots; riding its dash).
+  MuHintSee: 96, MuHintFall: 97, MuHintDock: 98, MuHintRide: 99,
 } as const;
 
 export const LINES: readonly NLine[] = [
@@ -152,6 +155,10 @@ export const LINES: readonly NLine[] = [
   line('n.ward.first'),
   line('n.skip.duct'),
   line('n.mu.phase4'),
+  line('n.mu.hint.see'),
+  line('n.mu.hint.fall'),
+  line('n.mu.hint.dock'),
+  line('n.mu.hint.ride'),
 ];
 
 // Documentary sequences (decision 146): setup, tension, payoff, tied to play. Three variants
@@ -277,6 +284,9 @@ export class Narration {
   private denDone = false;
   private muOn = false;
   private muPhase = 1;
+  // Batch 115: steps in the running Mu fight; the dustball's hit count last step.
+  private muFightT = 0;
+  private muHurts = 0;
   private fooled = 0;
   private docks = 0;
   private skip = 0;
@@ -806,6 +816,13 @@ export class Narration {
     if (m.on && m.phase === 2 && this.muPhase !== 2 && m.suckPhase !== 2) this.mark(NL.MuPhase2);
     if (m.on && m.phase === m.suckPhase && this.muPhase !== m.phase) this.mark(NL.MuPhase3);
     if (m.on && m.phase === m.spotPhase && this.muPhase !== m.phase) this.mark(NL.MuPhase4);
+    // Batch 115: while the turret is unhit, one blind-spot hint per CONFIG.narration.muHintS;
+    // the ride hint after the first dash that hits him. Each plays once (held during tells).
+    this.muFightT = m.on ? this.muFightT + 1 : 0;
+    const hint = Math.floor(this.muFightT / (N.muHintS * HZ));
+    if (m.on && m.turretHits === 0 && hint >= 1 && this.muFightT % (N.muHintS * HZ) === 0) this.mark(hint === 1 ? NL.MuHintSee : hint === 2 ? NL.MuHintFall : NL.MuHintDock);
+    if (m.on && m.state === MuMove.Dash && w.player.hurts > this.muHurts && w.player.cause === Cause.Mu) this.mark(NL.MuHintRide);
+    this.muHurts = w.player.hurts;
     if (m.clogs > this.muClogs && this.muClogs === 0) this.mark(NL.MuClog);
     this.muClogs = m.clogs;
     this.muPhase = m.phase;

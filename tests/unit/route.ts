@@ -11,6 +11,8 @@ import { World } from '../../src/game/world';
 import { AVERAGE, Monitor, wardenFight } from './bots';
 import { type Hop, planSkip, runChain, skipSteps } from './skipRunner';
 import { trapMove } from './trapGuard';
+// Batch 115: R7's right wall is the table leg (CONFIG.mu.legPx), not the room's end.
+const R7_RIGHT = R7.w - CONFIG.mu.legPx;
 
 // Batch 32: the walking helpers of the route tests (moved unchanged from t0run.test.ts and
 // r8run.test.ts). One shared walker state: the world, the input and the steps taken. The
@@ -301,7 +303,8 @@ export function muT0() {
     const toward = dx > 0 ? 1 : -1;
     const held: number[] = [];
     let mx = 0;
-    if (mu.state === MuMove.Dash && Math.sign(-dx) === mu.dir && ad < 230) {
+    // Batch 115: jump as the giant's front comes and hold Jump (carried onto its lip).
+    if (mu.state === MuMove.Dash && Math.sign(-dx) === mu.dir && ad - CO.muW / 2 < 135) {
       if (p.onGround) held.push(A.Jump);
     } else if (mu.state === MuMove.Bump || mu.state === MuMove.Dock) {
       if (ad > CO.muW / 2 + 30) mx = toward;
@@ -312,9 +315,9 @@ export function muT0() {
       }
     } else if (ad < CO.muW / 2 + 140) {
       mx = -toward;
-      if (p.x < R7.muGateX + 70 || p.x > R7.w - 40) mx = toward;
+      if (p.x < R7.muGateX + 70 || p.x > R7_RIGHT - 40) mx = toward;
     }
-    if (!p.onGround && p.vy < 0) held.push(A.Jump);
+    if (!p.onGround && (p.vy < 0 || (mu.state === MuMove.Dash && Math.sign(-dx) === mu.dir))) held.push(A.Jump);
     step(held, mx);
   }
   expect(w.mu.overheated).toBe(true);

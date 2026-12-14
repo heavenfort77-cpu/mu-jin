@@ -15,6 +15,7 @@
     "check": "node scripts/banned-words.mjs && npm run typecheck && npm run hotcheck && npm run test && npm run build && node scripts/singlefile-check.mjs"
   },
   "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
     "@playwright/test": "^1.66.0",
     "@types/node": "^22.20.8",
     "typescript": "^7.0.2",

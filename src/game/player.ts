@@ -95,6 +95,9 @@ export class Player {
   heals = 0;
   // Drift: true while floating; drifts counts floats started.
   drifting = false;
+  // Batch 115: in a giant roll's bow wave this step (the world sets it); steps ridden.
+  bowLift = false;
+  bowRides = 0;
   // Draft Dash (batch 38): owned; steps of rush left; spent this airtime; its direction; uses.
   airDash = false;
   airDashT = 0;
@@ -611,6 +614,15 @@ export class Player {
       return;
     }
     const inAir = free && !this.onGround && input.held[A.Jump] === 1 && !this.clinging;
+    // Batch 115: a giant roll's bow wave (set by the world each step) lifts a drift.
+    if (inAir && this.bowLift) {
+      if (!this.drifting) this.drifts++;
+      this.drifting = true;
+      this.used[1] = 1;
+      this.vy = Math.min(this.vy, -CONFIG.bow.rise);
+      this.bowRides++;
+      return;
+    }
     if (inAir && this.inUpdraft(room)) {
       if (!this.drifting) this.drifts++;
       this.drifting = true;

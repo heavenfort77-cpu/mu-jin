@@ -90,7 +90,7 @@ export function drawMuBody(ctx: CanvasRenderingContext2D, x: number, floorY: num
     ctx.fillStyle = k.hot > 0 ? C.colMuHot : C.colMu;
     ctx.fillRect(bx - C.muW / 2, top, C.muW, C.muH);
     ctx.fillStyle = C.colMuTurret;
-    ctx.fillRect(bx - C.turretHalfW, top - C.turretH, C.turretHalfW * 2, C.turretH);
+    ctx.fillRect(bx + face * C.turretOffPx - C.turretHalfW, top - C.turretH, C.turretHalfW * 2, C.turretH);
   }
   let calls = 2 + drawWheels(ctx, bx, floorY, k.wheelA);
   const lensX = bx + face * (C.muW / 2 - C.lensInsetPx);
@@ -107,7 +107,7 @@ export function drawMuBody(ctx: CanvasRenderingContext2D, x: number, floorY: num
   calls++;
   if (k.slit) {
     ctx.fillStyle = C.colScan;
-    ctx.fillRect(bx + k.slitOff - T.muSlitW / 2, top - C.turretH * 0.7, T.muSlitW, C.turretH * 0.3);
+    ctx.fillRect(bx + face * C.turretOffPx + k.slitOff - T.muSlitW / 2, top - C.turretH * 0.7, T.muSlitW, C.turretH * 0.3);
     calls++;
   }
   if (k.intake > 0) {
@@ -142,7 +142,7 @@ export function drawMuBody(ctx: CanvasRenderingContext2D, x: number, floorY: num
 function drawMuFx(ctx: CanvasRenderingContext2D, a: FeltArt, bx: number, top: number, floorY: number, face: number, lensX: number, lensY: number, k: MuLook): number {
   const lr = C.lensR + 2;
   let calls = a.drawKitBox(ctx, k.lensRed ? Kit.MuLensRed : Kit.MuLens, lensX - lr, lensY - lr, lr * 2, lr * 2);
-  if (k.slit) calls += a.drawKitBox(ctx, Kit.MuSlit, bx + k.slitOff - T.muSlitW / 2, top - C.turretH * 0.7 - 1, T.muSlitW, C.turretH * 0.3 + 2);
+  if (k.slit) calls += a.drawKitBox(ctx, Kit.MuSlit, bx + face * C.turretOffPx + k.slitOff - T.muSlitW / 2, top - C.turretH * 0.7 - 1, T.muSlitW, C.turretH * 0.3 + 2);
   if (k.intake > 0) {
     const w = M.intakeW * k.intake;
     const fx0 = bx + (face * C.muW) / 2;

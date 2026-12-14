@@ -5,6 +5,7 @@ import { Gain } from '../../src/game/gains';
 import { BState } from '../../src/game/hairballs';
 import { R3 } from '../../src/game/rooms';
 import { World } from '../../src/game/world';
+import { BOW_LEAD, bigRoll } from './bots';
 
 // Batch 14: the Tangled Matriarch (GDD 8, decisions 66-72).
 const P = CONFIG.player;
@@ -50,20 +51,28 @@ function fight(w: World, inp: Input, maxS = 300, bold = false) {
     const ms = w.mites.pool.active;
     for (let i = 0; i < w.mites.pool.count; i++) if (Math.abs(ms[i]!.x - p.x) < 70) mite = i;
     const opening = e.state === BState.Dizzy || (e.state === BState.Rest && ad < 150) || (bold && (e.state === BState.Rest || e.state === BState.Walk));
-    if (mite >= 0 && e.state !== BState.Roll && e.state !== BState.RollTell) {
+    // Batch 115: a roll that has passed him no longer stops him slashing mites.
+    const coming = -dx * e.dir > -(e.r + 15);
+    if (mite >= 0 && !(coming && (e.state === BState.Roll || e.state === BState.RollTell))) {
       p.facing = ms[mite]!.x > p.x ? 1 : -1;
       if (t - lastSlash > 20) {
         held.push(A.Slash);
         lastSlash = t;
       }
+    } else if (opening && !p.onGround && ad < e.r + 20 && bigRoll(e.r)) {
+      // Batch 115: above a stopped giant ball: steer off it, never land on it.
+      mx = -toward;
     } else if (opening) {
       mx = ad > e.r + 30 ? toward : 0;
       if (ad < e.r + 60 && t - lastSlash > 20) {
         held.push(A.Slash);
         lastSlash = t;
       }
+    } else if (e.state === BState.RollTell && Math.sign(-dx) === e.dir && bigRoll(e.r)) {
+      // Batch 115: jump late in the tell and ride the bow wave over her.
+      if (p.onGround && Math.round(CONFIG.matriarch.rollTellS * HZ) - e.t <= BOW_LEAD) held.push(A.Jump);
     } else if (e.state === BState.Roll && Math.sign(-dx) === e.dir) {
-      if (p.onGround && ad < 160) held.push(A.Jump);
+      if (p.onGround && ad < (bigRoll(e.r) ? e.r + 240 : 160)) held.push(A.Jump);
     } else if (e.state === BState.Roll) {
       mx = toward;
     } else if (e.state === BState.ShakeTell || ad < 180) {
@@ -72,7 +81,8 @@ function fight(w: World, inp: Input, maxS = 300, bold = false) {
     } else if (e.state === BState.SpitTell) {
       mx = p.x > (GATE + WALL) / 2 ? -1 : 1;
     }
-    if (!p.onGround && (p.vy < 0 || e.state === BState.Roll)) held.push(A.Jump);
+    // Batch 115: hold Jump over a roll only while it is still coming at him.
+    if (!p.onGround && (p.vy < 0 || (e.state === BState.Roll && (coming || !bigRoll(e.r))) || (bigRoll(e.r) && e.state === BState.RollTell && coming))) held.push(A.Jump);
     if (p.wisps <= 8 && p.dust >= P.healCost && (e.state === BState.Dizzy || ad > 320) && p.onGround && mite < 0) {
       held.length = 0;
       held.push(A.Heal);

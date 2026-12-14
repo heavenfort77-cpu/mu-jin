@@ -437,6 +437,8 @@ export function bakesSolids(room: RoomDef): boolean {
   if (id === RoomId.R5) return F.shelf.on;
   if (id === RoomId.R9) return F.cable.on;
   if (id === RoomId.R10) return F.sill.on;
+  // Batch 115: R7's leg, rail, plug and cables.
+  if (id === RoomId.R7) return F.altar.on;
   if (id === RoomId.R11) return F.toy.on;
   if (id === RoomId.R12) return F.bin.on;
   if (id === RoomId.Hub) return F.hub.on;
@@ -444,7 +446,7 @@ export function bakesSolids(room: RoomDef): boolean {
 }
 // @hot
 export function liveSolid(room: RoomDef, k: number): boolean {
-  if (k === room.gateSolid || k === room.plugSolid || k === room.muTopSolid) return true;
+  if (k === room.gateSolid || k === room.plugSolid || (room.muTopSolid >= 0 && k >= room.muTopSolid && k <= room.muTopSolid + 2)) return true;
   const w = room.webs;
   for (let i = 0; i < w.length; i++) if (w[i] === k) return true;
   return false;
@@ -740,6 +742,69 @@ export function bakeAltarChunk(g: Ctx2D, room: RoomDef, i: number, W: number, H:
     g.arc(bx + 26, L - A.dockH + 16, 3, 0, Math.PI * 2);
     g.fill();
   }
+  // Batch 115: the Goliath arena's furniture as near giants, tops off screen.
+  eachFixed(room, A.kinds, x0, W, (a, y, w, h, k, kind) => {
+    if (kind === 'L') {
+      // The table leg: turned wood running up out of the frame, a metal glide at its foot.
+      const lg = g.createLinearGradient(a, 0, a + w, 0);
+      lg.addColorStop(0, A.wood[2]!);
+      lg.addColorStop(0.35, A.wood[1]!);
+      lg.addColorStop(1, A.wood[0]!);
+      g.fillStyle = lg;
+      g.fillRect(a, y, w, h);
+      g.strokeStyle = 'rgba(30,18,10,0.35)';
+      g.lineWidth = 2;
+      for (let gx = a + 8; gx < a + w - 4; gx += 11) {
+        g.beginPath();
+        g.moveTo(gx, y);
+        g.bezierCurveTo(gx + 4, y + h * 0.3, gx - 4, y + h * 0.6, gx + 2, y + h);
+        g.stroke();
+      }
+      for (const ry of [y + h * 0.16, y + h * 0.5]) {
+        g.fillStyle = A.wood[0]!;
+        g.beginPath();
+        g.roundRect(a - 6, ry, w + 12, 26, 12);
+        g.fill();
+        g.fillStyle = A.wood[2]!;
+        g.fillRect(a - 2, ry + 3, w + 4, 4);
+      }
+      const gy = y + h - 30;
+      const gg = g.createLinearGradient(a, 0, a + w, 0);
+      gg.addColorStop(0, A.glide[2]!);
+      gg.addColorStop(0.4, A.glide[1]!);
+      gg.addColorStop(1, A.glide[0]!);
+      g.fillStyle = gg;
+      g.beginPath();
+      g.roundRect(a - 10, gy, w + 20, 30, [14, 14, 3, 3]);
+      g.fill();
+    } else if (kind === 'r') {
+      // The rail: a beam out of the leg, lit along its top, its end grain toward us.
+      g.fillStyle = A.wood[1]!;
+      g.fillRect(a, y, w, h + 14);
+      g.fillStyle = A.wood[2]!;
+      g.fillRect(a, y, w, 3);
+      g.fillStyle = 'rgba(0,0,0,0.35)';
+      g.fillRect(a, y + h + 14, w, 6);
+      g.fillStyle = A.wood[0]!;
+      g.beginPath();
+      g.ellipse(a + w - 6, y + (h + 14) / 2, 7, (h + 14) / 2, 0, 0, Math.PI * 2);
+      g.fill();
+    } else if (kind === 'c') {
+      // A hanging cable: two strands falling from the table top, slack across the platform.
+      const t = A.hangPx;
+      for (let pass = 0; pass < 2; pass++) {
+        g.strokeStyle = pass === 0 ? A.hang[1]! : A.hang[2]!;
+        g.lineWidth = pass === 0 ? t : 2;
+        const off = pass === 0 ? 0 : -t / 2 + 2;
+        g.beginPath();
+        g.moveTo(a - A.hangRisePx * 0.4, -20);
+        g.bezierCurveTo(a - 30, y * 0.6, a - 10, y + off, a + 20, y + t / 2 + off);
+        g.lineTo(a + w - 20, y + t / 2 + off);
+        g.bezierCurveTo(a + w + 10, y + off, a + w + 30, y * 0.6, a + w + A.hangRisePx * 0.4, -20);
+        g.stroke();
+      }
+    }
+  });
   // Out-of-focus foreground: one soft dark band (nothing grows on the Void).
   const fgG = g.createLinearGradient(0, H - A.fgPx, 0, H);
   fgG.addColorStop(0, 'rgba(10,9,9,0)');
@@ -1462,6 +1527,34 @@ export function bakeCableChunk(g: Ctx2D, room: RoomDef, i: number, W: number, H:
 // of focus (sky, far green), mullions, sunbeams with motes falling onto the painted sill, the
 // far corner sinking into shade. Baked solids: the curtain (cloth in folds, a tie-back on its
 // top), the window frame and the high sill, painted wood.
+// Batch 115: a braided cord filling one solid: strands as diagonal bands, lit edge, shaded edge.
+function braid(g: Ctx2D, a: number, y: number, w: number, h: number, c: readonly string[], twist: number): void {
+  g.fillStyle = c[0]!;
+  g.fillRect(a, y, w, h);
+  g.save();
+  g.beginPath();
+  g.rect(a, y, w, h);
+  g.clip();
+  g.lineWidth = twist * 0.55;
+  for (let ty = y - w; ty < y + h + w; ty += twist) {
+    g.strokeStyle = c[1]!;
+    g.beginPath();
+    g.moveTo(a, ty);
+    g.lineTo(a + w, ty + w * 0.7);
+    g.stroke();
+    g.strokeStyle = c[2]!;
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(a + 2, ty - 3);
+    g.lineTo(a + w * 0.6, ty + w * 0.42 - 3);
+    g.stroke();
+    g.lineWidth = twist * 0.55;
+  }
+  g.restore();
+  g.fillStyle = 'rgba(0,0,0,0.3)';
+  g.fillRect(a + w - 4, y, 4, h);
+}
+
 export function bakeSillChunk(g: Ctx2D, room: RoomDef, i: number, W: number, H: number): void {
   const A = F.sill;
   const L = room.floorY;
@@ -1492,10 +1585,51 @@ export function bakeSillChunk(g: Ctx2D, room: RoomDef, i: number, W: number, H: 
     g.lineTo(x + 140 + r() * 100, L);
     g.stroke();
   });
-  // Mullions: the window's bars, pale painted wood, out of focus a touch.
-  g.fillStyle = A.mullion;
-  for (let mx = A.mullionPx - (x0 % A.mullionPx); mx < W; mx += A.mullionPx) g.fillRect(mx - 9, 0, 18, L);
-  g.fillRect(0, A.transomY, W, 16);
+  // Batch 115: water spots on the glass at the dust's scale (rings wider than he is).
+  const N = A.near;
+  const sr = rng(F.seed + 7050 + i * 13);
+  g.lineWidth = 3;
+  for (let s2 = 0; s2 < N.spots; s2++) {
+    const sx = sr() * W, sy = 30 + sr() * (L - 120), rad = N.spotR + sr() * N.spotSpread;
+    g.strokeStyle = 'rgba(255,255,255,0.22)';
+    g.beginPath();
+    g.ellipse(sx, sy, rad, rad * (0.8 + sr() * 0.3), 0, 0, Math.PI * 2);
+    g.stroke();
+    g.fillStyle = 'rgba(200,210,220,0.08)';
+    g.fill();
+  }
+  // Mullions as near giants: broad painted bars, tops and bottoms off screen, brush strokes
+  // and one paint drip each (the transom is far above, off screen).
+  for (let mx = N.mullionPx / 2 - (x0 % N.mullionPx); mx < W + N.mullionW; mx += N.mullionPx) {
+    const a = mx - N.mullionW / 2;
+    const mg = g.createLinearGradient(a, 0, a + N.mullionW, 0);
+    mg.addColorStop(0, A.frame[0]!);
+    mg.addColorStop(0.25, A.mullion);
+    mg.addColorStop(0.8, A.frame[1]!);
+    mg.addColorStop(1, A.frame[0]!);
+    g.fillStyle = mg;
+    g.fillRect(a, 0, N.mullionW, L);
+    const br = rng(F.seed + 7060 + Math.round(mx + x0));
+    g.lineWidth = 2;
+    for (let b = 0; b < N.strokes; b++) {
+      const bx = a + 6 + br() * (N.mullionW - 12);
+      const by = br() * L;
+      g.strokeStyle = br() < 0.5 ? 'rgba(255,255,255,0.35)' : 'rgba(120,112,96,0.3)';
+      g.beginPath();
+      g.moveTo(bx, by);
+      g.lineTo(bx + (br() - 0.5) * 4, by + 60 + br() * 160);
+      g.stroke();
+    }
+    const dx = a + N.mullionW * (0.3 + br() * 0.4);
+    const dy = L * (0.35 + br() * 0.2);
+    g.fillStyle = A.frame[2]!;
+    g.fillRect(dx - 6, dy, 12, N.dripPx);
+    g.beginPath();
+    g.ellipse(dx, dy + N.dripPx, 10, 13, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = 'rgba(0,0,0,0.18)';
+    g.fillRect(dx + 4, dy + 6, 3, N.dripPx);
+  }
   // Sunbeams falling across the glass onto the sill.
   beams(g, room.sunbeams, x0, W, H, L, A.beamRgb, A.beamAlpha, A.leanPx, A.motes, A.poolPx, F.seed + 7200);
   // The far corner sinks into shade (the Glow-star waits there).
@@ -1532,30 +1666,37 @@ export function bakeSillChunk(g: Ctx2D, room: RoomDef, i: number, W: number, H: 
   g.fillRect(0, L + 2, W, H - L - 2);
   eachFixed(room, A.kinds, x0, W, (a, y, w, h, k, kind) => {
     if (kind === 'c') {
-      // The curtain: the upper drop hangs further back (veiled, he can pass there), the
-      // part he clings to is in front, in folds, a tie-back band on its top.
-      g.fillStyle = A.curtainBack;
-      g.fillRect(a - 6, 0, w + 12, y);
-      const cg = g.createLinearGradient(a - 8, 0, a + w + 8, 0);
-      for (let f = 0; f <= 4; f++) cg.addColorStop(f / 4, f % 2 === 0 ? A.curtain[0]! : A.curtain[1]!);
+      // Batch 115: the curtain as a near giant. Its drop hangs further back (veiled, he can
+      // pass there), folds wider than the screen's quarter, the weave as threads at his scale.
+      // The part he clings to in front is a thick braided tassel cord.
+      const da = a + w / 2 - N.dropW / 2;
+      const cg = g.createLinearGradient(da, 0, da + N.dropW, 0);
+      for (let f = 0, nf = Math.round(N.dropW / N.foldPx) * 2; f <= nf; f++) cg.addColorStop(f / nf, f % 2 === 0 ? A.curtain[0]! : A.curtain[1]!);
+      // The drop runs from above the screen to the sill, its hem off to the floor's shade.
+      g.globalAlpha = 0.55;
       g.fillStyle = cg;
+      g.fillRect(da, 0, N.dropW, L);
+      g.globalAlpha = 1;
+      const fade = g.createLinearGradient(0, L * 0.55, 0, L);
+      fade.addColorStop(0, 'rgba(239,226,200,0)');
+      fade.addColorStop(1, 'rgba(239,226,200,0.55)');
+      g.fillStyle = fade;
+      g.fillRect(da, L * 0.55, N.dropW, L * 0.45);
+      g.strokeStyle = 'rgba(30,36,24,0.12)';
+      g.lineWidth = 1;
       g.beginPath();
-      g.moveTo(a - 6, y);
-      g.lineTo(a + w + 6, y);
-      for (let hx = w + 6; hx >= -6; hx -= 6) g.lineTo(a + hx, y + h + 4 * Math.sin(hx * 0.5));
-      g.closePath();
-      g.fill();
-      g.fillStyle = A.tie;
-      g.fillRect(a - 8, y, w + 16, 8);
-      g.fillStyle = A.curtain[2]!;
-      g.fillRect(a - 8, y, w + 16, 2);
+      for (let wy = 0; wy < L; wy += N.weavePx) {
+        g.moveTo(da, wy);
+        g.lineTo(da + N.dropW, wy + 2);
+      }
+      g.stroke();
+      braid(g, a, y, w, h, A.curtain, N.twistPx);
     } else {
-      // Painted frame and sill.
-      slab(g, a, y, w, h, A.frame, 2);
+      // Batch 115: the hanging piece is the blind's braided cord; the sill a painted rail.
       if (h > w) {
-        g.fillStyle = A.frame[2]!;
-        g.fillRect(a + w - 2, y + 2, 2, h - 4);
+        braid(g, a, y, w, h, N.blindCord, N.twistPx);
       } else {
+        slab(g, a, y, w, h, A.frame, 2);
         g.fillStyle = 'rgba(0,0,0,0.25)';
         g.fillRect(a + 2, y + h, w - 4, 4);
       }
@@ -2078,42 +2219,90 @@ export function bakeBinChunk(g: Ctx2D, room: RoomDef, i: number, W: number, H: n
     for (let hx = off - (x0 % m); hx < W; hx += m) g.fillRect(hx - 2, hy - 2, 4, 4);
   }
   blurOn(g, A.farBlurPx);
-  eachSlot(x0, W, 240, 220, F.seed + 9000, (r, x) => {
-    const kind = Math.floor(r() * 4);
-    const fx = x + r() * 160;
-    if (kind === 0 || kind === 3) {
-      g.fillStyle = A.paperFar;
+  // Batch 115: the thrown-away things as near giants, their tops off screen.
+  const N = A.near;
+  eachSlot(x0, W, N.step, 400, F.seed + 9000, (r, x, n) => {
+    const kind = n % 3;
+    const fx = x + r() * 120;
+    if (kind === 0) {
+      // A banana peel: one giant limp petal rising off screen, freckles and fibre strings.
+      g.fillStyle = A.peel;
       g.beginPath();
-      const R = 80 + r() * 70;
-      for (let p = 0; p < 9; p++) {
-        const an = (p / 9) * Math.PI * 2;
-        const rr = R * (0.8 + r() * 0.3);
-        g.lineTo(fx + Math.cos(an) * rr, L - R + 30 + Math.sin(an) * rr);
-      }
+      g.moveTo(fx - 260, L);
+      g.quadraticCurveTo(fx - 300, L * 0.3, fx - 120, -40);
+      g.lineTo(fx + 200, -40);
+      g.quadraticCurveTo(fx + 260, L * 0.4, fx + 220, L);
       g.closePath();
       g.fill();
-    } else if (kind === 1) {
-      // A peel lying open: three limp petals from a dark stem.
-      g.fillStyle = A.peel;
-      for (let p = 0; p < 3; p++) {
+      g.fillStyle = A.peelStem;
+      for (let f = 0; f < N.freckles; f++) {
         g.beginPath();
-        g.ellipse(fx + (p - 1) * 70, L - 40, 90, 34, (p - 1) * 0.5, 0, Math.PI * 2);
+        g.ellipse(fx - 180 + r() * 360, 30 + r() * (L - 80), N.freckleR + r() * 8, N.freckleR * 0.7 + r() * 5, r(), 0, Math.PI * 2);
         g.fill();
       }
-      g.fillStyle = A.peelStem;
-      g.fillRect(fx - 12, L - 90, 24, 40);
-    } else {
-      // A broken pencil leaning, and an apple core.
-      g.fillStyle = A.pencil;
+      g.strokeStyle = 'rgba(200,190,140,0.5)';
+      g.lineWidth = 4;
+      for (let f = 0; f < N.fibres; f++) {
+        const sx = fx - 150 + r() * 300;
+        g.beginPath();
+        g.moveTo(sx, 0);
+        g.quadraticCurveTo(sx + (r() - 0.5) * 80, L * 0.5, sx + (r() - 0.5) * 60, L);
+        g.stroke();
+      }
+    } else if (kind === 1) {
+      // A pencil shaft crossing the screen, both ends off it: hexagon facets, grain, a gilt band.
       g.save();
-      g.translate(fx, L - 10);
-      g.rotate(-0.5);
-      g.fillRect(0, -26, 360, 52);
+      g.translate(fx, L * 0.55);
+      g.rotate(N.pencilTilt);
+      const pw = N.pencilW;
+      const tones = [A.pencil, '#a8843a', '#6a4e1c'];
+      for (let f = 0; f < 3; f++) {
+        g.fillStyle = tones[f]!;
+        g.fillRect(-1400, -pw / 2 + (f * pw) / 3, 2800, pw / 3 + 1);
+      }
+      g.strokeStyle = 'rgba(40,28,10,0.35)';
+      g.lineWidth = 2;
+      for (let k = 0; k < 12; k++) {
+        const gy = -pw / 2 + r() * pw;
+        g.beginPath();
+        g.moveTo(-1400, gy);
+        g.lineTo(1400, gy + (r() - 0.5) * 10);
+        g.stroke();
+      }
+      g.fillStyle = 'rgba(210,180,90,0.7)';
+      g.fillRect(-60 + r() * 200, -pw / 2, 26, pw);
       g.restore();
-      g.fillStyle = A.core;
+    } else {
+      // A crumpled sheet as a wall of giant facets (irregular, overlapping), ruled lines at
+      // his scale crossing them.
+      const fp = N.facetPx;
+      g.fillStyle = A.ball[1]!;
       g.beginPath();
-      g.ellipse(fx + 200, L - 70, 50, 80, 0, 0, Math.PI * 2);
+      for (let e = 0; e <= 8; e++) g.lineTo(fx - 420 + Math.sin(e * 1.7) * 60, (e / 8) * L);
+      for (let e = 8; e >= 0; e--) g.lineTo(fx + 420 + Math.cos(e * 2.3) * 60, (e / 8) * L);
+      g.closePath();
       g.fill();
+      g.save();
+      g.clip();
+      for (let f = 0; f < 70; f++) {
+        const px = fx - 460 + r() * 920, py = r() * L;
+        g.fillStyle = f % 4 === 0 ? A.ballShade : A.ball[Math.floor(r() * 3)]!;
+        g.beginPath();
+        g.moveTo(px, py);
+        g.lineTo(px + (r() - 0.3) * fp * 1.6, py + (r() - 0.5) * fp);
+        g.lineTo(px + (r() - 0.7) * fp * 1.2, py + (0.3 + r()) * fp);
+        g.closePath();
+        g.fill();
+      }
+      g.strokeStyle = A.rule;
+      g.lineWidth = 3;
+      g.beginPath();
+      for (let ry = 10; ry < L; ry += N.rulePx) {
+        g.moveTo(fx - 480, ry);
+        g.lineTo(fx + 480, ry + 30);
+      }
+      g.stroke();
+      g.restore();
     }
   });
   blurOff(g);
@@ -2139,46 +2328,42 @@ export function bakeBinChunk(g: Ctx2D, room: RoomDef, i: number, W: number, H: n
   eachFixed(room, A.kinds, x0, W, (a, y, w, h, k, kind) => {
     const r = rng(F.seed + room.id * 101 + k * 31);
     if (kind === 'p') {
-      // A crumpled ball: a jagged outline whose top edge never rises above the solid's top,
-      // facets in light and shade, a ruled line on one facet.
-      const cx = a + w / 2;
-      const n = 14;
-      const pts: number[] = [];
-      for (let p = 0; p < n; p++) {
-        const an = (p / n) * Math.PI * 2;
-        const jx = (r() - 0.5) * 10;
-        const px = cx + Math.cos(an) * (w / 2 + 4) + jx;
-        let py = y + h / 2 + Math.sin(an) * (h / 2) + (r() - 0.5) * 8;
-        py = Math.max(y, Math.min(y + h + 4, py));
-        if (Math.sin(an) < -0.5) py = y + r() * 3;
-        pts.push(px, py);
-      }
-      g.fillStyle = A.ball[0]!;
+      // Batch 115: a ridge of a giant crumpled sheet lying on the bed (no whole ball): long
+      // facets inside the solid, torn ends, ruled lines at his scale, flat top at the solid's top.
+      // The bed's own paper bulging up: the floor's tone, skirts that run into the bed.
+      const ridge = A.ball;
+      g.fillStyle = A.paper;
       g.beginPath();
-      for (let p = 0; p < pts.length; p += 2) g.lineTo(pts[p]!, pts[p + 1]!);
+      g.moveTo(a - N.creasePx, y + h);
+      g.lineTo(a, y + 6);
+      g.lineTo(a + w * 0.4, y);
+      g.lineTo(a + w, y + 4);
+      g.lineTo(a + w + N.creasePx, y + h);
       g.closePath();
       g.fill();
-      // Facets: triangles from the centre to pairs of outline points, lit toward the top.
-      const cy = y + h * 0.55;
-      for (let p = 0; p < pts.length; p += 2) {
-        const q = (p + 2) % pts.length;
-        const top = (pts[p + 1]! + pts[q + 1]!) / 2 < cy;
-        g.fillStyle = top ? (r() < 0.5 ? A.ball[1]! : A.ball[2]!) : r() < 0.5 ? A.ball[0]! : A.ballShade;
+      const ct = Math.max(3, Math.round(w / N.creasePx));
+      for (let c = 0; c < ct; c++) {
+        const cx = a + (c / ct) * w, cw = w / ct;
+        g.fillStyle = c % 2 === 0 ? ridge[2]! : r() < 0.5 ? ridge[0]! : A.ballShade;
+        g.globalAlpha = 0.6;
         g.beginPath();
-        g.moveTo(cx + (r() - 0.5) * 16, cy + (r() - 0.5) * 10);
-        g.lineTo(pts[p]!, pts[p + 1]!);
-        g.lineTo(pts[q]!, pts[q + 1]!);
+        g.moveTo(cx, y + 2 + r() * 4);
+        g.lineTo(cx + cw, y + 2 + r() * 4);
+        g.lineTo(cx + cw * (r() * 1.4 - 0.2), y + h);
         g.closePath();
         g.fill();
+        g.globalAlpha = 1;
       }
       g.strokeStyle = A.rule;
-      g.lineWidth = 1;
+      g.lineWidth = 2;
       g.beginPath();
-      g.moveTo(a + w * 0.25, y + h * 0.35);
-      g.lineTo(a + w * 0.6, y + h * 0.45);
+      for (let ry = y + 12; ry < y + h; ry += N.rulePx * 0.5) {
+        g.moveTo(a - 10, ry + 4);
+        g.quadraticCurveTo(a + w / 2, ry - 6, a + w + 10, ry + 4);
+      }
       g.stroke();
-      g.fillStyle = 'rgba(0,0,0,0.4)';
-      g.fillRect(a, y + h, w, 3);
+      g.fillStyle = A.paperEdge;
+      g.fillRect(a, y, w, 2);
     } else if (kind === 'c') {
       // A twisted paper column: pale, diagonal creases.
       slab(g, a, y, w, h, A.ball, 3);
@@ -2709,11 +2894,23 @@ export const Crit = {
 const CRIT_BOX: readonly (readonly [number, number, number])[] = [
   [32, 8, 12], [32, 8, 12],
   [16, 10, 8], [16, 10, 8], [16, 10, 8],
-  [44, 18, 12], [44, 18, 12], [72, 13, 6],
+  // Batch 115: the Roach's box is its baked body's real height (the shell dome rises 26
+  // units above its feet, measured by tests/unit/bossArt.test.ts), so the art fills its hit box.
+  [44, 26, 12], [44, 26, 12], [72, 13, 6],
   [56, 74, 10], [56, 74, 10],
   [30, 14, 6], [30, 14, 6], [30, 14, 6], [30, 14, 6], [15, 12.6, 6],
   [56, 90, 8], [56, 90, 8], [56, 8, 6],
 ];
+
+// Batch 115 (boss scale): the Roach, the Warden and the Prism are baked at their CONFIG size,
+// not stretched at draw time: their bake functions draw in the boxes above, scaled by this
+// factor (vector strokes, so the baked cell is sharp at size).
+export function critK(id: number): number {
+  if (id >= Crit.Roach && id <= Crit.RoachWings) return (CONFIG.roach.halfW * 2) / 44;
+  if (id === Crit.Warden || id === Crit.WardenFlash) return CONFIG.warden.wardenH / 74;
+  if (id >= Crit.Prism && id <= Crit.PrismShards) return CONFIG.prism.h / 90;
+  return 1;
+}
 
 // Batches 85-89: small pieces in felt, one atlas under the loading card (CONFIG.felt.bits). Each
 // cell is a square or a box drawn about its centre; items are the real things they are named for.
@@ -3203,6 +3400,8 @@ const BIT_BOX: readonly (readonly [number, number])[] = [
 const ITEM_CELL = new Int8Array(64).fill(-1);
 for (let i = 0; i < ITEM_GAINS.length; i++) ITEM_CELL[ITEM_GAINS[i]!] = i;
 
+// The style test's Mu width in its own units (front end x 10 to back end x 710).
+const MU_UNITS = 700;
 // Mu's body in body px (origin at the body box's top left, front to the left, wheels left to
 // the per-frame draw). The approved parts: lid with its one specular line, the dark bumper
 // low at the front, the stereo lens glass, the dust-bin window glowing with the family
@@ -3210,135 +3409,155 @@ for (let i = 0; i < ITEM_GAINS.length; i++) ITEM_CELL[ITEM_GAINS[i]!] = i;
 // kin: batch 103, the warm family's stroke lists in window order (Ma, Kid, Pa); null = the old
 // three grey hero dustballs (CONFIG.felt.mu.binKinOn off).
 function bakeMuBody(g: Ctx2D, list: Stroke[], kin: Stroke[][] | null = null): void {
+  // Batch 115 (owner 2026-12-14, Mu as the true Goliath): the approved style test's option A
+  // (claude/mujin-macro-felt-style-test.html, bakeMu), drawn in its own units scaled to the
+  // body's width (MU_UNITS wide from its front end at x 10; lid top y 98, floor y 258), so the
+  // approved shapes keep their proportions at size. The drive wheels are drawn per frame.
   const C = CONFIG.coldOpen;
   const P = F.mu;
-  const W = C.muW;
-  const H = C.muH;
-  const body = g.createLinearGradient(0, 0, 0, H);
+  const k = C.muW / MU_UNITS;
+  g.save();
+  g.scale(k, k);
+  g.translate(-10, -98);
+  const body = g.createLinearGradient(0, 108, 0, 236);
   body.addColorStop(0, P.body);
   body.addColorStop(1, P.shade);
   g.fillStyle = body;
   g.beginPath();
-  g.roundRect(0, 2, W, H - 2, P.cornerPx);
+  g.roundRect(10, 108, 700, 128, 60);
   g.fill();
   // The lid and its one hard specular line (the only sharp shine in the game).
   g.fillStyle = P.top;
   g.beginPath();
-  g.roundRect(6, 0, W - 10, 7, 3.5);
+  g.roundRect(18, 98, 684, 20, 10);
   g.fill();
   g.strokeStyle = P.spec;
-  g.lineWidth = 1;
+  g.lineWidth = 2;
   g.globalAlpha = 0.9;
   g.beginPath();
-  g.moveTo(10, 3.5);
-  g.lineTo(W - 14, 3.5);
+  g.moveTo(40, 109);
+  g.lineTo(680, 109);
   g.stroke();
-  g.globalAlpha = 0.22;
+  g.globalAlpha = 0.25;
   g.fillStyle = P.spec;
-  g.fillRect(18, 9, W - 40, 3);
+  g.fillRect(70, 124, 570, 10);
   g.globalAlpha = 1;
-  // The flexible bumper, low across the front.
-  g.fillStyle = P.bumper;
-  g.beginPath();
-  g.moveTo(0, H * 0.55);
-  g.quadraticCurveTo(0, H, P.cornerPx, H);
-  g.lineTo(W * 0.32, H);
-  g.lineTo(W * 0.32, H - 7);
-  g.lineTo(9, H - 7);
-  g.quadraticCurveTo(5, H - 7, 5, H * 0.55);
-  g.closePath();
-  g.fill();
+  // The flexible bumper low at the front (and, batch 115, its twin at the back), each with the
+  // rubber lip a dustball can stand on (CONFIG.coldOpen.lipH, lipW).
+  const lip = C.lipW / k;
+  for (let side = 0; side < 2; side++) {
+    g.save();
+    if (side === 1) {
+      g.translate(720, 0);
+      g.scale(-1, 1);
+    }
+    g.fillStyle = P.bumper;
+    g.beginPath();
+    g.moveTo(10, 172);
+    g.quadraticCurveTo(10, 236, 70, 236);
+    g.lineTo(200, 236);
+    g.lineTo(200, 214);
+    g.lineTo(46, 214);
+    g.quadraticCurveTo(30, 214, 28, 172);
+    g.closePath();
+    g.fill();
+    g.beginPath();
+    g.roundRect(10 - lip, 214, lip + 40, 9, 4);
+    g.fill();
+    g.fillStyle = P.seam;
+    g.fillRect(10 - lip + 2, 214, lip + 36, 1.5);
+    g.restore();
+  }
   // Seams.
   g.strokeStyle = P.seam;
-  g.lineWidth = 1;
+  g.lineWidth = 2;
   g.beginPath();
-  g.moveTo(W * 0.56, 12);
-  g.lineTo(W * 0.56, H);
-  g.moveTo(W * 0.72, 8);
-  g.lineTo(W * 0.72, H);
+  g.moveTo(300, 140);
+  g.lineTo(300, 236);
+  g.moveTo(420, 118);
+  g.lineTo(420, 236);
   g.stroke();
   // The stereo lens glass at the front (the front lens itself is drawn per frame: its tell).
   g.fillStyle = P.glass;
   g.beginPath();
-  g.roundRect(4, H * 0.3, 34, 15, 5);
+  g.roundRect(24, 146, 100, 44, 14);
   g.fill();
   g.fillStyle = P.lensDark;
   g.beginPath();
-  g.arc(30, H * 0.3 + 7.5, 3.5, 0, Math.PI * 2);
+  g.arc(96, 168, 10, 0, Math.PI * 2);
   g.fill();
-  // The dust-bin window: the family swept inside, lit by the motor's warm glow (imu).
-  const wx = W * 0.25;
-  const wy = H * 0.24;
-  const ww = W * 0.27;
-  const wh = H * 0.5;
+  g.strokeStyle = P.seam;
+  g.lineWidth = 2;
+  g.stroke();
+  // The vent grille at the back.
+  g.fillStyle = P.seam;
+  for (let v = 0; v < 6; v++) {
+    g.beginPath();
+    g.roundRect(520, 146 + v * 10, 80, 5, 2);
+    g.fill();
+  }
+  // The dust-bin window: the family swept inside, lit by the motor's warm glow (imu), drawn
+  // at the hero's own size (redrawn bigger, never stretched).
+  const wx = 140, wy = 134, ww = 140, wh = 78;
   g.fillStyle = P.glass;
   g.beginPath();
-  g.roundRect(wx, wy, ww, wh, 6);
+  g.roundRect(wx, wy, ww, wh, 16);
   g.fill();
   g.save();
   g.beginPath();
-  g.roundRect(wx, wy, ww, wh, 6);
+  g.roundRect(wx, wy, ww, wh, 16);
   g.clip();
-  const inner = g.createRadialGradient(wx + ww / 2, wy + wh, 2, wx + ww / 2, wy + wh, ww * 0.7);
+  const inner = g.createRadialGradient(210, 196, 6, 210, 196, 80);
   inner.addColorStop(0, P.inner);
   inner.addColorStop(1, 'rgba(255,138,58,0)');
   g.globalAlpha = P.innerAlpha;
   g.fillStyle = inner;
   g.fillRect(wx, wy, ww, wh);
   g.globalAlpha = 1;
-  for (let k = 0; k < 3; k++) {
+  const kk = (F.dustK * P.binKinK) / k;
+  for (let m = 0; m < 3; m++) {
     g.save();
     if (kin !== null) {
-      // The family the ending spills out, at the hero's window scale, feet on one line.
-      const who = BIN_KIN[k]!;
+      const who = BIN_KIN[m]!;
       const M = who === EndCell.Ma ? F.ending.ma : who === EndCell.Pa ? F.ending.pa : F.ending.kid;
-      const kk = P.familyK / F.dustK;
-      g.translate(wx + ww * (0.22 + k * 0.28), wy + wh * P.kinFloorK - F.coreR * M.sy * kk);
+      g.translate(wx + ww * (0.22 + m * 0.28), wy + wh * P.kinFloorK - F.coreR * M.sy * kk);
       g.scale(kk, kk);
-      bakeKin(g, who, kin[k]!);
+      bakeKin(g, who, kin[m]!);
     } else {
-      g.translate(wx + ww * (0.22 + k * 0.28), wy + wh * (0.66 - (k % 2) * 0.1));
-      g.scale(P.familyK, P.familyK);
+      g.translate(wx + ww * (0.22 + m * 0.28), wy + wh * (0.62 - (m % 2) * 0.08));
+      g.scale(kk, kk);
       bakeDustball(g, 0, 0, 20, list);
     }
     g.restore();
   }
   g.restore();
   g.strokeStyle = P.glassGlint;
-  g.lineWidth = 1.5;
+  g.lineWidth = 3;
   g.beginPath();
-  g.moveTo(wx + 5, wy + 3);
-  g.lineTo(wx + 16, wy + 3);
+  g.moveTo(160, 142);
+  g.lineTo(190, 142);
   g.stroke();
   g.strokeStyle = P.seam;
-  g.lineWidth = 1;
+  g.lineWidth = 2;
   g.beginPath();
-  g.roundRect(wx, wy, ww, wh, 6);
+  g.roundRect(wx, wy, ww, wh, 16);
   g.stroke();
-  // The vent grille at the back.
-  g.fillStyle = P.seam;
-  for (let k = 0; k < 5; k++) {
-    g.beginPath();
-    g.roundRect(W * 0.78, H * 0.3 + k * 4.5, W * 0.15, 2, 1);
-    g.fill();
-  }
-  // The LiDAR turret on top (its red scan slit is drawn per frame).
-  const tw = C.turretHalfW * 2;
-  const tx = W / 2 - C.turretHalfW;
-  const tg = g.createLinearGradient(tx, 0, tx + tw, 0);
+  // The LiDAR turret over the front third (its red scan slit is drawn per frame).
+  const tg = g.createLinearGradient(160, 0, 250, 0);
   tg.addColorStop(0, P.shade);
   tg.addColorStop(0.4, P.body);
   tg.addColorStop(1, P.shade);
   g.fillStyle = tg;
   g.beginPath();
-  g.roundRect(tx, -C.turretH, tw, C.turretH + 2, 5);
+  g.roundRect(160, 66, 90, 38, 10);
   g.fill();
   g.fillStyle = P.top;
   g.beginPath();
-  g.roundRect(tx + 3, -C.turretH - 2, tw - 6, 5, 2.5);
+  g.roundRect(166, 60, 78, 12, 6);
   g.fill();
   g.fillStyle = P.turretBand;
-  g.fillRect(tx + 2, -C.turretH * 0.72, tw - 4, C.turretH * 0.32);
+  g.fillRect(162, 74, 86, 12);
+  g.restore();
 }
 
 // Batches 97+: the kit atlas (the last box shapes in felt). Cell ids and each cell's box, game px.
@@ -5263,8 +5482,8 @@ export class FeltArt {
     const c = this.hairCell[k]!;
     const R = this.hairR[k]!;
     const half = (c / F.artScale) / 2;
-    const sx = rx / R;
-    const sy = ry / R;
+    const sx = (rx / R) * F.hair.bodyK[k]!;
+    const sy = (ry / R) * F.hair.bodyK[k]!;
     ctx.save();
     ctx.translate(x, y);
     if (spin !== 0) ctx.rotate(spin);
@@ -5283,12 +5502,15 @@ export class FeltArt {
 
   bakeCritters(): void {
     const S = F.artScale;
-    const maxW = 512;
+    const maxW = 1024;
     let x = 0;
     let y = 0;
     let rowH = 0;
     for (let id = 0; id < CRIT_BOX.length; id++) {
-      const [bw, bh, pad] = CRIT_BOX[id]!;
+      const ck = critK(id);
+      const bw = CRIT_BOX[id]![0] * ck;
+      const bh = CRIT_BOX[id]![1] * ck;
+      const pad = CRIT_BOX[id]![2] * ck;
       const cw = Math.ceil((bw + 2 * pad) * S);
       const ch = Math.ceil((bh + 2 * pad) * S);
       if (x + cw > maxW) {
@@ -5318,7 +5540,7 @@ export class FeltArt {
         g.rect(cx, cy, cw, ch);
         g.clip();
         g.translate(cx + cw / 2, cy + (pad + bh) * S);
-        g.scale(S, S);
+        g.scale(S * critK(id), S * critK(id));
         fn(rng(F.seed + 300 + (id >> 1) * 17));
         g.restore();
         if (tint === null) return;

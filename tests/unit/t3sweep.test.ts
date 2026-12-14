@@ -64,13 +64,15 @@ const FLEA_WINS: Record<string, number[]> = {
   mage: [5, 5, 5],
   archer: [5, 5, 5],
 };
+// Batch 115 (the Roach at about 95 long, its reach scaled): every profile of every build wins
+// 5 of 5 (the novice used to lose with four builds).
 const ROACH_WINS: Record<string, number[]> = {
-  'needle-only': [0, 5, 5],
+  'needle-only': [5, 5, 5],
   knight: [5, 5, 5],
-  rogue: [0, 5, 5],
-  mix: [0, 5, 5],
+  rogue: [5, 5, 5],
+  mix: [5, 5, 5],
   mage: [5, 5, 5],
-  archer: [0, 5, 5],
+  archer: [5, 5, 5],
 };
 
 describe('T3 bot sweep (batch 52)', () => {

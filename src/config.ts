@@ -466,8 +466,9 @@ export const CONFIG = {
     // Dustball start x, px: beside the family (who sit in the hub's nest at 202-258).
     // Batch 102: 290 -> 300 so the felt hero (radius ~19) clears Pa (~21).
     dustStartX: 300,
-    // Where Mu stops after rolling in, as a fraction of the stage width.
-    muStopFrac: 0.7,
+    // Batch 115: the giant Mu keeps at least this much of its front on the one-screen stage
+    // (the turret over its front third stays in view), px.
+    muOnscreenPx: 400,
     // Floor height from the bottom of the room, in px.
     floorPx: 60,
     // Dustball run speed, px per step.
@@ -485,31 +486,38 @@ export const CONFIG = {
     // Space between family members in the lint nest, px (they sit centred on it).
     // Batch 102: 23 -> 28 for the wider felt family (Ma, Kid, Pa huddle, slight overlap).
     familySpacePx: 28,
-    // Mu body width, px (prototype; MU_SCALE 2 art later).
-    muW: 190,
-    // Mu turret half-width and height, px (box prototype).
-    turretHalfW: 22,
-    turretH: 16,
+    // Mu body width, px. Batch 115 (owner 2026-12-14: "mu is giant ... david vs goliath"): the approved style test's
+    // option A at its MU_SCALE 2 size, scaled to 1,100 wide (1.571 px per style-test unit).
+    muW: 1100,
+    // Mu turret half-width and height, px, and its centre's offset toward the front, px (the
+    // style test's LiDAR turret sits over the front third).
+    turretHalfW: 71,
+    turretH: 60,
+    turretOffPx: 243,
     // Front lens: radius and inset from the body's front edge, px.
-    lensR: 6,
-    lensInsetPx: 16,
+    lensR: 16,
+    lensInsetPx: 63,
     // Wheels: inset of each wheel's centre from the body's end, px.
-    wheelInsetPx: 26,
+    wheelInsetPx: 251,
     // Side brush arm (raised before a flick or an edge clean): inset from the front, root
     // height, full length and tuft width, px.
-    brushInsetPx: 10,
-    brushRootPx: 12,
-    brushPx: 40,
-    brushTuftPx: 14,
+    brushInsetPx: 79,
+    brushRootPx: 16,
+    brushPx: 66,
+    brushTuftPx: 22,
+    // Batch 115: the flexible bumper's lip, a step one jump high at each end: its top above the
+    // floor and how far it stands out from the body, px. A dustball on it rides with Mu.
+    lipH: 69,
+    lipW: 36,
     // Overheated body colour (the fight's end).
     colMuHot: '#d9c2b8',
     // Wheel spoke marks (two per wheel, show the rev), px square.
     spokePx: 4,
     // Lens glint cross line thickness, px.
     glintPx: 2,
-    // Mu body height, px. Flat like a real robot vacuum (about 0.27 of its width); 52 lets a
-    // jump clear a dash with about 20 px to spare (64 needed frame-perfect timing, 2026-12-12).
-    muH: 52,
+    // Mu body height (lid to floor), px. Batch 115: the approved Mu at size (was 52, jumped
+    // over); now about 4 dustballs tall: its dash is met in the air (CONFIG.mu.rideOn).
+    muH: 250,
     // Mu drive speed when entering and leaving, px per step.
     muDriveSpeed: 3,
     // Mu sweep dash speed, px per step.
@@ -523,8 +531,8 @@ export const CONFIG = {
     // When Mu is only driving (not dashing), a bump tosses the dustball back over it:
     // horizontal speed away from Mu's travel, px per step (stops a stun-lock, 2026-12-12).
     tossVx: 5,
-    // Toss launch speed upward, px per step (must clear muH).
-    tossVy: -11,
+    // Toss launch speed upward, px per step (must clear muH: apex v^2 / 2g, 263 px).
+    tossVy: -17,
     // Heat-map bin width for Mu's learning, px.
     heatBinPx: 48,
     // Seconds of play before Mu rolls in.
@@ -703,8 +711,9 @@ export const CONFIG = {
     speedK2: 1.25,
     // Where it stands across the arena (0 left gate, 1 right wall), body width and height, px.
     atK: 0.62,
-    w: 56,
-    h: 90,
+    // Batch 115 (owner 2026-12-14, boss scale by real size against the dust): about 190 tall (was 56 x 90).
+    w: 118,
+    h: 190,
     // The fight starts this many px past the gate.
     startInPx: 120,
     // Rest between moves (its light dims; the punish window), s.
@@ -712,22 +721,23 @@ export const CONFIG = {
     // Sweep: tell (tilts toward him), s; hot spot speed px per step, width and drawn height.
     sweepTellS: 0.6,
     sweepSpeed: 7,
-    spotW: 56,
+    // Batch 115: hot spot and beams widened with the glass (studio proposal).
+    spotW: 70,
     spotH: 10,
     // Split: tell (rises on its base), s; beams (phase 1, phase 2), apart px, width px, on s.
     splitTellS: 0.7,
     splitBeams: 3,
     splitBeams2: 5,
     splitGapPx: 150,
-    beamW: 46,
+    beamW: 56,
     splitOnS: 0.5,
     // Light hits for a standard hit, wisps.
     lightWisps: 4,
     // A Remnant from a death in the fight waits this far outside the gate, px.
     remnantOutPx: 80,
     // Tell pose: top lean and base rise, px; one crack line per this many hits.
-    tellLeanPx: 14,
-    tellRisePx: 10,
+    tellLeanPx: 30,
+    tellRisePx: 21,
     crackEvery: 3,
     colBody: '#cfe3ee',
     colGlint: '#ffffff',
@@ -814,16 +824,18 @@ export const CONFIG = {
 
   // Batch 48 (T3): the Roach Sentinel (GDD 8, armoured). Values are proposals.
   roach: {
-    // Body half-width and height, px; needle hits to kill.
-    halfW: 22,
-    h: 18,
+    // Body half-width and height, px; needle hits to kill. Batch 115 (owner 2026-12-14, boss
+    // scale by real size against the dust): about 95 long (was 44 x 18); its height is the
+    // baked shell's at that length (tests/unit/bossArt.test.ts).
+    halfW: 47,
+    h: 56,
     hp: 6,
     walkSpeed: 0.6,
     // Notices him ahead within this many px, level within levelY; behind within behindX it
     // turns slowly (turnS) to face him: the window on its back.
     noticeX: 300,
-    levelY: 40,
-    behindX: 160,
+    levelY: 70,
+    behindX: 220,
     turnS: 0.6,
     // The tell (rears up, wings spread), s (fairness: at least 0.4 s); the slam's length, s,
     // and the steps of it the strike lands in.
@@ -831,13 +843,13 @@ export const CONFIG = {
     slamS: 0.45,
     strikeSteps: 6,
     // The strike: reach past its face, px, and above its reared height; wisps (standard).
-    slamPx: 40,
-    slamUpPx: 10,
+    slamPx: 86,
+    slamUpPx: 22,
     slamWisps: 4,
     // The gust: reach past its face and height above the floor, px; shove, px per step
     // (times his knock factor). A pellet is not shoved.
-    gustPx: 280,
-    gustH: 120,
+    gustPx: 320,
+    gustH: 160,
     gustPush: 5,
     // Rest after a slam (its front is open then), s.
     restS: 1.0,
@@ -848,7 +860,7 @@ export const CONFIG = {
     pool: 6,
     // Tell pose: reared height factor, wings out each side, px; colours.
     tellSy: 1.5,
-    wingPx: 14,
+    wingPx: 30,
     colRoach: '#4b3527',
     colShell: '#2d1f17',
     colWing: '#8a6a4c',
@@ -938,9 +950,25 @@ export const CONFIG = {
   // Batch 9: the Hairball Elite (GDD 8, decisions 91-93), a bigger Tangled Hairball at R1's
   // deep end guarding cable B; beaten, it gives the Lens. Same keys as hairball (per-kind
   // table); strand, snare and drawing values are shared from hairball. Values are proposals.
+  // Batch 115 (studio proposal, owner can overrule): a giant hairball's roll pushes a bow
+  // wave of air ahead of it. A dustball drifting in it (Jump held in the air) rises over the
+  // ball, as dust does; it is how the dust clears a roll taller than a jump.
+  bow: {
+    on: true,
+    // Only balls taller than this ride a bow wave, px (a jump clears about 90).
+    minH: 80,
+    // The wave reaches this far ahead of the ball's front, px.
+    aheadPx: 260,
+    // Rising speed while riding it, px per step.
+    rise: 7,
+    // He rises until this far above the ball's top, px.
+    clearPx: 34,
+  },
+
   elite: {
-    // Ball radius at full size, px (a jump plus a drift clears 68 px).
-    r: 34,
+    // Ball radius at full size, px. Batch 115 (owner 2026-12-14, boss scale by real size against the dust): r 55 (was 34); too tall to jump, so its roll is
+    // ridden over on its bow wave (CONFIG.bow).
+    r: 55,
     // Needle hits to unravel it (target fight about 60-90 s for a player; the unit bots dodge
     // perfectly: 22 hits took the cautious bot about a minute, the bold one less).
     hp: 22,
@@ -1045,22 +1073,22 @@ export const CONFIG = {
     muBackPx: 6,
     // Mu before a dash: nose lift, radians (the front rises on its rear wheel).
     muLiftRad: 0.07,
-    // Mu's wheels: radius, px.
-    muWheelR: 10,
+    // Mu's wheels: radius, px (batch 115: the style test's drive wheel at size).
+    muWheelR: 35,
     // Mu's wheels revving through a tell: top spin, radians per step.
     muRevRad: 0.9,
     // Mu's turret scan slit: sweeps per second while scanning.
     muScanHz: 1,
     // Mu's turret scan slit: width, px.
-    muSlitW: 8,
+    muSlitW: 16,
   },
 
   // Batch 14: the Tangled Matriarch (GDD 8, decisions 66-72), R3's guardian. Same keys as
   // hairball (per-kind table); strand, snare and drawing values are shared from hairball.
   // About 2 minutes, 2 phases: from half unravelled she adds the Shake. Values are proposals.
   matriarch: {
-    // Ball radius at full size, px.
-    r: 40,
+    // Ball radius at full size, px. Batch 115 (owner 2026-12-14, boss scale by real size against the dust): r 78 (was 40); ridden over on the bow wave.
+    r: 78,
     // Needle hits to unravel her (bots: cautious 59.9 s, bold 67.8 s, batch 14).
     hp: 50,
     walkSpeed: 0.5,
@@ -1156,6 +1184,16 @@ export const CONFIG = {
     // Contact: only the dash hurts (4w, it has a tell); otherwise Mu's body shoves him aside
     // without damage (no tell, so no hit: fairness rule). Standing on its top is safe.
     dashWisps: 4,
+    // Batch 115 (studio proposal, owner can overrule): a dustball in the air in front of a
+    // dashing Mu is carried on the air it pushes, then rides its bumper lip, instead of being
+    // hit (dust is not swept from the air). On the floor in front of it he is hit as before.
+    rideOn: true,
+    // Batch 115, R7 at three screens: the table leg is the arena's right wall (Mu docks against
+    // it; a wall-jump climb to its rail); its width, px; the height of the rail and the hanging
+    // cables above the floor, px; the lid's rounded end radius (not standable), px.
+    legPx: 80,
+    highPx: 320,
+    cornerPx: 94,
     // Batch 32 (studio fix, owner may veto): the dash hurts only ahead of Mu's centre in the
     // way it drives; a dustball at its back as it drives off is not hit (its tell points
     // away). false brings back the old whole-body hit.
@@ -1262,8 +1300,8 @@ export const CONFIG = {
     colSpot: '#c9c2b4',
     // Intake mouth on the body's front (w, h px), its glow, the air streaks drawn while it
     // pulls (the attack itself, not a marker), and the felt plug colour.
-    intakeW: 26,
-    intakeH: 12,
+    intakeW: 60,
+    intakeH: 24,
     colIntake: '#2a2a30',
     colIntakeGlow: '#ff3b30',
     colAir: 'rgba(235,240,255,0.55)',
@@ -1646,6 +1684,17 @@ export const CONFIG = {
       // Wall above the baseboard, top and bottom.
       wallTop: '#0f0c0b',
       wallBottom: '#1d1714',
+      // Batch 115: R7's fixed solids by index (f floor, g gate, d Mu's deck, l its lips, c the
+      // hanging cables, L the table leg, r its rail).
+      kinds: 'fgdllcccLr',
+      // The table leg (turned wood, a metal glide at its foot) and its rail: [shadow, body, lit].
+      wood: ['#3a2618', '#6b4a30', '#a07a56'],
+      glide: ['#5c6268', '#a9b0b6', '#e8ecef'],
+      // The hanging cables: white charger cord [shadow, body, lit].
+      hang: ['#7e848a', '#d6d9dc', '#ffffff'],
+      // Hanging cable thickness and how far each rises past its platform, px.
+      hangPx: 14,
+      hangRisePx: 90,
       // The baseboard's height above the floor, px, and its painted face (in shadow, so the
       // dustball's light fluff and white Mu both read against it).
       boardPx: 250,
@@ -1969,11 +2018,9 @@ export const CONFIG = {
       trees: ['#a8b8a0', '#98ae94', '#b4c0a4'],
       roof: '#b8aa98',
       farBlurPx: 9,
-      // Glass streaks; mullion colour, spacing px; the transom bar's y.
+      // Glass streaks; mullion paint colour.
       streak: 'rgba(255,255,255,0.12)',
       mullion: '#e8e2d4',
-      mullionPx: 480,
-      transomY: 90,
       // Sunbeams: colour, strength, lean px, motes per beam, floor pool radius px.
       beamRgb: '255,236,196',
       beamAlpha: 0.3,
@@ -1990,13 +2037,31 @@ export const CONFIG = {
       chip: '#9c8e74',
       paintEdge: '#fffaee',
       pit: '#1a1612',
-      // The curtain: [fold dark, fold light, lit], the drop above (further back), tie-back.
+      // The curtain and its tassel cord: [fold dark, fold light, lit].
       curtain: ['#5e6a4e', '#8a9874', '#c4cfae'],
-      curtainBack: 'rgba(110,124,96,0.55)',
-      tie: '#7a5a34',
       // Window frame and sill: painted wood [shadow, body, lit].
       frame: ['#a8a294', '#e4ded0', '#ffffff'],
       fg: '#2a241c',
+      // Batch 115 ("dust is macro", owner 2026-12-14): the window as a near giant.
+      near: {
+        // Mullion width px (several dustballs) and spacing px (at most one per screen).
+        mullionW: 230,
+        mullionPx: 1400,
+        // Brush strokes per mullion, paint drip length px.
+        strokes: 26,
+        dripPx: 90,
+        // Water spots on the glass: per screen, radius min and spread px.
+        spots: 9,
+        spotR: 18,
+        spotSpread: 60,
+        // The curtain drop behind: width px, fold width px, weave spacing px.
+        dropW: 520,
+        foldPx: 150,
+        weavePx: 7,
+        // Braided cords (the tassel cord and the blind cord): twist spacing px.
+        twistPx: 16,
+        blindCord: ['#8a8476', '#c8c2b2', '#f0ebe0'],
+      },
     },
     // Batch 78: R11 Toy Box, inside the lid. Off = the box prototype.
     toy: {
@@ -2142,6 +2207,23 @@ export const CONFIG = {
       ink: 'rgba(40,50,90,0.55)',
       rulePx: 22,
       fg: '#030304',
+      // Batch 115 ("dust is macro", owner 2026-12-14): thrown-away things as near giants.
+      near: {
+        // One giant per this many px of room (peel, pencil, crumpled sheet in turn).
+        step: 620,
+        // Peel: freckle count, radius px; its fibre strings.
+        freckles: 14,
+        freckleR: 9,
+        fibres: 7,
+        // Pencil shaft: width px (its ends off screen), facet count, tilt radians.
+        pencilW: 300,
+        pencilTilt: -0.35,
+        // Crumpled sheet: facet size px, ruled line spacing px at his scale.
+        facetPx: 150,
+        rulePx: 44,
+        // Paper ridges underfoot (the low solids): crease spacing px.
+        creasePx: 26,
+      },
     },
     // Batch 73: R4 Under-Bed Abyss, darkness under the bed. Off = the box prototype.
     abyss: {
@@ -2376,8 +2458,8 @@ export const CONFIG = {
     // only), baked into the game's body box. Off = the box prototype.
     mu: {
       on: true,
-      // Sprite padding around the body box, px.
-      padPx: 4,
+      // Sprite padding around the body box, px (batch 115: room for the bumper lips).
+      padPx: 40,
       body: '#e9ecef',
       shade: '#aeb5bc',
       top: '#f6f7f8',
@@ -2400,6 +2482,8 @@ export const CONFIG = {
       binKinOn: true,
       // Their feet line in the window, share of its height from the top.
       kinFloorK: 0.8,
+      // Batch 115: their size in the bin window against the hero's (Mu at size).
+      binKinK: 1.9,
       // Overheated: tint strength of colMuHot over the body.
       hotAlpha: 0.55,
     },
@@ -2418,6 +2502,10 @@ export const CONFIG = {
       thimbleDark: '#6f777e',
       strands: 150,
       loose: 12,
+      // Batch 115: drawn size per kind (hairball, Elite, Matriarch) so the felt body matches the
+      // hit circle (measured by tests/unit/bossArt.test.ts: the bosses' felt body was about
+      // 1.3x r). The plain hairball is left as it was (not in the boss rescale).
+      bodyK: [1, 0.77, 0.76],
     },
     // The documentary finish (screen space).
     vignette: 0.55,
@@ -2473,6 +2561,9 @@ export const CONFIG = {
     pendingS: 8,
     // Tutorial lines (decision 150) repeat at most this often until the move is done, s.
     tutRepeatS: 25,
+    // Batch 115: in the Mu fight, a blind-spot hint (see, fall, dock in turn) every this many
+    // s while the turret has not been hit; the ride hint after the first dash hit (proposals).
+    muHintS: 40,
     // Documentary sequences (decision 146): a mite or hairball within its see distance starts
     // one (setup), within its close distance raises it (tension), its kill pays it off;
     // sunbeams: in the light, seqSunTenseS inside, leaving. Close sits just outside where the
@@ -2569,7 +2660,8 @@ export const CONFIG = {
     // Where the Remnant waits outside the gate, px before it.
     remnantOutPx: 90,
     // Targets stay this far inside the arena's ends, px (also the corners).
-    marginPx: 40,
+    // Batch 115: wider than the Warden's half width, so he never stands in a wall.
+    marginPx: 100,
     // Mode clock, s: a short scatter as the fight opens, then chase and scatter in turn.
     // Scatter is the team's rest window (heal or punish); no new strike starts in it.
     openScatterS: 2.0,
@@ -2592,17 +2684,20 @@ export const CONFIG = {
     elroyAtK: 0.35,
     elroyK: 1.4,
     // Drawn body at full health, px; it shrinks to minScaleK as it crumbles (no health bar).
-    wardenW: 56,
-    wardenH: 74,
+    // Batch 115 (owner 2026-12-14, boss scale by real size against the dust): about 230 tall (was 56 x 74).
+    wardenW: 174,
+    wardenH: 230,
     minScaleK: 0.6,
     // Slat Slam: starts when he is within reachPx of the dustball and faces him.
-    slamReachPx: 110,
+    slamReachPx: 200,
     // Wind-up, s (pose: rears up tall and back; at least 0.4 s).
     slamWindupS: 0.6,
     // The bed slat crashes down in front of him: a column from the ceiling to the floor,
     // from nearPx to farPx in front, live for liveS. Dodge sideways or walk through him.
-    slamNearPx: 8,
-    slamFarPx: 100,
+    // Batch 115: the slat is a real slat's width (about 2.4 dustballs), so a dustball in the
+    // middle of it walks out in 21 steps of the 36-step wind-up.
+    slamNearPx: 40,
+    slamFarPx: 190,
     slamLiveS: 0.2,
     // Stands still after a slam, s (a window to punish); then cooldown before the next, s.
     slamRecoverS: 0.7,
@@ -3207,6 +3302,13 @@ export const STRINGS = {
   'n.ward.first': 'A spark meets the goggles, and is ignored. He has never looked more like a scientist.',
   'n.skip.duct': 'He rides the warm air straight into the predator\'s den. The front door would have been rude.',
   'n.mu.phase4': 'It spins, and grit flies out in rings. Between the rings, for an instant, there is a gap.',
+  // Batch 115 (owner 2026-12-14: "if need have platform and narrator to hint how dust attack
+  // Mu"): field notes on the giant's blind spots and on riding its dash. Proposals: the owner
+  // reads them before they are locked and voiced (browser voice until then).
+  'n.mu.hint.see': 'The machine reads the floor in red light. Above its own crown, it sees nothing.',
+  'n.mu.hint.fall': 'Dust that falls from above settles where no brush can reach. On the machine itself, for instance.',
+  'n.mu.hint.dock': 'When the machine returns to feed, it holds very still. Its crown most of all.',
+  'n.mu.hint.ride': 'Dust on the floor is swept away. Dust in the air is pushed along, onto the bumper.',
   'n.ast.land': 'He lands. On the floor. Where the floor was. Astonishing.',
   'n.ast.door': 'He presses upward, and a passage opens. As it always has. Remarkable.',
   'n.ast.cable': 'The cable is cut. And it stays cut. Nature rarely offers such certainty.',

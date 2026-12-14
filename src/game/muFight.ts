@@ -19,13 +19,22 @@ import { drawMuBody, MuLook } from './muArt';
 import { Kit, type FeltArt } from './felt';
 import { type Mite, type Mites } from './mites';
 import type { Player } from './player';
-import { GATE_OPEN_X, type RoomDef } from './rooms';
+import { GATE_OPEN_X, MU_DECK_W, type RoomDef } from './rooms';
 import { newPose, P_DX, P_FLASH, P_LIFT, restPose, TellKind, tellPose } from './tells';
 
 const U = CONFIG.mu;
 const C = CONFIG.coldOpen;
 const P = CONFIG.player;
 const HZ = CONFIG.loop.stepHz;
+
+// Batch 115 (Mu as the true Goliath): Mu's lane, from the gate to the table leg at the far
+// end, its centre's range (the bumper lips touch the gate and the leg at the ends).
+export function laneMin(room: RoomDef): number {
+  return room.muGateX + CONFIG.eliteArena.gateW + C.lipW + C.muW / 2;
+}
+export function laneMax(room: RoomDef): number {
+  return room.w - U.legPx - C.lipW - C.muW / 2;
+}
 
 export const MuMove = {
   Off: 0,
@@ -301,7 +310,7 @@ export class MuFight {
         this.flick(p);
       }
     } else if (s === MuMove.EdgeDrive) {
-      const wallX = this.edgeSide > 0 ? room.w - C.muW / 2 : room.muGateX + CONFIG.eliteArena.gateW + C.muW / 2;
+      const wallX = this.edgeSide > 0 ? laneMax(room) : laneMin(room);
       if (this.drive(wallX, U.driveSpeed * this.pace)) this.go(MuMove.EdgeTell);
     } else if (s === MuMove.EdgeTell) {
       if (this.t >= this.edgeTellSteps) this.endTell(MuMove.Edge);
@@ -370,7 +379,8 @@ export class MuFight {
       this.go(MuMove.EdgeDrive);
       return;
     }
-    const far = Math.abs(p.x - this.x) > U.suckRangePx * 2 || p.y < room.floorY - C.muH * 2;
+    // Batch 115: on its deck or up on the ledges and cables counts as above.
+    const far = Math.abs(p.x - this.x) - C.muW / 2 > U.suckRangePx * 2 || p.y < room.floorY - C.muH;
     if (far && this.moves % 2 === 0) {
       this.dir = p.x > this.x ? 1 : -1;
       this.go(MuMove.FlickTell);
@@ -388,8 +398,8 @@ export class MuFight {
       this.learnedAims++;
       this.line = 'mu.pattern';
     }
-    const min = room.muGateX + CONFIG.eliteArena.gateW + C.muW / 2;
-    const max = room.w - C.muW / 2;
+    const min = laneMin(room);
+    const max = laneMax(room);
     this.target = t < min ? min : t > max ? max : t;
     this.dir = this.target >= this.x ? 1 : -1;
     this.dashes++;
@@ -439,7 +449,8 @@ export class MuFight {
   private learn(p: Player, floorY: number): void {
     if (p.onGround) this.xMap.add(p.x, 1);
     if (p.clinging) (p.wallSide > 0 ? this.yMapR : this.yMapL).add(p.y, 1);
-    const over = this.state === MuMove.Dash && Math.abs(p.x - this.x) < C.muW / 2 && p.y <= floorY - C.muH + 1;
+    // Batch 115: riding its dash in the air or on a lip is the dodge it learns.
+    const over = this.state === MuMove.Dash && (this.carrying(p, floorY) || (Math.abs(p.x - this.x) < C.muW / 2 && p.y <= floorY - C.muH + 1));
     if (over && !this.overDash) this.xMap.add(p.x, U.dodgeWeight);
     this.overDash = over;
   }
@@ -458,7 +469,7 @@ export class MuFight {
     if (!this.on || this.state === MuMove.Overheat || this.state === MuMove.Intro) return false;
     if (id === this.hitBy) return false;
     const top = floorY - C.muH;
-    const tx = this.x - C.turretHalfW;
+    const tx = this.x + this.dir * C.turretOffPx - C.turretHalfW;
     const ty = top - C.turretH;
     const onTurret = b[0]! < tx + C.turretHalfW * 2 && b[0]! + b[2]! > tx && b[1]! < ty + C.turretH && b[1]! + b[3]! > ty;
     const onBody = b[0]! < this.x + C.muW / 2 && b[0]! + b[2]! > this.x - C.muW / 2 && b[1]! < floorY && b[1]! + b[3]! > top;
@@ -517,7 +528,7 @@ export class MuFight {
     // when he jumps over or beside it (batch 46: any height above it counted).
     if (this.state === MuMove.Spot && p.y <= top + 1 && p.y >= top - U.spotTopPx && Math.abs(p.x - this.x) < C.muW / 2 + P.bodyHalfW) return U.spotWisps;
     if (p.y <= top + 1) return 0;
-    if (this.state === MuMove.Suck && !p.compressed) {
+    if (this.state === MuMove.Suck && !p.compressed && !this.onLip(p, floorY)) {
       const d = (p.x - (this.x + this.dir * (C.muW / 2))) * this.dir;
       if (d < U.intakePx && d > -C.muW / 2) {
         this.gulp = true;
@@ -527,8 +538,26 @@ export class MuFight {
     if (Math.abs(p.x - this.x) > C.muW / 2 + P.coreR) return 0;
     if (cy + P.coreR < top) return 0;
     if (this.state !== MuMove.Dash) return 0;
+    if (this.carrying(p, floorY)) return 0;
     if (U.dashFrontOnly && (p.x - this.x) * this.dir < 0) return 0;
     return this.dashW;
+  }
+
+  // Batch 115 (CONFIG.mu.rideOn): in the air in front of a dashing Mu, feet at or above its
+  // bumper lip: carried on the air it pushes (the world holds him over the lip), not hit.
+  carrying(p: Player, floorY: number): boolean {
+    if (!U.rideOn || this.state !== MuMove.Dash || p.onGround || p.y > floorY - C.lipH + 2) return false;
+    const d = (p.x - (this.x + this.dir * (C.muW / 2))) * this.dir;
+    return d > -P.coreR - 2 && d < C.lipW + P.bodyHalfW + U.dashSpeed * this.pace && p.y > floorY - C.muH;
+  }
+  // Batch 115: standing on a bumper lip: above the intake's mouth (no Max Suction pull there).
+  onLip(p: Player, floorY: number): boolean {
+    const a = Math.abs(p.x - this.x);
+    return p.onGround && Math.abs(p.y - (floorY - C.lipH)) < 1 && a > C.muW / 2 - P.bodyHalfW && a < C.muW / 2 + C.lipW + P.bodyHalfW;
+  }
+  // The x over the front lip's middle (where a carried dustball is held).
+  lipX(): number {
+    return this.x + this.dir * (C.muW / 2 + C.lipW / 2);
   }
 
   // Overlapping the body from the side (not on top): the x to push him out to, or NaN.
@@ -545,8 +574,10 @@ export class MuFight {
   private throwRing(): void {
     const i = this.ringsThrown++;
     if (i > 0 && this.spotFlareSteps < this.minTellSeen) this.minTellSeen = this.spotFlareSteps;
-    this.ringX[i * 2] = this.x - C.muW / 2;
-    this.ringX[i * 2 + 1] = this.x + C.muW / 2;
+    // Batch 115: from the bumper lips' outer edges (under the lip, beside its body, is behind
+    // the ring: no trap between a docked Mu and the table leg).
+    this.ringX[i * 2] = this.x - C.muW / 2 - C.lipW;
+    this.ringX[i * 2 + 1] = this.x + C.muW / 2 + C.lipW;
     this.rings++;
     cue(S.muBrush);
   }
@@ -558,7 +589,7 @@ export class MuFight {
       const x = r[i]!;
       if (x !== x) continue;
       const nx = x + (i % 2 === 0 ? -U.spotSpeed : U.spotSpeed);
-      r[i] = nx < room.muGateX || nx > room.w ? NaN : nx;
+      r[i] = nx < laneMin(room) - C.muW / 2 - C.lipW || nx > laneMax(room) + C.muW / 2 + C.lipW ? NaN : nx;
     }
   }
 
@@ -603,6 +634,7 @@ export class MuFight {
   // up; a pellet is too dense to move, and behind Mu or on its top there is no pull.
   private vortex(p: Player, floorY: number): void {
     if (p.y <= floorY - C.muH + 1 && Math.abs(p.x - this.x) < C.muW / 2 + P.bodyHalfW) return;
+    if (this.onLip(p, floorY)) return;
     const d = (p.x - (this.x + this.dir * (C.muW / 2))) * this.dir;
     if (d < 0 || d > U.suckRangePx3) return;
     if (p.compressed) {
@@ -644,8 +676,10 @@ export class MuFight {
     this.miteT++;
     if (this.miteT < this.miteEvery || mites.pool.count >= U.mitesMax) return;
     this.miteT = 0;
-    const left = (this.t & 1) === 0;
-    mites.spawnAt(left ? room.muGateX + 60 : room.w - 40, room.floorY, left ? 1 : -1);
+    // Batch 115: on the side of the arena with more open floor (the giant fills its lane; the
+    // pocket by the table leg is no place for a mite to drop in).
+    const left = this.x > (laneMin(room) + laneMax(room)) / 2;
+    mites.spawnAt(left ? laneMin(room) - C.muW / 2 - C.lipW + 40 : laneMax(room) + C.muW / 2 + C.lipW - 40, room.floorY, left ? 1 : -1);
   }
 
   // Moves Mu toward x; true once there.
@@ -672,12 +706,18 @@ export class MuFight {
     else if (s === MuMove.Clog) cue(S.muClog);
   }
 
-  // Mu's top is a thin platform: the dustball can stand on it and reach the turret.
+  // Mu's top deck and (batch 115) its two bumper lips are thin platforms that move with it:
+  // the dustball can stand on them (the deck reaches the turret).
   private placeTop(room: RoomDef): void {
     if (room.muTopSolid < 0) return;
     const i = room.muTopSolid * 4;
-    room.solids[i] = this.on || this.state === MuMove.Off ? this.x - C.muW / 2 : GATE_OPEN_X;
+    const here = this.on || this.state === MuMove.Off;
+    room.solids[i] = here ? this.x - MU_DECK_W / 2 : GATE_OPEN_X;
     room.solids[i + 1] = room.floorY - C.muH;
+    room.solids[i + 4] = here ? this.x - C.muW / 2 - C.lipW : GATE_OPEN_X;
+    room.solids[i + 5] = room.floorY - C.lipH;
+    room.solids[i + 8] = here ? this.x + C.muW / 2 : GATE_OPEN_X;
+    room.solids[i + 9] = room.floorY - C.lipH;
   }
 
   // World space: Mu, its grit. The tell pose and the raised brush are on its body only.

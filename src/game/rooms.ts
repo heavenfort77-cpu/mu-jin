@@ -381,7 +381,20 @@ export const R3: RoomDef = {
 // R7 Baseboard Altar, 2 screens: an antechamber with a lint nest (a nest outside every boss
 // door), then Mu's arena behind a gate; the dock at its far end. Mu's swept floor is no
 // carpet (no Static from running; GDD 8 void tiles come later).
-const R7W = W * 2;
+// Batch 115 (owner 2026-12-14, Mu as the true Goliath): three screens. Mu drives between the
+// gate and the table leg at the far end (CONFIG.mu.legPx).
+const R7W = W * 3;
+const R7_GATE_X = 640;
+const R7_LEG_W = CONFIG.mu.legPx;
+// The rail and cables: 320 px up (Mu's turret top is 310 up), a jump from Mu's deck.
+const R7_LEDGE_Y = FLOOR - CONFIG.mu.highPx;
+const R7_RAIL_W = 220;
+const R7_CABLE_W = 170;
+const R7_CABLE_0 = 860;
+const R7_CABLE_A = 1500;
+const R7_CABLE_B = 2120;
+// Mu's top deck: the lid between its rounded ends (the style test's corner radius at size).
+export const MU_DECK_W = CONFIG.coldOpen.muW - 2 * CONFIG.mu.cornerPx;
 export const R7: RoomDef = {
   id: RoomId.R7,
   w: R7W,
@@ -390,8 +403,18 @@ export const R7: RoomDef = {
   solids: Float32Array.of(
     0, FLOOR, R7W, H - FLOOR,
     GATE_OPEN_X, 0, CONFIG.eliteArena.gateW, FLOOR,
-    // Mu's top: a thin platform that moves with Mu (the turret is reached from it).
-    GATE_OPEN_X, 0, CONFIG.coldOpen.muW, 8,
+    // Mu's top deck and its two bumper lips: thin platforms that move with Mu (placed each
+    // step by the fight; the deck reaches the turret).
+    GATE_OPEN_X, 0, MU_DECK_W, 8,
+    GATE_OPEN_X, 0, CONFIG.coldOpen.lipW, 8,
+    GATE_OPEN_X, 0, CONFIG.coldOpen.lipW, 8,
+    // Batch 115 (the Goliath fight): three hanging cables and the table leg (the right wall,
+    // Mu docks against it) with its rail, all at a height Mu's turret passes under.
+    R7_CABLE_0, R7_LEDGE_Y, R7_CABLE_W, 10,
+    R7_CABLE_A, R7_LEDGE_Y, R7_CABLE_W, 10,
+    R7_CABLE_B, R7_LEDGE_Y, R7_CABLE_W, 10,
+    R7W - R7_LEG_W, 0, R7_LEG_W, FLOOR,
+    R7W - R7_LEG_W - R7_RAIL_W, R7_LEDGE_Y, R7_RAIL_W, 12,
   ),
   hazards: Float32Array.of(),
   mites: Float32Array.of(),
@@ -426,9 +449,10 @@ export const R7: RoomDef = {
   items: Float32Array.of(),
   caches: Float32Array.of(),
   traps: Float32Array.of(),
-  muGateX: 640,
+  muGateX: R7_GATE_X,
   muTopSolid: 2,
-  dockX: R7W - 140,
+  // Docked at the far end of its lane (the bumper lip against the table leg).
+  dockX: R7W - CONFIG.mu.legPx - CONFIG.coldOpen.lipW - CONFIG.coldOpen.muW / 2,
   wardenX: -1,
 };
 

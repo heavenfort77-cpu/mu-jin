@@ -8,6 +8,8 @@ import { R7 } from '../../src/game/rooms';
 import { inMuFight as inFight, muFight3 as fight3, step } from './bots';
 
 import { World } from '../../src/game/world';
+// Batch 115: R7's right wall is the table leg (CONFIG.mu.legPx), not the room's end.
+const R7_RIGHT = R7.w - CONFIG.mu.legPx;
 
 // Batch 30: Mu's phase 3, Max Suction (GDD 9: the Compress phase, T1).
 const U = CONFIG.mu;
@@ -22,7 +24,7 @@ function atSuction(w: World, inp: Input, gapPx: number) {
   mu.state = MuMove.Idle;
   mu.hitBox(b, 5001, 1, R7.floorY);
   expect(mu.phase).toBe(3);
-  mu.x = (R7.muGateX + R7.w) / 2;
+  mu.x = (R7.muGateX + R7_RIGHT) / 2;
   mu.px = mu.x;
   mu.moves = 0;
   mu.state = MuMove.Idle;
@@ -98,7 +100,7 @@ describe('Mu phase 3: Max Suction (batch 30)', () => {
     atSuction(w, inp, 120);
     for (let i = 0; i < HZ * (U.suckTellS + U.suckS); i++) {
       w.player.iframes = 0;
-      step(w, inp, [], w.player.x < R7.w - 40 ? 1 : 0);
+      step(w, inp, [], w.player.x < R7_RIGHT - 40 ? 1 : 0);
     }
     expect(w.player.hurts).toBe(0);
     expect(w.mu.gulps).toBe(0);

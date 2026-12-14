@@ -374,6 +374,7 @@ export class World {
       return;
     }
     if (p.state === PState.Rest) this.restInput(input);
+    p.bowLift = this.inBow();
     p.step(input, this.room);
     if (p.slamLanded && p.landSolid >= 0) this.slamWeb(p.landSolid);
     if (p.state === PState.Hazard && p.stateT >= p.hazardSteps) p.finishHazard();
@@ -969,13 +970,36 @@ export class World {
     const hb = this.hairballs.pool.active;
     for (let i = 0; i < this.hairballs.pool.count; i++) {
       const o = hb[i]!;
-      if (p.x + r < o.x - o.r || p.x - r > o.x + o.r) continue;
-      if (cy + r < o.y - 2 * o.r || cy - r > o.y) continue;
+      // Batch 115: the ball is round (circle vs the core), as drawn; a box's corners grew far
+      // past the art at the bosses' new size.
+      const ddx = p.x - o.x;
+      const ddy = cy - (o.y - o.r);
+      const rr = r + o.r;
+      if (ddx * ddx + ddy * ddy > rr * rr) continue;
       const k = KINDS[o.kind]!;
       p.cause = o.kind === Kind.Hairball ? Cause.Hairball : Cause.Boss;
       p.hurt(o.state === BState.Roll ? k.rollWisps : k.contactWisps, o.x);
       return;
     }
+  }
+
+  // Batch 115: in front of (or over) a rolling hairball taller than a jump, below its top
+  // plus the clearance: the bow wave lifts a drifting dustball (CONFIG.bow).
+  private inBow(): boolean {
+    const B = CONFIG.bow;
+    if (!B.on) return false;
+    const p = this.player;
+    const cy = p.coreY();
+    const hb = this.hairballs.pool.active;
+    for (let i = 0; i < this.hairballs.pool.count; i++) {
+      const o = hb[i]!;
+      if (o.state !== BState.Roll || 2 * o.r <= B.minH) continue;
+      const ahead = (p.x - o.x) * o.dir - o.r;
+      if (ahead < -2 * o.r || ahead > B.aheadPx) continue;
+      if (cy < o.y - 2 * o.r - B.clearPx) continue;
+      return true;
+    }
+    return false;
   }
 
   // A Burst dart that reaches the dustball's core: a chip hit (i-frames apply).
@@ -1181,10 +1205,17 @@ export class World {
       mu.start(room, this.habitKey());
     }
     p.dustK = mu.on ? mu.dustK : 1;
-    const top = room.floorY - CONFIG.coldOpen.muH;
-    const riding = p.onGround && Math.abs(p.y - top) < 1 && Math.abs(p.x - mu.x) < CONFIG.coldOpen.muW / 2 + P.bodyHalfW;
+    const CO = CONFIG.coldOpen;
+    const top = room.floorY - CO.muH;
+    const adx = Math.abs(p.x - mu.x);
+    // Batch 115: the deck, or a bumper lip (outside the body's ends), carries him.
+    const onDeck = Math.abs(p.y - top) < 1 && adx < CO.muW / 2 + P.bodyHalfW;
+    const onLip = Math.abs(p.y - (room.floorY - CO.lipH)) < 1 && adx > CO.muW / 2 - P.bodyHalfW && adx < CO.muW / 2 + CO.lipW + P.bodyHalfW;
+    const riding = p.onGround && (onDeck || onLip);
     mu.step(room, p, this.mites);
     if (riding) p.x += mu.x - mu.px;
+    // Batch 115: in the air in front of its dash, held over the front lip (carried, not hit).
+    else if (mu.carrying(p, room.floorY)) p.x = mu.lipX();
     // Batch 30: a Compress slam landing on Mu's top clogs a Max Suction.
     if (p.slamLanded && riding) mu.clog();
     if (mu.line !== null) {
@@ -1193,8 +1224,11 @@ export class World {
     }
     // Batch 51: from phase 4 a dock pause sends a Roach Sentinel out beside the dock.
     if (mu.on && mu.phase >= this.roachPhase() && mu.state === MuMove.Dock && mu.t === 1 && this.roaches.pool.count < this.roachCap() && this.muRoaches()) {
-      const side = p.x < mu.x ? -1 : 1;
-      if (this.roaches.spawnAt(mu.x + side * (CONFIG.coldOpen.muW / 2 + RO.halfW + 8), room.floorY, side) !== null) {
+      let side = p.x < mu.x ? -1 : 1;
+      // Batch 115: on the side with room for it (the giant Mu fills most of its lane).
+      const off = CONFIG.coldOpen.muW / 2 + CONFIG.coldOpen.lipW + RO.halfW + 8;
+      if (mu.x + side * off + RO.halfW > room.w) side = -1;
+      if (this.roaches.spawnAt(mu.x + side * off, room.floorY, side) !== null) {
         mu.sentinels++;
         if (this.onMuLine !== null) this.onMuLine('mu.sentinel');
       }
@@ -1882,7 +1916,8 @@ export class World {
       const id = slabFor(room);
       const mu = room.muTopSolid !== undefined ? room.muTopSolid * 4 : -1;
       for (let i = from; i < s.length; i += 4) {
-        if (i === plug || i === mu || s[i + 1]! >= top || (baked && !liveSolid(room, i / 4)) || s[i]! < GATE_OPEN_X + 1) continue;
+        // Batch 115: Mu's deck and both lips (three solids) are drawn by its sprite.
+        if (i === plug || (mu >= 0 && i >= mu && i <= mu + 8) || s[i + 1]! >= top || (baked && !liveSolid(room, i / 4)) || s[i]! < GATE_OPEN_X + 1) continue;
         // Batch 109: a shut fight gate is the lint curtain (the fights no longer draw boxes).
         if (i === room.gateSolid * 4 && CONFIG.felt.kit.gateOn) calls += this.art!.drawKitTop(ctx, Kit.Gate, s[i]!, s[i + 1]!, s[i + 3]!, s[i + 2]!);
         else calls += this.art!.drawSlab(ctx, id, s[i]!, s[i + 1]!, s[i + 2]!, s[i + 3]!);

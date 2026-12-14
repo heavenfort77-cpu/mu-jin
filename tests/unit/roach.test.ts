@@ -29,7 +29,8 @@ const first = (w: World) => w.roaches.pool.active[0]!;
 
 describe('the Roach Sentinel (batch 48)', () => {
   it('ahead and near, it rears up for at least 0.4 s, then slams: a standard hit right in front', () => {
-    const { w, inp } = at(room([1000]), 960);
+    // Batch 115: just in front of its face, whatever its size.
+    const { w, inp } = at(room([1000]), 1000 - RC.halfW - 18);
     first(w).dir = -1;
     const p = w.player;
     const w0 = p.wisps;
