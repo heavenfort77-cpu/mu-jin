@@ -3209,6 +3209,85 @@ export const CONFIG = {
     colFade: '#000000',
   },
 
+  // Batch 134 (owner 2026-12-14 21:40 "add in a logo at the start of a stylish V in tune
+  // with the game theme and a splashart menu"): src/core/intro.ts. Values are proposals.
+  intro: {
+    // Feature switch: the logo and splash before "Tap to begin" (off: the plain card).
+    on: true,
+    // The V logo before the splash (off: straight to the splash).
+    logoOn: true,
+    // Logo length, s (a tap or Enter skips it).
+    logoS: 3.4,
+    // Fade in and out of the logo, and the splash's fade in, s.
+    fadeS: 0.5,
+    // The V's arms draw in from the top over this long, s.
+    drawS: 1.2,
+    // The dustball drops into the V's crook at this time, s, taking dropS.
+    dropAt: 1.3,
+    dropS: 0.7,
+    // V height as a share of the screen's short side.
+    vSize: 0.46,
+    // Half the V's top width, share of its height.
+    vSpread: 0.4,
+    // Top width of the thick (left) and thin (right) arms, share of the V's height.
+    vThick: 0.15,
+    vThin: 0.06,
+    // Fibres per arm.
+    vFibres: 900,
+    // Warm glow behind the V (alpha at its centre).
+    vGlow: 0.22,
+    // The dustball's radius, share of the V's height, and how far above the point it sits.
+    vDustK: 0.075,
+    vDustUp: 0.2,
+    // Backing pixels per CSS pixel, at most (rule 31: pixel ratio max 1.25).
+    maxPixelRatio: 1.25,
+    // Random seed for fibres, grain and motes.
+    seed: 20261214,
+    // Dust motes in the beam (fixed pool).
+    motes: 48,
+    // Logo: the motes' beam moved right by this share of the width (round the V's glow).
+    logoMoteX: 0.3,
+    // Splash: the carpet's top edge, share of the screen height.
+    floorK: 0.76,
+    // Splash: the sunbeam's left and right edge at the top, and its lean to the floor, share of the width.
+    beamX0: 0.04,
+    beamX1: 0.27,
+    beamLean: 0.17,
+    // Splash: sunbeam strength at the top.
+    beamAlpha: 0.32,
+    // Splash: Mu's front edge (share of the width) and top (share of the height).
+    muX: 0.58,
+    muTop: 0.3,
+    // Splash: Mu's body, top to bottom, its bumper band, lidar turret and side brush.
+    muTopCol: '#f4f2ec',
+    muMidCol: '#dcd9d1',
+    muLowCol: '#9d9a93',
+    muBandCol: '#26262a',
+    muTurretCol: '#d7d4cc',
+    muBrushCol: '#2e2b29',
+    // Splash: Mu's eye colour (the intake glow) and its pulse, per second.
+    eyeCol: '#ff3b30',
+    eyeHz: 0.4,
+    // Splash: the dustball's radius (share of the height) and where it stands (share of the width).
+    dustK: 0.058,
+    dustX: 0.28,
+    // Splash: carpet fibres and grain dots.
+    fibres: 2600,
+    grain: 2200,
+    // Splash: vignette strength at the corners.
+    vignette: 0.6,
+    // Splash: title position and size (share of the screen) and colour.
+    titleX: 0.06,
+    titleY: 0.24,
+    titleK: 0.16,
+    titleCol: '#f4ecdf',
+    // Splash: the name under the hanzi.
+    titleLatin: 'MU-JIN',
+    // Splash: fonts for the hanzi and the name.
+    hanFont: '"Noto Serif CJK SC", "Noto Serif SC", "Songti SC", "SimSun", serif',
+    latinFont: '"Liberation Serif", Georgia, serif',
+  },
+
   arena: {
     // Harness only: run speed in px per step.
     runSpeed: 4.2,

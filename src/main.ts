@@ -25,6 +25,8 @@ import { PerfMeter, perfRequested } from './core/perf';
 import { SaveStore, defaultStorage } from './core/save';
 import { Speaker, SpeechQueue, type SpeakerId } from './core/speech';
 import { Ui } from './core/ui';
+import { Intro } from './core/intro';
+import { setFlag } from './core/dom';
 import { View, type Rung } from './core/view';
 import './style.css';
 
@@ -91,6 +93,8 @@ const perfBot = new PerfBot();
 let perfDrawOff = false;
 
 let phase: Phase = 'tap';
+// Batch 134: the logo and splash while phase is 'tap' (null once play begins).
+let intro: Intro | null = null;
 let warmStart = 0;
 let warmWaitMs = 0;
 // Batch 32: the sound bank is fully built (checked each frame until true).
@@ -569,6 +573,13 @@ function enterRoachTest(): void {
 
 function begin(): void {
   if (phase !== 'tap') return;
+  if (intro !== null && intro.state === 0) return;
+  // Batch 134: the splash goes; the card is the plain loading card again.
+  if (intro !== null) {
+    intro.close();
+    intro = null;
+  }
+  setFlag(ui.card, 'over-splash', false);
   audio.unlock();
   voice.prepare();
   if (musicParam !== '0') music.prepare();
@@ -992,6 +1003,11 @@ const onTap = (e: Event): void => {
 };
 ui.card.addEventListener('pointerdown', onTap);
 window.addEventListener('keydown', (e) => {
+  // Batch 134: Space or Enter during the logo skips to the splash; the next one begins.
+  if ((e.code === 'Space' || e.code === 'Enter') && intro !== null && intro.state === 0) {
+    if (!e.repeat) intro.skip();
+    return;
+  }
   if (e.code === 'Space' || e.code === 'Enter') onTap(e);
   if (menuOpen && !e.repeat && (e.code === 'Escape' || e.code === 'KeyP')) setMenu(false);
 });
@@ -1013,7 +1029,18 @@ window.addEventListener('resize', () => {
   }, 120);
 });
 
-ui.showCard(str('boot.tap'), true);
+// Batch 134 (CONFIG.intro): the V logo, then the splash under a see-through "Tap to begin"
+// card. The test harness scenes (?scene=) keep the plain card.
+function tapCard(): void {
+  setFlag(ui.card, 'over-splash', CONFIG.intro.on && mode === 'game');
+  ui.showCard(str('boot.tap'), true);
+}
+if (CONFIG.intro.on && mode === 'game') {
+  ui.showCard(null, false);
+  intro = new Intro(root, tapCard);
+} else {
+  tapCard();
+}
 requestAnimationFrame(frame);
 
 // Test hooks (listed in README). Read-only except the dev actions marked "dev".

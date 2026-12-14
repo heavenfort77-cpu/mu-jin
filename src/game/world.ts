@@ -107,6 +107,10 @@ export class World {
   private arcIds = 1 << 24;
   // The narrator through play (batch 21); main sets narrateOk from the speech queue each step.
   readonly narration = new Narration();
+  // Batch 133: rides on boss air, by source (1 Warden, 2 Prism, 3 Roach; 0 unused), for the
+  // narrator's ride hints. airSrc is the source inBossAir found this step.
+  readonly bossRides = new Uint16Array(4);
+  private airSrc = 0;
   narrateOk = false;
   // Main sets this while an attack tell is on screen: no fill or sequence build-up then
   // (decision 146, quiet at the peak).
@@ -1091,10 +1095,6 @@ export class World {
 
   // Batch 132: the height of the surface he last stood on (the strand tug's platform test).
   private standY = 0;
-  // Batch 133: rides on boss air, by source (1 Warden, 2 Prism, 3 Roach; 0 unused), for the
-  // narrator's ride hints. airSrc is the source inBossAir found this step.
-  readonly bossRides = new Uint16Array(4);
-  private airSrc = 0;
 
   // Batch 116: x of the nearest awake boss hairball (Elite or Matriarch), or NaN.
   private bossHairX(): number {

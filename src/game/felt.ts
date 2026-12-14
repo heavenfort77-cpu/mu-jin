@@ -148,6 +148,11 @@ function bakeDustball(g: Ctx2D, cx: number, cy: number, hp: number, list: Stroke
 
 // The approved Dust Mite: felted bead, eight hair legs, bead eyes, mandible tufts. crouch:
 // 0 stands, 1 the tell pose. Sprite units, feet at feetY.
+// Batch 134: the hero at full health, for the logo and the splash (src/core/intro.ts).
+export function bakeHeroDust(g: Ctx2D, cx: number, cy: number): void {
+  bakeDustball(g, cx, cy, 20, strokes());
+}
+
 function bakeMite(g: Ctx2D, cx: number, feetY: number, face: number, crouch: number, seed: number): void {
   const M = F.mite;
   const r = rng(seed);
