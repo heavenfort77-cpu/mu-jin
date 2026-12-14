@@ -2420,3 +2420,22 @@ jump, wall-jump, drift). Gaps found and filled (presets are proposals in CONFIG.
   contrast 91.8% / 100%; check PASS (unit 517); e2e cold open, core loop, boot 3/3.
 - Same mistake found, not yet changed: R5 (whole books on two shelves), R8 (folded stack in
   front), R11 (whole beach balls and toy blocks). Asked the owner.
+
+## Batch 114 (2026-12-14, session 21): R5, R8, R11 redrawn as near giants
+- Owner 09:55: "redraw R5, R8 and R11 the same". Cause: batches 74-78 drew whole objects at
+  play size (books on shelves, folded garments, beach balls and blocks), so the dustball read
+  big; same cause as batch 113. / removed by: bakeShelfChunk, bakeLaundryChunk, bakeToyChunk
+  redrawn with landmarks towering off screen (CONFIG.felt.shelf.near, laundry.near, toy.near):
+  R5 giant standing spines (cloth threads, gilt band, part of a stamped letter), the window
+  as a gap between two books; solids as card slips, wooden rulers with millimetre ticks.
+  R8 giant drapes, a seam with giant stitches, shirt buttons r 120, terry loops near half the
+  dustball; solids as a rolled jeans cuff, hems, a knitted wall. R11 the keyhole r 60, a beach
+  ball r 900, a tyre's tread, a doll's eye; solids as crayon stubs and a yo-yo string. Solids
+  unchanged (rooms.ts untouched). eachSlot passes the slot index.
+  / proof: rooms tool contrast R5 94.7/94.7%, R8 98.6/100/100%, R11 94.7/94.7% (gate 90%);
+  check PASS (unit 517, HOTCHECK 0 failures, single file 441.3 kB); e2e drift, r8, r5 r6,
+  r11 4/4.
+- Owner decision (09:55 + question answer): Mu becomes a true Goliath (about 1,100 px wide, 4x
+  the dustball's height, the approved style test's MU_SCALE 2 size), "if need have platform and
+  narrator to hint how dust attack Mu"; the other bosses sized by their real size against the
+  dust with hit boxes and moves scaled to match (table). Not started: Task 15.

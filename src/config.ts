@@ -1709,13 +1709,41 @@ export const CONFIG = {
       on: true,
       wallTop: '#0c0a0c',
       wallBottom: '#1c1618',
-      // Far heaps: count per screen, cloth colours (muted denim, shirt, sock, grey tee), the
-      // shirt stripe, blur px, veil 0-1.
-      heaps: 7,
+      // Giant drape colours (muted denim, shirt, sock, grey tee).
       cloths: ['#2b3546', '#4a4038', '#5a2a2a', '#3c3b3e', '#2e3a33'],
-      stripe: 'rgba(190,170,140,0.35)',
-      farBlurPx: 6,
-      dimFar: 0.45,
+      // Solids: f floor, w cobweb lid, c jeans cuff over the tunnel, h hem, k knitted wall.
+      kinds: 'fffwchhhk',
+      // Batch 114 (owner: "redraw ... R8 ... mu is giant compared to them", 2026-12-14): the
+      // clothes as near giants, their tops off screen.
+      near: {
+        // Drape fold spacing px (each fold 1.1-1.6 of it wide).
+        foldStep: 230,
+        // Cloth threads: spacing px and darkness 0-1.
+        threadPx: 6,
+        threadAlpha: 0.2,
+        // A seam across the drapes: y; stitch length px; stitch colour (orange jeans thread).
+        seamY: 150,
+        stitchLen: 26,
+        stitch: '#c8843a',
+        // Shirt buttons: x in the room, y, radius px, [shadow, body, lit].
+        buttons: [1180, 2700],
+        buttonY: 260,
+        buttonR: 120,
+        button: ['#2e2a26', '#5a544a', '#7e776a'],
+        // Veil over the drapes 0-1 (keeps the lane behind the dustball dark enough).
+        veil: 0.45,
+        // Terry loops: spacing, radius and line width px.
+        loopStep: 22,
+        loopR: 11,
+        loopW: 3,
+        // The jeans cuff's denim [shadow, body, lit].
+        denim: ['#141c2c', '#2a3a58', '#4a6088'],
+        // The sweater: [base, stitch left, stitch right]; one knit stitch w and h px; ribbing px.
+        knit: ['#1e1416', '#43292b', '#563436'],
+        knitW: 44,
+        knitH: 34,
+        ribPx: 40,
+      },
       // Window glow over the pile: x in the room, colour, strength.
       glowX: 200,
       glowRgb: '226,173,126',
@@ -1724,15 +1752,11 @@ export const CONFIG = {
       towel: '#5b5148',
       towelLight: '#8a7d70',
       towelDark: '#3c342d',
-      loops: 900,
       towelEdge: '#a89886',
       pit: '#070506',
-      // Height of one folded garment in a stack, px; a ledge thinner than drapeBelowPx hangs a
-      // hem of drapePx under it.
-      layerPx: 26,
-      drapeBelowPx: 30,
+      // A hem's drape below it, px.
       drapePx: 26,
-      // Fold slabs, cycled per solid: [shadow, body, lit lip].
+      // Hem cloth, cycled per solid: [shadow, body, lit lip].
       folds: [['#1f2a3a', '#33455e', '#6a83a3'], ['#3a302a', '#5a4a3e', '#9a8470'], ['#3a1c1c', '#5a2c2c', '#a45a50'], ['#2b2b2e', '#48484d', '#8a8a92']],
       fg: '#070606',
     },
@@ -1835,46 +1859,68 @@ export const CONFIG = {
     // Batch 75: R5 Bookshelf Peak, inside a bookcase. Off = the box prototype.
     shelf: {
       on: true,
-      // Solids: f floor, b lying book, u upright, s top shelf, w window ledge.
+      // Solids: f floor, b card slip jutting from a seam, u ruler on its edge, s ruler lying
+      // flat, w card slip under the window (batch 114: the books are near giants now).
       kinds: 'fbbuusw',
-      // The back panel: top and bottom tone, board seam colour and spacing px.
+      // Batch 114 (owner: "redraw R5 ... mu is giant compared to them", 2026-12-14): giant
+      // standing spines behind the lane, feet on the shelf board, tops off screen.
+      near: {
+        // Seam x in the room between giant books (the room is 1920 wide); the card slips jut
+        // from 460 and 680, the shaft is 1050, doors at 85 (R1) and 1245 (R6), window 1660.
+        seams: [-200, 85, 460, 680, 1050, 1245, 1660, 2100],
+        // Width px of the gap at each seam (the window gap shows the glass).
+        gaps: [10, 70, 12, 12, 40, 70, 210, 10],
+        // Index of the seam that is the window gap.
+        windowSeam: 6,
+        // Cloth per spine [shadow, body, lit], cycled.
+        cloth: [['#1c0e0c', '#3e1e19', '#6a3a30'], ['#0c1420', '#1c2e44', '#3a5470'], ['#11180c', '#26341c', '#46603a'], ['#1e180c', '#40341c', '#6a5a36'], ['#160e18', '#30223a', '#54405e']],
+        // Cloth threads at dust scale: spacing px and darkness 0-1.
+        weavePx: 5,
+        weaveAlpha: 0.22,
+        // Gilt band near each spine's foot: px above the shelf and height px; its colour.
+        bandUp: 150,
+        bandH: 24,
+        // The band's height differs book to book by up to this many px.
+        bandJitter: 40,
+        gilt: '#8a7040',
+        giltDark: 'rgba(40,28,12,0.6)',
+        // A fragment of a giant stamped letter above the band: stem width px, alpha.
+        letterW: 26,
+        letterAlpha: 0.55,
+        // Veil over the spines 0-1 (keeps the lane behind the dustball dark enough).
+        veil: 0.38,
+        // Ruler tick spacing px (one millimetre at dust scale) and ink.
+        tickPx: 12,
+        tickInk: 'rgba(24,18,10,0.85)',
+      },
+      // Card slips [shadow, body, lit] and the ply line.
+      card: ['#8a7e66', '#d8ccae', '#f6eed8'],
+      cardPly: 'rgba(110,96,72,0.55)',
+      // Rulers [shadow, body, lit] (wood).
+      ruler: ['#6a4a2a', '#b08650', '#e8c890'],
+      // The back panel (seen in the gaps between the giant books): top and bottom tone.
       wallTop: '#0c0907',
       wallBottom: '#1a130e',
-      panelSeam: '#070504',
-      panelPx: 240,
-      // Far rows: the far shelves' y (spine bottoms), their board, spine colours, the gilt
-      // bands, blur px, veil 0-1.
-      farRows: [210, 400],
-      farBoard: '#2a1e15',
-      spines: ['#4a2a22', '#2a3a4a', '#3e4a2e', '#5a4a2a', '#3a2a3e', '#6a5a40', '#2c2c30'],
-      spineBand: 'rgba(196,160,96,0.55)',
-      farBlurPx: 5,
-      dimFar: 0.5,
       // The window's cool light, high on the far side: x in the room, y, radius, colour, strength.
       glowX: 1660,
       glowY: 40,
       glowR: 620,
       glowRgb: '186,204,226',
       glowAlpha: 0.24,
-      // The window opening above the ledge: width, height px, sky top and low.
-      windowW: 200,
-      windowH: 70,
+      // The window's glass in the gap between the books: sky top and low.
       windowTop: '#9fb4c8',
       windowLow: '#d8d2c0',
+      // Out-of-focus garden through the glass; the window frame's mullion and bar px, bar y.
+      windowFar: 'rgba(80,96,88,0.45)',
+      mullionPx: 22,
+      barY: 150,
       // The bottom shelf board: wood, grain, lit edge, grey fuzz; the open pit.
       board: '#4a3424',
       grain: 'rgba(30,20,12,0.6)',
       boardEdge: '#a07a52',
       fuzz: 'rgba(150,150,150,0.35)',
       pit: '#060403',
-      // Lying books: cloth covers cycled per solid [shadow, body, lit], page block and its lines.
-      covers: [['#3a1a16', '#6a2e26', '#a8584a'], ['#16263a', '#2a4664', '#5a80a8'], ['#22301a', '#3e5a2e', '#78a05a']],
-      pages: '#cbbf9f',
-      pageLine: 'rgba(120,108,84,0.5)',
-      // Boards (uprights, top shelf): [shadow, body, lit], grain lines.
-      wood: ['#2a1c12', '#5a4030', '#b08a60'],
-      woodGrain: 'rgba(30,20,12,0.45)',
-      // The window ledge: painted frame [shadow, body, lit].
+      // The card slip under the window, lit cool [shadow, body, lit]; also the window bar.
       ledge: ['#5a5650', '#b8b2a6', '#f4f0e4'],
       fg: '#050403',
     },
@@ -1955,21 +2001,48 @@ export const CONFIG = {
     // Batch 78: R11 Toy Box, inside the lid. Off = the box prototype.
     toy: {
       on: true,
-      // Solids: f floor, b block, s hanging toy shelf, t tall stack.
+      // Solids: f floor, b crayon stub lying, s yo-yo string hanging, t crayon stub standing.
       kinds: 'fbbbst',
       wallTop: '#0e0906',
       wallBottom: '#22170f',
       // Plywood seam colour and spacing px.
       ply: '#0a0604',
       plyPx: 320,
-      // Far toys: ball [body, stripe], wheel, doll face, eye, eye glint; blur px, veil 0-1.
+      // Giant toys: ball gores (two colours and white), tyre rubber, doll skin, eye white, iris, glint.
       ball: ['#7a2a22', '#c4a040'],
-      wheel: '#4a3020',
+      ballWhite: '#b8b0a0',
+      wheel: '#2a201c',
       face: '#c8a890',
+      eyeWhite: '#d8d0c8',
       eye: '#1a2a3a',
       eyeGlint: '#e8f0f8',
-      farBlurPx: 7,
-      dimFar: 0.55,
+      // Batch 114 (owner: "redraw ... R11 ... mu is giant compared to them", 2026-12-14): the
+      // toys as near giants, their tops off screen.
+      near: {
+        // One giant toy per this many px of room (ball, tyre, eye in turn); blur px.
+        toyStep: 640,
+        blurPx: 3,
+        // Beach ball radius px (its centre far above).
+        ballR: 900,
+        // Toy tyre width and tread lug spacing px.
+        tyreW: 260,
+        lugPx: 70,
+        // Doll's eye: centre y, radius px, lash width and length px.
+        eyeY: 170,
+        eyeR: 110,
+        lashW: 10,
+        lashLen: 110,
+        // Veil over the toys 0-1 (keeps the lane behind the dustball dark enough).
+        veil: 0.5,
+        // The keyhole's radius px (wide as two dustballs).
+        keyholeR: 60,
+        // Paint drips on the floor, px.
+        dripPx: 22,
+        // The crayon wrapper's printed band px.
+        bandPx: 12,
+        // The wrapper's zigzag print, px per tooth.
+        zigPx: 16,
+      },
       // The keyhole's beam: room x, length px, colour, strength.
       keyholeX: 120,
       beamLenPx: 700,
@@ -1981,14 +2054,11 @@ export const CONFIG = {
       flecks: ['#8a3a2c', '#2e4a7a', '#b08a2e', '#3a6a3e'],
       floorEdge: '#8a6a48',
       pit: '#050302',
-      // Painted blocks, cycled: [shadow, body, lit]; raw wood at chips; height of one block in
-      // the tall stack px.
+      // Crayon wax, cycled: [shadow, body, lit]; the paper wrapper.
       blocks: [['#4a1c14', '#8a3a2c', '#c8705a'], ['#18283e', '#2e4a7a', '#6a8ac0'], ['#5a4414', '#b08a2e', '#e8c470'], ['#1c3a1e', '#3a6a3e', '#78a87a']],
-      rawWood: '#c8a878',
-      tallBlockPx: 110,
-      // The hanging toy shelf: [shadow, body, lit], its painted stripes.
-      shelf: ['#3a2a1c', '#7a5a3a', '#c09a6a'],
-      shelfStripe: 'rgba(200,60,50,0.55)',
+      wrapper: '#d8ccb0',
+      // The yo-yo string: [twist shadow, body, lit].
+      string: ['#5a4a38', '#a8946e', '#e0cca2'],
       fg: '#040302',
     },
     // Batch 79: R12 Wastebasket, inside the bin. Off = the box prototype.
