@@ -2006,7 +2006,7 @@ export const CONFIG = {
       stripe: 'rgba(255,214,170,0.035)',
       stripePx: 46,
       // Skirting board: height px, wood (dark, mid, lit).
-      skirtPx: 26,
+      skirtPx: 40,
       skirt: ['#1d140f', '#3b2a1f', '#6e5240'],
       // Shade over the wall's lowest 140 px (the dustball's backdrop), alpha.
       lowShade: 0.55,
@@ -2015,6 +2015,12 @@ export const CONFIG = {
       glowAlpha: 0.28,
       glowR: 330,
       iron: ['#4f4943', '#948b80', '#d8cfc2'],
+      // Batch 113 (owner 2026-12-14: "scale is wrong", the dust read giant beside a whole
+      // radiator): the radiator as the approved near giant (Macro Felt ROOM_NEAR): columns,
+      // gap px, column tops (off screen), upper header pipe y, pipe height, paint drip size,
+      // foot width, valve wheel radius.
+      near: { count: 2, gap: 30, topY: -60, upperPipeY: 36, pipeH: 36, drip: 4.5, footW: 44, valveR: 46 },
+      valve: '#8a3a2a',
       // Floorboards: plank width px, wood (dark, mid, lit), seam colour, lint tufts per screen.
       plankPx: 150,
       board: ['#3a2c22', '#5b4434', '#7d5f47'],

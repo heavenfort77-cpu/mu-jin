@@ -1508,57 +1508,91 @@ export function bakeHubChunk(g: Ctx2D, room: RoomDef, i: number, W: number, H: n
   g.restore();
   g.fillStyle = 'rgba(0,0,0,0.35)';
   g.fillRect(0, L, W, 3);
-  // The radiator (the room's second solid): nine cast-iron fins on two header pipes, feet,
-  // a valve on the right with its pipe to the floor. Lit from the upper left.
+  // The radiator (the room's second solid) as the approved near giant (Macro Felt ROOM_NEAR,
+  // batch 113): a few wide cast-iron columns whose tops run off the screen, the lower header pipe
+  // as the ledge the dustball stands on (the solid's top), giant feet down to the floor, the
+  // valve wheel beside it. Only the solid's rect is solid; columns above it are wall behind.
   const s = room.solids;
   const ra = s[4]! - x0;
   const ry = s[5]!;
+  const rw = s[6]!;
   const rh = s[7]!;
-  if (ra < W + 40 && ra + s[6]! > -40) {
+  const N = A.near;
+  if (ra < W + 200 && ra + rw > -200) {
     const I = A.iron;
-    const pipe = (y: number): void => {
-      const pg = g.createLinearGradient(0, y - 6, 0, y + 6);
+    const col = (x: number, w: number, top: number, bot: number): void => {
+      const cg = g.createLinearGradient(x, 0, x + w, 0);
+      cg.addColorStop(0, I[1]!);
+      cg.addColorStop(0.25, I[2]!);
+      cg.addColorStop(0.6, I[1]!);
+      cg.addColorStop(1, I[0]!);
+      g.fillStyle = cg;
+      g.beginPath();
+      g.roundRect(x, top, w, bot - top, w * 0.4);
+      g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.22)';
+      g.fillRect(x + w * 0.16, top + w * 0.4, w * 0.07, bot - top - w * 0.8);
+      // Paint drips, swollen at the bottom.
+      for (let d = 0; d < 3; d++) {
+        g.fillStyle = 'rgba(240,228,205,0.55)';
+        g.beginPath();
+        g.ellipse(x + w * (0.25 + r() * 0.5), top + 40 + r() * (bot - top - 80), N.drip, N.drip * (2.2 + r() * 2.5), 0, 0, Math.PI * 2);
+        g.fill();
+      }
+    };
+    // The dark back between the columns (still wall: nothing to walk into).
+    g.fillStyle = 'rgba(12,8,6,0.55)';
+    g.fillRect(ra, -10, rw, ry + 10);
+    const n = N.count;
+    const cw = (rw - (n - 1) * N.gap) / n;
+    for (let k = 0; k < n; k++) col(ra + k * (cw + N.gap), cw, N.topY, ry + rh);
+    const pipe = (y: number, h: number): void => {
+      const pg = g.createLinearGradient(0, y, 0, y + h);
       pg.addColorStop(0, I[2]!);
+      pg.addColorStop(0.4, I[1]!);
       pg.addColorStop(1, I[0]!);
       g.fillStyle = pg;
-      g.fillRect(ra - 4, y - 6, s[6]! + 8, 12);
-    };
-    g.fillStyle = 'rgba(0,0,0,0.35)';
-    g.fillRect(ra + 8, ry + 8, s[6]!, rh);
-    pipe(ry + 18);
-    pipe(ry + rh - 18);
-    for (let k = 0; k < 9; k++) {
-      const fx = ra + k * 32;
-      const fg = g.createLinearGradient(fx, 0, fx + 22, 0);
-      fg.addColorStop(0, I[1]!);
-      fg.addColorStop(0.3, I[2]!);
-      fg.addColorStop(1, I[0]!);
-      g.fillStyle = fg;
       g.beginPath();
-      g.roundRect(fx, ry, 22, rh, 9);
+      g.roundRect(ra - 12, y, rw + 24, h, h / 2);
       g.fill();
-      g.strokeStyle = 'rgba(0,0,0,0.3)';
-      g.lineWidth = 1;
-      g.beginPath();
-      g.moveTo(fx + 11, ry + 30);
-      g.lineTo(fx + 11, ry + rh - 30);
-      g.stroke();
-      g.fillStyle = 'rgba(40,30,24,0.5)';
-      for (let d = 0; d < 4; d++) g.fillRect(fx + 3 + r() * 14, ry + 20 + r() * (rh - 40), 2, 1.5);
-    }
-    for (const fx of [ra, ra + 256]) {
-      const lg = g.createLinearGradient(fx, 0, fx + 10, 0);
+    };
+    pipe(N.upperPipeY, N.pipeH);
+    // The ledge: the lower header pipe's top is the solid's top.
+    pipe(ry, N.pipeH);
+    g.fillStyle = I[2]!;
+    g.fillRect(ra - 4, ry + 1, rw + 8, 2);
+    // Giant feet under the body, down to the floor (behind the lane: he walks past them).
+    for (const fx of [ra + 18, ra + rw - 18 - N.footW]) {
+      const lg = g.createLinearGradient(fx, 0, fx + N.footW, 0);
       lg.addColorStop(0, I[2]!);
       lg.addColorStop(1, I[0]!);
       g.fillStyle = lg;
-      g.fillRect(fx + 2, ry + rh, 8, L - ry - rh);
-      g.fillRect(fx - 2, L - 5, 16, 5);
+      g.fillRect(fx, ry + rh, N.footW, L - (ry + rh));
+      g.fillRect(fx - 10, L - 10, N.footW + 20, 10);
     }
-    g.fillStyle = I[0]!;
-    g.fillRect(ra + s[6]! + 4, ry + rh - 24, 10, L - (ry + rh - 24));
-    g.fillStyle = '#7d2a1e';
+    g.fillStyle = 'rgba(0,0,0,0.3)';
+    g.fillRect(ra, ry + rh, rw, 6);
+    // The valve wheel beside the body, with its pipe into it.
+    const vx = ra + rw + N.valveR + 24;
+    const vy = ry + rh * 0.55;
+    g.fillStyle = I[1]!;
+    g.fillRect(ra + rw, vy - 9, vx - ra - rw, 18);
+    g.strokeStyle = A.valve;
+    g.lineWidth = 12;
     g.beginPath();
-    g.arc(ra + s[6]! + 9, ry + rh - 30, 7, 0, Math.PI * 2);
+    g.arc(vx, vy, N.valveR, 0, Math.PI * 2);
+    g.stroke();
+    g.lineWidth = 8;
+    for (let k = 0; k < 4; k++) {
+      const a = (k * Math.PI) / 4;
+      g.beginPath();
+      g.moveTo(vx - Math.cos(a) * N.valveR, vy - Math.sin(a) * N.valveR);
+      g.lineTo(vx + Math.cos(a) * N.valveR, vy + Math.sin(a) * N.valveR);
+      g.stroke();
+    }
+    g.fillStyle = '#5a2418';
+    g.beginPath();
+    g.arc(vx, vy, 10, 0, Math.PI * 2);
     g.fill();
   }
   // Mu's dock bay (the art's door at roomW - 220): a dark bay in a steel frame, standby light.

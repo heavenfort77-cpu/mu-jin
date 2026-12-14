@@ -2409,3 +2409,14 @@ jump, wall-jump, drift). Gaps found and filled (presets are proposals in CONFIG.
   judge fps. Long frames logged there (shard 1 r1 stress step rest 26.7 ms on the scene's first
   frame; shard 2 r2 mu step part 1 75.3 ms, r3 rush draw part 0 67.1 ms) are on those runners
   and not yet traced. Next: the owner's S25 (rule 30), or a run whose blank-page control passes.
+
+## Batch 113 (2026-12-14, session 20): the hub radiator back to the approved near giant
+- Owner 09:46: "scale is wrong. how the dust become giant" (hub beside R1). Cause: batch 106
+  kept the box prototype's layout, a whole 9-fin radiator 230 px tall on screen, against the
+  approved Macro Felt rule (landmarks tower over the dust, tops off screen; style test
+  ROOM_NEAR: wide columns, valve 46, skirting 40). / removed by: bakeHubChunk draws the radiator
+  as the near giant (CONFIG.felt.hub.near: 2 columns from y -60, header pipes, the lower header
+  is the solid's ledge at y 160, giant feet, valve wheel), skirting 40 / proof: hub render
+  contrast 91.8% / 100%; check PASS (unit 517); e2e cold open, core loop, boot 3/3.
+- Same mistake found, not yet changed: R5 (whole books on two shelves), R8 (folded stack in
+  front), R11 (whole beach balls and toy blocks). Asked the owner.
