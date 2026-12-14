@@ -56,6 +56,8 @@ export const NL = {
   MuPhase4: 95,
   // Batch 115: the Goliath fight's hints (the giant's blind spots; riding its dash).
   MuHintSee: 96, MuHintFall: 97, MuHintDock: 98, MuHintRide: 99,
+  // Batch 116: outlast, how prey wears a hunter down.
+  MuPreyOutlast: 100, MuPreyWarm: 101,
 } as const;
 
 export const LINES: readonly NLine[] = [
@@ -159,6 +161,8 @@ export const LINES: readonly NLine[] = [
   line('n.mu.hint.fall'),
   line('n.mu.hint.dock'),
   line('n.mu.hint.ride'),
+  line('n.mu.prey.outlast'),
+  line('n.mu.prey.warm'),
 ];
 
 // Documentary sequences (decision 146): setup, tension, payoff, tied to play. Three variants
@@ -823,6 +827,9 @@ export class Narration {
     if (m.on && m.turretHits === 0 && hint >= 1 && this.muFightT % (N.muHintS * HZ) === 0) this.mark(hint === 1 ? NL.MuHintSee : hint === 2 ? NL.MuHintFall : NL.MuHintDock);
     if (m.on && m.state === MuMove.Dash && w.player.hurts > this.muHurts && w.player.cause === Cause.Mu) this.mark(NL.MuHintRide);
     this.muHurts = w.player.hurts;
+    // Batch 116 (outlast): after three missed lunges; once the misses alone reach half a phase.
+    if (m.on && m.strainHeat >= CONFIG.mu.missHeat * 3) this.mark(NL.MuPreyOutlast);
+    if (m.on && m.strainHeat >= CONFIG.mu.heatPerPhase / 2) this.mark(NL.MuPreyWarm);
     if (m.clogs > this.muClogs && this.muClogs === 0) this.mark(NL.MuClog);
     this.muClogs = m.clogs;
     this.muPhase = m.phase;

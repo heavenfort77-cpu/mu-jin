@@ -99,6 +99,12 @@ export class MuFight {
   // rings thrown, ring hits; the rings' fronts (x, NaN when gone; left then right per ring).
   spotPhase = 99;
   spots = 0;
+  // Batch 116 (outlast): this dash is a back-off; the current dash or flick touched him; a
+  // flick's grit is still in the air; Heat from missed moves (a count for tests and bots).
+  backing = false;
+  moveHit = false;
+  private flickLive = false;
+  strainHeat = 0;
   // Batch 116: dashes away from a dustball pinned at a lane end.
   backOffs = 0;
   rings = 0;
@@ -302,6 +308,9 @@ export class MuFight {
           this.fooled++;
           this.line = 'mu.recalc';
         }
+        // Batch 116 (owner 2026-12-14, outlast): a dash aimed at him that never touched him
+        // strains the motor. A back-off dash aims at nothing and adds none.
+        if (U.outlastOn && !this.backing && !this.moveHit) this.strain(U.missHeat);
         this.go(MuMove.Bump);
       }
     } else if (s === MuMove.Bump) {
@@ -407,7 +416,9 @@ export class MuFight {
       this.target = t < min ? min : t > max ? max : t;
       this.dir = this.target >= this.x ? 1 : -1;
       this.backOffs++;
-    }
+      this.backing = true;
+    } else this.backing = false;
+    this.moveHit = false;
     this.go(MuMove.DashTell);
   }
 
@@ -438,6 +449,8 @@ export class MuFight {
   private flick(p: Player, floorY: number): void {
     cue(S.muBrush);
     this.flicks++;
+    this.flickLive = true;
+    this.moveHit = false;
     const x0 = this.x + this.dir * (C.muW / 2);
     const y0 = floorY - C.brushRootPx;
     const ty = p.coreY();
@@ -459,6 +472,11 @@ export class MuFight {
   }
 
   private stepGrit(room: RoomDef): void {
+    // Batch 116 (outlast): a flick whose grit all came down without touching him strains too.
+    if (this.flickLive && this.grit.count === 0) {
+      this.flickLive = false;
+      if (U.outlastOn && !this.moveHit) this.strain(U.missHeat * U.flickMissK);
+    }
     const a = this.grit.active;
     for (let i = this.grit.count - 1; i >= 0; i--) {
       const o = a[i]!;
@@ -507,6 +525,17 @@ export class MuFight {
     if (back) this.crits++;
     this.addHeat((back ? n + crit : n) * U.heatPerHit * (onTurret ? U.turretK : 1));
     return true;
+  }
+
+  // Batch 116: the world reports that the current dash, edge brush or grit touched him.
+  noteHit(): void {
+    this.moveHit = true;
+  }
+
+  // Batch 116 (outlast): Heat from the motor's own strain (a missed move).
+  private strain(h: number): void {
+    this.strainHeat += h;
+    this.addHeat(h);
   }
 
   // Dev and tests: Heat to just past the start of phase n (a running fight only).

@@ -1200,6 +1200,12 @@ export const CONFIG = {
     // dashing Mu is carried on the air it pushes, then rides its bumper lip, instead of being
     // hit (dust is not swept from the air). On the floor in front of it he is hit as before.
     rideOn: true,
+    // Batch 116 (owner 2026-12-14: "outlast"): Mu heats itself by working. A dash aimed at the
+    // dustball that never touches him adds missHeat; a missed flick adds missHeat x flickMissK
+    // (a back-off dash adds none). Switch; values are proposals tuned by bots.
+    outlastOn: true,
+    missHeat: 3,
+    flickMissK: 0.5,
     // Batch 116: how far Mu backs off from a dustball pinned at a lane end before dashing back,
     // px (proposal).
     backOffPx: 420,
@@ -3323,6 +3329,10 @@ export const STRINGS = {
   'n.mu.hint.see': 'The machine reads the floor in red light. Above its own crown, it sees nothing.',
   'n.mu.hint.fall': 'Dust that falls from above settles where no brush can reach. On the machine itself, for instance.',
   'n.mu.hint.dock': 'When the machine returns to feed, it holds very still. Its crown most of all.',
+  // Batch 116 (owner 2026-12-14: "narrator to drop hint like documentary on how prey defeat
+  // predator"): outlast field notes (proposals).
+  'n.mu.prey.outlast': 'Prey rarely wins by force. It wins by making the hunter spend itself, lunge after lunge.',
+  'n.mu.prey.warm': 'Every lunge that closes on empty air costs the hunter. This one is running warm.',
   'n.mu.hint.ride': 'Dust on the floor is swept away. Dust in the air is pushed along, onto the bumper.',
   'n.ast.land': 'He lands. On the floor. Where the floor was. Astonishing.',
   'n.ast.door': 'He presses upward, and a passage opens. As it always has. Remarkable.',

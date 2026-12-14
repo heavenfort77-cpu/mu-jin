@@ -1255,7 +1255,10 @@ export class World {
     if (mu.overheated && this.roaches.pool.count > 0) this.roaches.pool.releaseAll();
     const w = mu.contact(p, room.floorY);
     p.cause = Cause.Mu;
-    if (w > 0) p.hurt(w, mu.x);
+    if (w > 0) {
+      p.hurt(w, mu.x);
+      mu.noteHit();
+    }
     else {
       const sx = mu.shoveX(p, room.floorY);
       // Batch 32: never past the room's walls (a shove at R7's wall pinned him in it, under
@@ -1277,6 +1280,7 @@ export class World {
     if (g >= 0) {
       const o = mu.grit.active[g]!;
       mu.grit.release(o);
+      mu.noteHit();
       if (!this.blocked(o.x - p.x)) p.shotHit(this.mu.gritW, o.x);
     }
     if (mu.overheated && this.gains[Gain.MuDone] === 0) this.gain(Gain.MuDone);

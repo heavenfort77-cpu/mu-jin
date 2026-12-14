@@ -95,6 +95,8 @@ export const SCRIPT: readonly ScriptLine[] = [
   { trigger: 'mu.hint.80s', key: 'n.mu.hint.fall', speaker: 'narrator' },
   { trigger: 'mu.hint.120s', key: 'n.mu.hint.dock', speaker: 'narrator' },
   { trigger: 'mu.dash.firsthit', key: 'n.mu.hint.ride', speaker: 'narrator' },
+  { trigger: 'mu.strain.3misses', key: 'n.mu.prey.outlast', speaker: 'narrator' },
+  { trigger: 'mu.strain.halfphase', key: 'n.mu.prey.warm', speaker: 'narrator' },
   { trigger: 'seq.mite.setup.1', key: 'n.seq.mite.setup.1', speaker: 'narrator' },
   { trigger: 'seq.mite.setup.2', key: 'n.seq.mite.setup.2', speaker: 'narrator' },
   { trigger: 'seq.mite.setup.3', key: 'n.seq.mite.setup.3', speaker: 'narrator' },
