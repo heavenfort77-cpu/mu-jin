@@ -516,6 +516,9 @@ export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT, s
       dodgeT--;
       mx = dodgeDir;
     }
+    // Batch 117d (the Mage's Way): with full Static and Mu in reach, hold Ability for a chain
+    // arc (it stalls Mu); nothing else he does this step needs Ability.
+    if (p.mageFull && p.weapon === Weapon.Wire && p.static >= CONFIG.stat.max && mu.state !== MuMove.Dock && ad <= CONFIG.mage.arcRangePx + CO.muW / 2 && p.onGround && !sucking && ring === 0) held.push(A.Ability);
     // Batch 115: hold Jump in front of a dash coming at him (carried on its air onto the lip).
     const riding = (mu.state === MuMove.Dash || mu.state === MuMove.DashTell) && Math.sign(-dx) === mu.dir;
     if (ring === 0 && !p.compressed && !p.onGround && (p.vy < 0 || riding)) held.push(A.Jump);
