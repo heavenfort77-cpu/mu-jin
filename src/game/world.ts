@@ -26,7 +26,7 @@ import { Doc, Species } from './doc';
 import { Gain, GAIN_KEYS } from './gains';
 import { Gear, ITEM_BALLOON, ITEM_BATTERY, ITEM_CARDS, ITEM_CLOAK, ITEM_DRYER, ITEM_FOIL, ITEM_GLOWSTAR, ITEM_GOGGLES, ITEM_ROBE, ITEM_RUBBER, ITEM_SHAVING, ITEM_SPOON, ITEM_WATCH, itemOfGain, Way } from './gear';
 import { EndState, Ending } from './ending';
-import { MuFight, MuMove } from './muFight';
+import { HitKind, MuFight, MuMove } from './muFight';
 import { Traps } from './traps';
 import { doorAt, doorOpen, drawFeatures, hitCableA, hitCord, hitPlug } from './roomFeatures';
 import { GATE_OPEN_X, HUB, isCrack, R7, ROOMS, type RoomDef } from './rooms';
@@ -523,7 +523,7 @@ export class World {
         if (bolt) return true;
       }
     }
-    if (this.room.muGateX >= 0 && this.mu.hitBox(b, id, n, this.room.floorY, this.critFor(bolt), this.player.x)) {
+    if (this.room.muGateX >= 0 && this.mu.hitBox(b, id, n, this.room.floorY, this.critFor(bolt), this.player.x, bolt && this.player.archerFull ? HitKind.Bolt : this.beaming ? HitKind.Beam : HitKind.Strike)) {
       this.paid(bolt, n, this.mu.x, this.room.floorY - CONFIG.coldOpen.muH, S.muClank);
       if (bolt) return true;
     }
@@ -1520,6 +1520,8 @@ export class World {
 
   // Focus beam (batch 44): a piercing beam straight ahead at core height, beamHits on all it
   // crosses (one new hit id, so the needle rule hits each once).
+  // Batch 117c: true while the Focus beam's box is being hit-tested (Mu's turret cooks).
+  private beaming = false;
   private focusBeam(): void {
     const p = this.player;
     if (!p.beamPending) return;
@@ -1531,7 +1533,9 @@ export class World {
     b[1] = cy - AR.beamH / 2;
     b[2] = AR.beamPx;
     b[3] = AR.beamH;
+    this.beaming = true;
     this.boxHits(b, ++this.arcIds, AR.beamHits, false);
+    this.beaming = false;
     this.beamShowT = Math.round(AR.beamShowS * HZ);
     this.beamX = b[0];
     this.beamY = b[1];

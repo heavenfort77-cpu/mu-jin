@@ -36,6 +36,9 @@ export function laneMax(room: RoomDef): number {
   return room.w - U.legPx - C.lipW - C.muW / 2;
 }
 
+// What landed a hit on Mu (batch 117c).
+export const HitKind = { Strike: 0, Bolt: 1, Beam: 2 } as const;
+
 export const MuMove = {
   Off: 0,
   Intro: 1,
@@ -150,6 +153,9 @@ export class MuFight {
   clogs = 0;
   // Batch 117a: dashes blocked and suctions braced by a shield charge.
   shieldBlocks = 0;
+  // Batch 117c: turret cooks started by a Focus beam; steps left cooking.
+  cooks = 0;
+  cookT = 0;
   // Batch 117b: grille hits; steps left with the vent choked.
   grilleHits = 0;
   ventStopT = 0;
@@ -526,6 +532,11 @@ export class MuFight {
 
   private vent(): void {
     if (this.state === MuMove.Overheat) return;
+    // Batch 117c: a cooking turret heats the motor.
+    if (this.cookT > 0) {
+      this.cookT--;
+      this.addHeat(CONFIG.archer.muCookPerS / HZ);
+    }
     // Batch 117b: a grille hit chokes the vent.
     if (this.ventStopT > 0) {
       this.ventStopT--;
@@ -539,7 +550,8 @@ export class MuFight {
   // Needle-hits n on a box (x, y, w, h) from swing id: Heat on the body, double on the
   // turret. True if it landed.
   // crit: needle-hits added from behind (Rogue 2-piece; GDD 6: the Rogue backstabs the filter).
-  hitBox(b: Float32Array, id: number, n: number, floorY: number, crit = 0, fromX = 0): boolean {
+  // kind: HitKind (batch 117c: a Lens bolt or a Focus beam heats Mu its own way).
+  hitBox(b: Float32Array, id: number, n: number, floorY: number, crit = 0, fromX = 0, kind: number = HitKind.Strike): boolean {
     if (!this.on || this.state === MuMove.Overheat || this.state === MuMove.Intro) return false;
     if (id === this.hitBy) return false;
     const top = floorY - C.muH;
@@ -564,8 +576,15 @@ export class MuFight {
       }
     }
     if (back) this.crits++;
-    const extra = back && R.muGrilleOn ? R.muGrilleHits : 0;
-    this.addHeat((back ? n + crit + extra : n) * U.heatPerHit * (onTurret ? U.turretK : 1));
+    let extra = back && R.muGrilleOn ? R.muGrilleHits : 0;
+    // Batch 117c (the Archer's Way): a bolt adds a little; a beam across the turret cooks it.
+    const AR = CONFIG.archer;
+    if (AR.muOn && kind === HitKind.Bolt) extra += AR.muBoltHits;
+    if (AR.muOn && kind === HitKind.Beam && onTurret) {
+      this.cooks++;
+      this.cookT = Math.round(AR.muCookS * HZ);
+    }
+    this.addHeat(((back ? n + crit : n) + extra) * U.heatPerHit * (onTurret ? U.turretK : 1));
     return true;
   }
 
@@ -879,6 +898,7 @@ export class MuFight {
     else if (s === MuMove.Spot) k.brush = this.spotFlare() ? 1 : 0.3;
     k.hot = s === MuMove.Overheat ? 1 : 0;
     k.choked = this.ventStopT > 0;
+    k.cooking = this.cookT > 0;
     const x = this.px + (this.x - this.px) * alpha;
     calls += drawMuBody(ctx, x, room.floorY, k);
     // Batch 110: felt grit, bristle and air in the same places when the kit is baked.

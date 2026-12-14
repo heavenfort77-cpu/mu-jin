@@ -1548,6 +1548,17 @@ export const CONFIG = {
     beamHits: 3,
     beamShowS: 0.15,
     colBeam: '#fff4c2',
+    // Batch 117c (owner 2026-12-14: each Way heats Mu its own way; the Archer overheats the
+    // motor): with all 5 Archer pieces each Lens bolt that hits Mu adds muBoltHits extra
+    // needle-hits of Heat (a little, from range), and a Focus beam across Mu's turret cooks it: muCookPerS Heat a second for
+    // muCookS (a new beam restarts it). Switch; values are proposals tuned by bots.
+    muOn: true,
+    muBoltHits: 0.1,
+    muCookS: 4,
+    muCookPerS: 1.5,
+    // While cooking, a hot band glows round the turret's foot (proposal, waits for approval), px.
+    muCookBandPx: 6,
+    colCook: 'rgba(255,150,90,0.75)',
   },
   // Batch 42: the Static Mage (GDD 6, T2). Values and trinket effects are proposals.
   mage: {
@@ -3375,6 +3386,8 @@ export const STRINGS = {
   'n.mu.prey.outlast': 'Prey rarely wins by force. It wins by making the hunter spend itself, lunge after lunge.',
   'n.mu.prey.warm': 'Every lunge that closes on empty air costs the hunter. This one is running warm.',
   // Batch 117a (the Knight's Way, proposal): played once, at the first shield block or brace.
+  // Batch 117c (the Archer's Way, proposal): played once, when the turret first cooks.
+  'n.mu.prey.sting': 'Honeybees cannot sting a hornet to death. They swarm it, and cook it with their own heat.',
   // Batch 117b (the Rogue's Way, proposal): played once, at the first choked vent.
   'n.mu.prey.flank': 'A hunter guards its jaws, not its back. The small ones learn where it breathes.',
   'n.mu.prey.brace': 'The beetle cannot outrun the shrew. So it sets its shell, and lets the shrew break its teeth.',
