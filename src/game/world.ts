@@ -18,8 +18,8 @@ import { Fleas, LState } from './flea';
 import { Roaches, RState } from './roach';
 import { Cause, Player, PState, SlashDir, Weapon } from './player';
 import { Den } from './den';
-import { Warden } from './warden';
-import { Prism } from './prism';
+import { Warden, WState } from './warden';
+import { PMove, Prism } from './prism';
 import { Narration } from './narration';
 import { bakesSolids, Bit as BitCell, Crit, deskArt, FeltArt, Kit, liveSolid, slabFor, solidTones } from './felt';
 import { Doc, Species } from './doc';
@@ -290,6 +290,7 @@ export class World {
     this.doc.enter(room.id);
     this.fadeT = -1;
     this.nearDoor = -1;
+    this.standY = room.floorY;
   }
 
   // Set a permanent gain once, apply it, and save it (decision 73).
@@ -377,7 +378,8 @@ export class World {
       return;
     }
     if (p.state === PState.Rest) this.restInput(input);
-    p.bowLift = this.inBow();
+    p.bowLift = this.inBow() || this.inBossAir();
+    if (p.onGround) this.standY = p.y;
     p.step(input, this.room);
     if (p.slamLanded && p.landSolid >= 0) this.slamWeb(p.landSolid);
     if (p.state === PState.Hazard && p.stateT >= p.hazardSteps) p.finishHazard();
@@ -687,6 +689,8 @@ export class World {
   private stepGusts(): void {
     const p = this.player;
     if (p.compressed || p.state !== PState.Play) return;
+    // Batch 132: a drifting dustball rides the gust up instead (inBossAir).
+    if (CONFIG.roach.airOn && p.drifting && !p.onGround) return;
     const a = this.roaches.pool.active;
     for (let i = 0; i < this.roaches.pool.count; i++) {
       const g = this.roaches.gustAt(a[i]!, p.x, p.y);
@@ -1006,6 +1010,29 @@ export class World {
     return false;
   }
 
+  // Batch 132 air rule (owner 11:25: every boss bigger than the dustball moves air): the
+  // Warden's slat crash, the Prism's hot spot and a Roach's gust lift a drifting dustball
+  // (the player applies it only in the air with Jump held), each under its own switch.
+  private inBossAir(): boolean {
+    const p = this.player;
+    const cy = p.coreY();
+    const fy = this.room.floorY;
+    const WD = CONFIG.warden;
+    if (WD.airOn && this.warden.fightOn && cy > fy - WD.airTopPx) {
+      const m = this.warden.members[0]!;
+      const blowing = m.state === WState.Live || (m.state === WState.Recover && m.t < WD.airS * HZ);
+      if (blowing && Math.abs(p.x - (m.x + m.dir * (WD.slamNearPx + WD.slamFarPx) / 2)) < WD.airPx) return true;
+    }
+    const PR = CONFIG.prism;
+    const pr = this.prism;
+    if (PR.airOn && pr.fightOn && pr.state === PMove.Sweep && cy > fy - PR.airTopPx && Math.abs(p.x - pr.spotX) < PR.spotW / 2 + PR.airPx) return true;
+    if (CONFIG.roach.airOn) {
+      const a = this.roaches.pool.active;
+      for (let i = 0; i < this.roaches.pool.count; i++) if (this.roaches.gustAt(a[i]!, p.x, p.y) !== 0) return true;
+    }
+    return false;
+  }
+
   // A Burst dart that reaches the dustball's core: a chip hit (i-frames apply).
   private dartHits(): void {
     const p = this.player;
@@ -1040,12 +1067,16 @@ export class World {
       p.snare(this.snareSteps);
       this.sfx.play(S.feltPuff);
       // Batch 116: a boss's strand tugs a dustball off a platform toward it (no damage).
-      if (B.tugOn && p.onGround && p.y < this.room.floorY - 4) {
+      // Batch 132: in the air above a platform too (a hopping camper was never tugged).
+      if (B.tugOn && (p.onGround ? p.y : this.standY) < this.room.floorY - 4) {
         const boss = this.bossHairX();
         if (boss === boss) p.tug(boss);
       }
     }
   }
+
+  // Batch 132: the height of the surface he last stood on (the strand tug's platform test).
+  private standY = 0;
 
   // Batch 116: x of the nearest awake boss hairball (Elite or Matriarch), or NaN.
   private bossHairX(): number {

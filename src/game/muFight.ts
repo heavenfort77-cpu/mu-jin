@@ -105,6 +105,8 @@ export class MuFight {
   // Batch 129 (prototype, CONFIG.mu.deckBuckS): steps the dustball has stood on the deck
   // without a break, and the Spot Cleans that threw him off for it.
   deckT = 0;
+  // Batch 132: the current Spot Clean was a buck (it sweeps the lips too).
+  spotBuck = false;
   deckBucks = 0;
   // Batch 116 (outlast): this dash is a back-off; the current dash or flick touched him; a
   // flick's grit is still in the air; Heat from missed moves (a count for tests and bots).
@@ -271,6 +273,7 @@ export class MuFight {
     this.uncut = uncut;
     this.deckT = 0;
     this.deckBucks = 0;
+    this.spotBuck = false;
     this.heatPer = U.heatPerPhase * (1 + U.cordHeatK * uncut);
     this.dockEvery = steps(U.dockEveryS + U.cordDockS * uncut);
     this.setPace(uncut);
@@ -320,7 +323,9 @@ export class MuFight {
     this.t++;
     this.sinceDock++;
     this.learn(p, room.floorY);
-    this.deckT = p.onGround && Math.abs(p.y - (room.floorY - C.muH)) < 1 && Math.abs(p.x - this.x) < C.muW / 2 ? this.deckT + 1 : 0;
+    // Batch 132: standing on a lip counts too (the sweep found a lip camper never hit).
+    const onDeck = p.onGround && Math.abs(p.y - (room.floorY - C.muH)) < 1 && Math.abs(p.x - this.x) < C.muW / 2;
+    this.deckT = onDeck || this.onLip(p, room.floorY) ? this.deckT + 1 : 0;
     this.vent();
     this.stepMove(room, p);
     this.stepGrit(room);
@@ -429,12 +434,14 @@ export class MuFight {
     // (its spinning top throws him off), in any phase.
     if (U.deckBuckS > 0 && this.deckT >= U.deckBuckS * HZ) {
       this.deckBucks++;
+      this.spotBuck = true;
       this.spots++;
       this.line = 'mu.spot';
       this.go(MuMove.SpotTell);
       return;
     }
     if (this.phase >= this.spotPhase && this.moves % U.spotEvery === 2) {
+      this.spotBuck = false;
       this.spots++;
       this.line = 'mu.spot';
       this.go(MuMove.SpotTell);
@@ -690,6 +697,10 @@ export class MuFight {
     // Spot Clean: the spinning top throws him (only after its tell) when his feet touch it, not
     // when he jumps over or beside it (batch 46: any height above it counted).
     if (this.state === MuMove.Spot && p.y <= top + 1 && p.y >= top - U.spotTopPx && Math.abs(p.x - this.x) < C.muW / 2 + P.bodyHalfW) return U.spotWisps;
+    // Batch 132: a buck's Spot Clean also sweeps the bumper lips with its spinning side
+    // brushes (a lip camper was never hit in the safe-spot sweep); other Spot Cleans leave
+    // the lips alone, so a short ride or climb on a lip is unchanged.
+    if (this.state === MuMove.Spot && this.spotBuck && this.onLip(p, floorY)) return U.spotWisps;
     if (p.y <= top + 1) return 0;
     if (this.state === MuMove.Suck && !p.compressed && !this.onLip(p, floorY)) {
       const d = (p.x - (this.x + this.dir * (C.muW / 2))) * this.dir;

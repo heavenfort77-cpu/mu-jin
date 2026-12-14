@@ -348,7 +348,9 @@ export const WAY_STRAT: readonly (readonly [Strat, Strat, Strat])[] = [
   [
     { dashJumpPx: 206, closePx: 73, slashGap: 23, mobGap: 24, roachGap: 14, keepPx: 241, healWisps: 11, healFarPx: 464, lensRange: 127, roachExtra: 40, mites: 1, block: 1, blockPx: 120, bracePx: 60, climb: 0, farm: 0 },
     { dashJumpPx: 206, closePx: 73, slashGap: 23, mobGap: 24, roachGap: 14, keepPx: 241, healWisps: 11, healFarPx: 464, lensRange: 127, roachExtra: 40, mites: 1, block: 1, blockPx: 120, bracePx: 60, climb: 0, farm: 0 },
-    { dashJumpPx: 244, closePx: 77, slashGap: 19, mobGap: 27, roachGap: 14, keepPx: 210, healWisps: 5, healFarPx: 266, lensRange: 212, roachExtra: 40, mites: 0, block: 1, blockPx: 120, bracePx: 60, climb: 1, farm: 0 },
+    // Batch 132: searched again (BUILDS=6 SKILL=novice) after the buck's Spot Clean began to
+    // sweep the lips; the climb plan lost (0/5), this floor plan won 10/10 fresh, 176.3 s.
+    { dashJumpPx: 208, closePx: 11, slashGap: 22, mobGap: 17, roachGap: 14, keepPx: 108, healWisps: 7, healFarPx: 499, lensRange: 149, roachExtra: 40, mites: 1, block: 1, blockPx: 120, bracePx: 60, climb: 0, farm: 0 },
   ],
 ];
 // WAY_STRAT3: the three-phase fight, no Dash (t1sweep).

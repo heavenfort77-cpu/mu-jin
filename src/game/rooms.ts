@@ -259,6 +259,11 @@ export const R1: RoomDef = {
     // Batch 49: the toy box's lid edge, 60 px above the cache ledge and 300 px past its end:
     // only Draft Dash reaches it; its keyhole takes a pellet (R1 → R11, GDD 7).
     R1_LID_X, R1_LID_Y, 120, 12,
+    // Batch 132 (owner 11:25: platforms in every big-boss arena, none a permanent safe spot):
+    // two building-block edges in the Elite's arena, above a jump (90 px); its roll's bow
+    // wave carries a drifting dustball up to them (proposal heights).
+    ARENA_X + 220, FLOOR - 140, 120, 14,
+    ARENA_X + 520, FLOOR - 140, 120, 14,
   ),
   hazards: Float32Array.of(
     1350, FLOOR - 18, 220, 18,
@@ -488,6 +493,9 @@ export const R4: RoomDef = {
     R4_PIT_X, FLOOR, R4_PIT_W, 8,
     W + 190, FLOOR - 75, 120, 12,
     W + 640, FLOOR - 90, 120, 12,
+    // Batch 132 (owner 11:25): a high slat end between the arena's two low ledges, above a
+    // jump from either; the slat crash's air carries a drifting dustball up (proposal).
+    2 * W + 410, FLOOR - 190, 120, 12,
   ),
   hazards: Float32Array.of(),
   mites: Float32Array.of(W + 140, W + 760),
@@ -689,6 +697,10 @@ export const R6: RoomDef = {
     // far wall, opened when it shatters (the shortcut home lies beyond).
     GATE_OPEN_X, 0, CONFIG.eliteArena.gateW, FLOOR,
     R6_EXIT_X, 0, 20, FLOOR,
+    // Batch 132 (owner 11:25): two pencil-tray rims in the Prism's arena, above a jump; the
+    // hot spot's warm air carries a drifting dustball up (proposal).
+    R6_ARENA_X + 100, FLOOR - 160, 110, 12,
+    R6_EXIT_X - 170, FLOOR - 160, 110, 12,
   ),
   hazards: Float32Array.of(),
   mites: Float32Array.of(),

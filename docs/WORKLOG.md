@@ -2558,3 +2558,39 @@ jump, wall-jump, drift). Gaps found and filled (presets are proposals in CONFIG.
   line. Mutations (no threshold, no gain reset, switch ignored, said at death) each fail.
   / proof: unit 556 pass, 1 known fail (tells cold-open); banned words, typecheck, hotcheck,
   build, single file (460.6 kB), secret scan PASS (7 of 7 ran).
+
+## Batch 132: cold-open test, air rule, arena platforms, the sweep as a check (2026-12-14, session 28)
+- Owner 17:38 "go and finish it": the rest of Next (HANDOFF-session23 item 4-5). Proposal
+  values throughout; owner approved the plan 11:33 (GDD-Boss-Scale section 7).
+- tells.test cold-open dash target. Cause: the test's scene put the target at 420 with Mu
+  at 700 and the old 190 px body (comment "Mu starts at 605"); at size (batch 115, 1,100 px)
+  the body covers the band (4 points). The game changed on purpose, so the check: the band
+  is compared with the same scene at rest (the real Scan position and target). Mutation: a
+  dot drawn at the target in the tell fails it.
+- Air rule (CONFIG warden.airOn, prism.airOn, roach.airOn, each on): the Warden's slat crash
+  (live and 0.8 s after, 240 px from the slat's middle, core up to 210 px), the Prism's
+  Sweep hot spot (30 px past its edge, core up to 170 px) and a Roach gust (up to gustH; no
+  shove while drifting) lift a drifting dustball at the bow wave's rise (World.inBossAir).
+- Platforms: R1 Elite arena two at 140 up (ARENA_X+220, +520); R4 Warden arena one at 190 up
+  (2W+410); R6 Prism arena two at 160 up (arena +100, exit -170). All above a jump (91 px).
+- bossAir.test (3): a held jump rides each boss move onto each new platform (Elite bow wave,
+  Warden, Prism x2); off, the same try is a plain jump and misses; the Roach gust lifts past
+  gustH, off it does not. Mutations (each lift off, a switch ignored, no boss air) all fail.
+- Safe-spot sweep with a hopping camper and Mu's deck and lips (muSpots). First run: Elite
+  hop 2 (both new platforms), Matriarch hop 3 (380 up), Mu deck stand 2 in every phase (both
+  lips). Causes / removed by:
+  - Hop: a strand tugs only a dustball on the ground above the floor, and strands never
+    hurt / the tug also applies in the air above the surface he last stood on (standY).
+  - Lips: no move reaches a dustball standing on a lip (riding, suction blocked, Spot Clean
+    on the deck only), and the deck timer counted the deck only / the lip counts for the
+    buck, and a buck's Spot Clean sweeps the lips (other Spot Cleans do not, so short rides
+    and the climb are unchanged: climbMu passes with the buck off).
+  - After: 0 safe spots in 26 of 26 lines (9 arena phases, stand and hop, Mu deck stand and
+    hop in 4 phases). About 4 s, so safespots.test is a check now (SAFESPOT gate removed).
+- The Archer novice's climb plan lost with the lip buck (0/5, 336 s). Searched again
+  (WAYSEARCH=1 BUILDS=6 SKILL=novice): floor plan 10/10 fresh, 176.3 s; t2sweep archer
+  novice 5/5 in 176.5 s against the 180 s cap (3.5 s margin).
+- Not done: narrator hints for the three new air rides (owner rule: every new skill is
+  hinted); drafts in HANDOFF-session28 for the owner to approve before voicing.
+  / proof: unit 569 pass, 0 fail, 2 skipped; banned words, typecheck, hotcheck, build, single
+  file (461.6 kB), secret scan PASS (7 of 7 ran).

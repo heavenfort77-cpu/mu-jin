@@ -122,28 +122,32 @@ describe('enemy tells are poses on the body (decision 137)', () => {
   });
 
   it('the cold open draws nothing at the dash target during the tell', () => {
+    // Batch 132: Mu at size (batch 115, 1,100 px) covers the target band in the cold open,
+    // so the band is compared with the same scene at rest: a marker would be extra points.
     const c = coldOpen();
     c.phase = Phase.Tell;
-    c.muX = 700;
-    c.muPX = 700;
     c.x = 120;
     c.px = 120;
-    c.target = 420;
+    c.muX = c.stageW - C.muOnscreenPx + C.muW / 2;
+    c.muPX = c.muX;
+    c.target = 300 + C.muW / 2;
     c.t = 0.5;
     c.total = 30;
     const { ctx, rec } = recCtx();
     c.draw(ctx, 1, 1);
-    // Points in a 40 px band around the target, above the floor and below the backdrop's
-    // top half, would be a marker; the dustball is at 120 and Mu starts at 605.
-    let near = 0;
-    for (let i = 0; i < rec.xs.length; i++) {
-      if (Math.abs(rec.xs[i]! - c.target) < 40 && rec.ys[i]! > c.floorY - 90 && rec.ys[i]! < c.floorY) near++;
-    }
-    expect(near).toBe(0);
+    const band = (r: typeof rec) => {
+      let n = 0;
+      for (let i = 0; i < r.xs.length; i++) {
+        if (Math.abs(r.xs[i]! - c.target) < 40 && r.ys[i]! > c.floorY - 90 && r.ys[i]! < c.floorY) n++;
+      }
+      return n;
+    };
+    const near = band(rec);
     // No extra line paths in the tell: the same scene with Mu at rest draws as many.
     c.phase = Phase.Rest;
     const rest = recCtx();
     c.draw(rest.ctx, 1, 1);
+    expect(near).toBe(band(rest.rec));
     expect(rec.lines).toBe(rest.rec.lines);
   });
 

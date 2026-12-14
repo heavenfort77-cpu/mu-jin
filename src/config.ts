@@ -733,6 +733,13 @@ export const CONFIG = {
     splitOnS: 0.5,
     // Light hits for a standard hit, wisps.
     lightWisps: 4,
+    // Batch 132 air rule (owner 2026-12-14 11:25, proposal values): the Sweep's hot spot heats
+    // the air above it, lifting a drifting dustball (off: no lift).
+    airOn: true,
+    // The warm air reaches this far past the spot's edge, px.
+    airPx: 30,
+    // He rises until his core is this far above the floor, px.
+    airTopPx: 170,
     // A Remnant from a death in the fight waits this far outside the gate, px.
     remnantOutPx: 80,
     // Tell pose: top lean and base rise, px; one crack line per this many hits.
@@ -851,6 +858,9 @@ export const CONFIG = {
     gustPx: 320,
     gustH: 160,
     gustPush: 5,
+    // Batch 132 air rule (owner 2026-12-14 11:25): the gust lifts a drifting dustball up to
+    // gustH instead of shoving it along (off: shoved as before).
+    airOn: true,
     // Rest after a slam (its front is open then), s.
     restS: 1.0,
     contactWisps: 2,
@@ -2828,6 +2838,15 @@ export const CONFIG = {
     slamCooldownS: 1.6,
     // Heavy hit, wisps (GDD 4).
     slamWisps: 8,
+    // Batch 132 air rule (owner 2026-12-14 11:25, proposal values): the slat's crash blows air
+    // out from where it lands, lifting a drifting dustball (off: no lift).
+    airOn: true,
+    // The air reaches this far from the slat's middle either side, px.
+    airPx: 240,
+    // It blows this long from the crash, s (the live strike and most of the recovery).
+    airS: 0.8,
+    // He rises until his core is this far above the floor, px.
+    airTopPx: 210,
     // Larvae (minions): hits to curl up, time curled before crawling back from its corner, s.
     larvaHp: 3,
     larvaDownS: 6.0,
