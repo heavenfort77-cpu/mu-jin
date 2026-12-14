@@ -1588,6 +1588,14 @@ export const CONFIG = {
     // Box prototype colours: the barrier ring, the Wire where it lies.
     colBarrier: '#9fd7ff',
     colWire: '#c8743a',
+    // Batch 117d (owner 2026-12-14: each Way heats Mu its own way; the Mage short-circuits
+    // it): a chain arc on Mu stalls it (whatever it was doing stops in a rest, a punish window;
+    // its scan slit goes dark) for muStallS, at most once per muStallCoolS, and chokes its
+    // vent for muVentStopS. Not while it docks. Switch; values are proposals tuned by bots.
+    muOn: true,
+    muStallS: 0.8,
+    muStallCoolS: 5,
+    muVentStopS: 2,
   },
   rogue: {
     // Batch 117b (owner 2026-12-14: each Way heats Mu its own way; the Rogue backstabs the
@@ -3386,6 +3394,8 @@ export const STRINGS = {
   'n.mu.prey.outlast': 'Prey rarely wins by force. It wins by making the hunter spend itself, lunge after lunge.',
   'n.mu.prey.warm': 'Every lunge that closes on empty air costs the hunter. This one is running warm.',
   // Batch 117a (the Knight's Way, proposal): played once, at the first shield block or brace.
+  // Batch 117d (the Mage's Way, proposal): played once, at the first stall.
+  'n.mu.prey.shock': 'The torpedo ray cannot outswim a shark. It does not need to. One touch, and the hunter stops.',
   // Batch 117c (the Archer's Way, proposal): played once, when the turret first cooks.
   'n.mu.prey.sting': 'Honeybees cannot sting a hornet to death. They swarm it, and cook it with their own heat.',
   // Batch 117b (the Rogue's Way, proposal): played once, at the first choked vent.

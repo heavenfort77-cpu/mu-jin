@@ -37,7 +37,7 @@ export function laneMax(room: RoomDef): number {
 }
 
 // What landed a hit on Mu (batch 117c).
-export const HitKind = { Strike: 0, Bolt: 1, Beam: 2 } as const;
+export const HitKind = { Strike: 0, Bolt: 1, Beam: 2, Arc: 3 } as const;
 
 export const MuMove = {
   Off: 0,
@@ -153,6 +153,10 @@ export class MuFight {
   clogs = 0;
   // Batch 117a: dashes blocked and suctions braced by a shield charge.
   shieldBlocks = 0;
+  // Batch 117d: stalls by a chain arc; steps until the next stall can land; stalled now.
+  stalls = 0;
+  stallCoolT = 0;
+  stalled = false;
   // Batch 117c: turret cooks started by a Focus beam; steps left cooking.
   cooks = 0;
   cookT = 0;
@@ -532,6 +536,9 @@ export class MuFight {
 
   private vent(): void {
     if (this.state === MuMove.Overheat) return;
+    // Batch 117d: the stall's cooldown runs down; the stall ends with its rest.
+    if (this.stallCoolT > 0) this.stallCoolT--;
+    if (this.stalled && this.state !== MuMove.Bump) this.stalled = false;
     // Batch 117c: a cooking turret heats the motor.
     if (this.cookT > 0) {
       this.cookT--;
@@ -584,6 +591,7 @@ export class MuFight {
       this.cooks++;
       this.cookT = Math.round(AR.muCookS * HZ);
     }
+    if (kind === HitKind.Arc) this.shortCircuit();
     this.addHeat(((back ? n + crit : n) + extra) * U.heatPerHit * (onTurret ? U.turretK : 1));
     return true;
   }
@@ -778,6 +786,26 @@ export class MuFight {
     return true;
   }
 
+  // Batch 117d (the Mage's Way, CONFIG.mage.muOn): a chain arc chokes the vent and, at most
+  // once per muStallCoolS, stalls Mu: its move stops in a rest of muStallS (a punish window).
+  private shortCircuit(): void {
+    const MG = CONFIG.mage;
+    if (!MG.muOn) return;
+    const v = Math.round(MG.muVentStopS * HZ);
+    if (this.ventStopT < v) this.ventStopT = v;
+    const s = this.state;
+    if (this.stallCoolT > 0 || s === MuMove.Dock || s === MuMove.Overheat || s === MuMove.Intro || s === MuMove.Off) return;
+    this.stalls++;
+    this.stallCoolT = Math.round(MG.muStallCoolS * HZ);
+    this.gulp = false;
+    this.recoil = false;
+    this.backing = false;
+    this.go(MuMove.Bump);
+    // The rest lasts muStallS (Bump ends at bumpSteps).
+    this.t = this.bumpSteps - Math.round(MG.muStallS * HZ);
+    this.stalled = true;
+  }
+
   // Batch 117a (the Knight's Way, CONFIG.knight.muBlockOn): a shield charge facing it met the
   // dash front (blocked) or the intake (braced). The motor takes a Heat burst and Mu recoils
   // away from him (a back-off dash: it hurts nothing behind it, then rests). True if it was a
@@ -884,7 +912,8 @@ export class MuFight {
     k.dx = p[P_DX]!;
     k.lift = s === MuMove.DashTell ? p[P_LIFT]! : 0;
     k.wheelA = this.wheelA;
-    k.slit = this.on && s !== MuMove.Overheat;
+    // Batch 117d: short-circuited, its scan slit goes dark.
+    k.slit = this.on && s !== MuMove.Overheat && !this.stalled;
     const reach = C.turretHalfW - CONFIG.tells.muSlitW / 2;
     const scanHz = spot ? CONFIG.tells.muScanHz * U.spotSpinK : CONFIG.tells.muScanHz;
     k.slitOff = tellS > 0 ? k.face * reach : Math.sin((this.t / HZ) * Math.PI * 2 * scanHz) * reach;

@@ -100,6 +100,7 @@ export const SCRIPT: readonly ScriptLine[] = [
   { trigger: 'mu.shield.firstblock', key: 'n.mu.prey.brace', speaker: 'narrator' },
   { trigger: 'mu.grille.firsthit', key: 'n.mu.prey.flank', speaker: 'narrator' },
   { trigger: 'mu.turret.firstcook', key: 'n.mu.prey.sting', speaker: 'narrator' },
+  { trigger: 'mu.arc.firststall', key: 'n.mu.prey.shock', speaker: 'narrator' },
   { trigger: 'seq.mite.setup.1', key: 'n.seq.mite.setup.1', speaker: 'narrator' },
   { trigger: 'seq.mite.setup.2', key: 'n.seq.mite.setup.2', speaker: 'narrator' },
   { trigger: 'seq.mite.setup.3', key: 'n.seq.mite.setup.3', speaker: 'narrator' },

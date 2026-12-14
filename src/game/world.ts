@@ -1588,7 +1588,7 @@ export class World {
     }
     if (left > 0 && this.mu.on && Math.abs(this.mu.x - p.x) <= MG.arcRangePx + CONFIG.coldOpen.muW / 2) {
       b[0] = this.mu.x - 2; b[1] = this.room.floorY - 20; b[2] = 4; b[3] = 4;
-      if (this.mu.hitBox(b, id, MG.arcHits, this.room.floorY, 0, p.x)) {
+      if (this.mu.hitBox(b, id, MG.arcHits, this.room.floorY, 0, p.x, HitKind.Arc)) {
         this.paid(false, MG.arcHits, this.mu.x, this.room.floorY - CONFIG.coldOpen.muH, S.muClank);
         left--;
       }
