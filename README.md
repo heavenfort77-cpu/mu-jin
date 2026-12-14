@@ -29,6 +29,8 @@ Read-only (batch 137): `docBar()`, the letterbox bars' height in logical px.
 
 Dev actions: `perfReset()`, `perfSample()`, `setScene()`, `perfFight()` (batch 31: the bot-played Mu phase 3 or Warden fight for the perf gate), `perfDrawOff()` (batch 31: perf control, drawing off while play goes on), `say()`, `loseBakes()`, `setFlag()`,
 `loadCode()`, `newGame()`, `throwOnce()`, `setAbility()`, `replayColdOpen()`, `enterRoom()`, `setWisps()`,
+- `saveWrites()`, `saveDirty()` (read-only, batch 140): storage writes done; a soft change waiting.
+- `roomW()` (read-only, batch 141): the current room's width. `state().viewW`: the view's logical width now; `state().world.nestPlate`, `nestX`: the lint nest's plate (0 none, 1 name, 2 rest and save) and x.
 `setDust()`, `clearMites()`.
 
 URL switch for measuring: `?music=0` (music never loaded).

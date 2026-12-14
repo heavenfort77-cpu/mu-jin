@@ -129,6 +129,10 @@ const ui = new Ui(root, {
     if (ok) speech.voiceOn = save.data.settings.voice;
     return ok;
   },
+  newGame: () => {
+    save.clear();
+    tapCard();
+  },
 });
 // Batch 60 (decision 153): narrator clips are files beside the page, narrator/KEY.mp3.
 const voice = new ClipVoice(audio, new BrowserVoice(), new FetchAudioPack('narrator', NARRATOR_KEYS), NARRATOR_KEYS);
@@ -158,11 +162,11 @@ coldOpen.onDone = () => {
   inWorld = true;
 };
 // Every world save also carries the run's stats for the ending screen (decision 100).
-function saveWorld(): void {
+function saveWorld(): boolean {
   save.data.flags['playS'] = Math.round(world.playSteps / CONFIG.loop.stepHz);
   save.data.flags['deaths'] = world.deathsTotal;
   save.data.flags['other'] = world.usedOther ? 1 : 0;
-  save.write();
+  return save.write();
 }
 // The Remnant is saved at once (decision 75); -1 means none.
 world.onRemnant = () => {
@@ -204,7 +208,8 @@ world.onWeapon = (w) => {
 world.onRest = (roomId) => {
   // Stored key kept from before the lint nest (decision 133) so older saves still load.
   save.data.flags['benchRoom'] = roomId;
-  saveWorld();
+  // Batch 141: the player is told the rest saved (or, with storage blocked, is not told so).
+  if (saveWorld()) ui.showNotice(str('save.saved'), gameTime, CONFIG.world.savedNoticeS);
 };
 
 world.onNarrate = (key) => {
@@ -590,6 +595,7 @@ function begin(): void {
     intro = null;
   }
   setFlag(ui.card, 'over-splash', false);
+  ui.showNewGame(false);
   audio.unlock();
   voice.prepare();
   if (musicParam !== '0') music.prepare();
@@ -1052,8 +1058,8 @@ window.addEventListener('resize', () => {
   }, 120);
 });
 
-// Batch 138: the button diamond at the view's scale for it (view.btnK), inside the band the
-// view leaves free on the right of a touch screen. Load and resize only.
+// The button diamond at the view's scale for it (view.btnK). Batch 141: the see-through
+// buttons sit on top of the picture, which fills the screen's width. Load and resize only.
 function layoutControls(): void {
   const I = CONFIG.input;
   const k = view.btnK;
@@ -1061,8 +1067,10 @@ function layoutControls(): void {
   st.setProperty('--jump', Math.round(I.jumpButtonPx * k) + 'px');
   st.setProperty('--btn', Math.round(I.buttonPx * k) + 'px');
   st.setProperty('--d-gap', Math.round(I.diamondGapPx * k) + 'px');
-  const m = view.bandPx > 0 ? Math.min(I.diamondMarginPx, Math.max(I.bandMarginPx, (view.bandPx - (I.buttonPx * 2 + I.jumpButtonPx + I.diamondGapPx * 2) * k) / 2)) : I.diamondMarginPx;
-  st.setProperty('--d-margin', Math.round(m) + 'px');
+  st.setProperty('--d-margin', Math.round(k < 1 ? I.bandMarginPx : I.diamondMarginPx) + 'px');
+  // Batch 141: both cameras show what the view shows.
+  world.setViewW(view.logicalW);
+  coldOpen.setViewW(view.logicalW);
 }
 
 // Batch 137 (owner playtest 22:21, "the captions block sight"; chose "fit to bar, bar grows"):
@@ -1091,9 +1099,13 @@ function layoutCaptions(): void {
 
 // Batch 134 (CONFIG.intro): the V logo, then the splash under a see-through "Tap to begin"
 // card. The test harness scenes (?scene=) keep the plain card.
+// Batch 141 (owner 2026-12-15, "I see neither save point nor continue button"): with a save
+// the card says "Tap to continue" and a "New game" button shows (second tap erases the save).
 function tapCard(): void {
   setFlag(ui.card, 'over-splash', CONFIG.intro.on && mode === 'game');
-  ui.showCard(str('boot.tap'), true);
+  const saved = mode === 'game' && save.data.flags['coldOpenDone'] === 1;
+  ui.showCard(str(saved ? 'boot.continue' : 'boot.tap'), true);
+  ui.showNewGame(saved);
 }
 if (CONFIG.intro.on && mode === 'game') {
   ui.showCard(null, false);
@@ -1116,10 +1128,15 @@ const game = {
     y: mode === 'arena' ? arena.y : inWorld ? world.player.y : coldOpen.y,
     camX: mode === 'arena' ? arena.cam.x : inWorld ? world.cam.x : coldOpen.cam.x,
     camY: mode === 'arena' ? arena.cam.y : inWorld ? world.cam.y : coldOpen.cam.y,
+    // Batch 141: the view's logical width now, and the cold open's Mu width (read-only).
+    viewW: view.logicalW,
     onGround: mode === 'arena' ? arena.onGround : inWorld ? world.player.onGround : coldOpen.onGround,
     scene: mode === 'arena' ? arena.scene : inWorld ? 'world' : 'game',
     world: {
       room: world.room.id,
+      // Batch 141: the lint nest's plate drawn last frame (0 none, 1 name, 2 rest and save).
+      nestPlate: world.nestPlate,
+      nestX: world.room.nestX,
       // Batch 47: fleas alive, shots fired, orbs popped.
       fleas: world.fleas.pool.count,
       fleaShots: world.fleas.shots,
@@ -1326,6 +1343,8 @@ const game = {
     world.enter(ROOMS[id]!, x, y);
     inWorld = true;
   },
+  // Batch 141 (read-only): the current room's width, room px.
+  roomW: () => world.room.w,
   // dev: set a permanent gain by index (gains.ts), as if earned.
   setGain: (id: number) => world.gain(id),
   gains: () => Array.from(world.gains),

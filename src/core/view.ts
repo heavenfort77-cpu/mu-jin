@@ -1,8 +1,9 @@
-// View: letterboxed 960x540 logical canvas, pixel-ratio valve and the two tier axes
+// View: letterboxed logical canvas (960x540; wider on touch screens, batch 141), pixel-ratio valve and the two tier axes
 // (decisions 39-44): screen size sets the hair tier, measured frame time sets the rung.
 // The rung and pixel ratio change only under the boot card and room cards.
 
 import { CONFIG } from '../config';
+import { VS } from './viewSize';
 
 export type Rung = 'desktop' | 'phone';
 export type HairTier = 'desktop' | 'phone';
@@ -19,13 +20,15 @@ export class View {
   portrait = false;
   // Locked by ?tier=desktop|phone&pr=1.5 in tests (studio rule: lock the tier in tests).
   locked = false;
-  // Batch 138 (owner playtest 2026-12-14: "on phones the touch buttons cover the right edge
-  // of the play area"): on touch screens the view keeps a band free on the right for the
-  // button diamond. btnK: the diamond's scale (1 = CONFIG.input sizes; never below the 44 px
-  // minimum target); bandPx: the free band's width, CSS px.
+  // Batch 141 (owner 2026-12-15, from his phone video: the picture was 572 x 322 of a 780 x 360
+  // screen, "screen is cutoff"; chose "fill the whole screen" with the picture lifted above a
+  // black caption bar): on a touch screen in landscape the view fills the screen's width by
+  // showing more of the room (logicalW, up to CONFIG.view.touchMaxWidth) and the see-through
+  // buttons sit on top of it. This replaces batch 138's free band right of the view.
+  // btnK: the diamond's scale (1 = CONFIG.input sizes; never below the 44 px minimum target).
   touch = false;
   btnK = 1;
-  bandPx = 0;
+  logicalW: number = CONFIG.view.width;
   // Batch 139 (owner's phone, 2026-12-15: the grown bottom bar hid the dustball on the floor):
   // where two caption lines do not fit the letterbox bar, a strip this tall (CSS px) is kept
   // free under the view for them, and the view shrinks to make room; the bars never grow.
@@ -58,29 +61,22 @@ export class View {
     if (need > CONFIG.doc.bar * s) s = Math.min(s, (h - need) / (CONFIG.view.height - CONFIG.doc.bar));
     this.captionStripPx = Math.max(0, need - CONFIG.doc.bar * s);
     const hv = h - this.captionStripPx;
-    let left = 0;
+    let lw: number = CONFIG.view.width;
     if (this.touch && !this.portrait) {
-      // The diamond at scale k is dW * k wide plus a margin each side; it may shrink to the
-      // 44 px target, and below that the view shrinks instead.
+      // The view keeps its height and widens to the screen (never narrower than the design
+      // width, never wider than the cap).
       const I = CONFIG.input;
-      const dW = I.buttonPx * 2 + I.jumpButtonPx + I.diamondGapPx * 2;
+      lw = Math.max(CONFIG.view.width, Math.min(CONFIG.view.touchMaxWidth, Math.floor(w / s)));
       const dH = I.jumpButtonPx + I.buttonPx * 2 + I.diamondGapPx * 2;
-      const kMin = I.minTargetPx / I.buttonPx;
-      const need = (k: number) => dW * k + I.bandMarginPx * 2;
-      const spare = w - CONFIG.view.width * s;
-      if (spare < need(kMin)) s = Math.min((w - need(kMin)) / CONFIG.view.width, hv / CONFIG.view.height);
-      const cwf = CONFIG.view.width * s;
-      // Centred if that leaves the full-size band; else pushed left until the band fits.
-      left = Math.max(0, Math.min((w - cwf) / 2, w - cwf - need(1)));
-      this.bandPx = w - left - cwf;
-      this.btnK = Math.max(kMin, Math.min(1, (this.bandPx - I.bandMarginPx * 2) / dW, (h - I.bandMarginPx * 2) / dH));
+      this.btnK = Math.max(I.minTargetPx / I.buttonPx, Math.min(1, (h - I.bandMarginPx * 2) / dH, (h * I.diamondMaxScreenK) / dH));
     } else {
-      left = (w - CONFIG.view.width * s) / 2;
-      this.bandPx = 0;
       this.btnK = 1;
     }
+    this.logicalW = lw;
+    VS.w = lw;
+    const left = (w - lw * s) / 2;
     this.cssScale = s;
-    const cw = Math.round(CONFIG.view.width * s);
+    const cw = Math.round(lw * s);
     const ch = Math.round(CONFIG.view.height * s);
     this.canvas.style.width = cw + 'px';
     this.canvas.style.height = ch + 'px';
@@ -92,7 +88,7 @@ export class View {
       this.canvas.width = pw;
       this.canvas.height = ph;
     }
-    this.backingScale = pw / CONFIG.view.width;
+    this.backingScale = pw / lw;
   }
 
   // Under a card: apply a measured p95 own-work time. Returns true if anything changed.

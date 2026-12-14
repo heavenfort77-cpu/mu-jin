@@ -5,6 +5,7 @@
 // with the Elite. A death inside resets the fight; the Remnant waits outside the gate.
 
 import { CONFIG, str, type StringKey } from '../config';
+import { VS } from '../core/viewSize';
 import { Kit, type FeltArt } from './felt';
 import { cue, S } from '../core/sfx';
 import { Kind, type Hairball, type Hairballs } from './hairballs';
@@ -173,7 +174,7 @@ export class Arena {
     ctx.fillStyle = AR.colCard;
     ctx.font = AR.cardFont;
     ctx.textAlign = 'center';
-    ctx.fillText(str(this.cardKey), CONFIG.view.width / 2, AR.cardY);
+    ctx.fillText(str(this.cardKey), VS.w / 2, AR.cardY);
     ctx.globalAlpha = 1;
     return 1;
   }

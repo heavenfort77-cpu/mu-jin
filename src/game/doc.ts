@@ -4,10 +4,10 @@
 // 1 mm scale bar the first time a creature is seen. Seen flags are saved (save key doc).
 
 import { CONFIG, STRINGS, type StringKey } from '../config';
+import { VS } from '../core/viewSize';
 
 const D = CONFIG.doc;
 const HZ = CONFIG.loop.stepHz;
-const VW = CONFIG.view.width;
 const VH = CONFIG.view.height;
 
 // Batch 94: kinds 7-10 (T2/T3 creatures) are saved in a second field (seen2, save key doc2),
@@ -147,8 +147,8 @@ export class Doc {
     if (this.boxK > 0) {
       const h = this.barPx * this.boxK;
       ctx.fillStyle = D.barCol;
-      ctx.fillRect(0, 0, VW, h);
-      ctx.fillRect(0, VH - h, VW, h);
+      ctx.fillRect(0, 0, VS.w, h);
+      ctx.fillRect(0, VH - h, VS.w, h);
       calls += 2;
     }
     if (this.stampT >= 0) calls += this.drawStamp(ctx);
@@ -164,21 +164,21 @@ export class Doc {
     const t = this.chapT;
     ctx.globalAlpha = t < f ? t / f : t > this.chapSteps - f ? (this.chapSteps - t) / f : 1;
     ctx.fillStyle = D.chapBack;
-    ctx.fillRect(0, 0, VW, VH);
+    ctx.fillRect(0, 0, VS.w, VH);
     ctx.fillStyle = D.chapGlow;
-    ctx.fillRect(VW / 2 - 360, VH / 2 - 120, 720, 240);
+    ctx.fillRect(VS.w / 2 - 360, VH / 2 - 120, 720, 240);
     ctx.textAlign = 'center';
     ctx.fillStyle = D.chapDim;
     ctx.font = D.chapNum;
-    ctx.fillText(STRINGS[CH_NUM[r]!], VW / 2, VH / 2 - 44);
+    ctx.fillText(STRINGS[CH_NUM[r]!], VS.w / 2, VH / 2 - 44);
     ctx.fillStyle = D.chapRule;
-    ctx.fillRect(VW / 2 - 28, VH / 2 - 32, 56, 1.5);
+    ctx.fillRect(VS.w / 2 - 28, VH / 2 - 32, 56, 1.5);
     ctx.fillStyle = D.chapText;
     ctx.font = D.chapTitle;
-    ctx.fillText(STRINGS[CH_TITLE[r]!], VW / 2, VH / 2 + 12);
+    ctx.fillText(STRINGS[CH_TITLE[r]!], VS.w / 2, VH / 2 + 12);
     ctx.fillStyle = D.chapDim;
     ctx.font = D.chapSub;
-    ctx.fillText(STRINGS[CH_SUB[r]!], VW / 2, VH / 2 + 46);
+    ctx.fillText(STRINGS[CH_SUB[r]!], VS.w / 2, VH / 2 + 46);
     ctx.textAlign = 'left';
     ctx.globalAlpha = 1;
     return 7;
@@ -191,7 +191,7 @@ export class Doc {
     ctx.font = D.stampFont;
     ctx.fillStyle = D.stampCol;
     ctx.textAlign = 'center';
-    ctx.fillText(STRINGS[STAMP[this.stampRoom]!], VW / 2, D.stampY);
+    ctx.fillText(STRINGS[STAMP[this.stampRoom]!], VS.w / 2, D.stampY);
     ctx.textAlign = 'left';
     ctx.globalAlpha = 1;
     return 1;

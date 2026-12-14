@@ -5,6 +5,7 @@
 // Box prototype; the narrator lines are the script's proposals (ending.*).
 
 import { CONFIG, str, type StringKey } from '../config';
+import { VS } from '../core/viewSize';
 import { A, type Input } from '../core/input';
 import { S, type SfxSink } from '../core/sfx';
 import { BROOM_PAD, EndCell, KIN_CELL, type FeltArt } from './felt';
@@ -207,24 +208,24 @@ export class Ending {
       ctx.fillStyle = N.colPrompt;
       ctx.font = N.promptFont;
       ctx.textAlign = 'center';
-      ctx.fillText(str(touch ? 'end.promptTouch' : 'end.prompt'), V.width / 2, N.promptY);
+      ctx.fillText(str(touch ? 'end.promptTouch' : 'end.prompt'), VS.w / 2, N.promptY);
       return 1;
     }
     if (this.state === EndState.Fade || this.state === EndState.Screen) {
       ctx.globalAlpha = this.state === EndState.Fade ? Math.min(1, this.t / this.fadeSteps) : 1;
       ctx.fillStyle = N.colScreen;
-      ctx.fillRect(0, 0, V.width, V.height);
+      ctx.fillRect(0, 0, VS.w, V.height);
       ctx.globalAlpha = 1;
       if (this.state === EndState.Fade) return 1;
       ctx.fillStyle = N.colPrompt;
       ctx.textAlign = 'center';
       ctx.font = N.titleFont;
-      ctx.fillText(str('end.title'), V.width / 2, V.height * 0.3);
+      ctx.fillText(str('end.title'), VS.w / 2, V.height * 0.3);
       ctx.font = N.promptFont;
-      ctx.fillText(this.stat1, V.width / 2, V.height * 0.45);
-      ctx.fillText(this.stat2, V.width / 2, V.height * 0.52);
-      ctx.fillText(this.badges, V.width / 2, V.height * 0.62);
-      ctx.fillText(str(touch ? 'end.continueTouch' : 'end.continue'), V.width / 2, V.height * 0.8);
+      ctx.fillText(this.stat1, VS.w / 2, V.height * 0.45);
+      ctx.fillText(this.stat2, VS.w / 2, V.height * 0.52);
+      ctx.fillText(this.badges, VS.w / 2, V.height * 0.62);
+      ctx.fillText(str(touch ? 'end.continueTouch' : 'end.continue'), VS.w / 2, V.height * 0.8);
       return 6;
     }
     return 0;

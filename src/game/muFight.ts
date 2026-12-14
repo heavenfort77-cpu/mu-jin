@@ -12,6 +12,7 @@
 // its top clogs it (Heat and a stall).
 
 import { CONFIG, type StringKey } from '../config';
+import { VS } from '../core/viewSize';
 import { Pool, type Pooled } from '../core/pool';
 import { cue, S } from '../core/sfx';
 import { HeatMap } from './heatMap';
@@ -1084,7 +1085,7 @@ export class MuFight {
   drawHud(ctx: CanvasRenderingContext2D, art: FeltArt | null = null): number {
     if (!this.on && !this.overheated) return 0;
     const w = U.barW;
-    const x = (CONFIG.view.width - w) / 2;
+    const x = (VS.w - w) / 2;
     // Batch 108: the felt Heat bar (strip, fill cropped to the heat, stitched phase floors).
     if (CONFIG.felt.kit.hudOn && art !== null && art.kit !== null) {
       const fw = (w * this.heat) / this.heatMax();

@@ -3,6 +3,7 @@
 // core loop: slash for Dust, heal with it, drift over the bricks, die and come back.
 
 import { CONFIG, str, type StringKey } from '../config';
+import { VS } from '../core/viewSize';
 import { drawPlate, HINT_FONT } from './hints';
 import { Camera } from '../core/camera';
 import { A, type Input } from '../core/input';
@@ -201,6 +202,8 @@ export class World {
   motesTaken = 0;
   rests = 0;
   roomChanges = 0;
+  // Batch 141 (read by tests): the nest plate drawn last frame: 0 none, 1 its name, 2 "Rest and save".
+  nestPlate = 0;
   // Room change fade: steps into the current fade, or -1 when none.
   fadeT = -1;
   // Batch 111: Mu's look in the hub glimpse (made once).
@@ -1910,6 +1913,13 @@ export class World {
     return this.seed / 0x7fffffff;
   }
 
+  // Batch 141: the view's width changed (load, resize): the camera shows that much of the room.
+  setViewW(w: number): void {
+    this.cam.setViewW(w);
+    this.cam.setRoom(this.room.w, this.room.h);
+    this.cam.setViewW(w);
+  }
+
   draw(ctx: CanvasRenderingContext2D, alpha: number, scale: number, touch: boolean): number {
     const V = CONFIG.view;
     const room = this.room;
@@ -1922,7 +1932,7 @@ export class World {
     const cy = Math.round((this.cam.viewY(alpha) + this.shakeY) * scale) / scale;
     ctx.setTransform(scale, 0, 0, scale, -cx * scale, -cy * scale);
     ctx.fillStyle = room.hubArt ? CONFIG.coldOpen.colBack : W.colCarpetBack;
-    ctx.fillRect(cx, cy, V.width, V.height);
+    ctx.fillRect(cx, cy, VS.w, V.height);
     calls++;
     const felt = this.art !== null && this.art.roomReady(room);
     // Batch 106: the felt hub replaces the box backdrop when baked (its moving plugs drawn live).
@@ -1980,7 +1990,7 @@ export class World {
     if (fade > 0) {
       ctx.globalAlpha = fade;
       ctx.fillStyle = W.colFade;
-      ctx.fillRect(0, 0, V.width, V.height);
+      ctx.fillRect(0, 0, VS.w, V.height);
       ctx.globalAlpha = 1;
       calls++;
     }
@@ -2075,6 +2085,16 @@ export class World {
       if (Math.abs(p.x - gl.x) > W.glyphRangePx) continue;
       calls += drawPlate(ctx, str(touch ? gl.touchKey : gl.key), gl.x, gl.y);
       if (gl.use === 1) driftShown = true;
+    }
+    // Batch 141 (owner 2026-12-15, "I see neither save point"): every lint nest wears a name
+    // plate from a distance and says what it does in reach. The hub's own first-rest glyph
+    // stands in its place until the first rest.
+    const nx = this.room.nestX;
+    this.nestPlate = 0;
+    if (nx >= 0 && p.state === PState.Play && Math.abs(p.x - nx) <= W.nestSeePx && !(this.room.hubArt && p.used[3] === 0)) {
+      const near = Math.abs(p.x - nx) <= W.nestReachPx;
+      this.nestPlate = near ? 2 : 1;
+      calls += drawPlate(ctx, str(near ? (touch ? 'glyph.nestRestTouch' : 'glyph.nestRest') : 'glyph.nest'), nx, this.room.floorY - W.nestPlateY);
     }
     // Batch 135: the glyphs that follow him stack upward, one plate apart, so two at once
     // (hurt with Static Cling new, say) never print over each other.

@@ -41,6 +41,15 @@ export class Camera {
     return w <= mw && h <= mh;
   }
 
+  // Batch 141: the view's width changed (load, resize, orientation). The room is set again
+  // by the caller; the position is clamped to the new width at once.
+  setViewW(w: number): void {
+    this.viewW = w;
+    if (this.roomW < w) this.roomW = w;
+    this.x = this.clampX(this.x);
+    this.prevX = this.clampX(this.prevX);
+  }
+
   // @hot
   snap(tx: number, ty: number): void {
     this.look = 0;

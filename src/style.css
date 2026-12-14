@@ -4,6 +4,7 @@ canvas.game { position: absolute; image-rendering: auto; }
 .hidden { display: none !important; }
 .card { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #0b0a09; font-size: 28px; letter-spacing: 0.04em; z-index: 20; }
 .card.tap { cursor: pointer; }
+.newgame { position: absolute; right: 16px; top: 16px; min-width: 44px; min-height: 44px; padding: 8px 14px; z-index: 21; font: 500 15px system-ui, sans-serif; color: #f4ecdf; background: rgba(8,7,6,0.6); border: 1px solid rgba(244,236,223,0.5); border-radius: 8px; cursor: pointer; }
 .notice { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.7); padding: 6px 12px; border-radius: 6px; font-size: 14px; z-index: 15; max-width: 90vw; }
 .caption { position: absolute; left: var(--cap-x, 50%); transform: translateX(-50%); width: max-content; max-width: var(--cap-w, 80vw); max-height: var(--cap-h, none); overflow: hidden; text-align: center; padding: 2px 8px; box-sizing: border-box; line-height: 1.2; border-radius: 4px; font-size: var(--cap-font, 18px); z-index: 12; pointer-events: none; }
 .caption.mu { top: var(--cap-top, 12%); color: #ffd0cc; font-family: ui-monospace, monospace; background: none; text-shadow: 0 1px 3px rgba(0,0,0,0.9); }
@@ -26,7 +27,7 @@ canvas.game { position: absolute; image-rendering: auto; }
 .diamond { position: absolute; right: var(--d-margin); bottom: var(--d-margin); width: calc(var(--btn) * 2 + var(--jump) + var(--d-gap) * 2); height: calc(var(--jump) + var(--btn) * 2 + var(--d-gap) * 2); z-index: 10; }
 .btn { position: absolute; border-radius: 50%; background: rgba(255,255,255,0.16); border: 2px solid rgba(255,255,255,0.35); box-sizing: border-box; touch-action: none; }
 .btn.held { background: rgba(255,255,255,0.38); }
-.btn::after { content: attr(data-label); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 600 15px system-ui, sans-serif; font-size: min(15px, calc(var(--btn) * 0.26)); color: rgba(255,255,255,0.85); pointer-events: none; }
+.btn::after { content: attr(data-label); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 600 15px system-ui, sans-serif; font-size: min(15px, calc(var(--btn) * 0.22)); color: rgba(255,255,255,0.85); pointer-events: none; }
 .btn-jump { width: var(--jump); height: var(--jump); left: calc(var(--btn) + var(--d-gap)); bottom: 0; }
 .btn-slash { width: var(--btn); height: var(--btn); left: 0; bottom: calc(var(--jump) * 0.75); }
 .btn-heal { width: var(--btn); height: var(--btn); right: 0; bottom: calc(var(--jump) * 0.75); }

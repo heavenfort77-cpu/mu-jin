@@ -6,6 +6,7 @@
 // Batch 102: the family and the dustball in felt (CONFIG.felt.coldOpenOn); Mu is the approved sprite.
 
 import { CONFIG, str } from '../config';
+import { VS } from '../core/viewSize';
 import { Camera } from '../core/camera';
 import { A, type Input } from '../core/input';
 import { S, silentSfx, type SfxSink } from '../core/sfx';
@@ -96,6 +97,21 @@ export class ColdOpen {
   private readonly muPose = newPose();
   private readonly look = new MuLook();
 
+  // Batch 141: the stage's right edge is the view's right edge. On a touch screen the view is
+  // wider than the design stage, and Mu must still wait, stop and leave past what is seen.
+  private stageR(): number {
+    return this.cam.viewW > this.stageW ? this.cam.viewW : this.stageW;
+  }
+
+  // Batch 141: the view's width changed (load, resize).
+  setViewW(w: number): void {
+    const off = this.muX >= this.stageR() + C.muW;
+    this.cam.setViewW(w);
+    this.cam.setRoom(this.stageW, this.roomH);
+    this.cam.setViewW(w);
+    if (off) this.muX = this.stageR() + C.muW;
+  }
+
   constructor(speech: SpeechQueue, sfx: SfxSink = silentSfx) {
     this.speech = speech;
     this.sfx = sfx;
@@ -118,7 +134,7 @@ export class ColdOpen {
     this.stun = 0;
     this.bumps = 0;
     this.dodges = 0;
-    this.muX = this.stageW + C.muW;
+    this.muX = this.stageR() + C.muW;
     this.muPX = this.muX;
     this.wheelA = 0;
     this.dashIndex = 0;
@@ -171,7 +187,7 @@ export class ColdOpen {
         break;
       case Phase.Enter:
         // Batch 115: the giant stops with its front as far right as the screen allows.
-        if (this.driveMu(this.clampTarget(this.stageW + C.muW), C.muDriveSpeed)) this.go(Phase.Scan, now);
+        if (this.driveMu(this.clampTarget(this.stageR() + C.muW), C.muDriveSpeed)) this.go(Phase.Scan, now);
         break;
       case Phase.Scan:
         this.learn(1);
@@ -205,7 +221,7 @@ export class ColdOpen {
         this.stepSwallow(now);
         break;
       case Phase.Leave:
-        if (this.driveMu(this.stageW + C.muW, C.muDriveSpeed)) this.go(Phase.After, now);
+        if (this.driveMu(this.stageR() + C.muW, C.muDriveSpeed)) this.go(Phase.After, now);
         break;
       case Phase.After:
         if (this.t >= C.beatGapS && this.speech.canNarrate(now)) {
@@ -249,7 +265,7 @@ export class ColdOpen {
     if (Math.abs(this.x - this.muX) >= half) return;
     let nx = this.x < this.muX ? this.muX - half : this.muX + half;
     if (nx < r + 20) nx = this.muX + half;
-    if (nx > this.stageW - r - 20) nx = this.muX - half;
+    if (nx > this.stageR() - r - 20) nx = this.muX - half;
     this.x = nx;
   }
 
@@ -269,7 +285,7 @@ export class ColdOpen {
   // rest of its body runs off the right edge (CONFIG.coldOpen.muOnscreenPx).
   private clampTarget(x: number): number {
     const min = 300 + C.muW / 2;
-    const max = this.stageW - C.muOnscreenPx + C.muW / 2;
+    const max = this.stageR() - C.muOnscreenPx + C.muW / 2;
     return x < min ? min : x > max ? max : x;
   }
 
@@ -329,7 +345,7 @@ export class ColdOpen {
     this.x += this.vx;
     this.y += this.vy;
     if (this.x < r + 20) this.x = r + 20;
-    if (this.x > this.stageW - r - 20) this.x = this.stageW - r - 20;
+    if (this.x > this.stageR() - r - 20) this.x = this.stageR() - r - 20;
     this.onGround = false;
     if (this.y >= this.floorY) {
       this.y = this.floorY;
@@ -404,7 +420,7 @@ export class ColdOpen {
 
   // Mu in the room (heard close) or offstage (heard through the walls, GDD 9).
   muOnstage(): boolean {
-    return this.muX > -C.muW && this.muX < this.stageW + C.muW;
+    return this.muX > -C.muW && this.muX < this.stageR() + C.muW;
   }
 
   draw(ctx: CanvasRenderingContext2D, alpha: number, scale: number, touch = false, art: FeltArt | null = null): number {
@@ -414,7 +430,7 @@ export class ColdOpen {
     const cy = Math.round(this.cam.viewY(alpha) * scale) / scale;
     ctx.setTransform(scale, 0, 0, scale, -cx * scale, -cy * scale);
     ctx.fillStyle = C.colBack;
-    ctx.fillRect(cx, cy, V.width, V.height);
+    ctx.fillRect(cx, cy, VS.w, V.height);
     // Batch 106: the felt hub (the world's own bake) when it is ready, else the box backdrop.
     if (art !== null && art.roomReady(HUB)) calls += art.drawRoom(ctx, HUB, cx) + drawHubLive(ctx, art, this.floorY, this.roomW, false);
     else calls += drawHubBack(ctx, this.floorY, this.roomW, this.roomH, false);
@@ -464,7 +480,7 @@ export class ColdOpen {
     if (this.total < C.fadeInS) {
       ctx.fillStyle = C.colFade;
       ctx.globalAlpha = 1 - this.total / C.fadeInS;
-      ctx.fillRect(cx, cy, V.width, V.height);
+      ctx.fillRect(cx, cy, VS.w, V.height);
       ctx.globalAlpha = 1;
       calls++;
     }

@@ -2690,3 +2690,38 @@ grows"; traps: floor vent, sparking wires, gaps drifted across; jump line approv
   saveQuiet.spec "every touch button label fits" at 844x390 (failed before: Slash 39.7 of 40
   with a 4 px margin, Ability 46.5 of 40).
 - Local: check 7 of 7 (unit 579), e2e saveQuiet + framework + touchBand + captions 25 of 25.
+- CI run 164 (c90a0c1, batch 140): checks job failure, 1 of 57 e2e: saveQuiet "every touch
+  button label fits": "Ability" 41.7 px of 38 on the runner's wider system font (35.4 here).
+  Perf jobs skipped. Fixed in batch 141 (labels at --btn * 0.22).
+
+## Batch 141 (2026-12-15): the owner's phone video and two reports (07:04, 07:17)
+- Owner decision 2026-12-15 07:1x (asked as options): "fill the whole screen", "without the
+  caption blocking the bottom. lift the playing screen on the black bar for caption".
+- cause: the video (2340x1080, page 748x360 CSS px beside the camera cutout) shows the picture
+  at 572x322, 66% of the screen: View.fit kept the view 16:9, shrank it for the caption strip
+  (batch 139) and again for a free band right of it for the buttons (batch 138) / removed by:
+  on a touch screen in landscape the view keeps its height and widens to the screen
+  (View.logicalW, VS.w in core/viewSize.ts, up to CONFIG.view.touchMaxWidth 1800; rooms are
+  at least 1920); it shows more of the room. Cameras take the width (Camera.setViewW);
+  screen-space drawing (fills, fades, letterbox, chapter card, stamp, Heat bar, arena card,
+  ending, felt finish, felt chunk range) uses VS.w; the cold open's stage edge is the view's
+  edge (Mu waits, stops and leaves past what is seen). The see-through buttons sit on the
+  picture, the diamond at most half the screen's height (diamondMaxScreenK), never under
+  44 px. Desktop and non-touch: unchanged, 960. The caption strip under the picture stays /
+  proof: touchFill.spec 6 of 6 (780x360, 748x360, 780x273, 915x412: full width, 85%+ of the
+  screen, no stretch, buttons on screen and 44 px+; all 12 rooms at both ends never show past
+  the room; cold open Mu out of sight; desktop 960). touchBand.spec removed: the game changed
+  on purpose (its rule, buttons clear of the view, is the one the owner replaced).
+  Not measured yet: frame time on the S25 with the wider picture (about 30% more pixels).
+- cause: "i see neither save point nor continue button": only the hub's nest had a plate
+  ("↑ Rest", gone after the first rest); a returning player's title said "Tap to begin" and
+  resumed silently; no New game in the UI; nothing said a rest saved / removed by: every
+  nest shows "Lint nest" within nestSeePx (320) and "↑ Rest and save" in reach; a rest shows
+  "Saved at the lint nest." (only if the write succeeded); with a save the title says "Tap to
+  continue" and has a "New game" button (second tap erases, decision 74) / proof:
+  continue.spec 1 of 1.
+- Local: check 7 of 7 (unit 579, 477.9 kB); e2e framework, captions, touchFill, saveQuiet,
+  continue, intro 31 of 31.
+- Queued, not started: batch 142 bestiary on the title (owner 07:19, 07:20: the in-play
+  species card stays; the bestiary is for players who missed it; data and image of enemies
+  defeated).

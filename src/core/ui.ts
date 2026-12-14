@@ -10,10 +10,14 @@ export interface PauseActions {
   toggleVoice(): boolean;
   code(): string;
   loadCode(code: string): boolean;
+  // Batch 141: the title's "New game" was confirmed (second tap).
+  newGame(): void;
 }
 
 export class Ui implements CaptionSink {
   readonly card: HTMLElement;
+  private readonly newBtn: HTMLElement;
+  private newSure = false;
   readonly notice: HTMLElement;
   readonly perf: HTMLElement;
   readonly error: HTMLElement;
@@ -28,6 +32,23 @@ export class Ui implements CaptionSink {
 
   constructor(root: HTMLElement, actions: PauseActions) {
     this.card = make('div', 'card', root);
+    // Batch 141: "New game" on the title, shown only when a save exists; the second tap
+    // erases it (decision 74). Its taps never reach the card under it.
+    this.newBtn = make('button', 'newgame hidden', root);
+    setText(this.newBtn, str('boot.newGame'));
+    this.newBtn.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+    });
+    this.newBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!this.newSure) {
+        this.newSure = true;
+        setText(this.newBtn, str('boot.newGameSure'));
+        return;
+      }
+      this.showNewGame(false);
+      actions.newGame();
+    });
     this.notice = make('div', 'notice hidden', root);
     this.capMu = make('div', 'caption mu hidden', root);
     this.capNar = make('div', 'caption narrator hidden', root);
@@ -72,6 +93,13 @@ export class Ui implements CaptionSink {
     setFlag(this.card, 'hidden', text === null);
     setFlag(this.card, 'tap', tappable);
     if (text !== null) setText(this.card, text);
+  }
+
+  // Batch 141: the title's "New game" button (on with a save, off once play starts).
+  showNewGame(on: boolean): void {
+    this.newSure = false;
+    setText(this.newBtn, str('boot.newGame'));
+    setFlag(this.newBtn, 'hidden', !on);
   }
 
   showPause(on: boolean): void {

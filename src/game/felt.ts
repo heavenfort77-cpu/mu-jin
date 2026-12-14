@@ -6,6 +6,7 @@
 // drawn with drawImage in play. Values are in CONFIG.felt.
 
 import { CONFIG } from '../config';
+import { VS } from '../core/viewSize';
 import type { BakeCache, Canvas2D, Ctx2D } from '../core/bake';
 import { Gain } from './gains';
 import { setMuFx, setMuSprite, setMuWheel } from './muArt';
@@ -5859,7 +5860,8 @@ export class FeltArt {
     if (!this.roomReady(room)) return 0;
     const W = V.width;
     const a = Math.max(0, Math.floor(cx / W));
-    const b = Math.min(this.chunks - 1, Math.floor((cx + W - 1) / W));
+    // Batch 141: as many chunks as the view is wide (the view may be wider than a chunk).
+    const b = Math.min(this.chunks - 1, Math.floor((cx + VS.w - 1) / W));
     let calls = 0;
     for (let i = a; i <= b; i++) {
       const c = this.cache.get(this.ids[i]!);
@@ -5893,7 +5895,7 @@ export class FeltArt {
 
   drawFinish(ctx: CanvasRenderingContext2D): number {
     if (this.finish === null) return 0;
-    ctx.drawImage(this.finish, 0, 0, V.width, V.height);
+    ctx.drawImage(this.finish, 0, 0, VS.w, V.height);
     return 1;
   }
   // @hot-end

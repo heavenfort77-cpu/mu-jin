@@ -8,6 +8,10 @@ export const CONFIG = {
     width: 960,
     // Logical height of the game view in px.
     height: 540,
+    // Batch 141 (owner 2026-12-15, "fill the whole screen"): on a touch screen in landscape
+    // the view may widen up to this many logical px to fill the screen's width (rooms are at
+    // least 1920 wide). Past it the view is centred with black at the sides.
+    touchMaxWidth: 1800,
     // Pixel-ratio valve steps, highest first (owner decision 40, 2026-12-09).
     pixelRatioSteps: [1.5, 1.25, 1.0] as const,
     // Short side of the screen in CSS px below which the phone hair tier is used (decision 39).
@@ -113,9 +117,13 @@ export const CONFIG = {
     diamondGapPx: 10,
     // Margin of the diamond from the screen's right and bottom edges, in CSS px.
     diamondMarginPx: 24,
-    // Batch 138: on touch screens the diamond sits in a band right of the view, this far
-    // from the band's edges, CSS px (the margin above shrinks to it when the band is tight).
+    // Smallest margin of the diamond from the screen's edges, CSS px: on a short screen
+    // the diamond shrinks (never below the 44 px target) to keep it top and bottom.
     bandMarginPx: 8,
+    // Batch 141: the buttons now sit on top of the picture, so the diamond is at most this
+    // share of the screen's height (buttons never below the 44 px target). 0.5 gives 50 px
+    // buttons and a 65 px Jump on a 360 px high phone.
+    diamondMaxScreenK: 0.5,
     // Hold time in s before Slash becomes the signature (GDD 3).
     slashHoldS: 0.35,
   },
@@ -3175,6 +3183,13 @@ export const CONFIG = {
     // Rest reach from the lint nest's centre, px (decision 133: the rest, save and respawn
     // spot is a lint nest, not a bench).
     nestReachPx: 40,
+    // Batch 141 (owner 2026-12-15, "I see neither save point nor continue button"): within
+    // this far of a lint nest its name plate shows ("Lint nest"; in reach, "Rest and save").
+    nestSeePx: 320,
+    // Batch 141: the name plate's height above the floor, px.
+    nestPlateY: 70,
+    // Batch 141: how long the "Saved" notice stays after a rest, s.
+    savedNoticeS: 2.5,
     // Lint nest size: half-width and half-height of its bowl, px.
     nestRx: 40,
     nestRy: 10,
@@ -3348,6 +3363,10 @@ export const CONFIG = {
 // Every player-facing string. A missing key fails a unit test.
 export const STRINGS = {
   'boot.tap': 'Tap to begin',
+  'boot.continue': 'Tap to continue',
+  'boot.newGame': 'New game',
+  'boot.newGameSure': 'Tap again to erase your save',
+  'save.saved': 'Saved at the lint nest.',
   'boot.loading': 'Loading…',
   'boot.turnPhone': 'Turn your phone sideways',
   'save.failed': 'Saving is off in this browser. Use the save code in the pause menu.',
@@ -3996,6 +4015,9 @@ export const STRINGS = {
   'glyph.healTouch': 'Hold Heal',
   'glyph.rest': '↑ Rest',
   'glyph.restTouch': 'Stick ↑ Rest',
+  'glyph.nest': 'Lint nest',
+  'glyph.nestRest': '↑ Rest and save',
+  'glyph.nestRestTouch': 'Stick ↑ Rest and save',
   'test.mu': 'Pattern updated.',
   'test.narrator': 'Here we observe the dust, at rest.',
 } as const;
