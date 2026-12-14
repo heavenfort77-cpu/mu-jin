@@ -2504,3 +2504,20 @@ jump, wall-jump, drift). Gaps found and filled (presets are proposals in CONFIG.
   0.71 / 0.73, Needle-only 1.49 / 1.24 / 1.15.
   / proof: unit 550 pass, 1 known fail (tells cold-open); banned words, typecheck, hotcheck,
   build, single file (458.5 kB), secret scan PASS (7 of 7 ran).
+
+## Batch 129: deck-buck prototype, off (2026-12-14, session 28)
+- Owner 16:18 "ok" on the batch 128 results: Needle-only (climb, 122-132 s) and the Mage
+  (about 55 s) kept as measured. 16:21 asked whether the deck has a solution.
+- Cause (measured, Needle-only expert, 5 fights): on the deck 115 of 122 s, 0 hits taken,
+  108 turret hits (12 at the dock), 0.89 hits/s against 0.54 on the floor; floor fight 399 s.
+- Prototype CONFIG.mu.deckBuckS (0 = off, committed off): after that many seconds on the deck
+  without a break, Mu's next move is a Spot Clean, any phase. Best plan per Way (s per win,
+  ratio to Mix) at buck 0 / 10 / 20 / 30 s, current plans not re-searched:
+  Needle-only 122-132 / 399-481 / 399-481 / 141-149; Knight 78-109 / 137-154 (1.22-1.44x) /
+  same / 100-137; Archer 76-77 / 142-181 (1.33-1.69x) / 155-181 / 155-181; Mage 55-59 /
+  124 / 69-105 / 80-90; Rogue, Mix about unchanged (107-172).
+  With the buck, the climber dies on the way back up (1 Spot hit, the rest from dashes,
+  edges, flicks), so the floor plan wins; no buck time keeps Needle-only hard and the other
+  Ways in band at once.
+  / proof: unit 550 pass, 1 known fail; banned words, typecheck, hotcheck, build, single
+  file (458.7 kB), secret scan PASS (7 of 7 ran).

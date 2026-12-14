@@ -1344,6 +1344,9 @@ export const CONFIG = {
     spotWisps: 3,
     // In phase 4 every fourth move (moves 2, 6, 10...) is a Spot Clean.
     spotEvery: 4,
+    // Batch 129 (prototype, off until the owner picks): seconds on Mu's deck without a break
+    // before its next move is a Spot Clean that throws him off, in any phase; 0 is off.
+    deckBuckS: 0,
     // The turret slit spins this many times faster than its scan in a Spot Clean.
     spotSpinK: 4,
     colSpot: '#c9c2b4',

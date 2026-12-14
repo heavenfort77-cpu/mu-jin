@@ -102,6 +102,10 @@ export class MuFight {
   // rings thrown, ring hits; the rings' fronts (x, NaN when gone; left then right per ring).
   spotPhase = 99;
   spots = 0;
+  // Batch 129 (prototype, CONFIG.mu.deckBuckS): steps the dustball has stood on the deck
+  // without a break, and the Spot Cleans that threw him off for it.
+  deckT = 0;
+  deckBucks = 0;
   // Batch 116 (outlast): this dash is a back-off; the current dash or flick touched him; a
   // flick's grit is still in the air; Heat from missed moves (a count for tests and bots).
   backing = false;
@@ -265,6 +269,8 @@ export class MuFight {
   // 53): each adds cordHeatK to the Heat per phase and cordDockS between dock pauses.
   reset(room: RoomDef, phases: number, suckPhase = 99, spotPhase = 99, uncut = 0): void {
     this.uncut = uncut;
+    this.deckT = 0;
+    this.deckBucks = 0;
     this.heatPer = U.heatPerPhase * (1 + U.cordHeatK * uncut);
     this.dockEvery = steps(U.dockEveryS + U.cordDockS * uncut);
     this.setPace(uncut);
@@ -314,6 +320,7 @@ export class MuFight {
     this.t++;
     this.sinceDock++;
     this.learn(p, room.floorY);
+    this.deckT = p.onGround && Math.abs(p.y - (room.floorY - C.muH)) < 1 && Math.abs(p.x - this.x) < C.muW / 2 ? this.deckT + 1 : 0;
     this.vent();
     this.stepMove(room, p);
     this.stepGrit(room);
@@ -418,6 +425,15 @@ export class MuFight {
     }
     this.moves++;
     const cling = this.yMapL.samples + this.yMapR.samples > 0;
+    // Batch 129 (prototype): a dustball that has stood on the deck deckBuckS gets a Spot Clean
+    // (its spinning top throws him off), in any phase.
+    if (U.deckBuckS > 0 && this.deckT >= U.deckBuckS * HZ) {
+      this.deckBucks++;
+      this.spots++;
+      this.line = 'mu.spot';
+      this.go(MuMove.SpotTell);
+      return;
+    }
     if (this.phase >= this.spotPhase && this.moves % U.spotEvery === 2) {
       this.spots++;
       this.line = 'mu.spot';
