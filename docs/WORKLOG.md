@@ -2656,3 +2656,12 @@ grows"; traps: floor vent, sparking wires, gaps drifted across; jump line approv
   framework.spec expects 4 cold-open clips / proof: framework.spec "imu line" passes, 4 of 4.
 - CI run 159 (63b8580): narratorFiles.spec expected 3 boot-decoded clips (2 with one blocked);
   the jump lesson is now the fourth n.open. clip: 4 and 3. Test-only commit.
+
+## Batch 139 (2026-12-15): the grown caption bar hid the dustball (owner's phone screenshot)
+- cause: batch 137 grew the letterbox bars to hold two caption lines; the bars draw over the
+  view, and the floor is the bottom 60 px of it, so on the owner's S25 in Chrome (about 780x273
+  CSS px with the address bar) the bottom bar was 78 px and covered the floor and the dustball /
+  removed by: the bars keep CONFIG.doc.bar (40); View.fit keeps a strip under the view for the
+  rest of two caption lines and shrinks the view to make room (captionStripPx); the caption
+  sits in bar plus strip / proof: captions.spec 4 of 4 incl. 780x273 (docBar 40); with batch
+  138's code it fails at 780x273 (docBar 78).

@@ -1050,7 +1050,9 @@ function layoutControls(): void {
 
 // Batch 137 (owner playtest 22:21, "the captions block sight"; chose "fit to bar, bar grows"):
 // captions are sized to the game view and sit inside its letterbox bars, the narrator's in the
-// bottom bar and Mu's in the top one. Where two lines do not fit a bar (phones), the bars grow.
+// bottom bar and Mu's in the top one. Batch 139: where two lines do not fit the bottom bar
+// (phones), View.fit keeps a strip under the view and the caption uses bar plus strip; the bars
+// keep their size (grown, they covered the floor and the dustball on it).
 // Runs on load and resize only (it reads layout).
 function layoutCaptions(): void {
   const C = CONFIG.captions;
@@ -1058,14 +1060,15 @@ function layoutCaptions(): void {
   if (r.height <= 0) return;
   const font = Math.max(C.minFontPx, Math.min(C.maxFontPx, Math.round(r.height * C.fontK)));
   const box = Math.ceil(font * C.lineK * C.lines + C.padPx * 2);
-  const barCss = Math.max(CONFIG.doc.bar * (r.height / CONFIG.view.height), box + C.marginPx * 2);
-  world.doc.barPx = Math.ceil((barCss * CONFIG.view.height) / r.height);
+  const bar = CONFIG.doc.bar * (r.height / CONFIG.view.height);
+  const zone = bar + view.captionStripPx;
+  world.doc.barPx = CONFIG.doc.bar;
   const st = root.style;
   st.setProperty('--cap-font', font + 'px');
   st.setProperty('--cap-w', Math.round(r.width - C.marginPx * 4) + 'px');
   st.setProperty('--cap-x', Math.round(r.left + r.width / 2) + 'px');
-  st.setProperty('--cap-bottom', Math.round(window.innerHeight - r.bottom + (barCss - box) / 2) + 'px');
-  st.setProperty('--cap-top', Math.round(r.top + (barCss - box) / 2) + 'px');
+  st.setProperty('--cap-bottom', Math.round(window.innerHeight - r.bottom - view.captionStripPx + Math.max(0, (zone - box) / 2)) + 'px');
+  st.setProperty('--cap-top', Math.round(r.top + Math.max(0, (bar - box) / 2)) + 'px');
   st.setProperty('--cap-h', box + 'px');
 }
 

@@ -26,6 +26,10 @@ export class View {
   touch = false;
   btnK = 1;
   bandPx = 0;
+  // Batch 139 (owner's phone, 2026-12-15: the grown bottom bar hid the dustball on the floor):
+  // where two caption lines do not fit the letterbox bar, a strip this tall (CSS px) is kept
+  // free under the view for them, and the view shrinks to make room; the bars never grow.
+  captionStripPx = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -47,6 +51,13 @@ export class View {
     const short = Math.min(w, h);
     this.hairTier = short <= CONFIG.view.phoneHairTierMaxShortSidePx ? 'phone' : 'desktop';
     let s = Math.min(w / CONFIG.view.width, h / CONFIG.view.height);
+    // Two caption lines need `need` CSS px; the bottom bar gives bar * s of it, the strip the rest.
+    const C = CONFIG.captions;
+    const font = Math.max(C.minFontPx, Math.min(C.maxFontPx, Math.round(CONFIG.view.height * s * C.fontK)));
+    const need = Math.ceil(font * C.lineK * C.lines + C.padPx * 2 + C.marginPx * 2);
+    if (need > CONFIG.doc.bar * s) s = Math.min(s, (h - need) / (CONFIG.view.height - CONFIG.doc.bar));
+    this.captionStripPx = Math.max(0, need - CONFIG.doc.bar * s);
+    const hv = h - this.captionStripPx;
     let left = 0;
     if (this.touch && !this.portrait) {
       // The diamond at scale k is dW * k wide plus a margin each side; it may shrink to the
@@ -57,7 +68,7 @@ export class View {
       const kMin = I.minTargetPx / I.buttonPx;
       const need = (k: number) => dW * k + I.bandMarginPx * 2;
       const spare = w - CONFIG.view.width * s;
-      if (spare < need(kMin)) s = Math.min((w - need(kMin)) / CONFIG.view.width, h / CONFIG.view.height);
+      if (spare < need(kMin)) s = Math.min((w - need(kMin)) / CONFIG.view.width, hv / CONFIG.view.height);
       const cwf = CONFIG.view.width * s;
       // Centred if that leaves the full-size band; else pushed left until the band fits.
       left = Math.max(0, Math.min((w - cwf) / 2, w - cwf - need(1)));
@@ -74,7 +85,7 @@ export class View {
     this.canvas.style.width = cw + 'px';
     this.canvas.style.height = ch + 'px';
     this.canvas.style.left = Math.round(left) + 'px';
-    this.canvas.style.top = Math.round((h - ch) / 2) + 'px';
+    this.canvas.style.top = Math.round((hv - ch) / 2) + 'px';
     const pw = Math.max(1, Math.round(cw * this.pixelRatio()));
     const ph = Math.max(1, Math.round(ch * this.pixelRatio()));
     if (this.canvas.width !== pw || this.canvas.height !== ph) {
