@@ -2439,3 +2439,18 @@ jump, wall-jump, drift). Gaps found and filled (presets are proposals in CONFIG.
   the dustball's height, the approved style test's MU_SCALE 2 size), "if need have platform and
   narrator to hint how dust attack Mu"; the other bosses sized by their real size against the
   dust with hit boxes and moves scaled to match (table). Not started: Task 15.
+
+## Batch 122 (2026-12-14, session 25): looks approved; every narrator "it" made clear
+- Owner 14:21 "all ok": the three looks in mu_ways_play.png (Rogue choked-grille glow, Archer
+  turret cook band, Mage stalled slit dark) and the four prey lines approved; rule "dont use
+  'it'", refined 14:23: "the 'it' must be obvious what it is referring to"; 14:27 "go" on the
+  rewrites. Approval noted beside CONFIG (archer muCookBandPx, mage muOn, rogue muGrilleDrawOn).
+- 29 lines reworded so each "it"/"its" points to a thing named earlier in the same line (prey
+  brace/flank/sting/shock/surge, Mu intro/phase2-4/baited/dock/clog, glimpse "Something is
+  taking notes", hub door, cord one, fills mu.2/mu.5/boss.4/hairball.2, ten sequence lines).
+  Six cut to fit the 18-word cap (narration.test). All other STRINGS lines with "it" read
+  as clear (hint lines name the machine first).
+  / proof: 29 clips voiced, Phonon Edwin take K, 32 kbps (356 of 362 lines voiced); narration,
+  speech, knight/rogue/archer/mage Mu tests 61/61; unit 528 pass, 9 fail (the known sweep
+  and tells list, unchanged); banned words, typecheck, hotcheck, build, single file, secret
+  scan PASS.

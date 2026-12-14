@@ -160,11 +160,11 @@
   "take": "K"
  },
  "n.cord.one": {
-  "pitch_spread_st": 2.89,
+  "pitch_spread_st": 3.43,
   "seconds": 5.54,
-  "seed": 2,
-  "sig": "ca732a1906bc",
-  "spoken": "A root severed, far from the cliff. The den grows a little weaker. It will not say so.",
+  "seed": 5,
+  "sig": "c66d6684eae4",
+  "spoken": "A root severed, far from the cliff. The den grows weaker. The predator will not say so.",
   "take": "K"
  },
  "n.crack.first": {
@@ -392,11 +392,11 @@
   "take": "K"
  },
  "n.f.boss.4": {
-  "pitch_spread_st": 3.6,
-  "seconds": 4.3,
-  "seed": 2,
-  "sig": "233d7bc7ad64",
-  "spoken": "Every blow unravels a little more of it. It does not seem to mind. Yet.",
+  "pitch_spread_st": 3.43,
+  "seconds": 4.58,
+  "seed": 5,
+  "sig": "56f4e28ffb88",
+  "spoken": "Every blow unravels a little more of the beast. It does not seem to mind. Yet.",
   "take": "K"
  },
  "n.f.cling.1": {
@@ -424,11 +424,11 @@
   "take": "K"
  },
  "n.f.hairball.2": {
-  "pitch_spread_st": 4.1,
-  "seconds": 5.09,
-  "seed": 7,
-  "sig": "6a3c011fd987",
-  "spoken": "It rolls, because that is what it is. One cannot blame it. One can avoid it.",
+  "pitch_spread_st": 4.3,
+  "seconds": 5.52,
+  "seed": 2,
+  "sig": "2c4d7de39a85",
+  "spoken": "The hairball rolls, because that is what it is. One cannot blame it. One can avoid it.",
   "take": "K"
  },
  "n.f.hairball.3": {
@@ -672,11 +672,11 @@
   "take": "K"
  },
  "n.f.mu.2": {
-  "pitch_spread_st": 4.01,
-  "seconds": 3.48,
+  "pitch_spread_st": 3.96,
+  "seconds": 3.72,
   "seed": 4,
-  "sig": "2c46af28ff73",
-  "spoken": "It remembers where he stood. He makes a point of standing elsewhere.",
+  "sig": "93a49bb22ed4",
+  "spoken": "The machine remembers where he stood. He makes a point of standing elsewhere.",
   "take": "K"
  },
  "n.f.mu.3": {
@@ -696,11 +696,11 @@
   "take": "K"
  },
  "n.f.mu.5": {
-  "pitch_spread_st": 4.04,
-  "seconds": 4.34,
+  "pitch_spread_st": 4.14,
+  "seconds": 4.82,
   "seed": 8,
-  "sig": "5a52410e8b24",
-  "spoken": "It has swept a thousand of his kind. It has not swept this one. Yet.",
+  "sig": "103278cbb259",
+  "spoken": "The predator has swept a thousand of his kind. It has not swept this one. Yet.",
   "take": "K"
  },
  "n.f.mu.6": {
@@ -1512,11 +1512,11 @@
   "take": "K"
  },
  "n.glimpse": {
-  "pitch_spread_st": 3.54,
-  "seconds": 4.63,
-  "seed": 1,
-  "sig": "50a5fd08f9ec",
-  "spoken": "There. Behind the far wall. Do not move. It is taking notes.",
+  "pitch_spread_st": 3.65,
+  "seconds": 4.94,
+  "seed": 8,
+  "sig": "d59c98ea48fe",
+  "spoken": "There. Behind the far wall. Do not move. Something is taking notes.",
   "take": "K"
  },
  "n.hit.snap": {
@@ -1544,11 +1544,11 @@
   "take": "K"
  },
  "n.hub.door": {
-  "pitch_spread_st": 3.42,
-  "seconds": 4.92,
-  "seed": 1,
-  "sig": "0d7b9b94c878",
-  "spoken": "High on the cliff, the predator keeps its den. Two vines feed it. Interesting.",
+  "pitch_spread_st": 3.24,
+  "seconds": 5.3,
+  "seed": 6,
+  "sig": "576ca8c5abe5",
+  "spoken": "High on the cliff, the predator keeps its den. Two vines feed the den. Interesting.",
   "take": "K"
  },
  "n.hub.first": {
@@ -1592,67 +1592,99 @@
   "take": "K"
  },
  "n.mu.baited": {
-  "pitch_spread_st": 3.65,
-  "seconds": 4.49,
-  "seed": 7,
-  "sig": "a19de1b40a64",
-  "spoken": "He taught it a lie, and it believed him. Even the apex predator can be wrong.",
+  "pitch_spread_st": 3.63,
+  "seconds": 4.87,
+  "seed": 6,
+  "sig": "f9f7d82ba288",
+  "spoken": "He taught the machine a lie, and the machine believed him. Even the apex predator can be wrong.",
   "take": "K"
  },
  "n.mu.clog": {
-  "pitch_spread_st": 2.92,
-  "seconds": 5.47,
-  "seed": 8,
-  "sig": "6b94d8df54eb",
-  "spoken": "He packs himself small and plugs its throat. The predator, for once, has to stop and think.",
+  "pitch_spread_st": 3.01,
+  "seconds": 5.78,
+  "seed": 2,
+  "sig": "9edf9cebdf32",
+  "spoken": "He packs himself small and plugs the predator's throat. The machine, for once, has to stop and think.",
   "take": "K"
  },
  "n.mu.dock": {
-  "pitch_spread_st": 4.02,
-  "seconds": 2.9,
-  "seed": 5,
-  "sig": "5974b4cf1220",
-  "spoken": "It retreats to drink. Even gods must recharge.",
+  "pitch_spread_st": 4.16,
+  "seconds": 3.38,
+  "seed": 7,
+  "sig": "146f4e529bd9",
+  "spoken": "The predator retreats to drink. Even gods must recharge.",
   "take": "K"
  },
  "n.mu.intro": {
-  "pitch_spread_st": 2.41,
-  "seconds": 4.97,
+  "pitch_spread_st": 2.95,
+  "seconds": 5.5,
   "seed": 5,
-  "sig": "57a3c9bcab6b",
-  "spoken": "The den of the predator. It has learned his habits. He has learned nothing. A fair fight.",
+  "sig": "4bcf3b877f80",
+  "spoken": "The predator's den. The machine has learned his habits. He has learned nothing. A fair fight.",
   "take": "K"
  },
  "n.mu.phase2": {
-  "pitch_spread_st": 3.3,
-  "seconds": 4.42,
+  "pitch_spread_st": 2.79,
+  "seconds": 4.78,
   "seed": 6,
-  "sig": "2dadd8cbf312",
-  "spoken": "It hugs the walls now, hunting where he likes to cling. It was always listening.",
+  "sig": "cc4f9cc247e3",
+  "spoken": "The predator hugs the walls now, hunting where he likes to cling. It was always listening.",
   "take": "K"
  },
  "n.mu.phase3": {
-  "pitch_spread_st": 3.42,
-  "seconds": 4.08,
-  "seed": 8,
-  "sig": "5a8855d6ed4f",
-  "spoken": "It stops chasing and simply breathes in. The whole plain leans toward it.",
+  "pitch_spread_st": 4.05,
+  "seconds": 4.25,
+  "seed": 2,
+  "sig": "4c005caaf96f",
+  "spoken": "The machine stops chasing and simply breathes in. The whole plain leans toward it.",
   "take": "K"
  },
  "n.mu.phase4": {
-  "pitch_spread_st": 2.94,
-  "seconds": 5.54,
-  "seed": 4,
-  "sig": "18ac956a1d58",
-  "spoken": "It spins, and grit flies out in rings. Between the rings, for an instant, there is a gap.",
+  "pitch_spread_st": 3.21,
+  "seconds": 5.86,
+  "seed": 7,
+  "sig": "484e44d31cee",
+  "spoken": "The hunter spins, and grit flies out in rings. Between rings, for an instant, there is a gap.",
+  "take": "K"
+ },
+ "n.mu.prey.brace": {
+  "pitch_spread_st": 3.16,
+  "seconds": 5.64,
+  "seed": 6,
+  "sig": "69a6205a48a7",
+  "spoken": "The beetle cannot outrun the shrew. The beetle digs in, shell first, and the shrew breaks a tooth.",
+  "take": "K"
+ },
+ "n.mu.prey.flank": {
+  "pitch_spread_st": 3.1,
+  "seconds": 4.8,
+  "seed": 1,
+  "sig": "eddb6e2dc012",
+  "spoken": "A hunter guards the jaws, not the back. The small ones learn where the hunter breathes.",
+  "take": "K"
+ },
+ "n.mu.prey.shock": {
+  "pitch_spread_st": 3.09,
+  "seconds": 5.93,
+  "seed": 6,
+  "sig": "f277abca40be",
+  "spoken": "The torpedo ray cannot outswim a shark. The ray need not. One touch, and the hunter stops.",
+  "take": "K"
+ },
+ "n.mu.prey.sting": {
+  "pitch_spread_st": 3.74,
+  "seconds": 5.3,
+  "seed": 7,
+  "sig": "27c07ee64565",
+  "spoken": "Honeybees cannot sting a hornet to death. They swarm the hornet, and cook the hunter with body heat.",
   "take": "K"
  },
  "n.mu.prey.surge": {
-  "pitch_spread_st": 4.24,
-  "seconds": 5.74,
-  "seed": 3,
-  "sig": "f01d5398a0f7",
-  "spoken": "A shell stops teeth, not the current behind them. While the cords feed it, even the beetle jumps.",
+  "pitch_spread_st": 4.06,
+  "seconds": 5.93,
+  "seed": 5,
+  "sig": "df7486566654",
+  "spoken": "A shell stops teeth, not the current behind. While cords feed the hunter, even the beetle jumps.",
   "take": "K"
  },
  "n.nest.first": {
@@ -1960,11 +1992,11 @@
   "take": "K"
  },
  "n.seq.fish.pay.3": {
-  "pitch_spread_st": 2.89,
-  "seconds": 3.43,
-  "seed": 7,
-  "sig": "1fd059836e52",
-  "spoken": "Down it goes. The bookshelf will have to find a new historian.",
+  "pitch_spread_st": 3.17,
+  "seconds": 3.7,
+  "seed": 6,
+  "sig": "a6f38f08b123",
+  "spoken": "Down goes the silverfish. The bookshelf will have to find a new historian.",
   "take": "K"
  },
  "n.seq.fish.setup.1": {
@@ -1992,11 +2024,11 @@
   "take": "K"
  },
  "n.seq.fish.tense.1": {
-  "pitch_spread_st": 3.69,
-  "seconds": 4.82,
-  "seed": 7,
-  "sig": "e11878d0b0af",
-  "spoken": "He closes in. Strike its face and the blow glances off. Its sides are softer.",
+  "pitch_spread_st": 3.47,
+  "seconds": 5.64,
+  "seed": 5,
+  "sig": "941b4ad387b0",
+  "spoken": "He closes in. Strike the silverfish in the face and the blow glances off. The sides are softer.",
   "take": "K"
  },
  "n.seq.fish.tense.2": {
@@ -2008,11 +2040,11 @@
   "take": "K"
  },
  "n.seq.fish.tense.3": {
-  "pitch_spread_st": 3.71,
-  "seconds": 4.25,
-  "seed": 4,
-  "sig": "7b86f63c026b",
-  "spoken": "It has noticed him. It has been noticing things for three hundred million years.",
+  "pitch_spread_st": 3.85,
+  "seconds": 4.66,
+  "seed": 2,
+  "sig": "5729405e3bc5",
+  "spoken": "The silverfish has noticed him. It has been noticing things for three hundred million years.",
   "take": "K"
  },
  "n.seq.flea.pay.1": {
@@ -2080,19 +2112,19 @@
   "take": "K"
  },
  "n.seq.flea.tense.3": {
-  "pitch_spread_st": 3.34,
-  "seconds": 5.52,
-  "seed": 5,
-  "sig": "2e62ded10ff3",
-  "spoken": "It has seen him. A flea does not run. It simply goes somewhere else, very quickly.",
+  "pitch_spread_st": 3.41,
+  "seconds": 5.28,
+  "seed": 1,
+  "sig": "86c69fcd6eac",
+  "spoken": "The flea has seen him. A flea does not run. It simply goes somewhere else, very quickly.",
   "take": "K"
  },
  "n.seq.hairball.pay.1": {
-  "pitch_spread_st": 3.43,
-  "seconds": 4.37,
-  "seed": 4,
-  "sig": "66ada526d141",
-  "spoken": "It comes apart, strand by strand. Even a tangle has its limits.",
+  "pitch_spread_st": 3.39,
+  "seconds": 4.58,
+  "seed": 5,
+  "sig": "7352fcca745b",
+  "spoken": "The hairball comes apart, strand by strand. Even a tangle has its limits.",
   "take": "K"
  },
  "n.seq.hairball.pay.2": {
@@ -2152,11 +2184,11 @@
   "take": "K"
  },
  "n.seq.hairball.tense.3": {
-  "pitch_spread_st": 3.51,
-  "seconds": 2.9,
-  "seed": 2,
-  "sig": "d4328b334659",
-  "spoken": "Closer. Every strand of it is paying attention.",
+  "pitch_spread_st": 3.64,
+  "seconds": 3.31,
+  "seed": 6,
+  "sig": "d2acbd4c8514",
+  "spoken": "Closer. Every strand of the hairball is paying attention.",
   "take": "K"
  },
  "n.seq.heal.pay.1": {
@@ -2368,11 +2400,11 @@
   "take": "K"
  },
  "n.seq.mite.tense.3": {
-  "pitch_spread_st": 2.89,
-  "seconds": 3.19,
-  "seed": 8,
-  "sig": "21cdbd82e185",
-  "spoken": "He has seen it. It has not seen him. Not yet.",
+  "pitch_spread_st": 2.67,
+  "seconds": 3.84,
+  "seed": 7,
+  "sig": "704227b80115",
+  "spoken": "He has seen the mite. The mite has not seen him. Not yet.",
   "take": "K"
  },
  "n.seq.prism.pay.1": {
@@ -2456,11 +2488,11 @@
   "take": "K"
  },
  "n.seq.remnant.pay.2": {
-  "pitch_spread_st": 3.84,
-  "seconds": 4.06,
-  "seed": 5,
-  "sig": "d7b6ffc7ace8",
-  "spoken": "Back where it belongs. Thrift, on the plains, is a survival trait.",
+  "pitch_spread_st": 3.68,
+  "seconds": 4.99,
+  "seed": 4,
+  "sig": "de7a27fc30b1",
+  "spoken": "His dust, back where it belongs. Thrift, on the plains, is a survival trait.",
   "take": "K"
  },
  "n.seq.remnant.pay.3": {
@@ -2528,11 +2560,11 @@
   "take": "K"
  },
  "n.seq.roach.pay.2": {
-  "pitch_spread_st": 3.83,
-  "seconds": 4.2,
-  "seed": 5,
-  "sig": "9e7710cdd6ed",
-  "spoken": "Down, at last, on its back. Roaches hate that more than anything.",
+  "pitch_spread_st": 3.46,
+  "seconds": 4.8,
+  "seed": 6,
+  "sig": "b01fa6257b23",
+  "spoken": "The roach is down, at last, on its back. Roaches hate that more than anything.",
   "take": "K"
  },
  "n.seq.roach.pay.3": {
@@ -2584,11 +2616,11 @@
   "take": "K"
  },
  "n.seq.roach.tense.3": {
-  "pitch_spread_st": 4.3,
-  "seconds": 3.65,
-  "seed": 5,
-  "sig": "bc112b1333ac",
-  "spoken": "Close enough to smell it now. That is closer than anyone would choose.",
+  "pitch_spread_st": 3.71,
+  "seconds": 3.91,
+  "seed": 7,
+  "sig": "b6394292363c",
+  "spoken": "Close enough to smell the roach now. That is closer than anyone would choose.",
   "take": "K"
  },
  "n.seq.sun.pay.1": {

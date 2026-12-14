@@ -1582,7 +1582,7 @@ export const CONFIG = {
     muBoltHits: 0.3,
     muCookS: 4,
     muCookPerS: 1.5,
-    // While cooking, a hot band glows round the turret's foot (proposal, waits for approval), px.
+    // While cooking, a hot band glows round the turret's foot (owner approved 2026-12-14 14:21), px.
     muCookBandPx: 6,
     colCook: 'rgba(255,150,90,0.75)',
   },
@@ -1616,7 +1616,7 @@ export const CONFIG = {
     colWire: '#c8743a',
     // Batch 117d (owner 2026-12-14: each Way heats Mu its own way; the Mage short-circuits
     // it): a chain arc on Mu stalls it (whatever it was doing stops in a rest, a punish window;
-    // its scan slit goes dark) for muStallS, at most once per muStallCoolS, and chokes its
+    // its scan slit goes dark; look owner approved 2026-12-14 14:21) for muStallS, at most once per muStallCoolS, and chokes its
     // vent for muVentStopS. Not while it docks. Switch; values are proposals tuned by bots.
     muOn: true,
     muStallS: 0.8,
@@ -1637,7 +1637,7 @@ export const CONFIG = {
     muVentStopS: 3,
     // Extra needle-hits per grille hit, on top of the crit (proposal 0: tuned by bots).
     muGrilleHits: 0,
-    // While choked the approved art's vent grille glows (proposal, waits for approval): its 6
+    // While choked the approved art's vent grille glows (owner approved 2026-12-14 14:21): its 6
     // slats in bakeMuBody's units (700 wide from the front end at x 10, lid top y 98).
     muGrilleDrawOn: true,
     muVentU: [520, 146, 80, 5, 10, 6],
@@ -3216,7 +3216,7 @@ export const STRINGS = {
   // Narrator through play (batch 21; script locked by the owner 2026-12-12; triggers in
   // src/game/narration.ts). Lines are the script's words, unchanged.
   'n.hub.first': 'The young dust is alone now. The ridge is still warm. That will have to do.',
-  'n.hub.door': 'High on the cliff, the predator keeps its den. Two vines feed it. Interesting.',
+  'n.hub.door': 'High on the cliff, the predator keeps its den. Two vines feed the den. Interesting.',
   'n.hub.later': 'Home again. The warmth remains. The family does not.',
   'n.r1.first': 'The plains. A dense thicket of fibre, where only the brave or the small may pass.',
   'n.r1.sun': 'A shaft of light. Precious, golden, and slowly cooking anything that lingers.',
@@ -3232,7 +3232,7 @@ export const STRINGS = {
   'n.mat.phase2': 'Unravelling now, she grows smaller. And, alarmingly, quicker.',
   'n.mat.down': 'She lays down her thimble. A test, it seems, and passed. The walls are open to him now.',
   'n.walljump': 'He clings. He leaps. The cliffs, once a wall, are now merely a suggestion.',
-  'n.glimpse': 'There. Behind the far wall. Do not move. It is taking notes.',
+  'n.glimpse': 'There. Behind the far wall. Do not move. Something is taking notes.',
   'n.nest.first': 'A resting place. The young dust gathers himself, one fibre at a time.',
   'n.nest.sweep': 'While he slept, the predator passed. What he left behind is now part of the machine.',
   'n.death.first': 'And so the dust is scattered. Fortunately, dust is famously good at coming back.',
@@ -3258,7 +3258,7 @@ export const STRINGS = {
   'n.seq.mite.setup.3': "A lone mite. Small, slow, and blissfully unaware of the young dust's intentions.",
   'n.seq.mite.tense.1': 'He edges closer. The mite keeps grazing. Patience, here, is everything.',
   'n.seq.mite.tense.2': 'Closer now. One strike will do it. One strike is also all he gets.',
-  'n.seq.mite.tense.3': 'He has seen it. It has not seen him. Not yet.',
+  'n.seq.mite.tense.3': 'He has seen the mite. The mite has not seen him. Not yet.',
   'n.seq.mite.pay.1': 'The strike lands. The mite is gone. On the plains, this is called dinner.',
   'n.seq.mite.pay.2': 'And that is that. The thicket provides, if you ask it sharply.',
   'n.seq.mite.pay.3': 'Gone, in a puff of motes. Somewhere, a smaller mite is quietly relieved.',
@@ -3267,8 +3267,8 @@ export const STRINGS = {
   'n.seq.hairball.setup.3': 'A hairball blocks the path. It did not choose this. It did not choose anything.',
   'n.seq.hairball.tense.1': 'He approaches. The tangle stirs. Hair, it turns out, can hold a grudge.',
   'n.seq.hairball.tense.2': 'Too close to ignore now. The tangle gathers itself to roll.',
-  'n.seq.hairball.tense.3': 'Closer. Every strand of it is paying attention.',
-  'n.seq.hairball.pay.1': 'It comes apart, strand by strand. Even a tangle has its limits.',
+  'n.seq.hairball.tense.3': 'Closer. Every strand of the hairball is paying attention.',
+  'n.seq.hairball.pay.1': 'The hairball comes apart, strand by strand. Even a tangle has its limits.',
   'n.seq.hairball.pay.2': 'Unravelled. Where there was a hairball, now there is merely hair.',
   'n.seq.hairball.pay.3': 'The tangle is undone. The path is his. For now.',
   'n.seq.sun.setup.1': 'A shaft of sunlight. Warm, golden, and quietly dangerous.',
@@ -3286,18 +3286,18 @@ export const STRINGS = {
   'n.seq.fish.setup.1': 'A silverfish, flat against the grain. It was old when the house was new.',
   'n.seq.fish.setup.2': 'Ahead, a flicker of silver. The oldest thing in the room, and it moves as though it knows.',
   'n.seq.fish.setup.3': 'A silverfish patrols the flat. It eats paper, glue and, given the chance, ambitions.',
-  'n.seq.fish.tense.1': 'He closes in. Strike its face and the blow glances off. Its sides are softer.',
+  'n.seq.fish.tense.1': 'He closes in. Strike the silverfish in the face and the blow glances off. The sides are softer.',
   'n.seq.fish.tense.2': 'Closer. The silverfish turns to face him. That is, unfortunately, its best side.',
-  'n.seq.fish.tense.3': 'It has noticed him. It has been noticing things for three hundred million years.',
+  'n.seq.fish.tense.3': 'The silverfish has noticed him. It has been noticing things for three hundred million years.',
   'n.seq.fish.pay.1': 'The silverfish is gone. Three hundred million years, undone by a ball of fluff.',
   'n.seq.fish.pay.2': 'A flash of silver, then none. Even the ancient run out of luck.',
-  'n.seq.fish.pay.3': 'Down it goes. The bookshelf will have to find a new historian.',
+  'n.seq.fish.pay.3': 'Down goes the silverfish. The bookshelf will have to find a new historian.',
   'n.seq.flea.setup.1': 'A static flea crouches in the dry air. Every hair on its legs is storing something unpleasant.',
   'n.seq.flea.setup.2': 'Fleas, here. Small, charged, and unwilling to discuss it.',
   'n.seq.flea.setup.3': 'Ahead, a static flea. It hunts by spark, which is quicker than hunting by chase.',
   'n.seq.flea.tense.1': 'He moves in. The flea tenses. Its orb comes back off the walls. Twice, if lucky.',
   'n.seq.flea.tense.2': 'Close now. The flea is charging. So, in a manner of speaking, is he.',
-  'n.seq.flea.tense.3': 'It has seen him. A flea does not run. It simply goes somewhere else, very quickly.',
+  'n.seq.flea.tense.3': 'The flea has seen him. A flea does not run. It simply goes somewhere else, very quickly.',
   'n.seq.flea.pay.1': 'The flea discharges one last time, into nothing. The air is calmer for it.',
   'n.seq.flea.pay.2': 'Grounded, at last. It was always going to end this way, for something so small and so charged.',
   'n.seq.flea.pay.3': 'And the crackling stops. Somewhere in the toy box, a bear relaxes.',
@@ -3306,9 +3306,9 @@ export const STRINGS = {
   'n.seq.roach.setup.3': 'A roach in the bin. It has outlived three bins, and expects to outlive this one.',
   'n.seq.roach.tense.1': 'He circles. The roach turns with him. Its face is armoured. Its back is not.',
   'n.seq.roach.tense.2': 'Wings lifting. A roach that spreads its wings is not about to fly. It is making a point.',
-  'n.seq.roach.tense.3': 'Close enough to smell it now. That is closer than anyone would choose.',
+  'n.seq.roach.tense.3': 'Close enough to smell the roach now. That is closer than anyone would choose.',
   'n.seq.roach.pay.1': 'The sentinel falls. The rubbish is, for the first time in years, unguarded.',
-  'n.seq.roach.pay.2': 'Down, at last, on its back. Roaches hate that more than anything.',
+  'n.seq.roach.pay.2': 'The roach is down, at last, on its back. Roaches hate that more than anything.',
   'n.seq.roach.pay.3': 'The roach is beaten. It will be furious about this, briefly.',
   'n.seq.prism.setup.1': 'The shard does not fight so much as aim. The sun does the rest.',
   'n.seq.prism.setup.2': 'Watch the light, not the glass. The glass only decides where the light goes.',
@@ -3353,7 +3353,7 @@ export const STRINGS = {
   'n.seq.remnant.tense.2': 'He approaches his own leavings with something like caution. It did not end well here.',
   'n.seq.remnant.tense.3': 'The remnant waits. So, possibly, does whatever put it there.',
   'n.seq.remnant.pay.1': 'Reclaimed. He is reunited with himself, which is more than most can say.',
-  'n.seq.remnant.pay.2': 'Back where it belongs. Thrift, on the plains, is a survival trait.',
+  'n.seq.remnant.pay.2': 'His dust, back where it belongs. Thrift, on the plains, is a survival trait.',
   'n.seq.remnant.pay.3': 'Every mote recovered. Waste not, as no one on the plains has ever said.',
   'n.aside.heal': 'He gathers himself slowly. In the wild, patience is a weapon. So is not getting hit.',
   'n.aside.healcut': 'Interrupted mid-gathering. The plains are not known for their manners.',
@@ -3361,10 +3361,10 @@ export const STRINGS = {
   'n.aside.sun': 'He basks. The light is lovely. The light is also eating him.',
   'n.aside.needle': 'Still armed with nothing but a needle. Remarkable. Possibly foolish. Mostly remarkable.',
   'n.skip': 'He has skipped the matriarch entirely. Biologists will be writing about this for minutes.',
-  'n.mu.intro': 'The den of the predator. It has learned his habits. He has learned nothing. A fair fight.',
-  'n.mu.phase2': 'It hugs the walls now, hunting where he likes to cling. It was always listening.',
-  'n.mu.baited': 'He taught it a lie, and it believed him. Even the apex predator can be wrong.',
-  'n.mu.dock': 'It retreats to drink. Even gods must recharge.',
+  'n.mu.intro': "The predator's den. The machine has learned his habits. He has learned nothing. A fair fight.",
+  'n.mu.phase2': 'The predator hugs the walls now, hunting where he likes to cling. It was always listening.',
+  'n.mu.baited': 'He taught the machine a lie, and the machine believed him. Even the apex predator can be wrong.',
+  'n.mu.dock': 'The predator retreats to drink. Even gods must recharge.',
   'n.r4.first': 'Under the bed, where the light gives up. The dust here have stopped expecting it.',
   // Batch 29: R8 and the missed-jump aside (locked 2026-12-12, session 8); the Warden, the
   // cracks and the Rogue gear (proposals; cloak.first is astonished).
@@ -3379,8 +3379,8 @@ export const STRINGS = {
   'n.cloak.first': 'The blow meets the tissue, and the tissue is not there. Tissue does this. Astonishing.',
   'n.flurry.first': 'Five quick stabs, from behind. Not sporting. Extremely effective.',
   // Batch 30: Mu's phase 3 (Max Suction) and the first clog. Proposals.
-  'n.mu.phase3': 'It stops chasing and simply breathes in. The whole plain leans toward it.',
-  'n.mu.clog': 'He packs himself small and plugs its throat. The predator, for once, has to stop and think.',
+  'n.mu.phase3': 'The machine stops chasing and simply breathes in. The whole plain leans toward it.',
+  'n.mu.clog': "He packs himself small and plugs the predator's throat. The machine, for once, has to stop and think.",
   // Batch 61 (owner, 2026-12-13, decision 153: "place in the narration line"): T2 and T3
   // lines. The six room first-visit lines are the owner's, locked 2026-12-12; the rest are
   // proposals in the locked tone until the owner locks or cuts them.
@@ -3398,7 +3398,7 @@ export const STRINGS = {
   'n.roach.first': 'A roach in full armour. Strike its face and it will not notice. Its back is another matter.',
   'n.death.bug': 'Brought down by a bug. A bug ten times his size, admittedly. Even so. Astonishing.',
   'n.cord.locked': 'The door holds. Deeper roots still feed the den, somewhere out in the far country.',
-  'n.cord.one': 'A root severed, far from the cliff. The den grows a little weaker. It will not say so.',
+  'n.cord.one': 'A root severed, far from the cliff. The den grows weaker. The predator will not say so.',
   'n.cord.all': 'The last root is cut. The predator runs on what it has left. So, frankly, does he.',
   'n.tut.dash': 'In the air, press Jump again. He catches the draft and darts sideways.',
   'n.tut.blink': 'With the copper wire in hand, press Ability. He crackles, and is suddenly higher.',
@@ -3408,7 +3408,7 @@ export const STRINGS = {
   'n.tut.beam': 'Wearing the whole set, with light stored, hold Ability. The lens pours it all out at once.',
   'n.ward.first': 'A spark meets the goggles, and is ignored. He has never looked more like a scientist.',
   'n.skip.duct': 'He rides the warm air straight into the predator\'s den. The front door would have been rude.',
-  'n.mu.phase4': 'It spins, and grit flies out in rings. Between the rings, for an instant, there is a gap.',
+  'n.mu.phase4': 'The hunter spins, and grit flies out in rings. Between rings, for an instant, there is a gap.',
   // Batch 115 (owner 2026-12-14: "if need have platform and narrator to hint how dust attack
   // Mu"): field notes on the giant's blind spots and on riding its dash. Proposals: the owner
   // reads them before they are locked and voiced (browser voice until then).
@@ -3419,17 +3419,17 @@ export const STRINGS = {
   // predator"): outlast field notes (proposals).
   'n.mu.prey.outlast': 'Prey rarely wins by force. It wins by making the hunter spend itself, lunge after lunge.',
   'n.mu.prey.warm': 'Every lunge that closes on empty air costs the hunter. This one is running warm.',
-  // Batch 117a (the Knight's Way, proposal): played once, at the first shield block or brace.
-  // Batch 117d (the Mage's Way, proposal): played once, at the first stall.
-  'n.mu.prey.shock': 'The torpedo ray cannot outswim a shark. It does not need to. One touch, and the hunter stops.',
-  // Batch 117c (the Archer's Way, proposal): played once, when the turret first cooks.
-  'n.mu.prey.sting': 'Honeybees cannot sting a hornet to death. They swarm it, and cook it with their own heat.',
-  // Batch 117b (the Rogue's Way, proposal): played once, at the first choked vent.
-  'n.mu.prey.flank': 'A hunter guards its jaws, not its back. The small ones learn where it breathes.',
-  'n.mu.prey.brace': 'The beetle cannot outrun the shrew. So it sets its shell, and lets the shrew break its teeth.',
+  // Batch 117d (the Mage's Way): played once, at the first stall. (owner 2026-12-14 14:21 approved; 14:27 "go" on the rewrite so every "it" is clear).
+  'n.mu.prey.shock': 'The torpedo ray cannot outswim a shark. The ray need not. One touch, and the hunter stops.',
+  // Batch 117c (the Archer's Way): played once, when the turret first cooks. (owner 2026-12-14 14:21 approved; 14:27 "go" on the rewrite so every "it" is clear).
+  'n.mu.prey.sting': 'Honeybees cannot sting a hornet to death. They swarm the hornet, and cook the hunter with body heat.',
+  // Batch 117b (the Rogue's Way): played once, at the first choked vent. (owner 2026-12-14 14:21 approved; 14:27 "go" on the rewrite so every "it" is clear).
+  'n.mu.prey.flank': 'A hunter guards the jaws, not the back. The small ones learn where the hunter breathes.',
+  // Batch 117a (the Knight's Way): played once, at the first shield block or brace. (owner 2026-12-14 14:21 approved; 14:27 "go" on the rewrite so every "it" is clear).
+  'n.mu.prey.brace': 'The beetle cannot outrun the shrew. The beetle digs in, shell first, and the shrew breaks a tooth.',
   // Batch 121 (owner 2026-12-14 14:09; approved 14:17, voiced Edwin take K): once, when a
-  // shield charge first fails against a cord-fed heavy dash.
-  'n.mu.prey.surge': 'A shell stops teeth, not the current behind them. While the cords feed it, even the beetle jumps.',
+  // shield charge first fails against a cord-fed heavy dash. Reworded 14:27 ("it" made clear; 18-word cap), re-voiced.
+  'n.mu.prey.surge': 'A shell stops teeth, not the current behind. While cords feed the hunter, even the beetle jumps.',
   'n.mu.hint.ride': 'Dust on the floor is swept away. Dust in the air is pushed along, onto the bumper.',
   'n.ast.land': 'He lands. On the floor. Where the floor was. Astonishing.',
   'n.ast.door': 'He presses upward, and a passage opens. As it always has. Remarkable.',
@@ -3604,7 +3604,7 @@ export const STRINGS = {
   'n.f.mites.5': 'The mites do not hate him. They simply cannot think of anything better to do.',
   'n.f.mites.6': 'Another mite. The plains are generous like that.',
   'n.f.hairball.1': 'A hairball. Mostly hair. The rest is best not discussed.',
-  'n.f.hairball.2': 'It rolls, because that is what it is. One cannot blame it. One can avoid it.',
+  'n.f.hairball.2': 'The hairball rolls, because that is what it is. One cannot blame it. One can avoid it.',
   'n.f.hairball.3': 'The tangle gathers itself. It has done this before. So, increasingly, has he.',
   'n.f.hairball.4': 'Hairballs are slow to anger and quick to roll. A poor combination for everyone.',
   'n.f.low.1': 'He is thinner now. Wisps drift from him like thoughts he cannot keep.',
@@ -3630,17 +3630,17 @@ export const STRINGS = {
   'n.f.cling.1': 'He clings to the cliff by sheer static. And grudge. Mostly static.',
   'n.f.cling.2': 'Charged with static, he crackles faintly. The plains find this unsettling.',
   'n.f.mu.1': 'The predator circles. It is learning. He, to his credit, is also learning.',
-  'n.f.mu.2': 'It remembers where he stood. He makes a point of standing elsewhere.',
+  'n.f.mu.2': 'The machine remembers where he stood. He makes a point of standing elsewhere.',
   'n.f.mu.3': 'Heat builds in the machine. Somewhere inside it, something is not happy.',
   'n.f.mu.4': 'Cold order against a warm little mess. An old contest, this.',
-  'n.f.mu.5': 'It has swept a thousand of his kind. It has not swept this one. Yet.',
+  'n.f.mu.5': 'The predator has swept a thousand of his kind. It has not swept this one. Yet.',
   'n.f.mu.6': 'He strikes the great white shell. The predator registers this. Quietly, it seethes.',
   'n.f.mu.7': 'The machine adjusts. So does the dust. Only one of them is enjoying it.',
   'n.f.mu.8': 'Somewhere inside, behind the little window, the family is watching.',
   'n.f.boss.1': 'Size, on the plains, is usually the end of the argument. Usually.',
   'n.f.boss.2': 'He circles. The great tangle circles back. A dance, of sorts. A rough one.',
   'n.f.boss.3': 'Strands fly. Some of them, encouragingly, are not his.',
-  'n.f.boss.4': 'Every blow unravels a little more of it. It does not seem to mind. Yet.',
+  'n.f.boss.4': 'Every blow unravels a little more of the beast. It does not seem to mind. Yet.',
   'n.f.warden.1': 'The larvae move as one, though none of them knows the others are there.',
   'n.f.warden.2': 'One hunts him. The others merely happen to be wherever he runs.',
   'n.f.warden.3': 'The pale ones scatter to the corners. Even a hunt needs a rest.',
