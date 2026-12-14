@@ -2074,25 +2074,33 @@ export class World {
       if (Math.abs(p.x - gl.x) > W.glyphRangePx) continue;
       calls += drawPlate(ctx, str(touch ? gl.touchKey : gl.key), gl.x, gl.y);
     }
+    // Batch 135: the glyphs that follow him stack upward, one plate apart, so two at once
+    // (hurt with Static Cling new, say) never print over each other.
+    let gy = p.y - W.glyphFollowPx;
     // Heavy-attack glyph: after the first full combo, until the first heavy (decision 108).
     if (p.used[5] === 0 && p.finishers > 0 && p.state === PState.Play) {
-      calls += drawPlate(ctx, str(touch ? 'glyph.heavyTouch' : 'glyph.heavy'), p.x, p.y - 76);
+      calls += drawPlate(ctx, str(touch ? 'glyph.heavyTouch' : 'glyph.heavy'), p.x, gy);
+      gy -= W.glyphStackPx;
     }
     // Backflip-shot glyph: with the Lens in hand and a pip, until the first shot.
     if (p.used[4] === 0 && p.weapon === Weapon.Lens && p.pips > 0 && p.state === PState.Play) {
-      calls += drawPlate(ctx, str(touch ? 'glyph.shotTouch' : 'glyph.shot'), p.x, p.y - 58);
+      calls += drawPlate(ctx, str(touch ? 'glyph.shotTouch' : 'glyph.shot'), p.x, gy);
+      gy -= W.glyphStackPx;
     }
     // Loadout glyph: resting at a nest with the panel closed.
     if (p.state === PState.Rest && !this.gear.open) {
-      calls += drawPlate(ctx, str(touch ? 'glyph.loadoutTouch' : 'glyph.loadout'), p.x, p.y - 58);
+      calls += drawPlate(ctx, str(touch ? 'glyph.loadoutTouch' : 'glyph.loadout'), p.x, gy);
+      gy -= W.glyphStackPx;
     }
     // Wall-jump glyph: once Static Cling is owned, until the first wall-jump.
     if (p.cling && p.wallJumps === 0 && p.state === PState.Play && !p.onGround) {
-      calls += drawPlate(ctx, str(touch ? 'glyph.wallTouch' : 'glyph.wall'), p.x, p.y - 58);
+      calls += drawPlate(ctx, str(touch ? 'glyph.wallTouch' : 'glyph.wall'), p.x, gy);
+      gy -= W.glyphStackPx;
     }
     // Heal glyph: once hurt with a heal's worth of Dust, until the first heal.
     if (p.used[2] === 0 && p.hurts > 0 && p.dust >= P.healCost && p.state === PState.Play) {
-      calls += drawPlate(ctx, str(touch ? 'glyph.healTouch' : 'glyph.heal'), p.x, p.y - 58);
+      calls += drawPlate(ctx, str(touch ? 'glyph.healTouch' : 'glyph.heal'), p.x, gy);
+      gy -= W.glyphStackPx;
     }
     return calls;
   }

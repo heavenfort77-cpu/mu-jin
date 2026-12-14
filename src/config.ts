@@ -3205,6 +3205,10 @@ export const CONFIG = {
     colHintPlate: 'rgba(14,11,9,0.72)',
     hintFontPx: 17,
     hintPadPx: 8,
+    // Batch 135: the first glyph that follows the dustball sits this far above him, px; each
+    // more one this much higher (a plate is hintFontPx + hintPadPx tall).
+    glyphFollowPx: 58,
+    glyphStackPx: 29,
     hintCharPx: 9,
     colFade: '#000000',
   },
