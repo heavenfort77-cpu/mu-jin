@@ -25,7 +25,12 @@ const SKILLS: [string, Skill][] = [
 const T0_BUILDS = [Build.Needle, Build.Knight, Build.Lens];
 
 // A T0 kit (wall-jump; no Compress, no Draft Dash; the T0 Knight pieces where worn) against a
-// Mu with `cut` cords cut. One attempt per start; starts 3 steps apart.
+// Mu with `cut` cords cut. One attempt per start. Batch 120a: Mu is deterministic, so starts 3
+// steps apart were near-identical fights (each skill won 0 or 20 of 20). Each start now enters
+// up to START_SPREAD steps later and reacts REACT_SPREAD steps either side of the skill (a
+// player's day), so the wins of 20 are a rate.
+const START_SPREAD = 133;
+const REACT_SPREAD = 3;
 function rush(build: number, sk: Skill, cut: number) {
   let wins = 0;
   let minTell = 99;
@@ -33,8 +38,10 @@ function rush(build: number, sk: Skill, cut: number) {
   for (let v = 0; v < STARTS; v++) {
     const { w, inp } = inMuFight(false, -1, false, cut);
     wearBuild(w, build);
-    for (let i = 0; i < v * 3; i++) step(w, inp, [], 0);
-    muFight3(w, inp, 1500, { react: sk.react, heal: true });
+    const wait = (v * 7) % (START_SPREAD + 1);
+    for (let i = 0; i < wait; i++) step(w, inp, [], 0);
+    const react = Math.max(1, sk.react + ((v * 3) % (REACT_SPREAD * 2 + 1)) - REACT_SPREAD);
+    muFight3(w, inp, 1500, { react, heal: true });
     if (w.mu.overheated) wins++;
     minTell = Math.min(minTell, w.mu.minTellSeen / HZ);
     sentinels += w.mu.sentinels;
