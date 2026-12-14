@@ -326,7 +326,11 @@ export class MuFight {
     } else if (s === MuMove.EdgeTell) {
       if (this.t >= this.edgeTellSteps) this.endTell(MuMove.Edge);
     } else if (s === MuMove.Edge) {
-      if (this.t >= this.edgeSteps) this.go(MuMove.Idle);
+      if (this.t >= this.edgeSteps) {
+        // Batch 116d (outlast): a brush up the wall that never touched him strains the motor.
+        if (U.outlastOn && !this.moveHit) this.strain(U.missHeat * U.strainMoveK);
+        this.go(MuMove.Idle);
+      }
     } else if (s === MuMove.Dock) {
       if (this.drive(room.dockX, U.driveSpeed * this.pace)) {
         if (this.t >= this.dockStay) {
@@ -341,7 +345,11 @@ export class MuFight {
         this.gulp = false;
         this.gulps++;
         this.go(MuMove.Bump);
-      } else if (this.t >= this.suckSteps) this.go(MuMove.Bump);
+      } else if (this.t >= this.suckSteps) {
+        // Batch 116d (outlast): full suction that caught nothing strains the motor.
+        if (U.outlastOn) this.strain(U.missHeat * U.strainMoveK);
+        this.go(MuMove.Bump);
+      }
     } else if (s === MuMove.SpotTell) {
       if (this.t >= this.spotTellSteps) this.endTell(MuMove.Spot);
     } else if (s === MuMove.Spot) {
@@ -377,6 +385,7 @@ export class MuFight {
     if (this.phase >= this.suckPhase && this.moves % U.suckEvery === 1) {
       this.dir = p.x > this.x ? 1 : -1;
       this.sucks++;
+      this.moveHit = false;
       this.line = 'mu.maxSuction';
       this.go(MuMove.SuckTell);
       return;
@@ -386,6 +395,7 @@ export class MuFight {
       const m = this.edgeSide > 0 ? this.yMapR : this.yMapL;
       this.edgeY = m.hottest(room.floorY);
       this.edges++;
+      this.moveHit = false;
       this.line = 'mu.edge';
       this.go(MuMove.EdgeDrive);
       return;
@@ -394,6 +404,8 @@ export class MuFight {
     const far = Math.abs(p.x - this.x) - C.muW / 2 > U.suckRangePx * 2 || p.y < room.floorY - C.muH;
     if (far && this.moves % 2 === 0) {
       this.dir = p.x > this.x ? 1 : -1;
+      // Batch 116d: a flick's miss is judged on its own grit, not the last move's.
+      this.moveHit = false;
       this.go(MuMove.FlickTell);
       return;
     }
@@ -407,6 +419,7 @@ export class MuFight {
       if (p.y < room.floorY - C.lipH - 10) {
         this.dashes--;
         this.dir = side;
+        this.moveHit = false;
         this.go(MuMove.FlickTell);
         return;
       }

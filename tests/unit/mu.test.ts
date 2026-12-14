@@ -228,8 +228,10 @@ describe('Mu at the wall (batch 32)', () => {
     }
   });
   // Batch 115: at the giant Mu's size a dustball at the wall fits in the pocket under its
-  // bumper lip (it was squeezed up onto the 52 px body's top before).
-  it("Mu's body at the wall never shoves him past the wall: he keeps to the pocket under its lip", () => {
+  // bumper lip (it was squeezed up onto the 52 px body's top before). Batch 116 (owner
+  // 2026-12-14, no permanent safe spot): the pocket is no longer safe. Mu backs off from a
+  // dustball level with it at a lane end, and its next dash sweeps the floor under its lip.
+  it("Mu at the wall never shoves him past it; it backs off, and a dash sweeps the pocket under its lip", () => {
     const { w, inp } = inFight();
     const mu = w.mu;
     const p = w.player;
@@ -245,10 +247,69 @@ describe('Mu at the wall (batch 32)', () => {
     }
     expect(p.y).toBe(R7.floorY);
     expect(p.hurts).toBe(hurts);
-    // In the pocket a dash toward the wall cannot touch him.
+    // Level with Mu at the lane end, its next move is a back-off dash away from him (never a
+    // flick he cannot dodge between the wall and the body).
+    const backs = mu.backOffs;
+    mu.t = 9999;
+    for (let i = 0; i < 600 && mu.state === MuMove.Idle; i++) step(w, inp);
+    expect(mu.state).toBe(MuMove.DashTell);
+    expect(mu.backOffs).toBe(backs + 1);
+    expect(mu.target).toBeLessThan(mu.x);
+    // A dash toward the wall sweeps the pocket under its front lip.
     mu.state = MuMove.Dash;
     mu.dir = 1;
+    mu.x = laneMax(R7);
+    p.place(R7_RIGHT - hw - 2, R7.floorY);
+    expect(mu.contact(p, R7.floorY)).toBe(mu.dashW);
+    // Standing on the lip is riding it, not a hit.
+    p.place(mu.x + half + 8, R7.floorY - CONFIG.coldOpen.lipH);
     expect(mu.contact(p, R7.floorY)).toBe(0);
-    expect(p.hurts).toBe(hurts);
+  });
+});
+
+// Batch 116 (owner 2026-12-14, "outlast"): Mu heats itself by working. Every aimed move that
+// ends without touching him strains the motor; a back-off or a move that touched him does not.
+describe('Mu outlast: missed moves strain the motor (batch 116)', () => {
+  function endMove(state: number, hit: boolean, backing = false) {
+    const { w, inp } = inFight();
+    const mu = w.mu;
+    mu.x = laneMax(R7);
+    mu.px = mu.x;
+    mu.target = mu.x;
+    w.player.place(GATE + 200, R7.floorY);
+    mu.state = state;
+    mu.backing = backing;
+    mu.moveHit = hit;
+    mu.t = 1e6;
+    const s0 = mu.strainHeat;
+    step(w, inp);
+    return mu.strainHeat - s0;
+  }
+  it('a missed aimed dash, Edge brush or Max Suction strains it; a back-off or a hit does not', () => {
+    expect(endMove(MuMove.Dash, false)).toBe(U.missHeat);
+    expect(endMove(MuMove.Dash, false, true)).toBe(0);
+    expect(endMove(MuMove.Dash, true)).toBe(0);
+    expect(endMove(MuMove.Edge, false)).toBe(U.missHeat * U.strainMoveK);
+    expect(endMove(MuMove.Edge, true)).toBe(0);
+    expect(endMove(MuMove.Suck, false)).toBe(U.missHeat * U.strainMoveK);
+    expect(U.strainMoveK).toBeGreaterThan(0);
+    // Switches: strainMoveK 0 stops the Edge and Suction strain; outlastOn off stops all of it.
+    const u = U as unknown as { strainMoveK: number; outlastOn: boolean };
+    const k = u.strainMoveK;
+    u.strainMoveK = 0;
+    try {
+      expect(endMove(MuMove.Edge, false)).toBe(0);
+      expect(endMove(MuMove.Suck, false)).toBe(0);
+      expect(endMove(MuMove.Dash, false)).toBe(U.missHeat);
+    } finally {
+      u.strainMoveK = k;
+    }
+    u.outlastOn = false;
+    try {
+      expect(endMove(MuMove.Dash, false)).toBe(0);
+      expect(endMove(MuMove.Suck, false)).toBe(0);
+    } finally {
+      u.outlastOn = true;
+    }
   });
 });

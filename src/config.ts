@@ -1206,6 +1206,10 @@ export const CONFIG = {
     outlastOn: true,
     missHeat: 3,
     flickMissK: 0.5,
+    // Batch 116d (outlast, every aimed move): an Edge brush or a Max Suction that ends without
+    // touching him strains the motor too, by missHeat x this (it worked and caught nothing).
+    // 0 switches it off.
+    strainMoveK: 1,
     // Batch 116: how far Mu backs off from a dustball pinned at a lane end before dashing back,
     // px (proposal).
     backOffPx: 420,
