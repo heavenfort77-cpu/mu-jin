@@ -1155,9 +1155,9 @@ export const CONFIG = {
     heatPerHit: 1.2,
     turretK: 2,
     // Heat per phase (the full bar is this times the phases), and venting, per s.
-    // Batch 118 (owner guard 2026-12-14: every build about 5 minutes; decision 24): 90, the Mix
-    // wins four phases in 295 s (50: 142 s).
-    heatPerPhase: 90,
+    // Batch 118b (owner 2026-12-14 12:58: "a 5 min boss fight is too long", lower for all): 50,
+    // the Mix wins four phases in 142 s (90 gave 295 s; 56 cost the Archer bot two deaths).
+    heatPerPhase: 50,
     ventPerS: 0.25,
     // A swallowed mite vents this much (decision 60; the phase floor holds).
     miteVent: 6,
@@ -1489,8 +1489,8 @@ export const CONFIG = {
     muBlockCoolS: 3,
     // Heat per blocked dash (bots, Knight 3 phases: 6 won in 50 s; 2 with the cooldown below
     // gives 202-215 s, against 254 s jumping every dash). Batch 118 (decision 24, pure within
-    // 1.25x of the best mix): 6 with a 3 s cooldown at Heat per phase 90, four phases 276-300 s
-    // against the Mix 295 s (4: novice 396 s).
+    // 1.25x of the best mix): 6 with a 3 s cooldown; at Heat per phase 50 four phases
+    // 148-169 s against the Mix 142 s.
     muBlockHeat: 6,
     // Heat per braced Max Suction.
     muBraceHeat: 6,
@@ -1557,8 +1557,7 @@ export const CONFIG = {
     // needle-hits of Heat (a little, from range), and a Focus beam across Mu's turret cooks it: muCookPerS Heat a second for
     // muCookS (a new beam restarts it). Switch; values are proposals tuned by bots.
     muOn: true,
-    // Batch 118 (decision 24): 0.3; at Heat per phase 90 four phases 324 s against the Mix 295 s
-    // (0.1 at the old 50: 216 s against 142 s).
+    // Batch 118 (decision 24): 0.3; four phases 158-159 s against the Mix 142 s (0.1: 216 s).
     muBoltHits: 0.3,
     muCookS: 4,
     muCookPerS: 1.5,
