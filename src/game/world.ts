@@ -1271,6 +1271,8 @@ export class World {
         p.onGround = false;
       }
     } else if (w > 0) {
+      // Batch 121: a shield charge into a heavy dash it could not stop (the prey line's cue).
+      if (!blockable && p.weapon === Weapon.Shield && p.dashT > 0 && p.slashFacing === -mu.dir) mu.shieldBreaks++;
       p.hurt(w, mu.x);
       mu.noteHit();
     }

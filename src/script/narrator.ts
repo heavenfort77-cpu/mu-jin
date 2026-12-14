@@ -98,6 +98,7 @@ export const SCRIPT: readonly ScriptLine[] = [
   { trigger: 'mu.strain.3misses', key: 'n.mu.prey.outlast', speaker: 'narrator' },
   { trigger: 'mu.strain.halfphase', key: 'n.mu.prey.warm', speaker: 'narrator' },
   { trigger: 'mu.shield.firstblock', key: 'n.mu.prey.brace', speaker: 'narrator' },
+  { trigger: 'mu.shield.firstbreak', key: 'n.mu.prey.surge', speaker: 'narrator' },
   { trigger: 'mu.grille.firsthit', key: 'n.mu.prey.flank', speaker: 'narrator' },
   { trigger: 'mu.turret.firstcook', key: 'n.mu.prey.sting', speaker: 'narrator' },
   { trigger: 'mu.arc.firststall', key: 'n.mu.prey.shock', speaker: 'narrator' },

@@ -66,6 +66,8 @@ export const NL = {
   MuPreySting: 104,
   // Batch 117d: the Mage's Way.
   MuPreyShock: 105,
+  // Batch 121: a shield charge that a cord-fed heavy dash went through.
+  MuPreySurge: 106,
 } as const;
 
 export const LINES: readonly NLine[] = [
@@ -175,6 +177,7 @@ export const LINES: readonly NLine[] = [
   line('n.mu.prey.flank'),
   line('n.mu.prey.sting'),
   line('n.mu.prey.shock'),
+  line('n.mu.prey.surge'),
 ];
 
 // Documentary sequences (decision 146): setup, tension, payoff, tied to play. Three variants
@@ -846,6 +849,7 @@ export class Narration {
     if (m.on && m.grilleHits > 0) this.mark(NL.MuPreyFlank);
     if (m.on && m.cooks > 0) this.mark(NL.MuPreySting);
     if (m.on && m.stalls > 0) this.mark(NL.MuPreyShock);
+    if (m.on && m.shieldBreaks > 0) this.mark(NL.MuPreySurge);
     if (m.clogs > this.muClogs && this.muClogs === 0) this.mark(NL.MuClog);
     this.muClogs = m.clogs;
     this.muPhase = m.phase;

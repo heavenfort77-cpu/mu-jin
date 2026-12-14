@@ -1198,6 +1198,17 @@ export const CONFIG = {
     // Contact: only the dash hurts (4w, it has a tell); otherwise Mu's body shoves him aside
     // without damage (no tell, so no hit: fairness rule). Standing on its top is safe.
     dashWisps: 4,
+    // Batch 121 (owner 2026-12-14 14:09: "both", the heavy-dash cue): while cords feed a heavy
+    // dash (cordHeavyAt or more uncut) its tell and the dash crackle with sparks along Mu's
+    // front bumper (the floor spark trap's frames): the shield will not hold. Switch.
+    surgeOn: true,
+    // Spark flicker, frames per second (two frames).
+    surgeHz: 12,
+    // Spark centres along the bumper, px in from its front tip (each spark 36 px wide).
+    surgeXs: [20, 92, 164, 236],
+    // The sparks' band on the bumper: its top above the floor, and its height, px.
+    surgeTopPx: 72,
+    surgeH: 40,
     // Batch 115 (studio proposal, owner can overrule): a dustball in the air in front of a
     // dashing Mu is carried on the air it pushes, then rides its bumper lip, instead of being
     // hit (dust is not swept from the air). On the floor in front of it he is hit as before.
@@ -3415,6 +3426,9 @@ export const STRINGS = {
   // Batch 117b (the Rogue's Way, proposal): played once, at the first choked vent.
   'n.mu.prey.flank': 'A hunter guards its jaws, not its back. The small ones learn where it breathes.',
   'n.mu.prey.brace': 'The beetle cannot outrun the shrew. So it sets its shell, and lets the shrew break its teeth.',
+  // Batch 121 (owner 2026-12-14 14:09, proposal): once, when a shield charge first fails
+  // against a cord-fed heavy dash.
+  'n.mu.prey.surge': 'A shell stops teeth, not the current behind them. While the cords feed it, even the beetle jumps.',
   'n.mu.hint.ride': 'Dust on the floor is swept away. Dust in the air is pushed along, onto the bumper.',
   'n.ast.land': 'He lands. On the floor. Where the floor was. Astonishing.',
   'n.ast.door': 'He presses upward, and a passage opens. As it always has. Remarkable.',

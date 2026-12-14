@@ -66,6 +66,8 @@ export class MuLook {
   choked = false;
   // Batch 117c: the turret cooked by a Focus beam (a hot band at its foot).
   cooking = false;
+  // Batch 121: a cord-fed heavy dash's sparks on the front face (0 none, 1 or 2 the frame).
+  surge = 0;
 }
 
 // Batch 117b: the approved art's vent grille slat v while choked (CONFIG.rogue.muVentU, in
@@ -145,6 +147,20 @@ export function drawMuBody(ctx: CanvasRenderingContext2D, x: number, floorY: num
     }
     calls += R.muVentU[5]!;
   }
+  if (k.surge > 0) {
+    // Batch 121: the heavy dash's sparks along the front bumper (box shapes: zig-zag bars).
+    const U = CONFIG.mu;
+    ctx.fillStyle = CONFIG.traps.colSpark;
+    const tip = bx + face * (C.muW / 2 + C.lipW);
+    const y = floorY - U.surgeTopPx;
+    for (let i = 0; i < U.surgeXs.length; i++) {
+      const sx = tip - face * U.surgeXs[i]!;
+      const j = (i + k.surge) & 1 ? 6 : -6;
+      ctx.fillRect(sx - 3 + j, y, 6, U.surgeH / 2);
+      ctx.fillRect(sx - 3 - j, y + U.surgeH / 2, 6, U.surgeH / 2);
+    }
+    calls += U.surgeXs.length * 2;
+  }
   ctx.fillStyle = k.lensRed ? C.colLensTell : C.colLens;
   ctx.beginPath();
   ctx.arc(lensX, lensY, C.lensR, 0, Math.PI * 2);
@@ -198,6 +214,15 @@ function drawMuFx(ctx: CanvasRenderingContext2D, a: FeltArt, bx: number, top: nu
     for (let v = 0; v < R.muVentU[5]!; v++) {
       ventSlat(bx, top, face, v, slat);
       calls += a.drawKitBox(ctx, Kit.MuIntakeGlow, slat[0]!, slat[1]!, slat[2]!, slat[3]!);
+    }
+  }
+  if (k.surge > 0) {
+    // Batch 121: the heavy dash's sparks along the front bumper, in the spark trap's two frames.
+    const U = CONFIG.mu;
+    const tip = bx + face * (C.muW / 2 + C.lipW);
+    for (let i = 0; i < U.surgeXs.length; i++) {
+      const sx = tip - face * U.surgeXs[i]!;
+      calls += a.drawKitBox(ctx, ((i + k.surge) & 1) === 0 ? Kit.SparkA : Kit.SparkB, sx - 18, floorY - U.surgeTopPx, 36, U.surgeH);
     }
   }
   if (k.slit) calls += a.drawKitBox(ctx, Kit.MuSlit, bx + face * C.turretOffPx + k.slitOff - T.muSlitW / 2, top - C.turretH * 0.7 - 1, T.muSlitW, C.turretH * 0.3 + 2);

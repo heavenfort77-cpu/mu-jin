@@ -153,6 +153,8 @@ export class MuFight {
   clogs = 0;
   // Batch 117a: dashes blocked and suctions braced by a shield charge.
   shieldBlocks = 0;
+  // Batch 121: shield charges a cord-fed heavy dash went through (the prey line's cue).
+  shieldBreaks = 0;
   // Batch 117d: stalls by a chain arc; steps until the next stall can land; stalled now.
   stalls = 0;
   stallCoolT = 0;
@@ -176,6 +178,14 @@ export class MuFight {
   anyTell(): boolean {
     const s = this.state;
     return this.on && (s === MuMove.DashTell || s === MuMove.FlickTell || s === MuMove.EdgeTell || s === MuMove.SuckTell || s === MuMove.SpotTell || this.spotFlare());
+  }
+
+  // Batch 121: the heavy dash's sparks (0 none, else the frame 1 or 2): a cord-fed dash's tell
+  // and the dash itself, never a light one.
+  surgeFrame(): number {
+    const s = this.state;
+    if (!U.surgeOn || !this.on || this.dashW <= U.dashWisps || (s !== MuMove.DashTell && s !== MuMove.Dash)) return 0;
+    return 1 + (Math.floor((this.t / HZ) * U.surgeHz) & 1);
   }
 
   // In a Spot Clean, the brushes flare before each later ring (that ring's tell).
@@ -933,6 +943,7 @@ export class MuFight {
     k.hot = s === MuMove.Overheat ? 1 : 0;
     k.choked = this.ventStopT > 0;
     k.cooking = this.cookT > 0;
+    k.surge = this.surgeFrame();
     const x = this.px + (this.x - this.px) * alpha;
     calls += drawMuBody(ctx, x, room.floorY, k);
     // Batch 110: felt grit, bristle and air in the same places when the kit is baked.

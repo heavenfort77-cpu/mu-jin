@@ -5,6 +5,7 @@ import { Gain } from '../../src/game/gains';
 import { laneMax, laneMin, MuMove } from '../../src/game/muFight';
 import { Weapon } from '../../src/game/player';
 import { R7 } from '../../src/game/rooms';
+import { NL } from '../../src/game/narration';
 import { World } from '../../src/game/world';
 
 // Batch 117a (owner 2026-12-14: each Way heats Mu its own way; the Knight anchors): a shield
@@ -13,11 +14,13 @@ const KN = CONFIG.knight;
 const C = CONFIG.coldOpen;
 const HZ = CONFIG.loop.stepHz;
 
-function inFight() {
+// cut: power cords cut (4, the full game; 0, the rush: a heavy dash).
+function inFight(cut = 4) {
   const w = new World();
   w.gains.fill(0);
   w.gear.setMask(0);
-  for (const g of [Gain.Shield, Gain.CordR4, Gain.CordR6, Gain.CordR9, Gain.CordR12]) w.gains[g] = 1;
+  w.gains[Gain.Shield] = 1;
+  for (const g of [Gain.CordR4, Gain.CordR6, Gain.CordR9, Gain.CordR12].slice(0, cut)) w.gains[g] = 1;
   w.applyGains();
   w.applyLoadout();
   w.enterAtNest(R7.id);
@@ -32,8 +35,8 @@ function inFight() {
 
 // Mu mid-move at the lane's middle, facing left toward him; he is charging (Shield in hand)
 // with the given facing, just inside the reach of its front.
-function meet(state: number, facing: number, weapon: number = Weapon.Shield) {
-  const { w, inp } = inFight();
+function meet(state: number, facing: number, weapon: number = Weapon.Shield, cut = 4) {
+  const { w, inp } = inFight(cut);
   const mu = w.mu;
   const p = w.player;
   mu.x = (laneMin(R7) + laneMax(R7)) / 2;
@@ -89,6 +92,39 @@ describe('the Knight against Mu (batch 117a)', () => {
       expect(r.blocks).toBe(0);
     } finally {
       k.muBlockOn = true;
+    }
+  });
+  // Batch 121 (owner 2026-12-14 14:09, "both"): the heavy-dash cue, a look and a line.
+  it('a cord-fed heavy dash goes through the shield: a hit, no block, and the prey line once', () => {
+    const r = meet(MuMove.Dash, 1, Weapon.Shield, 0);
+    expect(r.mu.dashW).toBeGreaterThan(CONFIG.mu.dashWisps);
+    expect(r.hurt).toBe(1);
+    expect(r.blocks).toBe(0);
+    expect(r.mu.shieldBreaks).toBe(1);
+    r.w.step(new Input());
+    const n = r.w.narration;
+    expect(n.pendingAt[NL.MuPreySurge]! >= 0 || n.said[NL.MuPreySurge] === 1).toBe(true);
+    // A light dash (the full game) is blocked and breaks nothing.
+    const f = meet(MuMove.Dash, 1);
+    expect(f.blocks).toBe(1);
+    expect(f.mu.shieldBreaks).toBe(0);
+    // Back to the charge facing away: a hit, but no break (the shield was not set).
+    expect(meet(MuMove.Dash, -1, Weapon.Shield, 0).mu.shieldBreaks).toBe(0);
+  });
+  it('a heavy dash sparks through its tell and the dash; a light dash and other moves never', () => {
+    for (const [cut, heavy] of [[0, true], [4, false]] as const) {
+      const { w } = inFight(cut);
+      const mu = w.mu;
+      for (const st of [MuMove.DashTell, MuMove.Dash, MuMove.Idle, MuMove.SuckTell, MuMove.EdgeTell]) {
+        mu.state = st;
+        let seen = 0;
+        for (let t = 0; t < HZ; t++) {
+          mu.t = t;
+          seen |= mu.surgeFrame();
+        }
+        const want = heavy && (st === MuMove.DashTell || st === MuMove.Dash) ? 3 : 0;
+        expect(seen, `cut ${cut} state ${st}`).toBe(want);
+      }
     }
   });
 });
