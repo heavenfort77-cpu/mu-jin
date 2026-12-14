@@ -84,7 +84,7 @@ This game uses generative AI:
 
 Mu-jin is playable in the browser, on desktop and on phones in landscape.
 
-The last changes before release (from the diff of 2ee4547 to this build):
+The last changes before release (from the diff of 2ee4547 to 451eb85):
 
 - A logo and a title screen. The game now opens on a felt "V" with the dustball dropping into
   it, then a title in the dust's own view: a carpet forest, a sunbeam and Mu filling half the
@@ -93,6 +93,13 @@ The last changes before release (from the diff of 2ee4547 to this build):
   Prism's warm sunspot and the roach's wings all push air, and a drifting dustball rides it.
 - Hint plates that follow the dustball now stack instead of printing over each other, which
   happened when two were due at once (hurt with the wall-jump still new, for example).
+- Subtitles now sit inside the black bars at the top and bottom of the screen, sized to the
+  screen, so they no longer cover the play area on phones.
+- Jump and drift are taught before you need them: a narrator line for the first jump, the
+  drift lesson as you arrive in the bedroom, and a "Hold Jump in the air" plate while you are
+  airborne until your first drift.
+- Easier hazards: the floor vent pulls from less far away and sits further from the hanging
+  fibre wall, the sparking wires reach less high, and one hazard strip is narrower.
 - The release zip is now tested the way itch serves it: unzipped, played through every room
   and into Mu's fight, then again with a music file and a voice clip blocked.
 
