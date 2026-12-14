@@ -150,4 +150,28 @@ describe("the Lens Archer's pieces (batch 44)", () => {
     expect([w.player.beams, w.player.pips]).toEqual([1, 1]);
     expect(w.player.x).toBeLessThan(x0);
   });
+  it('batch 123: with the 5 pieces and a pip, a Compress fold or unfold (Down + Ability) is neither a backflip nor a beam', () => {
+    const { w, inp } = archer(EMPTY, [ITEM_GOGGLES, ITEM_SPOON, ITEM_GLOWSTAR, ITEM_FOIL], 300);
+    w.gains[Gain.Compress] = 1;
+    w.applyGains();
+    expect(w.player.archerFull).toBe(true);
+    w.player.pips = 3;
+    for (let i = 0; i < 5; i++) bstep(w, inp);
+    const x0 = w.player.x;
+    // A tap folds (as the bot and a player fold before Max Suction).
+    bstep(w, inp, [A.Down, A.Ability]);
+    expect(w.player.compressed).toBe(true);
+    for (let i = 0; i < 20; i++) bstep(w, inp, [A.Down]);
+    // A fold held past the beam's hold time.
+    bstep(w, inp);
+    bstep(w, inp, [A.Ability]);
+    expect(w.player.compressed).toBe(false);
+    for (let i = 0; i < Math.round(AR.beamHoldS * HZ) + 4; i++) bstep(w, inp, [A.Ability]);
+    for (let i = 0; i < 20; i++) bstep(w, inp);
+    expect([w.player.beams, w.player.flips, w.player.pips]).toEqual([0, 0, 3]);
+    expect(w.player.x).toBe(x0);
+    // The Lens's own press still works after it.
+    for (let i = 0; i < Math.round(AR.beamHoldS * HZ) + 2; i++) bstep(w, inp, [A.Ability]);
+    expect([w.player.beams, w.player.pips]).toEqual([1, 2]);
+  });
 });

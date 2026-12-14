@@ -135,6 +135,9 @@ export class Player {
   beams = 0;
   wards = 0;
   private beamHoldT = 0;
+  // Batch 123: the Ability hold in progress began as a press Compress did not use (a fold or
+  // an unfold is not the start of a Focus beam, a backflip or a chain arc).
+  private abilityOwn = false;
   drifts = 0;
   // Static Cling (batch 13): owned; the wall side touched this step (-1, 0, 1); clinging
   // (sliding down it); push-away steps left after a wall-jump and its direction.
@@ -265,6 +268,7 @@ export class Player {
     this.safeY = y;
     this.wallJumpT = 0;
     this.clinging = false;
+    this.abilityOwn = false;
     this.dashT = 0;
     this.airDashT = 0;
     this.airDashSpent = false;
@@ -357,6 +361,8 @@ export class Player {
     this.stepCharge(input, free);
     // Down + Ability is Compress once owned; a pellet's Ability (or Jump) unfolds it.
     const compressIn = this.stepCompress(input, free, room);
+    if (input.pressed[A.Ability]) this.abilityOwn = !compressIn;
+    else if (input.held[A.Ability] === 0) this.abilityOwn = false;
     // With all 5 Archer pieces the backflip waits for a short release (stepBeam), so a hold
     // can become the Focus beam.
     if (!compressIn && free && input.pressed[A.Ability] && this.weapon === Weapon.Lens && !this.archerFull && this.pips > 0 && this.slashCool === 0) this.backflip();
@@ -766,7 +772,7 @@ export class Player {
   // Chain arc (the Mage signature, all 5 pieces): Ability held arcHoldS with the Wire and a
   // full Static meter spends it; the world picks the targets (arcPending).
   private stepArc(input: Input, free: boolean): void {
-    if (this.weapon !== Weapon.Wire || !this.mageFull || input.held[A.Ability] === 0 || !free) {
+    if (this.weapon !== Weapon.Wire || !this.mageFull || input.held[A.Ability] === 0 || !free || !this.abilityOwn) {
       this.arcHoldT = 0;
       return;
     }
@@ -789,6 +795,10 @@ export class Player {
     }
     if (input.held[A.Ability] === 0) {
       if (this.beamHoldT > 0 && this.beamHoldT < this.beamHoldSteps && this.pips > 0 && this.slashCool === 0) this.backflip();
+      this.beamHoldT = 0;
+      return;
+    }
+    if (!this.abilityOwn) {
       this.beamHoldT = 0;
       return;
     }

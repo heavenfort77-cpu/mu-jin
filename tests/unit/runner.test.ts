@@ -58,6 +58,8 @@ describe.skipIf(!process.env.RUNNER)('runner search (batch 53)', () => {
           block: STRAT0.block,
           blockPx: STRAT0.blockPx,
           bracePx: STRAT0.bracePx,
+          climb: STRAT0.climb,
+          farm: STRAT0.farm,
         };
         tried.push({ st, tune: play(b, st, TUNE, 0, 3) });
       }

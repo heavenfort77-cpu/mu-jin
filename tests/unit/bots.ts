@@ -67,6 +67,8 @@ export function wearBuild(w: World, b: number): void {
   if (b === Build.Archer) for (const i of [ITEM_GOGGLES, ITEM_SPOON, ITEM_GLOWSTAR, ITEM_FOIL]) w.gear.autoWear(i);
   const wp = b === Build.Knight ? Weapon.Shield : b === Build.Needle ? Weapon.Needle : b === Build.Lens || b === Build.Archer ? Weapon.Lens : b === Build.Mage ? Weapon.Wire : Weapon.Pin;
   w.player.weapon = wp;
+  // Batch 123: a Lens build owns the Lens (its pips regrow: the Archer's Glow-star, sunbeams).
+  if (b === Build.Lens || b === Build.Archer) w.arena.lensOwned = true;
   w.applyLoadout();
 }
 
@@ -293,8 +295,16 @@ export interface Strat {
   block: number;
   blockPx: number;
   bracePx: number;
+  // Batch 123 (bot gaps): 1 climbs to Mu's deck and works the turret (2x Heat; the Archer's
+  // beam cooks it, the Mage arcs from there): a wall-jump climb of the wall on his side of Mu
+  // (the gate, or the table leg under its rail), then a drift onto the deck once it is in
+  // reach. 0 is the bot as it was.
+  climb: number;
+  // Batch 123: 1 lets the Mage farm Static on the wall on his side (cling slides fill it) when
+  // the meter is not full and Mu is not in reach.
+  farm: number;
 }
-export const STRAT0: Strat = { dashJumpPx: 230, closePx: 30, slashGap: 20, mobGap: 20, roachGap: 14, keepPx: 140, healWisps: 10, healFarPx: 320, lensRange: 200, roachExtra: 40, mites: 1, block: 1, blockPx: 120, bracePx: 60 };
+export const STRAT0: Strat = { dashJumpPx: 230, closePx: 30, slashGap: 20, mobGap: 20, roachGap: 14, keepPx: 140, healWisps: 10, healFarPx: 320, lensRange: 200, roachExtra: 40, mites: 1, block: 1, blockPx: 120, bracePx: 60, climb: 0, farm: 0 };
 // The batch 16 fight bot plus Max Suction: in front of a suction tell or pull it folds into
 // a pellet when close and runs when far, and unfolds once the pull ends. With a reaction
 // delay it notices the suction tell only `react` steps after it starts.
@@ -327,6 +337,31 @@ const GRIT_DODGE = 24;
 const GRIT_ROOM = 120;
 const ON_TOP_PX = 120;
 
+// Batch 123, the turret climb. Perch heights on each wall, px above the floor (the leg's rail
+// at CONFIG.mu.highPx caps its climb); drift fall per step and run speed give the reach of a
+// launch; land this far inside the deck's ends, px; stand this far from the turret's middle,
+// toward Mu's middle, px; give up a perch after this long, s, and wait this long before the
+// next climb, s.
+const PERCH_GATE = 400;
+const PERCH_LEG = 262;
+const DECK_IN = 60;
+const TURRET_STAND = CO.turretHalfW + 14;
+const PERCH_MAX_S = 6;
+const CLIMB_REST_S = 3;
+// On the deck a flick's three bits spread about 80 px either side of where he stood (a long,
+// slow arc): dodge this many steps toward the brush.
+const DECK_DODGE = 40;
+// The deck's half-width (between the lid's rounded ends), px.
+const DECK_HALF = CO.muW / 2 - CONFIG.mu.cornerPx;
+// Climb state: 0 on the floor, 1 on a wall (climbing or perched), 2 drifting to the deck,
+// 3 on the deck, 4 on a ledge (a cable or the rail) waiting for the deck, 5 drifting off the
+// deck before a Spot Clean. Counts for the sweeps (reset by each muFight3).
+export const climbStats = { climbs: 0, launches: 0, decks: 0, deckSteps: 0, wallSteps: 0, farms: 0, bails: 0 };
+function reachPx(p: World['player'], h: number): number {
+  const fall = p.balloon ? P.driftFall * CONFIG.mage.balloonFallK : P.driftFall;
+  return Math.max(0, ((h - CO.muH - 8) / fall) * P.runSpeed);
+}
+
 function ringNear(w: World, x: number): number {
   const r = w.mu.ringX;
   let best = 1e9;
@@ -348,6 +383,19 @@ export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT, s
   let gritT = 0;
   let dodgeT = 0;
   let dodgeDir = 1;
+  // Batch 123: the climb (see climbStats).
+  let cl = 0;
+  let clT = 0;
+  let clRest = 0;
+  let clWall = 0;
+  let farming = false;
+  // Steps since Mu's latest flick left the brush (grit from one flick can still fly when the
+  // next leaves, so the grit count alone misses the second).
+  let flickT = 999;
+  let flicksSeen = w.mu.flicks;
+  climbStats.climbs = climbStats.launches = climbStats.decks = climbStats.deckSteps = climbStats.wallSteps = climbStats.farms = climbStats.bails = 0;
+  // The beam count when a Focus beam hold began (the hold ends when it fires).
+  let beamsAt = w.player.beams;
   const noDash = w.gains[Gain.Dash] !== 1;
   const noFold = w.gains[Gain.Compress] !== 1;
   for (t = 0; t < HZ * maxS && w.mu.on && w.player.deaths === 0; t++) {
@@ -405,6 +453,157 @@ export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT, s
       continue;
     }
     wallDir = 0;
+    gritT = mu.grit.count > 0 ? gritT + 1 : 0;
+    if (mu.flicks !== flicksSeen) {
+      flicksSeen = mu.flicks;
+      flickT = 0;
+    } else if (flickT < 999) flickT++;
+    // Batch 123: the turret climb and the Mage's Static farm (st.climb, st.farm).
+    if (st.climb === 1 || st.farm === 1) {
+      const deckTop = R7.floorY - CO.muH;
+      const onDeck = p.onGround && Math.abs(p.y - deckTop) < 1 && ad < CO.muW / 2 + P.bodyHalfW;
+      const h = R7.floorY - p.y;
+      const deckL = mu.x - DECK_HALF + DECK_IN;
+      const deckR = mu.x + DECK_HALF - DECK_IN;
+      const wallL = GATE + CONFIG.eliteArena.gateW;
+      const wantFarm = st.farm === 1 && p.mageFull && p.weapon === Weapon.Wire && p.static < CONFIG.stat.max;
+      if (clRest > 0) clRest--;
+      if (cl === 3 && !onDeck) {
+        cl = p.onGround ? 0 : 2;
+        if (cl === 0) clRest = Math.round(CLIMB_REST_S * HZ);
+      }
+      if (cl === 2 && p.onGround) {
+        if (onDeck) {
+          cl = 3;
+          climbStats.decks++;
+        } else if (h > CO.muH + 20) {
+          // A ledge (a cable or the rail): wait there for the deck.
+          cl = 4;
+          clT = 0;
+        } else {
+          cl = 0;
+          clRest = Math.round(CLIMB_REST_S * HZ);
+        }
+      }
+      if (cl === 4 && !p.onGround) cl = 2;
+      if (cl === 5 && p.onGround) {
+        cl = 0;
+        clRest = Math.round(CLIMB_REST_S * HZ);
+      }
+      const dashAtMe = (mu.state === MuMove.DashTell || mu.state === MuMove.Dash) && Math.sign(-dx) === mu.dir && ad - CO.muW / 2 < st.dashJumpPx + 160;
+      const punish = open && ad < CO.muW / 2 + st.closePx + 60;
+      const farNow = ad - CO.muW / 2 > 300 || mu.state === MuMove.Dock;
+      if (cl === 0 && clRest === 0 && p.onGround && !p.compressed && ring === 0 && !sucking && !spotSeen && rd >= 1e9 && !dashAtMe && !punish && (st.climb === 1 || (wantFarm && farNow))) {
+        cl = 1;
+        clT = 0;
+        clWall = p.x < mu.x ? -1 : 1;
+        farming = st.climb !== 1;
+        if (farming) climbStats.farms++;
+        else climbStats.climbs++;
+      }
+      // Caught on the floor by a dash on the way to the wall: the floor bot's answer.
+      if (cl === 1 && p.onGround && dashAtMe) cl = 0;
+      if (cl >= 1) {
+        const near = clWall < 0 ? wallL + P.bodyHalfW : R7_RIGHT - P.bodyHalfW;
+        const edgeHere = (mu.state === MuMove.EdgeDrive || mu.state === MuMove.EdgeTell || mu.state === MuMove.Edge) && mu.edgeSide === clWall;
+        if (cl === 1) {
+          clT++;
+          if (!p.onGround) climbStats.wallSteps++;
+          const perch = clWall < 0 ? PERCH_GATE : PERCH_LEG;
+          const reach = reachPx(p, h);
+          const inReach = clWall < 0 ? deckL <= near + reach && deckR >= near + 40 : deckR >= near - reach && deckL <= near - 40;
+          const canLaunch = !farming && !wantFarm && p.wallSide === clWall && h > CO.muH + 20 && inReach && mu.state !== MuMove.Dash && mu.state !== MuMove.EdgeDrive && mu.state !== MuMove.Overheat;
+          if (edgeHere || (farming && (p.static >= CONFIG.stat.max || !wantFarm)) || clT > Math.round(PERCH_MAX_S * HZ)) {
+            // Let go: away from the wall, down to the floor.
+            mx = -clWall;
+            cl = 0;
+            clRest = Math.round(CLIMB_REST_S * HZ);
+          } else if (canLaunch) {
+            mx = -clWall;
+            if (inp.held[A.Jump] === 0) {
+              held.push(A.Jump);
+              cl = 2;
+              climbStats.launches++;
+            }
+          } else {
+            mx = clWall;
+            const off = Math.abs(near - p.x);
+            if (p.onGround) {
+              if (off < WALL_JUMP_PX && inp.held[A.Jump] === 0) held.push(A.Jump);
+            } else if (p.vy < 0 && inp.held[A.Jump] === 1) held.push(A.Jump);
+            else if (p.wallSide !== 0 && inp.held[A.Jump] === 0 && (h < perch || flickT === sk.react)) held.push(A.Jump);
+          }
+        } else if (cl === 2) {
+          // Drifting to the deck; over it, Jump let go so he drops onto it (a slow drift over
+          // the deck is a target: the Balloon's drift once hung the Mage there under flicks).
+          const over = p.x >= deckL && p.x <= deckR;
+          if (!p.onGround && !over) held.push(A.Jump);
+          if (p.airDashT === 0 && p.wallJumpT === 0) mx = p.x < deckL ? 1 : p.x > deckR ? -1 : 0;
+        } else if (cl === 5) {
+          // Off the deck before a Spot Clean (its spinning top throws him): drift past its end.
+          if (!p.onGround) held.push(A.Jump);
+          mx = p.x < mu.x ? -1 : 1;
+        } else if (cl === 4) {
+          // On a ledge: step off toward Mu's middle once the deck is under or close.
+          clT++;
+          if (Math.abs(p.x - mu.x) < DECK_HALF + 120 || clT > Math.round(PERCH_MAX_S * HZ)) mx = mu.x > p.x ? 1 : -1;
+        } else {
+          // On the deck: by the turret, facing it; dodge a flick toward the brush.
+          climbStats.deckSteps++;
+          const tx = mu.x + mu.dir * CO.turretOffPx;
+          const standX = tx - mu.dir * TURRET_STAND;
+          const spotSeen3 = (mu.state === MuMove.SpotTell && mu.t >= sk.react) || mu.state === MuMove.Spot;
+          if (spotSeen3) {
+            held.push(A.Jump);
+            mx = p.x < mu.x ? -1 : 1;
+            cl = 5;
+            climbStats.bails++;
+            step(w, inp, held, mx);
+            continue;
+          }
+          if (flickT === sk.react) {
+            dodgeT = DECK_DODGE;
+            // Toward the brush: the grit flies over him and comes down behind (running with it,
+            // its fall catches him).
+            dodgeDir = mu.dir;
+          }
+          const atEnd = Math.abs(p.x + dodgeDir * P.runSpeed - mu.x) > DECK_HALF - P.bodyHalfW;
+          if (p.weapon === Weapon.Lens && p.archerFull && inp.held[A.Ability] === 1 && p.pips > 0 && beamsAt === p.beams) {
+            // A Focus beam being held: held to the end (let go early, it is the backflip shot).
+            held.push(A.Ability);
+            p.facing = mu.dir;
+          } else if (dodgeT > 0) {
+            dodgeT--;
+            mx = atEnd ? 0 : dodgeDir;
+          } else if (mu.grit.count > 0 && Math.abs(p.x - standX) > 8) {
+            // Grit still in the air (a long flick comes down late): back to the turret after it.
+            mx = 0;
+          } else if (Math.abs(p.x - standX) > 8) mx = standX > p.x ? 1 : -1;
+          else {
+            p.facing = mu.dir;
+            const calm = mu.grit.count === 0 && mu.state !== MuMove.FlickTell && dodgeT === 0;
+            if (p.weapon === Weapon.Lens && p.archerFull && p.pips > 0 && calm && mu.state !== MuMove.Overheat) {
+              held.push(A.Ability);
+              beamsAt = p.beams;
+            }
+            else if (p.mageFull && p.weapon === Weapon.Wire && p.static >= CONFIG.stat.max && mu.state !== MuMove.Dock && mu.state !== MuMove.Overheat) held.push(A.Ability);
+            else if (t - last > st.slashGap) {
+              held.push(A.Slash);
+              last = t;
+            }
+          }
+          if (sk.heal && p.wisps <= st.healWisps && p.dust >= P.healCost && mu.grit.count === 0 && mu.state !== MuMove.FlickTell && dodgeT === 0) {
+            held.length = 0;
+            held.push(A.Heal);
+            mx = 0;
+          }
+        }
+        if (cl >= 1) {
+          step(w, inp, held, mx);
+          continue;
+        }
+      }
+    }
     if (ring === 0 && leaving && ad < CO.muW / 2 + leavePx(sk.react) && p.onGround && !p.compressed) {
       held.push(A.Jump);
       ring = 4;
@@ -510,7 +709,6 @@ export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT, s
       if (p.x < wallL + END_KEEP && mx <= 0) mx = 1;
       else if (p.x > R7_RIGHT - END_KEEP && mx >= 0) mx = -1;
     }
-    gritT = mu.grit.count > 0 ? gritT + 1 : 0;
     if (gritT === sk.react + 1 && ring === 0) {
       dodgeT = GRIT_DODGE;
       const away = p.x < mu.x ? -1 : 1;
