@@ -1200,6 +1200,9 @@ export const CONFIG = {
     // dashing Mu is carried on the air it pushes, then rides its bumper lip, instead of being
     // hit (dust is not swept from the air). On the floor in front of it he is hit as before.
     rideOn: true,
+    // Batch 116: how far Mu backs off from a dustball pinned at a lane end before dashing back,
+    // px (proposal).
+    backOffPx: 420,
     // Batch 115, R7 at three screens: the table leg is the arena's right wall (Mu docks against
     // it; a wall-jump climb to its rail); its width, px; the height of the rail and the hanging
     // cables above the floor, px; the lid's rounded end radius (not standable), px.

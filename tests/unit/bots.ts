@@ -288,7 +288,7 @@ export interface Strat {
   // Slash mites in reach (0: ignore them; they are the only Dust, and swallowed ones cool Mu).
   mites: number;
 }
-export const STRAT0: Strat = { dashJumpPx: 135, closePx: 30, slashGap: 20, mobGap: 20, roachGap: 14, keepPx: 140, healWisps: 10, healFarPx: 320, lensRange: 200, roachExtra: 40, mites: 1 };
+export const STRAT0: Strat = { dashJumpPx: 230, closePx: 30, slashGap: 20, mobGap: 20, roachGap: 14, keepPx: 140, healWisps: 10, healFarPx: 320, lensRange: 200, roachExtra: 40, mites: 1 };
 // The batch 16 fight bot plus Max Suction: in front of a suction tell or pull it folds into
 // a pellet when close and runs when far, and unfolds once the pull ends. With a reaction
 // delay it notices the suction tell only `react` steps after it starts.
@@ -311,6 +311,11 @@ const ROACH_KEEP = CONFIG.roach.halfW + CONFIG.roach.slamPx + 40;
 const WALL_JUMP_PX = 70;
 // Batch 115: jump this many steps before a close dash's tell ends.
 const DASH_LEAD = 8;
+// Batch 116 (Hollow Knight-style bot): keep this far off a lane end on the floor, px; a grit
+// dodge runs this many steps, toward the side with at least this much floor, px.
+const END_KEEP = 110;
+const GRIT_DODGE = 24;
+const GRIT_ROOM = 120;
 const ON_TOP_PX = 120;
 
 function ringNear(w: World, x: number): number {
@@ -331,6 +336,9 @@ export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT, s
   let ring = 0;
   let ringSeen = 0;
   let wallDir = 0;
+  let gritT = 0;
+  let dodgeT = 0;
+  let dodgeDir = 1;
   const noDash = w.gains[Gain.Dash] !== 1;
   const noFold = w.gains[Gain.Compress] !== 1;
   for (t = 0; t < HZ * maxS && w.mu.on && w.player.deaths === 0; t++) {
@@ -469,6 +477,24 @@ export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT, s
     } else if (ad < CO.muW / 2 + st.keepPx) {
       mx = -toward;
       if (p.x < GATE + 70 || p.x > R7_RIGHT - 40) mx = toward;
+    }
+    // Batch 116 (Hollow Knight-style): never camp a lane end (Mu's dash and flick reach it);
+    // grit seen in the air `react` steps after it leaves the brush: step out of its landing.
+    const wallL = GATE + CONFIG.eliteArena.gateW;
+    if (p.onGround && ring === 0 && !sucking && !open) {
+      if (p.x < wallL + END_KEEP && mx <= 0) mx = 1;
+      else if (p.x > R7_RIGHT - END_KEEP && mx >= 0) mx = -1;
+    }
+    gritT = mu.grit.count > 0 ? gritT + 1 : 0;
+    if (gritT === sk.react + 1 && ring === 0) {
+      dodgeT = GRIT_DODGE;
+      const away = p.x < mu.x ? -1 : 1;
+      const room = away < 0 ? p.x - wallL : R7_RIGHT - p.x;
+      dodgeDir = room > GRIT_ROOM ? away : -away;
+    }
+    if (dodgeT > 0 && ring === 0 && !sucking) {
+      dodgeT--;
+      mx = dodgeDir;
     }
     // Batch 115: hold Jump in front of a dash coming at him (carried on its air onto the lip).
     const riding = (mu.state === MuMove.Dash || mu.state === MuMove.DashTell) && Math.sign(-dx) === mu.dir;

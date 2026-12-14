@@ -99,6 +99,8 @@ export class MuFight {
   // rings thrown, ring hits; the rings' fronts (x, NaN when gone; left then right per ring).
   spotPhase = 99;
   spots = 0;
+  // Batch 116: dashes away from a dustball pinned at a lane end.
+  backOffs = 0;
   rings = 0;
   ringHits = 0;
   readonly ringX = new Float32Array(U.spotWaves * 2);
@@ -387,13 +389,24 @@ export class MuFight {
       return;
     }
     this.aim(room, p);
-    // Batch 116: a dash to where it already stands moves nothing (a camper past its lane end or
-    // right above it): it flicks grit at him instead.
+    // Batch 116: a dash to where it already stands moves nothing. A dustball up high (a cable,
+    // the rail, its own deck) gets a grit flick; one level with it at a lane end (pinned by the
+    // gate or the leg, where a flick could not be dodged) sees it back off with a dash away
+    // from him, so the next dash comes at him from range (rideable, and it sweeps the pocket).
     if (Math.abs(this.target - this.x) < U.binPx) {
-      this.dashes--;
-      this.dir = p.x > this.x ? 1 : -1;
-      this.go(MuMove.FlickTell);
-      return;
+      const side = p.x > this.x ? 1 : -1;
+      if (p.y < room.floorY - C.lipH - 10) {
+        this.dashes--;
+        this.dir = side;
+        this.go(MuMove.FlickTell);
+        return;
+      }
+      const t = this.x - side * U.backOffPx;
+      const min = laneMin(room);
+      const max = laneMax(room);
+      this.target = t < min ? min : t > max ? max : t;
+      this.dir = this.target >= this.x ? 1 : -1;
+      this.backOffs++;
     }
     this.go(MuMove.DashTell);
   }
@@ -555,6 +568,8 @@ export class MuFight {
     if (cy + P.coreR < top) return 0;
     if (this.state !== MuMove.Dash) return 0;
     if (this.carrying(p, floorY)) return 0;
+    // Batch 116: standing on a bumper lip is riding it, as on the deck (no hit).
+    if (this.onLip(p, floorY)) return 0;
     if (U.dashFrontOnly && (p.x - this.x) * this.dir < 0) return 0;
     return this.dashW;
   }
