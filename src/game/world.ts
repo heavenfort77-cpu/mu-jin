@@ -378,9 +378,12 @@ export class World {
       return;
     }
     if (p.state === PState.Rest) this.restInput(input);
+    this.airSrc = 0;
     p.bowLift = this.inBow() || this.inBossAir();
     if (p.onGround) this.standY = p.y;
+    const rides = p.bowRides;
     p.step(input, this.room);
+    if (this.airSrc > 0 && p.bowRides > rides) this.bossRides[this.airSrc]!++;
     if (p.slamLanded && p.landSolid >= 0) this.slamWeb(p.landSolid);
     if (p.state === PState.Hazard && p.stateT >= p.hazardSteps) p.finishHazard();
     if (p.state === PState.Dead && p.stateT >= p.deathSteps) this.startFade(this.nestRoom, this.nestRoom.nestX, true);
@@ -1021,14 +1024,25 @@ export class World {
     if (WD.airOn && this.warden.fightOn && cy > fy - WD.airTopPx) {
       const m = this.warden.members[0]!;
       const blowing = m.state === WState.Live || (m.state === WState.Recover && m.t < WD.airS * HZ);
-      if (blowing && Math.abs(p.x - (m.x + m.dir * (WD.slamNearPx + WD.slamFarPx) / 2)) < WD.airPx) return true;
+      if (blowing && Math.abs(p.x - (m.x + m.dir * (WD.slamNearPx + WD.slamFarPx) / 2)) < WD.airPx) {
+        this.airSrc = 1;
+        return true;
+      }
     }
     const PR = CONFIG.prism;
     const pr = this.prism;
-    if (PR.airOn && pr.fightOn && pr.state === PMove.Sweep && cy > fy - PR.airTopPx && Math.abs(p.x - pr.spotX) < PR.spotW / 2 + PR.airPx) return true;
+    if (PR.airOn && pr.fightOn && pr.state === PMove.Sweep && cy > fy - PR.airTopPx && Math.abs(p.x - pr.spotX) < PR.spotW / 2 + PR.airPx) {
+      this.airSrc = 2;
+      return true;
+    }
     if (CONFIG.roach.airOn) {
       const a = this.roaches.pool.active;
-      for (let i = 0; i < this.roaches.pool.count; i++) if (this.roaches.gustAt(a[i]!, p.x, p.y) !== 0) return true;
+      for (let i = 0; i < this.roaches.pool.count; i++) {
+        if (this.roaches.gustAt(a[i]!, p.x, p.y) !== 0) {
+          this.airSrc = 3;
+          return true;
+        }
+      }
     }
     return false;
   }
@@ -1077,6 +1091,10 @@ export class World {
 
   // Batch 132: the height of the surface he last stood on (the strand tug's platform test).
   private standY = 0;
+  // Batch 133: rides on boss air, by source (1 Warden, 2 Prism, 3 Roach; 0 unused), for the
+  // narrator's ride hints. airSrc is the source inBossAir found this step.
+  readonly bossRides = new Uint16Array(4);
+  private airSrc = 0;
 
   // Batch 116: x of the nearest awake boss hairball (Elite or Matriarch), or NaN.
   private bossHairX(): number {

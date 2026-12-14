@@ -1999,6 +1999,30 @@
   "spoken": "His own leavings, still warm. In the wild, nothing is wasted. Except, occasionally, this.",
   "take": "K"
  },
+ "n.ride.prism": {
+  "pitch_spread_st": 3.38,
+  "seconds": 5.78,
+  "seed": 4,
+  "sig": "cc6c7472fbed",
+  "spoken": "Where the light lands, the desk warms, and warm air climbs. So does dust that holds its drift.",
+  "take": "K"
+ },
+ "n.ride.roach": {
+  "pitch_spread_st": 3.06,
+  "seconds": 4.87,
+  "seed": 3,
+  "sig": "31ea95c70c6a",
+  "spoken": "The roach beats its wings to drive intruders off. Drifting dust is not driven, but lifted.",
+  "take": "K"
+ },
+ "n.ride.warden": {
+  "pitch_spread_st": 3.96,
+  "seconds": 5.21,
+  "seed": 4,
+  "sig": "aef40934d25d",
+  "spoken": "When the slat falls, the air must go somewhere. Dust that keeps its drift goes with the air.",
+  "take": "K"
+ },
  "n.roach.first": {
   "pitch_spread_st": 3.03,
   "seconds": 5.23,

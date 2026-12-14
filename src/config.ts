@@ -3278,6 +3278,10 @@ export const STRINGS = {
   'n.death.wall.2': 'A note to the editor: we have filmed this death several times. Could we cut to the spiders?',
   'n.death.wall.3': 'I asked the crew about changing subjects. Apparently the dust has a contract.',
   'n.death.wall.4': 'We could film the vacuum instead. The vacuum, at least, finishes what it starts.',
+  // Batch 133: the three ride hints (owner 2026-12-14 21:40 "you can do the 4"); each 'it' names its thing.
+  'n.ride.warden': 'When the slat falls, the air must go somewhere. Dust that keeps its drift goes with the air.',
+  'n.ride.prism': 'Where the light lands, the desk warms, and warm air climbs. So does dust that holds its drift.',
+  'n.ride.roach': 'The roach beats its wings to drive intruders off. Drifting dust is not driven, but lifted.',
   'n.remnant.near': 'His own leavings, still warm. In the wild, nothing is wasted. Except, occasionally, this.',
   'n.remnant.broken': 'Reclaimed. A rare moment of thrift on the plains.',
   'n.remnant.lost': 'Gone. The plains keep what the plains are given.',

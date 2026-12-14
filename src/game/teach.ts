@@ -14,6 +14,10 @@ export const TEACH: Readonly<Record<string, readonly StringKey[]>> = {
   'mu.Dock': ['n.mu.dock', 'n.mu.hint.dock', 'n.mu.prey.crown'],
   'mu.Clog': ['n.mu.clog'],
   'mu.FlickTell': ['n.mu.hint.flick'],
+  // Batch 133: riding a boss's air (the air rule, batch 132).
+  'air.warden': ['n.ride.warden'],
+  'air.prism': ['n.ride.prism'],
+  'air.roach': ['n.ride.roach'],
   // Player skills.
   'player.startSlash': ['n.tut.slash', 'n.tut.combo'],
   'player.stepCharge': ['n.tut.heavy'],

@@ -77,6 +77,8 @@ export const NL = {
   MuHintBuck: 112, MuHintNeedle: 113,
   // Batch 131: the fourth wall, in place of the repeat death line (in this order, once each).
   Wall1: 114, Wall2: 115, Wall3: 116, Wall4: 117,
+  // Batch 133 (owner 2026-12-14 21:40 "you can do the 4"): the first ride on each boss's air.
+  RideWarden: 118, RidePrism: 119, RideRoach: 120,
 } as const;
 
 export const LINES: readonly NLine[] = [
@@ -198,6 +200,9 @@ export const LINES: readonly NLine[] = [
   line('n.death.wall.2'),
   line('n.death.wall.3'),
   line('n.death.wall.4'),
+  line('n.ride.warden'),
+  line('n.ride.prism'),
+  line('n.ride.roach'),
 ];
 
 // Documentary sequences (decision 146): setup, tension, payoff, tied to play. Three variants
@@ -908,6 +913,10 @@ export class Narration {
     // Batch 130: after the first buck off the deck; once per fight at phase 2, when he fights
     // with the needle and no Way's pieces (checked once, on the phase change).
     if (m.on && m.deckBucks > 0) this.mark(NL.MuHintBuck);
+    // Batch 133: once each, after the first ride on the Warden's, Prism's or a Roach's air.
+    if (w.bossRides[1]! > 0) this.mark(NL.RideWarden);
+    if (w.bossRides[2]! > 0) this.mark(NL.RidePrism);
+    if (w.bossRides[3]! > 0) this.mark(NL.RideRoach);
     if (!m.on) this.muPhaseSeen = 0;
     else if (m.phase >= 2 && this.muPhaseSeen < 2) {
       this.muPhaseSeen = m.phase;

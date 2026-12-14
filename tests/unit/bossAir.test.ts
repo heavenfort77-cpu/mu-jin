@@ -9,6 +9,7 @@ import { RState } from '../../src/game/roach';
 import { R1, R4, R6, R6_ARENA_X, R8, type RoomDef } from '../../src/game/rooms';
 import { WState } from '../../src/game/warden';
 import { World } from '../../src/game/world';
+import { NL } from '../../src/game/narration';
 import { inR4, step, walkIn } from './bots';
 
 // Batch 132 air rule (owner 2026-12-14 11:25: "a giant roll pushes air ahead of it, so jump
@@ -39,7 +40,7 @@ function newTops(room: RoomDef, n: number): number[] {
 // move's air), then toward the platform's middle once his feet clear its top. setup runs
 // before each step (to keep a boss move going). Returns the highest his feet got above the
 // floor and whether he came to rest on the platform.
-function rideOnto(w: World, inp: Input, plat: number, follow: number, setup: (t: number) => void): { top: number; on: boolean } {
+function rideOnto(w: World, inp: Input, plat: number, follow: number, setup: (t: number) => void): { top: number; on: boolean; w: World } {
   const p = w.player;
   const s = w.room.solids;
   const k = plat * 4;
@@ -54,9 +55,9 @@ function rideOnto(w: World, inp: Input, plat: number, follow: number, setup: (t:
     step(w, inp, [A.Jump], mx);
     top = Math.max(top, w.room.floorY - p.y);
     if (p.state === PState.Dead) break;
-    if (t > 4 && p.onGround) return { top, on: Math.abs(p.y - py) < 2 && Math.abs(p.x - px) < s[k + 2]! / 2 };
+    if (t > 4 && p.onGround) return { top, on: Math.abs(p.y - py) < 2 && Math.abs(p.x - px) < s[k + 2]! / 2, w };
   }
-  return { top, on: false };
+  return { top, on: false, w };
 }
 
 function warden(on: boolean, plat = R4.solids.length / 4 - 1) {
@@ -153,8 +154,10 @@ function roach(on: boolean) {
     step(w, inp, [A.Jump], 0);
     top = Math.max(top, R8.floorY - w.player.y);
   }
+  lastRoach = w;
   return top;
 }
+let lastRoach: World | null = null;
 
 describe('air rule for the Warden, Prism and Roach (batch 132)', () => {
   const jump = 100;
@@ -186,5 +189,25 @@ describe('air rule for the Warden, Prism and Roach (batch 132)', () => {
     expect(roach(true)).toBeGreaterThan(CONFIG.roach.gustH);
     expect(roach(false)).toBeLessThan(jump);
   });
-});
 
+  // Batch 133: the narrator's ride hint is marked after the first ride on each boss's air,
+  // and only for that boss; with the air off there is no ride and no hint.
+  it('a ride on each boss air counts for that boss and marks its narrator hint', () => {
+    const pend = (w: World, i: number) => w.narration.pendingAt[i]! >= 0 || w.narration.said[i] === 1;
+    const wd = warden(true).w;
+    expect(wd.bossRides[1]).toBeGreaterThan(0);
+    expect([wd.bossRides[2], wd.bossRides[3]]).toEqual([0, 0]);
+    expect(pend(wd, NL.RideWarden)).toBe(true);
+    expect(pend(wd, NL.RidePrism) || pend(wd, NL.RideRoach)).toBe(false);
+    const pw = prism(true, R6.solids.length / 4 - 1).w;
+    expect(pw.bossRides[2]).toBeGreaterThan(0);
+    expect(pend(pw, NL.RidePrism)).toBe(true);
+    expect(pend(pw, NL.RideWarden)).toBe(false);
+    roach(true);
+    expect(lastRoach!.bossRides[3]).toBeGreaterThan(0);
+    expect(pend(lastRoach!, NL.RideRoach)).toBe(true);
+    const off = warden(false).w;
+    expect(off.bossRides[1]).toBe(0);
+    expect(pend(off, NL.RideWarden)).toBe(false);
+  });
+});
