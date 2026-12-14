@@ -6,6 +6,7 @@ import { Gain } from '../../src/game/gains';
 import { Cause, PState } from '../../src/game/player';
 import { HUB } from '../../src/game/rooms';
 import { World } from '../../src/game/world';
+import { NL } from '../../src/game/narration';
 
 // Batch 131 (owner 2026-12-14 16:18): when the dustball keeps dying without a new gain, the
 // narrator breaks the fourth wall: n.death.wall.1-4 in order, once each, at 3, 5, 7 and 9
@@ -80,7 +81,8 @@ describe('fourth-wall lines (batch 131)', () => {
     // the rest repeat lines at most).
     const deathLines = said.filter((s) => s.key.startsWith('n.death.')).length;
     expect(deathLines).toBeLessThanOrEqual(12);
-    expect(w.narration.said[w.narration.said.length - 1]).toBe(1);
+    // Batch 133 added lines after Wall4: index it by name, not as the last line.
+    expect(w.narration.said[NL.Wall4]).toBe(1);
   });
 
   it('a new gain starts the count again', () => {

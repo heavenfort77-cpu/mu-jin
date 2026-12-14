@@ -2594,3 +2594,27 @@ jump, wall-jump, drift). Gaps found and filled (presets are proposals in CONFIG.
   hinted); drafts in HANDOFF-session28 for the owner to approve before voicing.
   / proof: unit 569 pass, 0 fail, 2 skipped; banned words, typecheck, hotcheck, build, single
   file (461.6 kB), secret scan PASS (7 of 7 ran).
+
+## Session 29 (2026-12-14), batches 133-136: release build
+Owner 21:40: "you can do the 4, no fresh player except me. gemini music. add in a logo at the
+start of a stylish V in tune with the game theme and a splashart menu ... create the zip,
+screenshot, cover page, itch page." Read as: the three ride-hint drafts approved; the owner is
+the only fresh-player tester; music credited as Gemini.
+- 133: ride hints n.ride.warden / prism / roach (NL 118-120), once each after the first ride
+  on that boss's air (World.bossRides by source, set where inBossAir finds the air). Wording:
+  the drafts trimmed to the 18-word cap and the it-rule ("goes with the air"; "So does dust
+  that holds its drift"; "Drifting dust is not driven, but lifted"). Voiced, Edwin take K
+  (376 of 376 clips). bossAir.test: ride counted for its boss only, hint marked; mutation
+  (Warden hint unmarked) fails it. fourthWall.test indexed Wall4 by name (lines now follow it).
+- 134: src/core/intro.ts, CONFIG.intro (switches on, logoOn): felt V logo (3.4 s, tap or
+  Enter skips) then the splash (carpet forest, sunbeam, the hero dustball, Mu filling the
+  right with its eye pulsing, title) under a see-through "Tap to begin" card. Baked once,
+  per frame only drawImage, motes and the eye (hot-checked). ?scene= harness keeps the plain
+  card. intro.spec (e2e): mutation (splash not closed) fails it.
+- 135: cause: release screenshots showed "Hold J" over "Jump against a wall" (follow glyphs
+  all at p.y - 58 or - 76) / removed by: follow glyphs stack, CONFIG.world.glyphFollowPx 58,
+  glyphStackPx 29 / proof: glyphStack.test fails on the old code, passes now.
+  scripts/release-check.mjs: unzips mu-jin.zip, serves it from /html/<id>/ like itch, plays
+  logo, splash, tap, cold open, all 12 rooms and Mu's fight; again with music/thicket.mp3 and
+  narrator/n.open.home.mp3 blocked.
+- 136: docs/STORE.md (page settings, text, credits, AI disclosure, devlog).
