@@ -2481,3 +2481,26 @@ jump, wall-jump, drift). Gaps found and filled (presets are proposals in CONFIG.
   32 kbps (4.4-5.4 s each). 367 of 367 narrator lines voiced; none uses the browser voice.
   / proof: unit 541 pass, 9 known fail; banned words, typecheck, hotcheck, build, single
   file (458.5 kB), secret scan PASS; 367 mp3 in dist.
+
+## Batch 128: strategy search per Way and one re-baseline of the sweeps (2026-12-14, session 28)
+- Tool: tests/unit/waySearch.test.ts (WAYSEARCH=1, PHASES=3|4): per Way and skill, 33 knob sets
+  x climb x farm, 8 tuning starts, top 3 plus STRAT0 on 20 fresh starts, picked by fight time
+  per win. Logs kept in session scratch (waysearch_128.log, waysearch3_128.log).
+- Plans (bots.ts WAY_STRAT four phases, WAY_STRAT3 three phases). Four phases: every Way
+  climbs except Rogue and Mix at average and novice (tuned floor, 106 s). The Mage's farm
+  never wins. Three phases: Knight climbs; Needle-only, Rogue, Mix stay on the floor.
+- Found, not fixed: in the three-phase fight (no dash) Mu parks and flicks at the deck's
+  front end, where the bot's dodge toward the brush is blocked (atEnd -> mx 0); the climb
+  plans then die in 23 s. Variants measured over 36 cells x 5 starts (wins / hits / deaths):
+  as is 130 / 958 / 50; step off the end 106 / 1850 / 69; run back 86 / 1632 / 92; bail
+  after a hit 118 / 1793 / 57. Kept as is; per-fight plans route round it.
+- Floor grit dodge (session 26 item 2): old and new trigger dodged the same flicks (2, 4, 7, 2
+  in four ranged floor fights; melee floor bots met 0 flicks). No cause; no change.
+- Re-baseline: t2sweep Mu 4p 5/5 for all 18 cells; t1sweep Mu 3p won on try 1 for all 12.
+  New check: t2sweep band (decision 24), pure Ways within 1.25x the Mix's mean at each skill
+  (mutation: BAND 0.9 fails on knight expert 0.96x, novice 1.02x).
+- Band now (mean s ratio to Mix, expert / average / novice): Knight 0.95 / 0.74 / 1.02,
+  Rogue 1.00 / 1.00 / 1.00 (the 1.27x is gone), Mage 0.67 / 0.51 / 0.55, Archer 0.93 /
+  0.71 / 0.73, Needle-only 1.49 / 1.24 / 1.15.
+  / proof: unit 550 pass, 1 known fail (tells cold-open); banned words, typecheck, hotcheck,
+  build, single file (458.5 kB), secret scan PASS (7 of 7 ran).

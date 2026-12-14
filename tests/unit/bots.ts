@@ -305,6 +305,87 @@ export interface Strat {
   farm: number;
 }
 export const STRAT0: Strat = { dashJumpPx: 230, closePx: 30, slashGap: 20, mobGap: 20, roachGap: 14, keepPx: 140, healWisps: 10, healFarPx: 320, lensRange: 200, roachExtra: 40, mites: 1, block: 1, blockPx: 120, bracePx: 60, climb: 0, farm: 0 };
+// Batch 128: each Way's plan for the Mu fight, per skill (expert, average, novice), from the
+// strategy search (tests/unit/waySearch.test.ts: 33 knob sets x climb x farm, 8 tuning starts,
+// then 20 fresh starts; picked by fight time per win, the floor plan STRAT0 included). Indexed
+// by Build. The sweeps play these, so they measure a player who tuned a plan for that fight.
+// WAY_STRAT: the four-phase fight, all cords cut (t2sweep).
+export const WAY_STRAT: readonly (readonly [Strat, Strat, Strat])[] = [
+  // needle-only
+  [
+    { dashJumpPx: 208, closePx: 11, slashGap: 22, mobGap: 17, roachGap: 14, keepPx: 108, healWisps: 7, healFarPx: 499, lensRange: 149, roachExtra: 40, mites: 1, block: 1, blockPx: 120, bracePx: 60, climb: 1, farm: 0 },
+    { dashJumpPx: 199, closePx: 72, slashGap: 20, mobGap: 19, roachGap: 14, keepPx: 205, healWisps: 8, healFarPx: 355, lensRange: 302, roachExtra: 40, mites: 1, block: 1, blockPx: 120, bracePx: 60, climb: 1, farm: 0 },
+    { dashJumpPx: 315, closePx: 71, slashGap: 21, mobGap: 16, roachGap: 14, keepPx: 114, healWisps: 5, healFarPx: 375, lensRange: 308, roachExtra: 40, mites: 0, block: 1, blockPx: 120, bracePx: 60, climb: 1, farm: 0 },
+  ],
+  // knight
+  [
+    { dashJumpPx: 255, closePx: 12, slashGap: 14, mobGap: 24, roachGap: 14, keepPx: 126, healWisps: 5, healFarPx: 362, lensRange: 215, roachExtra: 40, mites: 1, block: 1, blockPx: 120, bracePx: 60, climb: 1, farm: 0 },
+    { dashJumpPx: 286, closePx: 18, slashGap: 15, mobGap: 22, roachGap: 14, keepPx: 238, healWisps: 12, healFarPx: 499, lensRange: 291, roachExtra: 40, mites: 1, block: 1, blockPx: 120, bracePx: 60, climb: 1, farm: 0 },
+    { dashJumpPx: 255, closePx: 12, slashGap: 14, mobGap: 24, roachGap: 14, keepPx: 126, healWisps: 5, healFarPx: 362, lensRange: 215, roachExtra: 40, mites: 1, block: 1, blockPx: 120, bracePx: 60, climb: 1, farm: 0 },
+  ],
+  // rogue
+  [
+    { dashJumpPx: 320, closePx: 27, slashGap: 16, mobGap: 18, roachGap: 14, keepPx: 179, healWisps: 9, healFarPx: 390, lensRange: 150, roachExtra: 40, mites: 0, block: 1, blockPx: 120, bracePx: 60, climb: 1, farm: 0 },
+    { dashJumpPx: 304, closePx: 64, slashGap: 15, mobGap: 25, roachGap: 14, keepPx: 156, healWisps: 4, healFarPx: 380, lensRange: 158, roachExtra: 40, mites: 0, block: 1, blockPx: 120, bracePx: 60, climb: 0, farm: 0 },
+    { dashJumpPx: 304, closePx: 64, slashGap: 15, mobGap: 25, roachGap: 14, keepPx: 156, healWisps: 4, healFarPx: 380, lensRange: 158, roachExtra: 40, mites: 0, block: 1, blockPx: 120, bracePx: 60, climb: 0, farm: 0 },
+  ],
+  // mix
+  [
+    { dashJumpPx: 286, closePx: 18, slashGap: 15, mobGap: 22, roachGap: 14, keepPx: 238, healWisps: 12, healFarPx: 499, lensRange: 291, roachExtra: 40, mites: 1, block: 1, blockPx: 120, bracePx: 60, climb: 1, farm: 0 },
+    { dashJumpPx: 304, closePx: 64, slashGap: 15, mobGap: 25, roachGap: 14, keepPx: 156, healWisps: 4, healFarPx: 380, lensRange: 158, roachExtra: 40, mites: 0, block: 1, blockPx: 120, bracePx: 60, climb: 0, farm: 0 },
+    { dashJumpPx: 304, closePx: 64, slashGap: 15, mobGap: 25, roachGap: 14, keepPx: 156, healWisps: 4, healFarPx: 380, lensRange: 158, roachExtra: 40, mites: 0, block: 1, blockPx: 120, bracePx: 60, climb: 0, farm: 0 },
+  ],
+  // lens: not searched for this fight (no sweep fights Mu with it here).
+  [STRAT0, STRAT0, STRAT0],
+  // mage
+  [
+    { dashJumpPx: 277, closePx: 47, slashGap: 25, mobGap: 20, roachGap: 14, keepPx: 214, healWisps: 7, healFarPx: 239, lensRange: 170, roachExtra: 40, mites: 0, block: 1, blockPx: 120, bracePx: 60, climb: 1, farm: 0 },
+    { dashJumpPx: 277, closePx: 47, slashGap: 25, mobGap: 20, roachGap: 14, keepPx: 214, healWisps: 7, healFarPx: 239, lensRange: 170, roachExtra: 40, mites: 0, block: 1, blockPx: 120, bracePx: 60, climb: 1, farm: 0 },
+    { dashJumpPx: 277, closePx: 47, slashGap: 25, mobGap: 20, roachGap: 14, keepPx: 214, healWisps: 7, healFarPx: 239, lensRange: 170, roachExtra: 40, mites: 0, block: 1, blockPx: 120, bracePx: 60, climb: 1, farm: 0 },
+  ],
+  // archer
+  [
+    { dashJumpPx: 277, closePx: 47, slashGap: 25, mobGap: 20, roachGap: 14, keepPx: 214, healWisps: 7, healFarPx: 239, lensRange: 170, roachExtra: 40, mites: 0, block: 1, blockPx: 120, bracePx: 60, climb: 1, farm: 0 },
+    { dashJumpPx: 193, closePx: 55, slashGap: 24, mobGap: 23, roachGap: 14, keepPx: 226, healWisps: 10, healFarPx: 379, lensRange: 139, roachExtra: 40, mites: 0, block: 1, blockPx: 120, bracePx: 60, climb: 1, farm: 0 },
+    { dashJumpPx: 193, closePx: 55, slashGap: 24, mobGap: 23, roachGap: 14, keepPx: 226, healWisps: 10, healFarPx: 379, lensRange: 139, roachExtra: 40, mites: 0, block: 1, blockPx: 120, bracePx: 60, climb: 1, farm: 0 },
+  ],
+];
+// WAY_STRAT3: the three-phase fight, no Dash (t1sweep). The four-phase plans lose it for
+// Needle-only and the Mix: Mu, with no dash, parks and flicks at the deck's front end, where the
+// bot's dodge toward the brush is blocked (open item; the dodge variants tried in batch 128
+// cost more fights than they saved).
+export const WAY_STRAT3: readonly (readonly [Strat, Strat, Strat])[] = [
+  // needle-only
+  [
+    { dashJumpPx: 184, closePx: 23, slashGap: 23, mobGap: 27, roachGap: 14, keepPx: 184, healWisps: 15, healFarPx: 396, lensRange: 190, roachExtra: 40, mites: 1, block: 1, blockPx: 120, bracePx: 60, climb: 0, farm: 0 },
+    { dashJumpPx: 233, closePx: 14, slashGap: 16, mobGap: 27, roachGap: 14, keepPx: 122, healWisps: 4, healFarPx: 292, lensRange: 278, roachExtra: 40, mites: 1, block: 1, blockPx: 120, bracePx: 60, climb: 0, farm: 0 },
+    { dashJumpPx: 233, closePx: 14, slashGap: 16, mobGap: 27, roachGap: 14, keepPx: 122, healWisps: 4, healFarPx: 292, lensRange: 278, roachExtra: 40, mites: 1, block: 1, blockPx: 120, bracePx: 60, climb: 0, farm: 0 },
+  ],
+  // knight
+  [
+    { dashJumpPx: 255, closePx: 12, slashGap: 14, mobGap: 24, roachGap: 14, keepPx: 126, healWisps: 5, healFarPx: 362, lensRange: 215, roachExtra: 40, mites: 1, block: 1, blockPx: 120, bracePx: 60, climb: 1, farm: 0 },
+    { dashJumpPx: 255, closePx: 12, slashGap: 14, mobGap: 24, roachGap: 14, keepPx: 126, healWisps: 5, healFarPx: 362, lensRange: 215, roachExtra: 40, mites: 1, block: 1, blockPx: 120, bracePx: 60, climb: 1, farm: 0 },
+    { dashJumpPx: 255, closePx: 12, slashGap: 14, mobGap: 24, roachGap: 14, keepPx: 126, healWisps: 5, healFarPx: 362, lensRange: 215, roachExtra: 40, mites: 1, block: 1, blockPx: 120, bracePx: 60, climb: 1, farm: 0 },
+  ],
+  // rogue
+  [
+    { dashJumpPx: 304, closePx: 64, slashGap: 15, mobGap: 25, roachGap: 14, keepPx: 156, healWisps: 4, healFarPx: 380, lensRange: 158, roachExtra: 40, mites: 0, block: 1, blockPx: 120, bracePx: 60, climb: 0, farm: 0 },
+    { dashJumpPx: 304, closePx: 64, slashGap: 15, mobGap: 25, roachGap: 14, keepPx: 156, healWisps: 4, healFarPx: 380, lensRange: 158, roachExtra: 40, mites: 0, block: 1, blockPx: 120, bracePx: 60, climb: 0, farm: 0 },
+    { dashJumpPx: 304, closePx: 64, slashGap: 15, mobGap: 25, roachGap: 14, keepPx: 156, healWisps: 4, healFarPx: 380, lensRange: 158, roachExtra: 40, mites: 0, block: 1, blockPx: 120, bracePx: 60, climb: 0, farm: 0 },
+  ],
+  // mix
+  [
+    { dashJumpPx: 304, closePx: 64, slashGap: 15, mobGap: 25, roachGap: 14, keepPx: 156, healWisps: 4, healFarPx: 380, lensRange: 158, roachExtra: 40, mites: 0, block: 1, blockPx: 120, bracePx: 60, climb: 0, farm: 0 },
+    { dashJumpPx: 304, closePx: 64, slashGap: 15, mobGap: 25, roachGap: 14, keepPx: 156, healWisps: 4, healFarPx: 380, lensRange: 158, roachExtra: 40, mites: 0, block: 1, blockPx: 120, bracePx: 60, climb: 0, farm: 0 },
+    { dashJumpPx: 304, closePx: 64, slashGap: 15, mobGap: 25, roachGap: 14, keepPx: 156, healWisps: 4, healFarPx: 380, lensRange: 158, roachExtra: 40, mites: 0, block: 1, blockPx: 120, bracePx: 60, climb: 0, farm: 0 },
+  ],
+  // lens: not searched for this fight (no sweep fights Mu with it here).
+  [STRAT0, STRAT0, STRAT0],
+  // mage: not searched for this fight (no sweep fights Mu with it here).
+  [STRAT0, STRAT0, STRAT0],
+  // archer: not searched for this fight (no sweep fights Mu with it here).
+  [STRAT0, STRAT0, STRAT0],
+];
 // The batch 16 fight bot plus Max Suction: in front of a suction tell or pull it folds into
 // a pellet when close and runs when far, and unfolds once the pull ends. With a reaction
 // delay it notices the suction tell only `react` steps after it starts.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../../src/config';
-import { AVERAGE, Build, BUILD_NAMES, EXPERT, inMuFight, inR4, Monitor, muFight3, NOVICE, walkIn, wardenFight, wearBuild, type Skill } from './bots';
+import { AVERAGE, Build, BUILD_NAMES, EXPERT, inMuFight, inR4, Monitor, muFight3, NOVICE, walkIn, WAY_STRAT3, wardenFight, wearBuild, type Skill } from './bots';
 
 // Batch 32: the T1 bot sweep. Each build at three reaction speeds against the T1 bosses,
 // fighting from the arena door; a death starts the fight again (up to ATTEMPTS), as a
@@ -34,7 +34,7 @@ function warden(build: number, sk: Skill): Row & { fails: string[] } {
   }
   return { boss: 'warden', build: BUILD_NAMES[build]!, skill: '', won: false, tries: ATTEMPTS, s, hits, fails };
 }
-function mu(build: number, sk: Skill): Row & { minTell: number } {
+function mu(build: number, sk: Skill, si: number): Row & { minTell: number } {
   let s = 0;
   let hits = 0;
   let minTell = 99;
@@ -42,7 +42,9 @@ function mu(build: number, sk: Skill): Row & { minTell: number } {
     const { w, inp } = inMuFight(true, build);
     expect(w.mu.phases).toBe(3);
     // Every level heals against Mu (a Mu fight always takes hits); only reaction varies.
-    const t = muFight3(w, inp, 900, { react: sk.react, heal: true });
+    // Batch 128: each Way plays its searched plan for this skill (bots.ts WAY_STRAT3, chosen in
+    // this three-phase fight).
+    const t = muFight3(w, inp, 900, { react: sk.react, heal: true }, WAY_STRAT3[build]![si]!);
     s += t / HZ;
     hits += w.player.hurts;
     minTell = Math.min(minTell, w.mu.minTellSeen / HZ);
@@ -73,9 +75,9 @@ describe('T1 bot sweep (batch 32)', () => {
     }
   }
   for (const b of [Build.Needle, Build.Knight, Build.Rogue, Build.Mix]) {
-    for (const [name, sk] of SKILLS) {
+    for (const [si, [name, sk]] of SKILLS.entries()) {
       it(`Mu three phases: ${BUILD_NAMES[b]} ${name}`, () => {
-        const r = mu(b, sk);
+        const r = mu(b, sk, si);
         r.skill = name;
         log(r);
         expect(r.minTell).toBeGreaterThanOrEqual(0.4);
@@ -84,8 +86,10 @@ describe('T1 bot sweep (batch 32)', () => {
         // flat across skills); the Needle-only average and novice bots then run out of time
         // in all 5 tries. Same numbers with CONFIG.mu.cordsOn false (a bot change, not a
         // game change).
-        const lose = b === Build.Needle && sk !== EXPERT;
-        expect([r.won, r.tries]).toEqual(lose ? [false, 5] : [true, 1]);
+        // Batch 128 (each Way plays its searched plan, WAY_STRAT3; turret double only at the
+        // dock): every profile overheats it on its first try (Needle-only about 250 s on the
+        // floor, Rogue and Mix 74 s, Knight 100-109 s).
+        expect([r.won, r.tries]).toEqual([true, 1]);
       });
     }
   }
