@@ -1200,7 +1200,8 @@ export const CONFIG = {
     dashWisps: 4,
     // Batch 121 (owner 2026-12-14 14:09: "both", the heavy-dash cue): while cords feed a heavy
     // dash (cordHeavyAt or more uncut) its tell and the dash crackle with sparks along Mu's
-    // front bumper (the floor spark trap's frames): the shield will not hold. Switch.
+    // front bumper (the floor spark trap's frames): the shield will not hold. Approved by the
+    // owner 2026-12-14 14:17 (sample mu_surge_play.png, tools/art/surge). Switch.
     surgeOn: true,
     // Spark flicker, frames per second (two frames).
     surgeHz: 12,
@@ -3426,8 +3427,8 @@ export const STRINGS = {
   // Batch 117b (the Rogue's Way, proposal): played once, at the first choked vent.
   'n.mu.prey.flank': 'A hunter guards its jaws, not its back. The small ones learn where it breathes.',
   'n.mu.prey.brace': 'The beetle cannot outrun the shrew. So it sets its shell, and lets the shrew break its teeth.',
-  // Batch 121 (owner 2026-12-14 14:09, proposal): once, when a shield charge first fails
-  // against a cord-fed heavy dash.
+  // Batch 121 (owner 2026-12-14 14:09; approved 14:17, voiced Edwin take K): once, when a
+  // shield charge first fails against a cord-fed heavy dash.
   'n.mu.prey.surge': 'A shell stops teeth, not the current behind them. While the cords feed it, even the beetle jumps.',
   'n.mu.hint.ride': 'Dust on the floor is swept away. Dust in the air is pushed along, onto the bumper.',
   'n.ast.land': 'He lands. On the floor. Where the floor was. Astonishing.',

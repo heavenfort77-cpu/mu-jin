@@ -1647,6 +1647,14 @@
   "spoken": "It spins, and grit flies out in rings. Between the rings, for an instant, there is a gap.",
   "take": "K"
  },
+ "n.mu.prey.surge": {
+  "pitch_spread_st": 4.24,
+  "seconds": 5.74,
+  "seed": 3,
+  "sig": "f01d5398a0f7",
+  "spoken": "A shell stops teeth, not the current behind them. While the cords feed it, even the beetle jumps.",
+  "take": "K"
+ },
  "n.nest.first": {
   "pitch_spread_st": 3.78,
   "seconds": 4.46,
