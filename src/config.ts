@@ -1623,6 +1623,7 @@ export const CONFIG = {
     // it): a chain arc on Mu stalls it (whatever it was doing stops in a rest, a punish window;
     // its scan slit goes dark; look owner approved 2026-12-14 14:21) for muStallS, at most once per muStallCoolS, and chokes its
     // vent for muVentStopS. Not while it docks. Switch; values are proposals tuned by bots.
+    // Owner 2026-12-14 15:28: the Mage's deck fight at 64-70 s for every skill is "fine" (kept).
     muOn: true,
     muStallS: 0.8,
     muStallCoolS: 5,

@@ -2454,3 +2454,17 @@ jump, wall-jump, drift). Gaps found and filled (presets are proposals in CONFIG.
   speech, knight/rogue/archer/mage Mu tests 61/61; unit 528 pass, 9 fail (the known sweep
   and tells list, unchanged); banned words, typecheck, hotcheck, build, single file, secret
   scan PASS.
+
+## Batch 124: the turret counts double only at the dock (2026-12-14, session 27)
+- Owner 15:09 picked option B; CONFIG.mu.turretDockOnly. The dock hint plays on the first
+  dock arrival; new line n.mu.prey.crown at the first docked turret hit.
+- Owner rule 15:09: every skill and tell is taught or hinted by the narrator; src/game/teach.ts
+  and tests/unit/teach.test.ts enforce it for Mu moves and player skills.
+- Measured (climb bot, four phases, 5 starts): deck experts 111-138 s, Mage 64-70 s at every
+  skill, floor unchanged (Mix 142 s). Owner 15:25 "expert so better is fine"; 15:28 the Mage
+  at 64-70 s "is fine". Proof: commits 4611320, d36d9ac; unit 537 pass, 9 known fail.
+
+## Batch 125: lines for the four teach gaps (2026-12-14, session 27)
+- Owner 15:18 "do it": n.mu.hint.flick, n.tut.charge, n.tut.slam, n.tut.static (proposals,
+  browser voice); n.mu.prey.crown kept. Proof: commit 5909dc7; teach.test 7/7, each trigger
+  mutation-checked; unit 541 pass, 9 known fail; build, single file, secret scan PASS.
