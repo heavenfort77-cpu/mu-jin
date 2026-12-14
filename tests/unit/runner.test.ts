@@ -55,6 +55,9 @@ describe.skipIf(!process.env.RUNNER)('runner search (batch 53)', () => {
           lensRange: pick(r, 120, 320),
           roachExtra: pick(r, 0, 120),
           mites: r() < 0.5 ? 0 : 1,
+          block: STRAT0.block,
+          blockPx: STRAT0.blockPx,
+          bracePx: STRAT0.bracePx,
         };
         tried.push({ st, tune: play(b, st, TUNE, 0, 3) });
       }

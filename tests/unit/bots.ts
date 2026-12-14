@@ -287,8 +287,14 @@ export interface Strat {
   roachExtra: number;
   // Slash mites in reach (0: ignore them; they are the only Dust, and swallowed ones cool Mu).
   mites: number;
+  // Batch 117a (the Knight's Way): 1 meets Mu's dash and suction with a shield charge (it
+  // blocks and braces) instead of jumping or folding; the gap from Mu's front lip to his core at
+  // which the charge starts against a dash, and against the suction's pull, px.
+  block: number;
+  blockPx: number;
+  bracePx: number;
 }
-export const STRAT0: Strat = { dashJumpPx: 230, closePx: 30, slashGap: 20, mobGap: 20, roachGap: 14, keepPx: 140, healWisps: 10, healFarPx: 320, lensRange: 200, roachExtra: 40, mites: 1 };
+export const STRAT0: Strat = { dashJumpPx: 230, closePx: 30, slashGap: 20, mobGap: 20, roachGap: 14, keepPx: 140, healWisps: 10, healFarPx: 320, lensRange: 200, roachExtra: 40, mites: 1, block: 1, blockPx: 120, bracePx: 60 };
 // The batch 16 fight bot plus Max Suction: in front of a suction tell or pull it folds into
 // a pellet when close and runs when far, and unfolds once the pull ends. With a reaction
 // delay it notices the suction tell only `react` steps after it starts.
@@ -351,6 +357,8 @@ export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT, s
     let mx = 0;
     const sucking = (mu.state === MuMove.SuckTell && mu.t >= sk.react) || mu.state === MuMove.Suck;
     const inFront = (p.x - mu.x) * mu.dir > 0;
+    const knight = st.block === 1 && p.weapon === Weapon.Shield;
+    const gapF = ad - CO.muW / 2 - CO.lipW - P.coreR;
     const open = mu.state === MuMove.Bump || mu.state === MuMove.Dock || mu.state === MuMove.Idle || mu.state === MuMove.Intro || mu.state === MuMove.Clog;
     let mite = -1;
     const ms = w.mites.pool.active;
@@ -427,6 +435,18 @@ export function muFight3(w: World, inp: Input, maxS = 900, sk: Skill = MU_BOT, s
       // caught close as one leaves, the jump above clears it while it is still low.
       if (ad < CO.muW / 2 + 170) mx = -toward;
       if (p.x < GATE + 40 || p.x > R7_RIGHT - 40) mx = 0;
+    } else if (knight && mu.state === MuMove.DashTell && Math.sign(-dx) === mu.dir && p.dashCool === 0) {
+      // Batch 117a: with the charge ready the Knight stands his ground for the dash, facing it;
+      // one that starts close is met as its tell ends (read from the tell, as the jump below).
+      // With it cooling he jumps the dash as every build does.
+      p.facing = toward;
+      if (mu.dashTellSteps() - mu.t <= DASH_LEAD && gapF < st.blockPx + st.bracePx && p.dashCool === 0) held.push(A.Ability);
+    } else if (knight && mu.state === MuMove.Dash && mu.t >= sk.react && Math.sign(-dx) === mu.dir && gapF < st.blockPx && p.dashCool === 0) {
+      p.facing = toward;
+      held.push(A.Ability);
+    } else if (knight && sucking && inFront && gapF < st.bracePx && p.dashCool === 0 && !p.compressed) {
+      p.facing = toward;
+      held.push(A.Ability);
     } else if (sucking && inFront && noFold) {
       // The rush's Max Suction answer: onto its bumper lip when close (above the intake;
       // batch 115, it was its 52 px top), else run.
