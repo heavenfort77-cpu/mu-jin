@@ -898,6 +898,15 @@ export const CONFIG = {
     strandR: 7,
     // Strand launch height above the floor, as a multiple of the ball's radius.
     strandLaunchK: 1.6,
+    // Batch 116 (no permanent safe spot): a dustball this far above a ball's top counts as up
+    // high (spat at, whatever the distance); a high spit's arc peaks this far above him, px.
+    highPx: 20,
+    strandApexPx: 50,
+    // Batch 116 (proposal): a boss strand that snares a dustball on a platform tugs him off
+    // toward the boss: switch, throw speed across and up, px per step (no damage).
+    tugOn: true,
+    tugVx: 5,
+    tugVy: -4,
     // Snare: run speed factor and how long it lasts, s; any slash cuts it (never a full stop).
     snareSlow: 0.5,
     snareS: 1.5,
@@ -976,7 +985,8 @@ export const CONFIG = {
     walkSpeed: 0.4,
     // Notices across the whole arena, px.
     noticeX: 900,
-    noticeY: 220,
+    // Batch 116: the whole arena's height (a platform is in sight).
+    noticeY: 480,
     // Shiver before a roll, s (fairness: at least 0.4 s).
     rollTellS: 0.7,
     // Roll speed, px per step, and longest roll, s.
@@ -1093,7 +1103,8 @@ export const CONFIG = {
     hp: 50,
     walkSpeed: 0.5,
     noticeX: 900,
-    noticeY: 220,
+    // Batch 116: the whole arena's height (a platform is in sight).
+    noticeY: 480,
     // Roll: tell, s (at least 0.4 s), speed px per step, longest roll s.
     rollTellS: 0.7,
     rollSpeed: 6.5,
@@ -1158,10 +1169,11 @@ export const CONFIG = {
     dashTellS2: 0.7,
     dashSpeed: 11,
     bumpS: 1.0,
-    // Side-brush flick: tell s, grit bits, their speed up px per step, spread, chip damage.
+    // Side-brush flick: tell s, grit bits, their spread, chip damage.
     flickTellS: 0.6,
     gritCount: 3,
-    gritVy: -7,
+    // Batch 116: the flick's arc peaks this far above the higher of brush and target, px.
+    gritApexPx: 60,
     gritSpread: 1.2,
     gritWisps: 2,
     gritR: 5,

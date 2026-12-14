@@ -236,7 +236,7 @@ export class Hairballs {
     const near = Math.abs(dx) < k.noticeX && Math.abs(ty - b.y) < k.noticeY;
     if (b.state === BState.Walk) {
       if (!this.roll(b, room, k.walkSpeed)) b.dir = -b.dir;
-      if (near) this.choose(b, dx);
+      if (near) this.choose(b, dx, ty);
     } else if (b.state === BState.RollTell || b.state === BState.SpitTell || b.state === BState.BurstTell || b.state === BState.ShakeTell) {
       this.stepTell(b, tx, ty);
     } else if (b.state === BState.Roll) {
@@ -245,7 +245,7 @@ export class Hairballs {
     } else if (b.state === BState.Dizzy) {
       if (b.t >= b.dizzyFor) this.go(b, BState.Rest);
     } else if (b.t >= st.rest) {
-      if (near) this.choose(b, dx);
+      if (near) this.choose(b, dx, ty);
       else this.go(b, BState.Walk);
     }
   }
@@ -301,12 +301,15 @@ export class Hairballs {
 
   // Far and ready: spit. Close: the Elite alternates Burst and Roll. Otherwise: roll.
   // The direction is locked when the tell starts.
-  private choose(b: Hairball, dx: number): void {
+  private choose(b: Hairball, dx: number, ty: number): void {
     const k = KINDS[b.kind]!;
     b.dir = dx < 0 ? -1 : 1;
     let next: number = BState.RollTell;
     const close = Math.abs(dx) < k.spitMinX;
-    if (!close && b.spitCool === 0) next = BState.SpitTell;
+    // Batch 116 (no permanent safe spot): a dustball up above the ball, on a platform, is
+    // spat at whatever the distance (a roll cannot reach him there).
+    const high = b.y - ty > 2 * b.r + B.highPx;
+    if ((!close || high) && b.spitCool === 0) next = BState.SpitTell;
     else if (close && k.burstOn && b.lastMove !== BState.BurstTell) next = BState.BurstTell;
     else if (close && k.shakeOn && this.phase2(b) && b.lastMove !== BState.ShakeTell) next = BState.ShakeTell;
     b.lastMove = next;
@@ -324,7 +327,15 @@ export class Hairballs {
     const g = CONFIG.player.gravity;
     const h = ty - CONFIG.player.bodyH / 2 - y0;
     const disc = B.strandVy * B.strandVy + 2 * g * h;
-    const tFlight = (-B.strandVy + Math.sqrt(disc > 0 ? disc : 0)) / g;
+    // Batch 116: a target the usual arc cannot reach (up on a platform) gets a high arc whose
+    // apex is B.strandApexPx over it.
+    let vy: number = B.strandVy;
+    let tFlight = (-B.strandVy + Math.sqrt(disc > 0 ? disc : 0)) / g;
+    if (disc <= 0 || h < 0) {
+      const apex = Math.min(y0, y0 + h) - B.strandApexPx;
+      vy = -Math.sqrt(2 * g * (y0 - apex));
+      tFlight = -vy / g + Math.sqrt((2 * (y0 + h - apex)) / g);
+    }
     const vx = (tx - b.x) / tFlight;
     const mid = (k.spitFan - 1) / 2;
     for (let i = 0; i < k.spitFan; i++) {
@@ -335,7 +346,7 @@ export class Hairballs {
       o.px = o.x;
       o.py = o.y;
       o.vx = vx + (i - mid) * k.spitFanVx;
-      o.vy = B.strandVy;
+      o.vy = vy;
       o.life = -1;
     }
     this.spits++;

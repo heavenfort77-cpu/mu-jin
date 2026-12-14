@@ -307,7 +307,7 @@ export class MuFight {
     } else if (s === MuMove.FlickTell) {
       if (this.t >= this.flickSteps) {
         this.endTell(MuMove.Idle);
-        this.flick(p);
+        this.flick(p, room.floorY);
       }
     } else if (s === MuMove.EdgeDrive) {
       const wallX = this.edgeSide > 0 ? laneMax(room) : laneMin(room);
@@ -387,6 +387,14 @@ export class MuFight {
       return;
     }
     this.aim(room, p);
+    // Batch 116: a dash to where it already stands moves nothing (a camper past its lane end or
+    // right above it): it flicks grit at him instead.
+    if (Math.abs(this.target - this.x) < U.binPx) {
+      this.dashes--;
+      this.dir = p.x > this.x ? 1 : -1;
+      this.go(MuMove.FlickTell);
+      return;
+    }
     this.go(MuMove.DashTell);
   }
 
@@ -411,15 +419,20 @@ export class MuFight {
   }
 
   // Grit arcs from the side brush toward the dustball (chip hits), aimed with a spread.
-  private flick(p: Player): void {
+  // Batch 116: a ballistic arc from the brush at the floor to the dustball's core, its apex
+  // U.gritApexPx above the higher of the two (it used to start muH above his feet and pass
+  // a few px under the core, so a camper up high was never hit).
+  private flick(p: Player, floorY: number): void {
     cue(S.muBrush);
     this.flicks++;
     const x0 = this.x + this.dir * (C.muW / 2);
-    const y0 = p.y - C.muH;
-    const dx = p.x - x0;
+    const y0 = floorY - C.brushRootPx;
+    const ty = p.coreY();
     const g = P.gravity;
-    const tFlight = (-U.gritVy + Math.sqrt(U.gritVy * U.gritVy + 2 * g * C.muH)) / g;
-    const vx = dx / tFlight;
+    const apex = Math.min(y0, ty) - U.gritApexPx;
+    const vy = -Math.sqrt(2 * g * (y0 - apex));
+    const tFlight = -vy / g + Math.sqrt((2 * (ty - apex)) / g);
+    const vx = (p.x - x0) / tFlight;
     for (let i = 0; i < U.gritCount; i++) {
       const o = this.grit.acquire();
       if (o === null) return;
@@ -428,7 +441,7 @@ export class MuFight {
       o.px = x0;
       o.py = y0;
       o.vx = vx + (i - (U.gritCount - 1) / 2) * U.gritSpread;
-      o.vy = U.gritVy;
+      o.vy = vy;
     }
   }
 
@@ -535,7 +548,10 @@ export class MuFight {
         return U.suckWisps;
       }
     }
-    if (Math.abs(p.x - this.x) > C.muW / 2 + P.coreR) return 0;
+    // Batch 116 (no permanent safe spot): a dash also sweeps the floor under its front lip (the
+    // pocket at a lane end, where the body's end stops 36 px short of the wall).
+    const under = this.state === MuMove.Dash && (p.x - this.x) * this.dir > 0 && p.y > floorY - C.lipH;
+    if (Math.abs(p.x - this.x) > C.muW / 2 + (under ? C.lipW : 0) + P.coreR) return 0;
     if (cy + P.coreR < top) return 0;
     if (this.state !== MuMove.Dash) return 0;
     if (this.carrying(p, floorY)) return 0;

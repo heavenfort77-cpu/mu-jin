@@ -98,6 +98,8 @@ export class Player {
   // Batch 115: in a giant roll's bow wave this step (the world sets it); steps ridden.
   bowLift = false;
   bowRides = 0;
+  // Batch 116: times a boss strand tugged him off a platform.
+  tugs = 0;
   // Draft Dash (batch 38): owned; steps of rush left; spent this airtime; its direction; uses.
   airDash = false;
   airDashT = 0;
@@ -972,6 +974,18 @@ export class Player {
     if (this.state !== PState.Play) return;
     this.snareT = this.dryer ? Math.round(steps * CONFIG.rogue.dryerSnareK) : steps;
     this.snares++;
+  }
+
+  // Batch 116: tugged off a platform by a boss's strand toward x: no damage, a short stun
+  // and a throw toward the boss (no permanent safe spot, decision 68 kept: snares never hurt).
+  tug(toX: number): void {
+    if (this.state !== PState.Play) return;
+    this.tugs++;
+    this.stun = this.stunSteps;
+    this.vx = (toX < this.x ? -1 : 1) * CONFIG.hairball.tugVx * this.knockK;
+    this.vy = CONFIG.hairball.tugVy;
+    this.onGround = false;
+    this.rising = false;
   }
 
   // A Lens bolt landed: projectile Dust (GDD 4).

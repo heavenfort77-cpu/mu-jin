@@ -970,12 +970,13 @@ export class World {
     const hb = this.hairballs.pool.active;
     for (let i = 0; i < this.hairballs.pool.count; i++) {
       const o = hb[i]!;
-      // Batch 115: the ball is round (circle vs the core), as drawn; a box's corners grew far
-      // past the art at the bosses' new size.
+      // Batch 115: the ball is round (circle vs the core) on its upper half, as drawn; a box's
+      // corners grew far past the art at the bosses' new size. Batch 116: its lower half is
+      // full width (the felt spreads on the floor), so a corner by a wall is not a safe spot.
       const ddx = p.x - o.x;
       const ddy = cy - (o.y - o.r);
       const rr = r + o.r;
-      if (ddx * ddx + ddy * ddy > rr * rr) continue;
+      if (ddy < 0 ? ddx * ddx + ddy * ddy > rr * rr : Math.abs(ddx) > rr || ddy > rr) continue;
       const k = KINDS[o.kind]!;
       p.cause = o.kind === Kind.Hairball ? Cause.Hairball : Cause.Boss;
       p.hurt(o.state === BState.Roll ? k.rollWisps : k.contactWisps, o.x);
@@ -1035,7 +1036,25 @@ export class World {
       if (this.blocked(dx)) continue;
       p.snare(this.snareSteps);
       this.sfx.play(S.feltPuff);
+      // Batch 116: a boss's strand tugs a dustball off a platform toward it (no damage).
+      if (B.tugOn && p.onGround && p.y < this.room.floorY - 4) {
+        const boss = this.bossHairX();
+        if (boss === boss) p.tug(boss);
+      }
     }
+  }
+
+  // Batch 116: x of the nearest awake boss hairball (Elite or Matriarch), or NaN.
+  private bossHairX(): number {
+    const p = this.player;
+    const a = this.hairballs.pool.active;
+    let best = NaN;
+    for (let i = 0; i < this.hairballs.pool.count; i++) {
+      const o = a[i]!;
+      if (o.kind === Kind.Hairball || !o.awake) continue;
+      if (best !== best || Math.abs(o.x - p.x) < Math.abs(best - p.x)) best = o.x;
+    }
+    return best;
   }
 
   // The shield charge blocks a projectile from the front (dx: its x minus his).
