@@ -2814,3 +2814,9 @@ grows"; traps: floor vent, sparking wires, gaps drifted across; jump line approv
   entry and the far ones are first drawn when the camera reaches them. Control shard: 28 such
   first draws in play cost 0.1-2.6 ms (median 0.3). CONFIG.perf.primeChunks (draw each once
   after the bake) is left OFF; the first-draw log stays in the perf run.
+- Final run on this code: CI run 174 (id 49464481379, 5cf0ee4): conclusion "success". checks
+  (unit 582, e2e 62 of 62); perf 3 of 3 shards with 10 GATE PASS and 0 FAIL lines each (waited
+  285-325 s, load 64-87 at the start); pooled fps 59.68-60.00 in 6 of 6 scenes; worst frame of
+  the 63 samples 20.1 ms. Logged and allowed by the gate: one 153.4 ms frame during boot
+  (shard 3). Room-screen first draws: 84 in play, median 0.4-0.5 ms, max 15.3, none over 25.
+- Release check on the 5cf0ee4 zip: 11 of 11. Store images retaken from it.
