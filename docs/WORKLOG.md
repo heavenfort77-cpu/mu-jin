@@ -2725,3 +2725,11 @@ grows"; traps: floor vent, sparking wires, gaps drifted across; jump line approv
 - Queued, not started: batch 142 bestiary on the title (owner 07:19, 07:20: the in-play
   species card stays; the bestiary is for players who missed it; data and image of enemies
   defeated).
+- CI run 165 (id 49421040045, 4ec8eb0, batch 141): checks job success (unit 579, e2e 61 of
+  61). Perf: failure. Game gates PASS on 3 of 3 shards (p95, worst, heap, fights, sounds, warm
+  draw); perf-pool success. Runner controls FAIL on 3 of 3 (blank page 23-24 fps, rehearsal
+  capped). "No frame over 25 ms after boot" FAIL on 2 of 3: mu settle 60.6 ms (draw 49.4,
+  first draw after the scene change, marks 200,7), mu off 33.1 ms (world 33.0, sections sum
+  0.3), r2 mu settle 44.8 ms (sound 19.3, draw 21.1). None in world section 7 (the narrator's
+  save write, 1 per run in 161 and 162); three shards is too few to call that proven.
+  Causes of these three: not named.
