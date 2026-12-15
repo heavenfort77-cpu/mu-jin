@@ -1,4 +1,5 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { loadavg } from 'node:os';
 import { expect, test } from '@playwright/test';
 import { boot, type W } from './helpers';
 
@@ -179,6 +180,17 @@ const median = (xs: number[]): number => {
 };
 
 test('perf gate: real heaviest fights and stress, drawing on vs off at the same moment, interleaved rounds', async ({ page }) => {
+  // Perf ladder 5 (one question: are round 1's slow frames the game's first use of a scene, or
+  // the machine still busy with the job's own setup? Ladder 2: the load average was 32 when the
+  // test began and fell to 1 in about 4 minutes; round 1 takes the first 2.5). Shard 1 starts at
+  // once, as before. Shards 2 and 3 first wait until the 1-minute load average is under 3
+  // (at most 6 minutes); nothing else differs.
+  const loadStart = loadavg()[0]!;
+  const waitT0 = Date.now();
+  if (SHARD === '2' || SHARD === '3') {
+    while (loadavg()[0]! >= 3 && Date.now() - waitT0 < 360_000) await new Promise((ok) => setTimeout(ok, 5_000));
+  }
+  console.log(`PERFRUN load at start=${loadStart.toFixed(1)} waited=${((Date.now() - waitT0) / 1000).toFixed(0)}s now=${loadavg()[0]!.toFixed(1)} (shard ${SHARD || 'local'}: ${SHARD === '2' || SHARD === '3' ? 'waits for a quiet machine' : 'no wait'})`);
   const blankBefore = await blankFps(page);
   const drawnBefore = await drawnFps(page);
   page.on('console', (m) => {
@@ -205,7 +217,14 @@ test('perf gate: real heaviest fights and stress, drawing on vs off at the same 
   const software = /swiftshader|llvmpipe|software/i.test(gpu);
   const s0 = await page.evaluate(() => (window as unknown as W).__game.state());
   const samples: Sample[] = [];
-  for (let r = 1; r <= ROUNDS; r++) for (const sc of SCENES) samples.push(await measure(page, sc, r));
+  for (let r = 1; r <= ROUNDS; r++) {
+    for (const sc of SCENES) {
+      const l0 = loadavg()[0]!;
+      samples.push(await measure(page, sc, r));
+      // Perf ladder 5 (measurement): the machine's 1-minute load average around each sample.
+      console.log(`PERFRUN load r${r} ${sc} before=${l0.toFixed(1)} after=${loadavg()[0]!.toFixed(1)}`);
+    }
+  }
   const s1 = await page.evaluate(() => (window as unknown as W).__game.state());
   const stallGaps = await page.evaluate(() => (window as unknown as { __stall: number[][] }).__stall);
   const blankAfter = await blankFps(page);
