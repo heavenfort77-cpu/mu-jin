@@ -18,9 +18,13 @@ async function clip(name, sec, sel = 'canvas.game', each = null, fps = 30) {
   const tmp = `${OUT}/${name}.part.mp4`;
   const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-', '-vf', 'scale=1920:1080:flags=lanczos,format=yuv420p', '-c:v', 'libx264', '-crf', '16', '-preset', 'veryfast', '-f', 'mp4', tmp]);
   const n = Math.round(sec * fps); const t0 = Date.now();
+  // Real speed: each video frame advances exactly 60/fps logic steps of the game (60 Hz),
+  // read from the game's own step counter (the fake clock fires rAF faster than real time).
+  const st0 = await G(() => window.__game.steps());
   for (let i = 0; i < n; i++) {
     if (each) await each(i);
-    await run(1000 / fps);
+    const target = st0 + Math.round(((i + 1) * 60) / fps);
+    while ((await G(() => window.__game.steps())) < target) await run(2);
     const d = await G((s) => document.querySelector(s).toDataURL('image/jpeg', 0.92), sel);
     if (!ff.stdin.write(Buffer.from(d.slice(d.indexOf(',') + 1), 'base64'))) await new Promise((o) => ff.stdin.once('drain', o));
   }
