@@ -265,17 +265,10 @@ test('perf gate: real heaviest fights and stress, drawing on vs off at the same 
     [`drawn-page control >= 58 fps (runner not capped; before ${drawnBefore.toFixed(1)}, after ${drawnAfter.toFixed(1)})`, Math.min(drawnBefore, drawnAfter) >= 58],
     ['real GPU', !software],
   ];
-  let withGap = 0;
-  for (let i = 0; i < longLines.length; i++) {
-    const l = longLines[i]!;
-    const wall = Number(/wall=(\d+)/.exec(l)?.[1] ?? 0);
-    const ms = Number(/: ([\d.]+)ms after/.exec(l)?.[1] ?? 0);
-    // Worker gap [t - gap, t] against the frame [wall - ms - 5, wall + 5].
-    const hit = stallGaps.find((g) => g[0]! >= wall - ms - 5 && g[0]! - g[1]! <= wall + 5);
-    if (hit) withGap++;
-    longLines[i] = l + (wall === 0 ? ' | stallwatch: no wall time' : hit ? ` | stallwatch: the worker thread also stalled ${hit[1]} ms (whole machine)` : ' | stallwatch: worker thread ran on time (main thread only)');
-  }
-  console.log(`PERFRUN stallwatch worker gaps over 20 ms: ${stallGaps.length} (longest ${stallGaps.reduce((m, g) => Math.max(m, g[1]!), 0)} ms); long frames with a worker gap at the same time: ${withGap} of ${longLines.length}`);
+  // Ladder 4 result (CI run 170): the worker's timer chain reported about 11,400 gaps over
+  // 20 ms per shard (23 a second), so it is not an idle clock on this runner and cannot say
+  // whether a long frame was a whole-machine stall. Its count is logged; nothing is read from it.
+  console.log(`PERFRUN stallwatch (not a valid control, see ladder 4): worker gaps over 20 ms: ${stallGaps.length} (longest ${stallGaps.reduce((m, g) => Math.max(m, g[1]!), 0)} ms)`);
   for (const l of longLines.slice(0, 60)) console.log(`PERFRUN longframe ${l}`);
   console.log(`PERFRUN longframes total ${longLines.length} (marks: 1 sentinel, 2xx Mu move xx, 3 mite, 4 sound, 5 speech, 7 clip file arrived; batch 63: steps, step ms (bot, world, post, sound, rest), draw ms, worldDraws, clips fetched)`);
   if (SHARD !== '') {

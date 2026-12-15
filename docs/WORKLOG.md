@@ -2764,3 +2764,31 @@ grows"; traps: floor vent, sparking wires, gaps drifted across; jump line approv
   capped). Shards 1 and 2: no other FAIL. Shard 3: "worst <= 25 ms" FAIL in r1 rush (one
   37.6 ms frame: draw 29.5, world 8.0) and "no frame over 25 ms" FAIL, 2 logged (that one
   and r2 stress settle 60.3 ms, 59.5 in arena.step). perf-pool success. Causes not named.
+
+## Perf ladders 1-4 (2026-12-15, branch perf-ladder on batch 142's code; owner 09:00 "probe find
+## and solve. start from most simple cause to more advance")
+- Correction: the perf job did not start failing at run 154. It failed in every run from 117
+  to 166 that ran it (runs 151 and 153 were trace runs with perf skipped).
+- Ladder 1 (run 167, blank page, 8 browser set-ups, twice): runner = "Apple M1 (Virtual)",
+  3 CPUs, GPU "Apple Paravirtual device". Headless (any flags, GPU on, off or software):
+  27-43 fps with frame intervals on multiples of 16.7 ms. Vsync off: 21-24. Headed: 47-54.
+- Ladder 2 (run 168, 7 min): load average fell 32 -> 1 (the job's own setup: provjobd, node,
+  npm); the fixed JS loop stayed 109-142 ms, yet the headless blank page fell 45 -> 17 fps
+  while WindowServer sat at 99.8% of a core. A page drawing a fixed canvas scene: headless
+  17.8-18.6 fps, headed 60.0 fps (1201 frames in 20 s, twice); a headed page that draws
+  nothing 39-40 fps. Own work per frame never over 8.7 ms in 5,431 frames with no game.
+- cause: the perf gate ran in headless Chrome, which on this runner presents 17-45 fps
+  whatever the page does; and its runner-cap control was a page that draws nothing, which a
+  headed window also runs under 58 / removed by: the perf project runs headed on macOS
+  (playwright.config.ts); the runner-cap control draws a full canvas each frame, same 58 limit
+  (the blank page is still logged) / proof: run 169 (headed): fps pooled 59.63-59.97 in 6 of
+  6 scenes (was about 20-40), gpu rehearsal not capped 3 of 3 (3.2-3.4 s; it had hit its 8 s
+  cap in every headless run), drawn-page control 59.8-60.0 in 6 of 6; run 170: drawn-page
+  gate PASS 3 of 3, rehearsal PASS 3 of 3.
+- Not solved: frames over 25 ms. Headed runs 169 and 170 (6 shards): 10 logged, 8 of them in
+  round 1 (the first time each scene runs) and 2 in round 2; 6 of the 10 are draw time
+  (26-82 ms, drawParts 0 and 3). "Worst <= 25 ms" failed only on round-1 samples in run 170.
+  Cause not named. Disproved here: assigning a decoded music buffer to a source node (0.0-0.1
+  ms for all 17 tracks in Chrome on Linux). Invalid tool: ladder 4's worker "stall watcher"
+  (about 11,400 gaps over 20 ms per shard, so not an idle clock); its verdicts are removed.
+- The long-frame line now splits "sound" into speech and music and carries a wall time.
