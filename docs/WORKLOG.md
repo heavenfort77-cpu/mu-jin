@@ -2759,3 +2759,8 @@ grows"; traps: floor vent, sparking wires, gaps drifted across; jump line approv
   see-through and the dustball and the family are left of them.
 - Local: check 7 of 7 (unit 582, 483.4 kB); e2e framework, continue, intro, bestiary,
   touchFill, saveQuiet 28 of 28.
+- CI run 166 (id 49429800819, 2c42705, batch 142): checks job success (unit 582, e2e 62 of
+  62). Perf: failure. Runner controls FAIL on 3 of 3 (blank page 23-24 fps, rehearsal
+  capped). Shards 1 and 2: no other FAIL. Shard 3: "worst <= 25 ms" FAIL in r1 rush (one
+  37.6 ms frame: draw 29.5, world 8.0) and "no frame over 25 ms" FAIL, 2 logged (that one
+  and r2 stress settle 60.3 ms, 59.5 in arena.step). perf-pool success. Causes not named.
