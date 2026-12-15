@@ -52,6 +52,30 @@ test('bestiary: empty on a first visit, met creatures with pictures after, on th
     if (f.unmet) expect(f.share).toBe(0);
     else expect(f.share).toBeGreaterThan(0.02);
   }
+  // Batch 143: a size bar under each met entry only; Mu's bar fills its track; the dustball's
+  // bar is the same width in every entry; every bar is on screen and at least 2 px wide.
+  await expect(page.locator('.bsize')).toHaveCount(9);
+  await expect(page.locator('.bent.unmet .bsize')).toHaveCount(0);
+  await expect(page.locator('.bsrow')).toHaveCount(18);
+  const bars = await page.evaluate(() =>
+    [...document.querySelectorAll('.bsize')].map((box) => {
+      const r = [...box.querySelectorAll('.bsrow')].map((row) => ({
+        bar: row.querySelector('.bsbar')!.getBoundingClientRect().width,
+        track: row.querySelector('.bstrack')!.getBoundingClientRect().width,
+        mm: row.querySelector('.bsmm')!.textContent,
+      }));
+      return { name: box.parentElement!.querySelector('.bname')!.textContent, c: r[0]!, you: r[1]! };
+    }),
+  );
+  const mu = bars.find((b) => b.name === 'THE PREDATOR')!;
+  expect(mu.c.bar).toBeCloseTo(mu.c.track, 0);
+  for (const b of bars) {
+    expect(b.c.track, b.name!).toBeGreaterThan(100);
+    expect(b.c.bar, b.name!).toBeGreaterThanOrEqual(2);
+    expect(b.you.bar).toBeCloseTo(bars[0]!.you.bar, 0);
+    expect(b.you.mm).toBe(bars[0]!.you.mm);
+    expect(b.c.mm).toMatch(/^\d+\.\d mm$/);
+  }
   await page.locator('.bclose').click();
 
   // The game still starts after the early bake, and the pause menu has the same list.

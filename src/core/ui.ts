@@ -20,6 +20,14 @@ export interface PauseActions {
 export interface BestiaryEntry {
   met: boolean;
   text: readonly [string, string, string, string];
+  // Batch 143: the size bar, as a share of the track (0-1) and its label.
+  size: number;
+  sizeText: string;
+}
+// Batch 143: the dustball's own bar, drawn under every met entry for comparison.
+export interface BestiaryYou {
+  size: number;
+  sizeText: string;
 }
 
 export class Ui implements CaptionSink {
@@ -154,7 +162,7 @@ export class Ui implements CaptionSink {
 
   // Batch 142: opens the bestiary over the title. Builds the list (cold: a tap on the title)
   // and returns each entry's picture canvas, in order, or null for a creature not met yet.
-  openBestiary(entries: readonly BestiaryEntry[], count: string, picW: number, picH: number, dpr: number): (HTMLCanvasElement | null)[] {
+  openBestiary(entries: readonly BestiaryEntry[], count: string, picW: number, picH: number, dpr: number, you: BestiaryYou): (HTMLCanvasElement | null)[] {
     const out: (HTMLCanvasElement | null)[] = [];
     this.bestGrid.textContent = '';
     setText(this.bestCount, count);
@@ -172,6 +180,11 @@ export class Ui implements CaptionSink {
         setText(make('div', 'bline', txt), e.text[2]);
         setText(make('div', 'bline', txt), e.text[3]);
       } else setText(make('div', 'bline', txt), str('best.unknown'));
+      if (e.met && CONFIG.bestiary.sizeBar) {
+        const box = make('div', 'bsize', row);
+        sizeRow(box, str('best.size'), e.size, e.sizeText, CONFIG.bestiary.sizeCreatureCol);
+        sizeRow(box, str('best.you'), you.size, you.sizeText, CONFIG.bestiary.sizeYouCol);
+      }
       out.push(e.met ? pic : null);
     }
     this.bestiaryOpen = true;
@@ -239,4 +252,20 @@ export class Ui implements CaptionSink {
     setText(this.error, str('error.title') + '\n' + msg);
     setFlag(this.error, 'hidden', false);
   }
+}
+
+// Batch 143: one row of an entry's size bar: label, track with its bar, size in mm. Cold code
+// (built when the bestiary opens).
+function sizeRow(box: HTMLElement, label: string, share: number, text: string, col: string): void {
+  const B = CONFIG.bestiary;
+  const row = make('div', 'bsrow', box);
+  setText(make('span', 'bslab', row), label);
+  const track = make('span', 'bstrack', row);
+  track.style.height = B.sizeBarH + 'px';
+  track.style.background = B.sizeTrackCol;
+  const bar = make('span', 'bsbar', track);
+  bar.style.width = (Math.min(1, Math.max(0, share)) * 100).toFixed(2) + '%';
+  bar.style.minWidth = B.sizeBarMinPx + 'px';
+  bar.style.background = col;
+  setText(make('span', 'bsmm', row), text);
 }

@@ -25,7 +25,7 @@ import { PerfMeter, perfRequested } from './core/perf';
 import { SaveStore, defaultStorage } from './core/save';
 import { Speaker, SpeechQueue, type SpeakerId } from './core/speech';
 import { Ui, type BestiaryEntry } from './core/ui';
-import { BESTIARY_ORDER, cardText, drawSpecimen, metCount, metFromBits, metFromFlags } from './game/bestiary';
+import { BESTIARY_ORDER, cardText, drawSpecimen, dustLengthPx, lengthPx, metCount, metFromBits, metFromFlags, mmText, trackPx } from './game/bestiary';
 import { Intro } from './core/intro';
 import { setFlag } from './core/dom';
 import { View, type Rung } from './core/view';
@@ -1173,10 +1173,13 @@ function openBestiary(): void {
   if (phase !== 'tap' && !menuOpen) return;
   const met = phase === 'tap' ? metFromFlags(save.data.flags) : metFromBits(world.doc.seen, world.doc.seen2);
   const entries: BestiaryEntry[] = [];
-  for (const k of BESTIARY_ORDER) entries.push({ met: (met & (1 << k)) !== 0, text: cardText(k) });
+  // Batch 143: every size bar on one scale, the longest creature filling the track.
+  const track = trackPx();
+  for (const k of BESTIARY_ORDER) entries.push({ met: (met & (1 << k)) !== 0, text: cardText(k), size: lengthPx(k) / track, sizeText: mmText(lengthPx(k)) });
+  const you = { size: dustLengthPx() / track, sizeText: mmText(dustLengthPx()) };
   const B = CONFIG.bestiary;
   const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const pics = ui.openBestiary(entries, metCount(met) + ' ' + str('best.of') + ' ' + BESTIARY_ORDER.length + ' ' + str('best.met'), B.picW, B.picH, dpr);
+  const pics = ui.openBestiary(entries, metCount(met) + ' ' + str('best.of') + ' ' + BESTIARY_ORDER.length + ' ' + str('best.met'), B.picW, B.picH, dpr, you);
   if (metCount(met) === 0) return;
   requestAnimationFrame(() => {
     if (world.art === null) rebake();

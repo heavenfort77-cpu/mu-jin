@@ -59,6 +59,25 @@ function sizeOf(kind: number): readonly [number, number] {
   }
 }
 
+// Batch 143: sizes for the size bar. A species' longest side and the dustball's (felt fluff
+// at full health, as drawn in play), game px; mm by the field guide's ruler (CONFIG.doc.scalePx).
+export function lengthPx(kind: number): number {
+  const s = sizeOf(kind);
+  return Math.max(s[0], s[1]);
+}
+export function dustLengthPx(): number {
+  return CONFIG.felt.fluffR * 2 * CONFIG.felt.dustK;
+}
+// The size bar's full track: the longest creature in the bestiary.
+export function trackPx(): number {
+  let m = dustLengthPx();
+  for (const k of BESTIARY_ORDER) m = Math.max(m, lengthPx(k));
+  return m;
+}
+export function mmText(px: number): string {
+  return (px / CONFIG.doc.scalePx).toFixed(1) + ' ' + STRINGS['best.mm'];
+}
+
 // Draws one species into a picture of w x h canvas px, feet on the picture's floor line, as
 // large as fits (never more than BE.maxZoom times its size in play). drawMu draws Mu with its
 // feet at (0, 0) and its middle at x 0. Returns false if the sprites are not baked.

@@ -15,6 +15,20 @@ export const CONFIG = {
     floorK: 0.86,
     // Small creatures are drawn at most this many times their size in play.
     maxZoom: 2.5,
+    // Batch 143 (owner 2026-12-15, "add a size bar to the bestiary"): under each met entry, a
+    // bar for the creature's longest side and one for the dustball's, on one scale for every
+    // entry (the largest creature fills the track). Off hides the bars.
+    sizeBar: true,
+    // The bars' height, CSS px.
+    sizeBarH: 6,
+    // A bar is never drawn thinner than this, CSS px.
+    sizeBarMinPx: 2,
+    // The empty track behind a bar.
+    sizeTrackCol: 'rgba(240,220,191,0.14)',
+    // The creature's bar.
+    sizeCreatureCol: 'rgba(226,173,126,0.95)',
+    // The dustball's bar.
+    sizeYouCol: 'rgba(244,236,223,0.75)',
   },
   view: {
     // Logical width of the game view in px (GDD 13: desktop master 960x540).
@@ -3394,6 +3408,9 @@ export const STRINGS = {
   'best.unknownName': '? ? ?',
   'best.unknown': 'Not met yet.',
   'best.close': 'Close',
+  'best.size': 'Size',
+  'best.you': 'You',
+  'best.mm': 'mm',
   'save.saved': 'Saved at the lint nest.',
   'boot.loading': 'Loading…',
   'boot.turnPhone': 'Turn your phone sideways',

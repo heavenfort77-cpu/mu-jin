@@ -11,12 +11,19 @@ canvas.game { position: absolute; image-rendering: auto; }
 .bhead h2 { margin: 0; font: 500 22px "Liberation Serif", Georgia, serif; letter-spacing: 0.08em; }
 .bcount { flex: 1; font: 14px system-ui, sans-serif; color: rgba(244,236,223,0.75); }
 .bgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
-.bent { display: flex; gap: 12px; align-items: center; padding: 8px; border: 1px solid rgba(240,220,191,0.45); background: rgba(14,10,8,0.6); }
+.bent { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 8px; border: 1px solid rgba(240,220,191,0.45); background: rgba(14,10,8,0.6); }
 .bent.unmet { border-style: dashed; color: rgba(244,236,223,0.5); }
 .bpic { flex: none; background: rgba(46,33,28,0.9); }
 .bname { font: 600 15px "Liberation Sans", Arial, sans-serif; }
 .blatin { font: italic 14px "Liberation Serif", Georgia, serif; margin: 2px 0 6px; }
 .bline { font: 13px "Liberation Serif", Georgia, serif; color: rgba(244,236,223,0.85); }
+.btxt { flex: 1 1 140px; min-width: 0; }
+.bsize { flex: 1 1 100%; display: flex; flex-direction: column; gap: 4px; }
+.bsrow { display: flex; align-items: center; gap: 8px; font: 12px system-ui, sans-serif; color: rgba(244,236,223,0.8); }
+.bslab { flex: none; width: 34px; }
+.bstrack { flex: 1; position: relative; display: block; border-radius: 3px; overflow: hidden; }
+.bsbar { position: absolute; left: 0; top: 0; bottom: 0; display: block; border-radius: 3px; }
+.bsmm { flex: none; width: 52px; text-align: right; font-variant-numeric: tabular-nums; }
 .notice { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.7); padding: 6px 12px; border-radius: 6px; font-size: 14px; z-index: 15; max-width: 90vw; }
 .caption { position: absolute; left: var(--cap-x, 50%); transform: translateX(-50%); width: max-content; max-width: var(--cap-w, 80vw); max-height: var(--cap-h, none); overflow: hidden; text-align: center; padding: 2px 8px; box-sizing: border-box; line-height: 1.2; border-radius: 4px; font-size: var(--cap-font, 18px); z-index: 12; pointer-events: none; }
 .caption.mu { top: var(--cap-top, 12%); color: #ffd0cc; font-family: ui-monospace, monospace; background: none; text-shadow: 0 1px 3px rgba(0,0,0,0.9); }
