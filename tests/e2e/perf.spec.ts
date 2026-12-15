@@ -141,6 +141,37 @@ async function blankFps(page: import('@playwright/test').Page): Promise<number> 
   );
 }
 
+// Perf ladder 3 (measurement only, no gate): the same count on a page that draws a full
+// canvas every frame. Ladder 2: a headed page that draws nothing ran at 40 fps and one that
+// draws ran at 60.0, so a page with nothing to draw may not show the runner's frame rate.
+async function drawnFps(page: import('@playwright/test').Page): Promise<number> {
+  await page.goto('about:blank');
+  return page.evaluate(
+    () =>
+      new Promise<number>((res) => {
+        const cv = document.createElement('canvas');
+        cv.width = 1600;
+        cv.height = 900;
+        cv.style.cssText = 'position:fixed;left:0;top:0';
+        document.body.appendChild(cv);
+        const g = cv.getContext('2d', { alpha: false })!;
+        let n = 0;
+        let t0 = 0;
+        const f = (t: number) => {
+          g.fillStyle = n % 2 ? '#201814' : '#221a16';
+          g.fillRect(0, 0, 1600, 900);
+          g.fillStyle = '#a08060';
+          g.fillRect((n * 7) % 1560, 400, 40, 40);
+          if (n === 30) t0 = t;
+          if (n === 30 + 600) return res((600 * 1000) / (t - t0));
+          n++;
+          requestAnimationFrame(f);
+        };
+        requestAnimationFrame(f);
+      }),
+  );
+}
+
 const median = (xs: number[]): number => {
   const s = [...xs].sort((x, y) => x - y);
   const m = s.length >> 1;
@@ -149,6 +180,7 @@ const median = (xs: number[]): number => {
 
 test('perf gate: real heaviest fights and stress, drawing on vs off at the same moment, interleaved rounds', async ({ page }) => {
   const blankBefore = await blankFps(page);
+  const drawnBefore = await drawnFps(page);
   page.on('console', (m) => {
     const t = m.text();
     if (t.startsWith('[long-frame]')) longLines.push(`${label}: ${t.slice(13)}`);
@@ -165,6 +197,8 @@ test('perf gate: real heaviest fights and stress, drawing on vs off at the same 
   for (let r = 1; r <= ROUNDS; r++) for (const sc of SCENES) samples.push(await measure(page, sc, r));
   const s1 = await page.evaluate(() => (window as unknown as W).__game.state());
   const blankAfter = await blankFps(page);
+  const drawnAfter = await drawnFps(page);
+  console.log(`PERFRUN control drawn-page fps before=${drawnBefore.toFixed(2)} after=${drawnAfter.toFixed(2)} (ladder 3, no gate)`);
   const ctrl = median([blankBefore, blankAfter]);
 
   const f = (x: number) => x.toFixed(2);

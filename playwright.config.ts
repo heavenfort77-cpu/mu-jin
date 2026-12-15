@@ -26,7 +26,11 @@ export default defineConfig({
         // falls back to SwiftShader (CI run 6). Metal ANGLE uses the runner's real GPU.
         ...(process.env.PW_CHROME ? {} : { channel: 'chromium' }),
         viewport: { width: 1600, height: 900 },
-        launchOptions: { ...local, args: ['--use-angle=metal', '--enable-gpu', '--enable-precise-memory-info', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--autoplay-policy=no-user-gesture-required'] },
+        // Perf ladder 3 (2026-12-15; ladder 2, CI run 168): on the macOS runner headless Chrome
+        // drew a fixed canvas scene at 17-19 fps and a headed window drew the same scene at
+        // 60.0 fps, own work under 9 ms in both. The gate runs headed there.
+        headless: process.platform !== 'darwin',
+        launchOptions: { ...local, args: ['--disable-backgrounding-occluded-windows', '--use-angle=metal', '--enable-gpu', '--enable-precise-memory-info', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--autoplay-policy=no-user-gesture-required'] },
       },
     },
   ],
