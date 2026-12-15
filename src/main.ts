@@ -295,6 +295,10 @@ let ftSteps = 0;
 let ftStepMs = 0;
 let ftWorldMs = 0;
 let ftSoundMs = 0;
+// Perf ladder 4 (measurement): the "sound" span split into the speech queue and the music
+// director (the rest of it is the UI tick).
+let ftSpeechMs = 0;
+let ftMusicMs = 0;
 // Batch 63 (measurement, run 111: step 44.1 ms with world 0.1 and sound 0.0): the bot and
 // input latch before the world, and the work after it (marks, hum, tells).
 let ftBotMs = 0;
@@ -314,7 +318,7 @@ perf.onLongFrame = (ms, codes, times, now) => {
   for (let i = 0; i < codes.length; i++) if (now - (times[i] ?? 0) < 200 && (codes[i] ?? 0) > 0) recent.push(String(codes[i]));
   console.warn(
     '[long-frame] ' + ms.toFixed(1) + 'ms after marks ' + recent.join(',') +
-      ' | steps=' + ftSteps + ' step=' + ftStepMs.toFixed(1) + 'ms (bot=' + ftBotMs.toFixed(1) + ' world=' + ftWorldMs.toFixed(1) + ' post=' + ftPostMs.toFixed(1) + ' sound=' + ftSoundMs.toFixed(1) +
+      ' | steps=' + ftSteps + ' step=' + ftStepMs.toFixed(1) + 'ms (bot=' + ftBotMs.toFixed(1) + ' world=' + ftWorldMs.toFixed(1) + ' post=' + ftPostMs.toFixed(1) + ' sound=' + ftSoundMs.toFixed(1) + ' [speech=' + ftSpeechMs.toFixed(1) + ' music=' + ftMusicMs.toFixed(1) + ' wall=' + Date.now() + ']' +
       ' rest=' + (ftStepMs - ftBotMs - ftWorldMs - ftPostMs - ftSoundMs).toFixed(1) + ') draw=' + ftDrawMs.toFixed(1) + 'ms worldDraws=' + worldDraws +
       ' clips=' + voice.fetched + '/' + NARRATOR_KEYS.length + ' clipsDecoded=' + voice.decoded +
       ' parts=' + Array.from(world.secMs, (x) => x.toFixed(1)).join('/') + ' drawParts=' + Array.from(world.drawMs, (x) => x.toFixed(1)).join('/') + ' heap=' + ((heapNow() - ftHeap0) / 1024).toFixed(0) + 'kB',
@@ -667,10 +671,14 @@ function step(dt: number): void {
   else arena.step(input);
   const ftA = performance.now();
   speech.update(gameTime);
+  const ftB = performance.now();
   if (mode === 'game' && phase === 'play') stepMusic();
+  const ftC = performance.now();
   ui.tick(gameTime);
   const ft1 = performance.now();
   ftSoundMs += ft1 - ftA;
+  ftSpeechMs += ftB - ftA;
+  ftMusicMs += ftC - ftB;
   ftStepMs += ft1 - ft0;
 }
 
@@ -739,6 +747,8 @@ function frame(now: number): void {
     ftStepMs = 0;
     ftWorldMs = 0;
     ftSoundMs = 0;
+    ftSpeechMs = 0;
+    ftMusicMs = 0;
     ftBotMs = 0;
     ftPostMs = 0;
     ftDrawMs = 0;

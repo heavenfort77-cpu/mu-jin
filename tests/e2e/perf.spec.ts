@@ -141,7 +141,7 @@ async function blankFps(page: import('@playwright/test').Page): Promise<number> 
   );
 }
 
-// Perf ladder 3 (measurement only, no gate): the same count on a page that draws a full
+// Perf ladder 3: the same count on a page that draws a full
 // canvas every frame. Ladder 2: a headed page that draws nothing ran at 40 fps and one that
 // draws ran at 60.0, so a page with nothing to draw may not show the runner's frame rate.
 async function drawnFps(page: import('@playwright/test').Page): Promise<number> {
@@ -186,6 +186,17 @@ test('perf gate: real heaviest fights and stress, drawing on vs off at the same 
     if (t.startsWith('[long-frame]')) longLines.push(`${label}: ${t.slice(13)}`);
   });
   await boot(page, '?tier=desktop&pr=1.5&perf=1');
+  // Perf ladder 4 (measurement): a second thread that only waits. A worker's 4 ms timer chain
+  // reports every gap over 20 ms with its wall-clock time. A long frame with a worker gap at
+  // the same time means the whole machine stalled; one without means the page's main thread
+  // was busy (our code or the browser's own work on it).
+  await page.evaluate(() => {
+    const src = 'let p=Date.now();const f=()=>{const n=Date.now();if(n-p>20)postMessage([n,n-p]);p=n;setTimeout(f,0)};f();';
+    const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+    const gaps: number[][] = [];
+    w.onmessage = (e) => gaps.push(e.data as number[]);
+    (window as unknown as { __stall: number[][] }).__stall = gaps;
+  });
   const gpu = await page.evaluate(() => {
     const c = document.createElement('canvas').getContext('webgl');
     const ext = c?.getExtension('WEBGL_debug_renderer_info');
@@ -196,9 +207,10 @@ test('perf gate: real heaviest fights and stress, drawing on vs off at the same 
   const samples: Sample[] = [];
   for (let r = 1; r <= ROUNDS; r++) for (const sc of SCENES) samples.push(await measure(page, sc, r));
   const s1 = await page.evaluate(() => (window as unknown as W).__game.state());
+  const stallGaps = await page.evaluate(() => (window as unknown as { __stall: number[][] }).__stall);
   const blankAfter = await blankFps(page);
   const drawnAfter = await drawnFps(page);
-  console.log(`PERFRUN control drawn-page fps before=${drawnBefore.toFixed(2)} after=${drawnAfter.toFixed(2)} (ladder 3, no gate)`);
+  console.log(`PERFRUN control drawn-page fps before=${drawnBefore.toFixed(2)} after=${drawnAfter.toFixed(2)} (the runner-cap gate, ladder 4)`);
   const ctrl = median([blankBefore, blankAfter]);
 
   const f = (x: number) => x.toFixed(2);
@@ -247,9 +259,23 @@ test('perf gate: real heaviest fights and stress, drawing on vs off at the same 
     ['gpu rehearsal ran in full under the loading card (17 entries, draws counted and sent to the GPU, silent, not capped)', s0.warmGpuEntries === 17 && s0.warmGpuDraws > 0 && s0.warmGpuFlushes === s0.warmGpuDraws && s0.warmGpuCaptions && s0.warmGpuSfx === 0 && !s0.warmGpuCapped],
     // Batch 57: settle windows count too (run 103's first world frame, 162.3 ms, was in one).
     [`no frame over 25 ms after boot, settle windows included (${longLines.filter((l) => !l.startsWith('boot')).length} logged)`, longLines.every((l) => l.startsWith('boot'))],
-    ['blank-page control >= 58 fps (runner not capped)', ctrl >= 58],
+    // Perf ladders 2 and 3 (CI runs 168, 169): a page that draws nothing ran at 40-50 fps in a
+    // headed window that drew a canvas at 60.0, so the blank page did not show the runner's
+    // frame rate. The control is now a page that draws a full canvas each frame; same limit.
+    [`drawn-page control >= 58 fps (runner not capped; before ${drawnBefore.toFixed(1)}, after ${drawnAfter.toFixed(1)})`, Math.min(drawnBefore, drawnAfter) >= 58],
     ['real GPU', !software],
   ];
+  let withGap = 0;
+  for (let i = 0; i < longLines.length; i++) {
+    const l = longLines[i]!;
+    const wall = Number(/wall=(\d+)/.exec(l)?.[1] ?? 0);
+    const ms = Number(/: ([\d.]+)ms after/.exec(l)?.[1] ?? 0);
+    // Worker gap [t - gap, t] against the frame [wall - ms - 5, wall + 5].
+    const hit = stallGaps.find((g) => g[0]! >= wall - ms - 5 && g[0]! - g[1]! <= wall + 5);
+    if (hit) withGap++;
+    longLines[i] = l + (wall === 0 ? ' | stallwatch: no wall time' : hit ? ` | stallwatch: the worker thread also stalled ${hit[1]} ms (whole machine)` : ' | stallwatch: worker thread ran on time (main thread only)');
+  }
+  console.log(`PERFRUN stallwatch worker gaps over 20 ms: ${stallGaps.length} (longest ${stallGaps.reduce((m, g) => Math.max(m, g[1]!), 0)} ms); long frames with a worker gap at the same time: ${withGap} of ${longLines.length}`);
   for (const l of longLines.slice(0, 60)) console.log(`PERFRUN longframe ${l}`);
   console.log(`PERFRUN longframes total ${longLines.length} (marks: 1 sentinel, 2xx Mu move xx, 3 mite, 4 sound, 5 speech, 7 clip file arrived; batch 63: steps, step ms (bot, world, post, sound, rest), draw ms, worldDraws, clips fetched)`);
   if (SHARD !== '') {
