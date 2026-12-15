@@ -1,7 +1,7 @@
 // DOM overlays: cards (tap, loading, turn phone), notice line, captions, perf line,
 // error screen and the pause menu with the save code. Built once at boot.
 
-import { str } from '../config';
+import { CONFIG, str } from '../config';
 import { make, setFlag, setText } from './dom';
 import { Speaker, type CaptionSink, type SpeakerId } from './speech';
 
@@ -12,12 +12,26 @@ export interface PauseActions {
   loadCode(code: string): boolean;
   // Batch 141: the title's "New game" was confirmed (second tap).
   newGame(): void;
+  // Batch 142: the title's "Bestiary" button was tapped.
+  openBestiary(): void;
+}
+
+// Batch 142: one bestiary entry: met or not, and the field guide's title, Latin name and two lines.
+export interface BestiaryEntry {
+  met: boolean;
+  text: readonly [string, string, string, string];
 }
 
 export class Ui implements CaptionSink {
   readonly card: HTMLElement;
   private readonly newBtn: HTMLElement;
   private newSure = false;
+  private readonly bestBtn: HTMLElement;
+  private readonly best: HTMLElement;
+  private readonly bestCount: HTMLElement;
+  private readonly bestGrid: HTMLElement;
+  // Batch 142: true while the bestiary covers the title (a tap or key must not start the game).
+  bestiaryOpen = false;
   readonly notice: HTMLElement;
   readonly perf: HTMLElement;
   readonly error: HTMLElement;
@@ -34,7 +48,32 @@ export class Ui implements CaptionSink {
     this.card = make('div', 'card', root);
     // Batch 141: "New game" on the title, shown only when a save exists; the second tap
     // erases it (decision 74). Its taps never reach the card under it.
-    this.newBtn = make('button', 'newgame hidden', root);
+    const tb = make('div', 'titlebtns', root);
+    // Batch 142: "Bestiary" on the title (CONFIG.bestiary.on); the list opens over the title.
+    this.bestBtn = make('button', 'tbtn bestbtn hidden', tb);
+    setText(this.bestBtn, str('best.button'));
+    this.bestBtn.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+    });
+    this.bestBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      actions.openBestiary();
+    });
+    this.best = make('div', 'bestiary hidden', root);
+    this.best.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+    });
+    const head = make('div', 'bhead', this.best);
+    setText(make('h2', '', head), str('best.title'));
+    this.bestCount = make('span', 'bcount', head);
+    const close = make('button', 'tbtn bclose', head);
+    setText(close, str('best.close'));
+    close.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.closeBestiary();
+    });
+    this.bestGrid = make('div', 'bgrid', this.best);
+    this.newBtn = make('button', 'tbtn newgame hidden', tb);
     setText(this.newBtn, str('boot.newGame'));
     this.newBtn.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
@@ -60,6 +99,12 @@ export class Ui implements CaptionSink {
     const resume = make('button', 'pbtn', this.pause);
     setText(resume, str('pause.resume'));
     resume.addEventListener('click', () => actions.resume());
+    // Batch 142 (owner 2026-12-15 08:21, "also in the pause menu").
+    if (CONFIG.bestiary.on) {
+      const best = make('button', 'pbtn', this.pause);
+      setText(best, str('best.button'));
+      best.addEventListener('click', () => actions.openBestiary());
+    }
     this.voiceBtn = make('button', 'pbtn', this.pause);
     this.voiceBtn.addEventListener('click', () => this.setVoiceLabel(actions.toggleVoice()));
     this.codeBox = make('textarea', 'code', this.pause) as HTMLTextAreaElement;
@@ -100,6 +145,44 @@ export class Ui implements CaptionSink {
     this.newSure = false;
     setText(this.newBtn, str('boot.newGame'));
     setFlag(this.newBtn, 'hidden', !on);
+  }
+
+  // Batch 142: the title's "Bestiary" button (on with the title, off once play starts).
+  showBestiaryButton(on: boolean): void {
+    setFlag(this.bestBtn, 'hidden', !on);
+  }
+
+  // Batch 142: opens the bestiary over the title. Builds the list (cold: a tap on the title)
+  // and returns each entry's picture canvas, in order, or null for a creature not met yet.
+  openBestiary(entries: readonly BestiaryEntry[], count: string, picW: number, picH: number, dpr: number): (HTMLCanvasElement | null)[] {
+    const out: (HTMLCanvasElement | null)[] = [];
+    this.bestGrid.textContent = '';
+    setText(this.bestCount, count);
+    for (const e of entries) {
+      const row = make('div', e.met ? 'bent' : 'bent unmet', this.bestGrid);
+      const pic = make('canvas', 'bpic', row) as HTMLCanvasElement;
+      pic.width = Math.round(picW * dpr);
+      pic.height = Math.round(picH * dpr);
+      pic.style.width = picW + 'px';
+      pic.style.height = picH + 'px';
+      const txt = make('div', 'btxt', row);
+      setText(make('div', 'bname', txt), e.met ? e.text[0] : str('best.unknownName'));
+      if (e.met) {
+        setText(make('div', 'blatin', txt), e.text[1]);
+        setText(make('div', 'bline', txt), e.text[2]);
+        setText(make('div', 'bline', txt), e.text[3]);
+      } else setText(make('div', 'bline', txt), str('best.unknown'));
+      out.push(e.met ? pic : null);
+    }
+    this.bestiaryOpen = true;
+    setFlag(this.best, 'hidden', false);
+    this.best.scrollTop = 0;
+    return out;
+  }
+
+  closeBestiary(): void {
+    this.bestiaryOpen = false;
+    setFlag(this.best, 'hidden', true);
   }
 
   showPause(on: boolean): void {

@@ -2733,3 +2733,29 @@ grows"; traps: floor vent, sparking wires, gaps drifted across; jump line approv
   0.3), r2 mu settle 44.8 ms (sound 19.3, draw 21.1). None in world section 7 (the narrator's
   save write, 1 per run in 161 and 162); three shards is too few to call that proven.
   Causes of these three: not named.
+
+## Batch 142 (2026-12-15): bestiary; the species card over Mu's dock
+- Owner decisions 2026-12-15: 07:19 "a bestiary at title screen that keep data and image of
+  enemies defeat"; 07:20 the in-play species card stays ("good"), "bestiary is for those who
+  miss it"; 08:18 do items 3 and 4 of the last report; 08:21 "i dont need number of time
+  kill. bestiary just to show after meet them"; 08:21 "also in the pause menu".
+- Bestiary (CONFIG.bestiary.on): a "Bestiary" button on the title and in the pause menu opens
+  a list of the 11 species. One met (the field guide's saved bits, keys doc and doc2; nothing
+  new in the save, so older saves fill in) shows its card title, Latin name, two lines and its
+  picture drawn by the game's own sprites (game/bestiary.ts drawSpecimen); the rest show
+  "? ? ?  Not met yet." On the title the sprites bake when the list first opens (rebake(),
+  the loading card's own bake; 223-409 ms here in Chrome). Space/Enter does not start the
+  game while it is open; Escape closes it before the pause menu. "New game" erases it with
+  the save (assumed; not asked). Proof: bestiary.spec 1 of 1 (0 of 11 on a first visit; 9 of
+  11 with pictures non-blank for a save with those bits; pause menu the same; the game
+  starts after the early bake), bestiary.test 3 of 3.
+- The pause menu scrolls when it is taller than the screen (it gained a button).
+- cause: the species card's back was 62% opaque, so Mu's dock showed through its text in the
+  Mu fight / removed by: CONFIG.doc.cardBack 0.86 / proof: screenshot from the build
+  (store shot 5).
+- Not changed (item 4, second half): on a phone the buttons sit over Mu's body in the
+  opening. Measured at 748x360: the buttons start 846 game px from the view's left; desktop
+  shows 960. So they cover 114 px that desktop shows and 205 px desktop never shows; they are
+  see-through and the dustball and the family are left of them.
+- Local: check 7 of 7 (unit 582, 483.4 kB); e2e framework, continue, intro, bestiary,
+  touchFill, saveQuiet 28 of 28.

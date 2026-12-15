@@ -4,7 +4,19 @@ canvas.game { position: absolute; image-rendering: auto; }
 .hidden { display: none !important; }
 .card { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #0b0a09; font-size: 28px; letter-spacing: 0.04em; z-index: 20; }
 .card.tap { cursor: pointer; }
-.newgame { position: absolute; right: 16px; top: 16px; min-width: 44px; min-height: 44px; padding: 8px 14px; z-index: 21; font: 500 15px system-ui, sans-serif; color: #f4ecdf; background: rgba(8,7,6,0.6); border: 1px solid rgba(244,236,223,0.5); border-radius: 8px; cursor: pointer; }
+.titlebtns { position: absolute; right: 16px; top: 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; z-index: 21; }
+.tbtn { min-width: 44px; min-height: 44px; padding: 8px 14px; font: 500 15px system-ui, sans-serif; color: #f4ecdf; background: rgba(8,7,6,0.6); border: 1px solid rgba(244,236,223,0.5); border-radius: 8px; cursor: pointer; }
+.bestiary { position: absolute; inset: 0; z-index: 30; background: rgba(8,7,6,0.97); overflow-y: auto; touch-action: pan-y; padding: 14px 16px 24px; box-sizing: border-box; color: #f4ecdf; }
+.bhead { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.bhead h2 { margin: 0; font: 500 22px "Liberation Serif", Georgia, serif; letter-spacing: 0.08em; }
+.bcount { flex: 1; font: 14px system-ui, sans-serif; color: rgba(244,236,223,0.75); }
+.bgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+.bent { display: flex; gap: 12px; align-items: center; padding: 8px; border: 1px solid rgba(240,220,191,0.45); background: rgba(14,10,8,0.6); }
+.bent.unmet { border-style: dashed; color: rgba(244,236,223,0.5); }
+.bpic { flex: none; background: rgba(46,33,28,0.9); }
+.bname { font: 600 15px "Liberation Sans", Arial, sans-serif; }
+.blatin { font: italic 14px "Liberation Serif", Georgia, serif; margin: 2px 0 6px; }
+.bline { font: 13px "Liberation Serif", Georgia, serif; color: rgba(244,236,223,0.85); }
 .notice { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.7); padding: 6px 12px; border-radius: 6px; font-size: 14px; z-index: 15; max-width: 90vw; }
 .caption { position: absolute; left: var(--cap-x, 50%); transform: translateX(-50%); width: max-content; max-width: var(--cap-w, 80vw); max-height: var(--cap-h, none); overflow: hidden; text-align: center; padding: 2px 8px; box-sizing: border-box; line-height: 1.2; border-radius: 4px; font-size: var(--cap-font, 18px); z-index: 12; pointer-events: none; }
 .caption.mu { top: var(--cap-top, 12%); color: #ffd0cc; font-family: ui-monospace, monospace; background: none; text-shadow: 0 1px 3px rgba(0,0,0,0.9); }
@@ -14,7 +26,7 @@ canvas.game { position: absolute; image-rendering: auto; }
 .perf { position: absolute; left: 6px; bottom: 6px; font: 12px ui-monospace, monospace; background: rgba(0,0,0,0.6); color: var(--perf-pass); padding: 3px 6px; z-index: 30; pointer-events: none; white-space: pre; }
 .perf.fail { color: var(--perf-fail); }
 .error { position: absolute; inset: 0; background: var(--error-back); color: var(--error-text); font: 14px ui-monospace, monospace; padding: 24px; white-space: pre-wrap; z-index: 40; }
-.pause { position: absolute; inset: 0; background: rgba(8,7,6,0.88); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; z-index: 25; }
+.pause { position: absolute; inset: 0; background: rgba(8,7,6,0.88); display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 10px; z-index: 25; overflow-y: auto; touch-action: pan-y; padding: 8px 0; box-sizing: border-box; }
 .pause h2 { margin: 0 0 8px; font-weight: 500; }
 .pbtn { min-width: 220px; min-height: 44px; font-size: 16px; background: #3a3029; color: #efe6d8; border: 1px solid #6a5848; border-radius: 6px; }
 .code { width: min(520px, 80vw); height: 64px; font: 11px ui-monospace, monospace; background: #1a1512; color: #efe6d8; border: 1px solid #6a5848; }

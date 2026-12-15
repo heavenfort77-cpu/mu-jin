@@ -32,6 +32,7 @@ Dev actions: `perfReset()`, `perfSample()`, `setScene()`, `perfFight()` (batch 3
 `setDust()`, `clearMites()`.
 
 - `saveWrites()`, `saveDirty()` (read-only, batch 140): storage writes done; a soft change waiting.
+- `state().bestiaryOpen`, `state().bestiaryDrawn` (read-only, batch 142): the bestiary is open; pictures drawn when it last opened.
 - `roomW()` (read-only, batch 141): the current room's width. `state().viewW`: the view's logical width now; `state().world.nestPlate`, `nestX`: the lint nest's plate (0 none, 1 name, 2 rest and save) and x.
 
 URL switch for measuring: `?music=0` (music never loaded).

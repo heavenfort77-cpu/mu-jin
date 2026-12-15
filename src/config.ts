@@ -3,6 +3,19 @@
 // Owner decisions are noted beside the value they set, with their date.
 
 export const CONFIG = {
+  bestiary: {
+    // Batch 142 (owner 2026-12-15): the Bestiary button on the title screen. Off hides it.
+    on: true,
+    // An entry's picture, CSS px wide and high.
+    picW: 132,
+    picH: 96,
+    // The creature fills at most this share of the picture.
+    fill: 0.8,
+    // The line its feet stand on, as a share of the picture's height.
+    floorK: 0.86,
+    // Small creatures are drawn at most this many times their size in play.
+    maxZoom: 2.5,
+  },
   view: {
     // Logical width of the game view in px (GDD 13: desktop master 960x540).
     width: 960,
@@ -2696,7 +2709,8 @@ export const CONFIG = {
     cardS: 5,
     cardSeePx: 380,
     card: { x: 660, y: 56, w: 268, h: 112 },
-    cardBack: 'rgba(14,10,8,0.62)',
+    // Batch 142: 0.62 let Mu's dock show through the card's text in the Mu fight; 0.86 reads.
+    cardBack: 'rgba(14,10,8,0.86)',
     cardFrame: 'rgba(240,220,191,0.55)',
     cardTitle: '600 15px "Liberation Sans", Arial, sans-serif',
     cardLatin: 'italic 14px "Liberation Serif", Georgia, serif',
@@ -3366,6 +3380,13 @@ export const STRINGS = {
   'boot.continue': 'Tap to continue',
   'boot.newGame': 'New game',
   'boot.newGameSure': 'Tap again to erase your save',
+  'best.button': 'Bestiary',
+  'best.title': 'Bestiary',
+  'best.met': 'met',
+  'best.of': 'of',
+  'best.unknownName': '? ? ?',
+  'best.unknown': 'Not met yet.',
+  'best.close': 'Close',
   'save.saved': 'Saved at the lint nest.',
   'boot.loading': 'Loading…',
   'boot.turnPhone': 'Turn your phone sideways',

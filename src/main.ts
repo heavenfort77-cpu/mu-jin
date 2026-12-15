@@ -24,7 +24,8 @@ import { FixedLoop } from './core/loop';
 import { PerfMeter, perfRequested } from './core/perf';
 import { SaveStore, defaultStorage } from './core/save';
 import { Speaker, SpeechQueue, type SpeakerId } from './core/speech';
-import { Ui } from './core/ui';
+import { Ui, type BestiaryEntry } from './core/ui';
+import { BESTIARY_ORDER, cardText, drawSpecimen, metCount, metFromBits, metFromFlags } from './game/bestiary';
 import { Intro } from './core/intro';
 import { setFlag } from './core/dom';
 import { View, type Rung } from './core/view';
@@ -113,6 +114,8 @@ let rotateBlock = false;
 let throwOnce = false;
 // Batch 140: world.roomChanges at the last soft-save flush.
 let flushRoomChanges = 0;
+// Batch 142 (read by tests): pictures drawn the last time the bestiary opened.
+let bestiaryDrawn = 0;
 
 const ui = new Ui(root, {
   resume: () => setMenu(false),
@@ -133,6 +136,7 @@ const ui = new Ui(root, {
     save.clear();
     tapCard();
   },
+  openBestiary: () => openBestiary(),
 });
 // Batch 60 (decision 153): narrator clips are files beside the page, narrator/KEY.mp3.
 const voice = new ClipVoice(audio, new BrowserVoice(), new FetchAudioPack('narrator', NARRATOR_KEYS), NARRATOR_KEYS);
@@ -340,6 +344,7 @@ function syncPause(): void {
 function setMenu(on: boolean): void {
   if (phase !== 'play') return;
   menuOpen = on;
+  if (!on) ui.closeBestiary();
   ui.showPause(on);
   syncPause();
   // Batch 140: soft save changes go out while the simulation is stopped.
@@ -596,6 +601,8 @@ function begin(): void {
   }
   setFlag(ui.card, 'over-splash', false);
   ui.showNewGame(false);
+  ui.showBestiaryButton(false);
+  ui.closeBestiary();
   audio.unlock();
   voice.prepare();
   if (musicParam !== '0') music.prepare();
@@ -1020,6 +1027,8 @@ canvas.addEventListener('contextrestored', () => arena.bake.probeAll());
 
 const onTap = (e: Event): void => {
   if (phase !== 'tap') return;
+  // Batch 142: with the bestiary open, a key closes nothing and starts nothing.
+  if (ui.bestiaryOpen) return;
   e.preventDefault();
   begin();
 };
@@ -1031,6 +1040,11 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (e.code === 'Space' || e.code === 'Enter') onTap(e);
+  // Batch 142: Escape closes the bestiary first, then the menu.
+  if (ui.bestiaryOpen && !e.repeat && e.code === 'Escape') {
+    ui.closeBestiary();
+    return;
+  }
   if (menuOpen && !e.repeat && (e.code === 'Escape' || e.code === 'KeyP')) setMenu(false);
 });
 
@@ -1106,6 +1120,41 @@ function tapCard(): void {
   const saved = mode === 'game' && save.data.flags['coldOpenDone'] === 1;
   ui.showCard(str(saved ? 'boot.continue' : 'boot.tap'), true);
   ui.showNewGame(saved);
+  ui.showBestiaryButton(CONFIG.bestiary.on && mode === 'game');
+}
+
+// Batch 142 (owner 2026-12-15): the bestiary, over the title and (08:21 "also in the pause
+// menu") over the pause menu. Every creature met shows its card text and its picture, drawn by
+// the game's sprites; the rest show as not met. On the title it reads the save's field-guide
+// bits and bakes the sprites if the game has not started yet (the same bake the loading card
+// does), after the list is on screen; in the pause menu it reads the run's own bits.
+function openBestiary(): void {
+  if (ui.bestiaryOpen || !CONFIG.bestiary.on) return;
+  if (phase !== 'tap' && !menuOpen) return;
+  const met = phase === 'tap' ? metFromFlags(save.data.flags) : metFromBits(world.doc.seen, world.doc.seen2);
+  const entries: BestiaryEntry[] = [];
+  for (const k of BESTIARY_ORDER) entries.push({ met: (met & (1 << k)) !== 0, text: cardText(k) });
+  const B = CONFIG.bestiary;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const pics = ui.openBestiary(entries, metCount(met) + ' ' + str('best.of') + ' ' + BESTIARY_ORDER.length + ' ' + str('best.met'), B.picW, B.picH, dpr);
+  if (metCount(met) === 0) return;
+  requestAnimationFrame(() => {
+    if (world.art === null) rebake();
+    const art = world.art;
+    if (art === null) return;
+    let drawn = 0;
+    for (let i = 0; i < pics.length; i++) {
+      const c = pics[i];
+      if (c === null || c === undefined) continue;
+      const g = c.getContext('2d');
+      if (g === null) continue;
+      if (drawSpecimen(g, art, BESTIARY_ORDER[i]!, c.width, c.height, (x) => {
+        x.translate(0, -coldOpen.floorY);
+        coldOpen.drawMu(x, 0);
+      })) drawn++;
+    }
+    bestiaryDrawn = drawn;
+  });
 }
 if (CONFIG.intro.on && mode === 'game') {
   ui.showCard(null, false);
@@ -1128,8 +1177,11 @@ const game = {
     y: mode === 'arena' ? arena.y : inWorld ? world.player.y : coldOpen.y,
     camX: mode === 'arena' ? arena.cam.x : inWorld ? world.cam.x : coldOpen.cam.x,
     camY: mode === 'arena' ? arena.cam.y : inWorld ? world.cam.y : coldOpen.cam.y,
-    // Batch 141: the view's logical width now, and the cold open's Mu width (read-only).
+    // Batch 141: the view's logical width now (read-only).
     viewW: view.logicalW,
+    // Batch 142: the bestiary is open; pictures drawn when it last opened.
+    bestiaryOpen: ui.bestiaryOpen,
+    bestiaryDrawn,
     onGround: mode === 'arena' ? arena.onGround : inWorld ? world.player.onGround : coldOpen.onGround,
     scene: mode === 'arena' ? arena.scene : inWorld ? 'world' : 'game',
     world: {
