@@ -2792,3 +2792,25 @@ grows"; traps: floor vent, sparking wires, gaps drifted across; jump line approv
   ms for all 17 tracks in Chrome on Linux). Invalid tool: ladder 4's worker "stall watcher"
   (about 11,400 gaps over 20 ms per shard, so not an idle clock); its verdicts are removed.
 - The long-frame line now splits "sound" into speech and music and carries a wall time.
+
+## Perf ladders 5-6 (2026-12-15, branch perf-ladder; owner 10:53 quoted the open slow-frame item)
+- Round effect, headed runs 169-170 (126 samples): worst frame over 5 ms in 15 of 42 round-1
+  samples, 4 of 42 in round 2, 4 of 42 in round 3.
+- Ladder 5 (run 171): load average per sample; shard 1 started at once, shards 2 and 3 waited
+  for a 1-minute load average under 3. Shard 1: load 84.3 at the start, 46.9 -> 13.8 through
+  round 1; frames of 31.8 and 39.4 ms; job failed. Shards 2 and 3 (waited 135 s and 361 s):
+  0 FAIL lines, worst frame 0.3-7.4 ms in every round, the same first use of every scene.
+- cause: the perf test began while the 3-CPU runner was still busy with the job's own setup
+  (npm ci, build, browser download; load average 15-84 at the start in runs 171-173) / removed
+  by: every shard waits for a load average under 3 (at most 6 min) before it starts; no gate or
+  limit changed / proof: run 172 (all waited): 2 of 3 shards with 0 FAIL lines, the third 1
+  (below); run 173: every job success, 0 FAIL lines in 3 of 3, the run's conclusion "success"
+  (the first in runs 117-173). "First use of a scene" was the wrong lead.
+- Still open, rare: run 172 shard 3, "r1 mu settle", one 100.6 ms frame, all of it world
+  drawing (drawParts 100.4/0/0/0), on a quiet machine. 1 frame in 8 quiet shards (171 s2-s3,
+  172, 173). "mu settle" also logged slow frames in runs 161, 165, 169 and 170 on busy
+  machines. Cause not named.
+- Ladder 6 (run 173), idea tested and wrong: a room's backdrop screens are baked again on each
+  entry and the far ones are first drawn when the camera reaches them. Control shard: 28 such
+  first draws in play cost 0.1-2.6 ms (median 0.3). CONFIG.perf.primeChunks (draw each once
+  after the bake) is left OFF; the first-draw log stays in the perf run.

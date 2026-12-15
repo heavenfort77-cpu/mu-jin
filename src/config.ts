@@ -82,7 +82,9 @@ export const CONFIG = {
     // screen, and an image is only sent to the graphics chip the first time it is drawn, which
     // for the screens beyond the first is when the camera reaches them, in play. On = each
     // screen is drawn once (1 px) right after it is baked, under the fade or card. URL prime=0 = off.
-    primeChunks: true,
+    // Result (CI run 173, the control shard with this off): 28 first draws of a room screen in
+    // play cost 0.1-2.6 ms each, none over 10 ms. The idea was wrong, so this stays OFF.
+    primeChunks: false,
     // Game seconds each fight set is rehearsed (run 122: the Warden's late pipelines first
     // came about 17 s into the fight, Mu's about 9-10 s in).
     warmGpuFightS: 20,
