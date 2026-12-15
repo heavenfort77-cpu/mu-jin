@@ -19,3 +19,12 @@ the first capture advanced the fake clock by time, but its rAF fires faster than
 footage ran at about 2.8x (169 logic steps per video second, measured). cap.mjs now advances
 exactly 60/fps logic steps per frame, read from __game.steps(). capTaught() also marks every
 species as seen, so no field-guide card or its pointer line is drawn.
+
+v3 (2026-12-15, owner: "where does hollow knight trailer have the character keep taking damage
+walking into trap"): fights and rooms are no longer filmed from scripted key presses. film.ts
+runs the game's own skilled test bots in Node (EXPERT Warden and Prism bots, the Knight Mu bot,
+the walked T2 route through R1, R5, R9 and R10), draws the real World every 2nd logic step
+(@napi-rs/canvas, 30 fps, real speed) and logs hurts and the dust's screen x per frame.
+Run: FILM=warden,prism,mu,rooms npx vitest run --config tools/trailer/vitest.film.ts
+Footage used has 0 hurts (Mu: hits at frames 2047 and 3183 are cut around, blink included).
+mkclip.py crops a 900x1080 window that follows the dust; sheet.py makes contact sheets.
