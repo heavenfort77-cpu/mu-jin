@@ -5749,12 +5749,21 @@ export class FeltArt {
     setMuSprite(this.mu, w, h, S);
   }
 
+  // Perf ladder 6: per screen of the current room, 0 = baked and never drawn, 1 = drawn in
+  // play first, 2 = primed. firstDraws counts the 1s, primed the 2s (read by the perf log).
+  private readonly chunkSeen = new Uint8Array(16);
+  needsPrime = false;
+  firstDraws = 0;
+  primed = 0;
+
   // A room starts baking on entry (carpet rooms; R6's desk when its sample is switched on).
   startRoom(room: RoomDef): void {
     if (this.roomId === room.id) return;
     for (let i = 0; i < this.ids.length; i++) this.cache.release(this.ids[i]!);
     this.roomId = room.id;
     this.chunksDone = 0;
+    this.chunkSeen.fill(0);
+    this.needsPrime = false;
     this.chunks = room.carpet || roomBake(room) !== null ? Math.ceil(room.w / V.width) : 0;
     this.ids = [];
     for (let i = 0; i < this.chunks; i++) this.ids.push(`felt.room.${room.id}.${i}`);
@@ -5769,7 +5778,25 @@ export class FeltArt {
     this.cache.add(this.ids[i]!, V.width, V.height, (g, w, h) => bake(g, room, i, w, h));
     this.chunksDone++;
     this.bakeSteps++;
+    if (this.chunksDone >= this.chunks) this.needsPrime = true;
     return this.chunksDone >= this.chunks;
+  }
+
+  // Perf ladder 6: draws every screen of the room's fresh backdrop once, 1 px, so each is sent
+  // to the graphics chip now (under the fade or card) and not when the camera first reaches it.
+  // Cold: once per room entry. Returns the screens drawn.
+  primeRoom(ctx: CanvasRenderingContext2D): number {
+    this.needsPrime = false;
+    let n = 0;
+    for (let i = 0; i < this.chunksDone; i++) {
+      const c = this.cache.get(this.ids[i]!);
+      if (c === null) continue;
+      ctx.drawImage(c, 0, 0, 1, 1);
+      this.chunkSeen[i] = 2;
+      n++;
+    }
+    this.primed += n;
+    return n;
   }
 
   // Batch 111: a felt room still baking its screens (false for rooms with no bake).
@@ -5868,6 +5895,11 @@ export class FeltArt {
       if (c === null) continue;
       ctx.drawImage(c, i * W, 0, W, V.height);
       calls++;
+      // Perf ladder 6 (measurement): a screen's first draw since it was baked (not primed).
+      if (this.chunkSeen[i] === 0) {
+        this.chunkSeen[i] = 1;
+        this.firstDraws++;
+      }
     }
     return calls;
   }

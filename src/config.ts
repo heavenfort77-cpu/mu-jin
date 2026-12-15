@@ -78,6 +78,11 @@ export const CONFIG = {
     // each perf fight set with the perf bot, silent, drawn on the game canvas, then every
     // room; the card then waits for the GPU to settle. Off = as before. URL warmgpu=0 = off.
     warmGpu: true,
+    // Perf ladder 6 (2026-12-15): a room's backdrop is baked again on every entry, one image per
+    // screen, and an image is only sent to the graphics chip the first time it is drawn, which
+    // for the screens beyond the first is when the camera reaches them, in play. On = each
+    // screen is drawn once (1 px) right after it is baked, under the fade or card. URL prime=0 = off.
+    primeChunks: true,
     // Game seconds each fight set is rehearsed (run 122: the Warden's late pipelines first
     // came about 17 s into the fight, Mu's about 9-10 s in).
     warmGpuFightS: 20,

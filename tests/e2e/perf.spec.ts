@@ -36,6 +36,8 @@ const HEAVY: Scene[] = ['stress', 'mu', 'warden', 'mu4', 'rush', 'prism'];
 // CONFIG.perf.logFrameMs with the event marks of the 200 ms before), tagged with the window.
 let label = 'boot';
 const longLines: string[] = [];
+// Perf ladder 6: frames in which a room screen was first drawn after its bake, with draw ms.
+const chunkLines: string[] = [];
 
 async function untilGameTime(page: import('@playwright/test').Page, s: number): Promise<void> {
   const t0 = await page.evaluate(() => (window as unknown as W).__game.gameTime());
@@ -197,8 +199,11 @@ test('perf gate: real heaviest fights and stress, drawing on vs off at the same 
   page.on('console', (m) => {
     const t = m.text();
     if (t.startsWith('[long-frame]')) longLines.push(`${label}: ${t.slice(13)}`);
+    if (t.startsWith('[chunk-first]')) chunkLines.push(`${label}: ${t.slice(14)}`);
   });
-  await boot(page, '?tier=desktop&pr=1.5&perf=1');
+  // Perf ladder 6: shard 1 runs with the room-screen priming off (the control), 2 and 3 with it on.
+  const primeOff = SHARD === '1';
+  await boot(page, '?tier=desktop&pr=1.5&perf=1' + (primeOff ? '&prime=0' : ''));
   // Perf ladder 4 (measurement): a second thread that only waits. A worker's 4 ms timer chain
   // reports every gap over 20 ms with its wall-clock time. A long frame with a worker gap at
   // the same time means the whole machine stalled; one without means the page's main thread
@@ -289,6 +294,9 @@ test('perf gate: real heaviest fights and stress, drawing on vs off at the same 
   // 20 ms per shard (23 a second), so it is not an idle clock on this runner and cannot say
   // whether a long frame was a whole-machine stall. Its count is logged; nothing is read from it.
   console.log(`PERFRUN stallwatch (not a valid control, see ladder 4): worker gaps over 20 ms: ${stallGaps.length} (longest ${stallGaps.reduce((m, g) => Math.max(m, g[1]!), 0)} ms)`);
+  const cms = chunkLines.map((l) => Number(/draw=([\d.]+)ms/.exec(l)?.[1] ?? 0)).sort((x, y) => x - y);
+  console.log(`PERFRUN chunkfirst priming ${primeOff ? 'OFF (control)' : 'on'}: ${chunkLines.length} frames first drew a room screen in play; draw ms median=${cms.length ? cms[cms.length >> 1]!.toFixed(1) : '-'} max=${cms.length ? cms[cms.length - 1]!.toFixed(1) : '-'} over10=${cms.filter((v) => v > 10).length} over25=${cms.filter((v) => v > 25).length}`);
+  for (const l of chunkLines.slice(0, 40)) console.log(`PERFRUN chunkfirst ${l}`);
   for (const l of longLines.slice(0, 60)) console.log(`PERFRUN longframe ${l}`);
   console.log(`PERFRUN longframes total ${longLines.length} (marks: 1 sentinel, 2xx Mu move xx, 3 mite, 4 sound, 5 speech, 7 clip file arrived; batch 63: steps, step ms (bot, world, post, sound, rest), draw ms, worldDraws, clips fetched)`);
   if (SHARD !== '') {

@@ -378,6 +378,33 @@ function rebake(): void {
 function bakeRoomNow(w: World = world): void {
   if (w.art === null) return;
   for (let i = 0; i < 8 && !w.art.bakeStep(w.room); i++);
+  primeRoomNow(w);
+}
+
+// Perf ladder 6: sends a freshly baked room's screens to the graphics chip at once (see
+// CONFIG.perf.primeChunks). Cold: once per room entry, under the fade or a card.
+const primeOn = CONFIG.perf.primeChunks && params.get('prime') !== '0';
+let primeSink: OffscreenCanvasRenderingContext2D | null = null;
+function primeRoomNow(w: World = world): void {
+  if (!primeOn || w.art === null || !w.art.needsPrime) return;
+  view.ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (w.art.primeRoom(view.ctx) === 0) return;
+  // Using the game canvas as an image source makes it send what it has recorded (as rhFlush).
+  if (primeSink === null && typeof OffscreenCanvas !== 'undefined') primeSink = new OffscreenCanvas(1, 1).getContext('2d');
+  if (primeSink !== null) {
+    primeSink.clearRect(0, 0, 1, 1);
+    primeSink.drawImage(view.canvas, 0, 0, 1, 1);
+  }
+}
+
+// Perf ladder 6 (measurement, perf runs only): logs a frame in which a room screen was drawn
+// for the first time since its bake, with that frame's draw time.
+let firstDrawsSeen = 0;
+function logFirstDraw(ms: number): void {
+  const a = world.art;
+  if (a === null) return;
+  console.log('[chunk-first] room=' + world.room.id + ' new=' + (a.firstDraws - firstDrawsSeen) + ' draw=' + ms.toFixed(1) + 'ms primed=' + a.primed + ' worldDraws=' + worldDraws);
+  firstDrawsSeen = a.firstDraws;
 }
 
 function startCalibration(): void {
@@ -652,6 +679,8 @@ function step(dt: number): void {
     const ftP = performance.now();
     ftWorldMs += ftP - ftW;
     markEvents(ftP);
+    // Perf ladder 6: a room that finished baking under the fade sends its screens now.
+    if (world.art !== null && world.art.needsPrime) primeRoomNow();
     // Batch 140: soft save changes go out on a room change, under the fade's black.
     if (world.roomChanges !== flushRoomChanges) {
       flushRoomChanges = world.roomChanges;
@@ -718,6 +747,7 @@ function draw(alpha: number): void {
   if (mode === 'game' && phase === 'play' && inWorld) {
     perf.drawCalls = world.draw(view.ctx, alpha, view.backingScale, input.touchUi);
     worldDraws++;
+    if (perfOn && world.art !== null && world.art.firstDraws !== firstDrawsSeen) logFirstDraw(performance.now() - ftD);
   } else if (mode === 'game' && phase === 'play') {
     perf.drawCalls = coldOpen.draw(view.ctx, alpha, view.backingScale, input.touchUi, world.art);
   } else {
