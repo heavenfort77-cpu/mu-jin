@@ -180,17 +180,18 @@ const median = (xs: number[]): number => {
 };
 
 test('perf gate: real heaviest fights and stress, drawing on vs off at the same moment, interleaved rounds', async ({ page }) => {
-  // Perf ladder 5 (one question: are round 1's slow frames the game's first use of a scene, or
-  // the machine still busy with the job's own setup? Ladder 2: the load average was 32 when the
-  // test began and fell to 1 in about 4 minutes; round 1 takes the first 2.5). Shard 1 starts at
-  // once, as before. Shards 2 and 3 first wait until the 1-minute load average is under 3
-  // (at most 6 minutes); nothing else differs.
+  // Perf ladder 5 (CI run 171). The job's own setup (npm ci, build, browser download) leaves the
+  // 3-CPU runner with a 1-minute load average of 48-84 when the test begins, and it takes minutes
+  // to fall. The shard that started at once (load 84) logged frames of 31.8 and 39.4 ms in round 1
+  // and failed; the two that first waited for a quiet machine (135 s and 361 s) had no FAIL line,
+  // worst frame 0.3-7.4 ms, in the same first use of every scene. So the test waits until the
+  // load average is under 3, at most 6 minutes. No gate or limit changes.
   const loadStart = loadavg()[0]!;
   const waitT0 = Date.now();
-  if (SHARD === '2' || SHARD === '3') {
+  if (SHARD !== '') {
     while (loadavg()[0]! >= 3 && Date.now() - waitT0 < 360_000) await new Promise((ok) => setTimeout(ok, 5_000));
   }
-  console.log(`PERFRUN load at start=${loadStart.toFixed(1)} waited=${((Date.now() - waitT0) / 1000).toFixed(0)}s now=${loadavg()[0]!.toFixed(1)} (shard ${SHARD || 'local'}: ${SHARD === '2' || SHARD === '3' ? 'waits for a quiet machine' : 'no wait'})`);
+  console.log(`PERFRUN load at start=${loadStart.toFixed(1)} waited=${((Date.now() - waitT0) / 1000).toFixed(0)}s now=${loadavg()[0]!.toFixed(1)}`);
   const blankBefore = await blankFps(page);
   const drawnBefore = await drawnFps(page);
   page.on('console', (m) => {
