@@ -1,3 +1,4 @@
+import { loadavg } from 'node:os';
 import { test } from '@playwright/test';
 import { boot, type W } from './helpers';
 
@@ -227,6 +228,13 @@ test('trace: the perf gate round 1 (every scene, settle and off/on pairs), fresh
   test.skip(process.env.PERF_TRACE !== '1', 'dispatch only');
   test.setTimeout(1_800_000);
   const shard = process.env.PERF_SHARD ?? '0';
+  // Perf ladder 7 (2026-12-15, measurement only): wait for a quiet runner as the perf gate
+  // does (ladder 5: load average under 3, at most 6 min), so a trace of the rare 100.6 ms
+  // "r1 mu settle" frame (run 172) is taken on the same quiet machine the gate now uses.
+  const loadStart = loadavg()[0]!;
+  const waitT0 = Date.now();
+  while (loadavg()[0]! >= 3 && Date.now() - waitT0 < 360_000) await new Promise((ok) => setTimeout(ok, 5_000));
+  console.log(`TRACE load at start=${loadStart.toFixed(1)} waited=${((Date.now() - waitT0) / 1000).toFixed(0)}s now=${loadavg()[0]!.toFixed(1)}`);
   const cats = ['devtools.timeline', 'v8', 'v8.execute', 'disabled-by-default-v8.gc', 'disabled-by-default-v8.compile', 'blink', 'gpu', 'webaudio', 'disabled-by-default-v8.cpu_profiler', 'disabled-by-default-skia.gpu', 'disabled-by-default-skia.shaders', 'gpu.angle', 'disabled-by-default-gpu.service'];
   let total = 0;
   for (let pg = 1; pg <= PAGES; pg++) {

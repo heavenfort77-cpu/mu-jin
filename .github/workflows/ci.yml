@@ -12,6 +12,14 @@ on:
         description: 'Batch 69a: trace the perf gate round 1 (every scene, off/on pairs) on 3 macOS runners; perf jobs skipped'
         type: boolean
         default: false
+      trace_pages:
+        description: 'Perf ladder 7: fresh pages per trace shard'
+        type: string
+        default: '1'
+      trace_scenes:
+        description: 'Perf ladder 7: scenes for the trace (empty = all)'
+        type: string
+        default: ''
 # Let every check round finish (studio rule): no cancel-in-progress.
 concurrency:
   group: ci-${{ github.ref }}
@@ -129,7 +137,7 @@ jobs:
   trace:
     if: ${{ inputs.trace }}
     runs-on: macos-latest
-    timeout-minutes: 35
+    timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix:
@@ -146,5 +154,5 @@ jobs:
       - name: trace of the perf gate round 1 (measurement only, not a gate)
         shell: bash
         run: |
-          PERF_TRACE=1 PERF_SHARD=${{ matrix.shard }} npx playwright test --project=perf tests/e2e/perf-trace.spec.ts 2>&1 | tee trace.log
+          PERF_TRACE=1 PERF_SHARD=${{ matrix.shard }} TRACE_PAGES='${{ inputs.trace_pages }}' TRACE_SCENES='${{ inputs.trace_scenes }}' npx playwright test --project=perf tests/e2e/perf-trace.spec.ts 2>&1 | tee trace.log
           { echo '### trace (macOS) shard ${{ matrix.shard }}'; echo '```'; grep -hE '^TRACE' trace.log || echo 'no trace lines'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
