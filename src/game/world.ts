@@ -1447,7 +1447,11 @@ export class World {
       this.doc.sight(o.kind === Kind.Elite ? Species.Elite : o.kind === Kind.Matriarch ? Species.Matriarch : Species.Hairball, o.x, o.y);
       break;
     }
-    if (this.mu.on) this.doc.sight(Species.Mu, this.mu.x, fy);
+    // Batch 146: Mu's turret reaches up near the card; the card keeps clear of it.
+    if (this.mu.on) {
+      const tx = this.mu.x + this.mu.dir * CONFIG.coldOpen.turretOffPx;
+      this.doc.sight(Species.Mu, this.mu.x, fy, tx - CONFIG.coldOpen.turretHalfW, tx + CONFIG.coldOpen.turretHalfW, fy - CONFIG.coldOpen.muH - CONFIG.coldOpen.turretH);
+    }
     // Batch 94: the T2/T3 creatures, beside their first-sight narrator lines (narration.ts).
     const fa = this.fish.pool.active;
     for (let i = 0; i < this.fish.pool.count; i++) {

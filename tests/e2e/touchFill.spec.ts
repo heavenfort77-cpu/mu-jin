@@ -83,3 +83,22 @@ test('phone: the start card still says Tap to begin', async ({ browser }) => {
   await expect(page.locator('.card.tap')).toHaveText('Tap to begin', { timeout: 60_000 });
   await ctx.close();
 });
+
+// Batch 146 (owner 2026-12-18): in the cold open only Move and Jump do anything, and the
+// Slash and Heal buttons sat over Mu's body; they show again once play reaches the rooms.
+test('phone: the cold open shows Jump only; Slash and Heal come back in the rooms', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 748, height: 360 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  const errors = await boot(page, '?tier=phone&pr=1');
+  expect((await st(page)).scene).toBe('game');
+  await waitSteps(page, 30);
+  await expect(page.locator('.btn-jump')).toBeVisible();
+  await expect(page.locator('.btn-slash')).toBeHidden();
+  await expect(page.locator('.btn-heal')).toBeHidden();
+  await page.evaluate(() => (window as unknown as W).__game.enterRoom(0, 260));
+  await waitSteps(page, 30);
+  await expect(page.locator('.btn-slash')).toBeVisible();
+  await expect(page.locator('.btn-heal')).toBeVisible();
+  noErrors(errors);
+  await ctx.close();
+});

@@ -687,6 +687,7 @@ function step(dt: number): void {
       save.flush();
     }
     // The Ability button shows once a weapon gives a move (decision 50); DOM write on change only.
+    if (!input.fightVisible) input.setFightVisible(true);
     const abilityOn = world.abilityOwned();
     if (abilityOn !== input.abilityVisible) input.setAbilityVisible(abilityOn);
     sfx.setHum(humFor(Math.abs(world.mu.x - world.player.x), world.mu.on));
@@ -694,6 +695,8 @@ function step(dt: number): void {
     speech.fightPeak = speech.tellActive && (world.mu.on || world.den.fightOn || world.arena.fightOn || world.warden.fightOn || world.prism.fightOn);
     ftPostMs += performance.now() - ftP;
   } else if (mode === 'game' && phase === 'play') {
+    // Batch 146: the cold open has no use for Slash or Heal; DOM write on change only.
+    if (input.fightVisible) input.setFightVisible(false);
     coldOpen.step(input, dt, gameTime);
     sfx.setHum(humFor(Math.abs(coldOpen.muX - coldOpen.x), coldOpen.muOnstage()));
   }

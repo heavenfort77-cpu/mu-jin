@@ -2730,6 +2730,11 @@ export const CONFIG = {
     cardS: 5,
     cardSeePx: 380,
     card: { x: 660, y: 56, w: 268, h: 112 },
+    // Batch 146 (owner 2026-12-18, phone shots: the card covered Mu): the card's other side,
+    // x px (right of the health tufts and Dust bar), used when the creature's keep-out span
+    // (Mu's turret) is under the right side; the gap kept around that span, px.
+    cardLeftX: 200,
+    cardKeepGapPx: 16,
     // Batch 142: 0.62 let Mu's dock show through the card's text in the Mu fight; 0.86 reads.
     cardBack: 'rgba(14,10,8,0.86)',
     cardFrame: 'rgba(240,220,191,0.55)',
@@ -2743,6 +2748,8 @@ export const CONFIG = {
     // less above the bottom letterbox bar they hang under the card, this far below it.
     scaleUnderPx: 46,
     scaleCardGapPx: 14,
+    // Batch 146: the "1 mm" label's depth under a hung scale bar, px (part of the card's footprint).
+    scaleLabelPx: 22,
   },
 
   // Batch 21: the narrator through play (decisions 116-122, 140, 141; script locked by the owner

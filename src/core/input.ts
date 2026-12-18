@@ -73,6 +73,8 @@ export function readStick(
   return out;
 }
 
+const HIDEABLE = [A.Slash, A.Heal] as const;
+
 export class Input {
   // held[a] counts sources holding the action (key + button can overlap).
   readonly keyHeld = new Uint8Array(ACTION_COUNT);
@@ -88,6 +90,9 @@ export class Input {
   moveX = 0;
   touchUi = false;
   abilityVisible = false;
+  // Batch 146 (owner 2026-12-18): Slash and Heal show only where they do something; the cold
+  // open uses only Move and Jump, and its buttons sat over Mu's body on phones.
+  fightVisible = true;
 
   private readonly stick: StickOut = { x: 0, left: false, right: false, up: false, down: false };
   private stickId = -1;
@@ -96,6 +101,8 @@ export class Input {
   private stickEl: HTMLElement | null = null;
   private knobEl: HTMLElement | null = null;
   private abilityEl: HTMLElement | null = null;
+  private slashEl: HTMLElement | null = null;
+  private healEl: HTMLElement | null = null;
   private readonly btnPointer = new Int32Array(ACTION_COUNT).fill(-1);
 
   attach(root: HTMLElement, touch: boolean): void {
@@ -106,6 +113,18 @@ export class Input {
       if (document.hidden) this.releaseAll();
     });
     if (touch) this.buildTouch(root);
+  }
+
+  setFightVisible(on: boolean): void {
+    this.fightVisible = on;
+    if (this.slashEl !== null) setFlag(this.slashEl, 'hidden', !on);
+    if (this.healEl !== null) setFlag(this.healEl, 'hidden', !on);
+    if (on) return;
+    // A hidden button cannot be let go of: drop its hold.
+    for (const a of HIDEABLE) {
+      this.btnHeld[a] = 0;
+      this.btnPointer[a] = -1;
+    }
   }
 
   setAbilityVisible(on: boolean): void {
@@ -219,13 +238,14 @@ export class Input {
 
     const pad = make('div', 'diamond', root);
     this.button(pad, 'btn-jump', A.Jump, 'Jump');
-    this.button(pad, 'btn-slash', A.Slash, 'Slash');
+    this.slashEl = this.button(pad, 'btn-slash', A.Slash, 'Slash');
     this.abilityEl = this.button(pad, 'btn-ability', A.Ability, 'Ability');
-    this.button(pad, 'btn-heal', A.Heal, 'Heal');
+    this.healEl = this.button(pad, 'btn-heal', A.Heal, 'Heal');
     // Batch 140: the button names its action with a short mark that fits its 44 px box
     // (it showed the menu's title, "Paused", wider than the box).
     this.button(root, 'btn-pause', A.Pause, str('pause.button'), str('pause.buttonMark'));
     this.setAbilityVisible(this.abilityVisible);
+    this.setFightVisible(this.fightVisible);
   }
 
   private button(parent: HTMLElement, cls: string, a: number, label: string, shown: string = label): HTMLElement {

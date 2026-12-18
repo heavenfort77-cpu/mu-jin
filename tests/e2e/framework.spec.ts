@@ -158,6 +158,9 @@ test.describe('phone', () => {
     const s = await st(page);
     expect(s.touchUi).toBe(true);
     expect(s.hairTier).toBe('phone');
+    // Batch 146: Slash and Heal show in the rooms only (the cold open has no use for them).
+    await page.evaluate(() => (window as unknown as W).__game.enterRoom(0, 260));
+    await waitSteps(page, 30);
     const box = async (c: string) => (await page.locator(c).boundingBox())!;
     const jump = await box('.btn-jump');
     for (const c of ['.btn-slash', '.btn-heal', '.btn-pause']) {

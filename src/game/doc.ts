@@ -62,10 +62,20 @@ export class Doc {
   // Where the card's creature is (room px), updated by the world while the card shows.
   cardX = 0;
   cardY = 0;
+  // Batch 146 (owner 2026-12-18): a creature that reaches up near the card (Mu's turret) gives
+  // a keep-out span, room px (x0..x1, top y); the card then sits on the side clear of it and
+  // draws no pointer line across the body. keepOn false: none (small creatures).
+  keepOn = false;
+  keepX0 = 0;
+  keepX1 = 0;
+  keepY = 0;
+  // The side the card sits on (false: CONFIG.doc.card.x; true: CONFIG.doc.cardLeftX).
+  cardLeft = false;
   cards = 0;
   chapters = 0;
   // Called when seen changes, so main can save it.
   onSeen: (() => void) | null = null;
+  private readonly box = new Float32Array(4);
   private readonly stampSteps = Math.round(D.stampS * HZ);
   private readonly chapSteps = Math.round(D.chapterS * HZ);
   private readonly cardSteps = Math.round(D.cardS * HZ);
@@ -113,11 +123,13 @@ export class Doc {
   }
 
   // A creature in view (kind, room px): its card the first time.
-  sight(kind: number, x: number, y: number): void {
+  // Batch 146: kx0, kx1, ky (room px) give the creature's keep-out span when kx1 > kx0.
+  sight(kind: number, x: number, y: number, kx0 = 0, kx1 = 0, ky = 0): void {
     if (!this.on) return;
     if (this.cardT >= 0 && this.cardKind === kind) {
       this.cardX = x;
       this.cardY = y;
+      this.setKeep(kx0, kx1, ky);
       return;
     }
     if (this.saw(kind) || this.cardT >= 0 || this.chapT >= 0) return;
@@ -127,8 +139,42 @@ export class Doc {
     this.cardKind = kind;
     this.cardX = x;
     this.cardY = y;
+    this.setKeep(kx0, kx1, ky);
+    this.cardLeft = false;
     this.cards++;
     if (this.onSeen !== null) this.onSeen();
+  }
+
+  private setKeep(kx0: number, kx1: number, ky: number): void {
+    this.keepOn = kx1 > kx0;
+    this.keepX0 = kx0;
+    this.keepX1 = kx1;
+    this.keepY = ky;
+  }
+
+  // Batch 146: the card's whole footprint this frame (box, the scale bar hung under it, its
+  // label), screen px, into out [x, y, w, h]; picks the side clear of the keep-out span (it
+  // moves only when its side is covered and the other is clear). Returns whether the scale
+  // bar hangs under the card (no room under the creature's feet).
+  cardBox(camX: number, camY: number, out: Float32Array): boolean {
+    const c = D.card;
+    const hang = this.keepOn || this.cardY - camY + D.scaleUnderPx > VH - this.barPx;
+    const h = hang ? c.h + D.scaleCardGapPx + D.scaleLabelPx : c.h;
+    if (this.keepOn) {
+      const k0 = this.keepX0 - camX - D.cardKeepGapPx;
+      const k1 = this.keepX1 - camX + D.cardKeepGapPx;
+      const ky = this.keepY - camY - D.cardKeepGapPx;
+      const here = this.cardLeft ? D.cardLeftX : c.x;
+      const there = this.cardLeft ? c.x : D.cardLeftX;
+      const hereClear = c.y + h <= ky || here + c.w <= k0 || here >= k1;
+      const thereClear = c.y + h <= ky || there + c.w <= k0 || there >= k1;
+      if (!hereClear && thereClear) this.cardLeft = !this.cardLeft;
+    }
+    out[0] = this.cardLeft ? D.cardLeftX : c.x;
+    out[1] = c.y;
+    out[2] = c.w;
+    out[3] = h;
+    return hang;
   }
 
   step(): void {
@@ -198,37 +244,42 @@ export class Doc {
   }
 
   private drawCard(ctx: CanvasRenderingContext2D, camX: number, camY: number): number {
+    const b = this.box;
+    const under = !this.cardBox(camX, camY, b);
     const c = D.card;
+    const cx = b[0]!;
     const k = this.cardKind;
     const x = this.cardX - camX;
     const y = this.cardY - camY;
     ctx.fillStyle = D.cardBack;
-    ctx.fillRect(c.x, c.y, c.w, c.h);
+    ctx.fillRect(cx, c.y, c.w, c.h);
     ctx.strokeStyle = D.cardFrame;
     ctx.lineWidth = 1;
-    ctx.strokeRect(c.x + 0.5, c.y + 0.5, c.w - 1, c.h - 1);
+    ctx.strokeRect(cx + 0.5, c.y + 0.5, c.w - 1, c.h - 1);
     ctx.fillStyle = D.cardText;
     ctx.textAlign = 'left';
     ctx.font = D.cardTitle;
-    ctx.fillText(STRINGS[C_TITLE[k]!], c.x + 14, c.y + 26);
+    ctx.fillText(STRINGS[C_TITLE[k]!], cx + 14, c.y + 26);
     ctx.font = D.cardLatin;
-    ctx.fillText(STRINGS[C_LATIN[k]!], c.x + 14, c.y + 46);
+    ctx.fillText(STRINGS[C_LATIN[k]!], cx + 14, c.y + 46);
     ctx.font = D.cardNote;
     ctx.fillStyle = D.cardDim;
-    ctx.fillText(STRINGS[C_A[k]!], c.x + 14, c.y + 72);
-    ctx.fillText(STRINGS[C_B[k]!], c.x + 14, c.y + 92);
+    ctx.fillText(STRINGS[C_A[k]!], cx + 14, c.y + 72);
+    ctx.fillText(STRINGS[C_B[k]!], cx + 14, c.y + 92);
     // The pointer line to the creature and the scale bar under it. Batch 138 (owner playtest
     // 2026-12-14: the "1 mm" label touched the subtitle line): when the letterbox bar leaves
     // no room under the creature's feet, the scale bar hangs under the card instead, where the
     // pointer leaves it (above a big creature's body it would cover the body).
-    const under = y + D.scaleUnderPx <= VH - this.barPx;
-    const sx = under ? x : c.x + D.scalePx / 2 + 14;
+    // Batch 146: a creature with a keep-out span gets no pointer line (it would cross its body).
+    const sx = under ? x : cx + D.scalePx / 2 + 14;
     const by = under ? y + 22 : c.y + c.h + D.scaleCardGapPx;
-    ctx.strokeStyle = D.cardFrame;
-    ctx.beginPath();
-    ctx.moveTo(c.x + 60, c.y + c.h);
-    ctx.lineTo(x, y - 34);
-    ctx.stroke();
+    if (!this.keepOn) {
+      ctx.strokeStyle = D.cardFrame;
+      ctx.beginPath();
+      ctx.moveTo(cx + 60, c.y + c.h);
+      ctx.lineTo(x, y - 34);
+      ctx.stroke();
+    }
     const s = D.scalePx / 2;
     ctx.strokeStyle = D.cardText;
     ctx.lineWidth = 2;
