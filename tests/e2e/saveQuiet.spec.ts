@@ -58,19 +58,28 @@ test.describe('phone', () => {
   // wider than a button shrunk to 44 px (batch 138). Labels now scale with the button.
   test('every touch button label fits inside its button', async ({ page }) => {
     const errors = await boot(page);
-    // The Ability button is hidden until a weapon gives a move: shown here so it is measured.
+    // Batch 146: Slash and Heal show in the rooms only (the cold open has no use for them), and
+    // in a room the Ability button follows what is owned; so the cold open measures Jump,
+    // Ability (shown by hand) and Pause, and a room measures Slash and Heal.
+    const measure = () =>
+      page.evaluate(() => {
+        const c = document.createElement('canvas').getContext('2d')!;
+        return [...document.querySelectorAll<HTMLElement>('.btn')].filter((b) => b.clientWidth > 0).map((b) => {
+          const cs = getComputedStyle(b, '::after');
+          c.font = cs.font;
+          const label = b.getAttribute('data-label') ?? '';
+          return { cls: b.className, label, text: c.measureText(label).width, box: b.clientWidth };
+        });
+      });
     await page.evaluate(() => (window as unknown as W).__game.setAbility(true));
     await expect(page.locator('.btn-ability')).toBeVisible();
-    const rows = await page.evaluate(() => {
-      const c = document.createElement('canvas').getContext('2d')!;
-      return [...document.querySelectorAll<HTMLElement>('.btn')].map((b) => {
-        const cs = getComputedStyle(b, '::after');
-        c.font = cs.font;
-        const label = b.getAttribute('data-label') ?? '';
-        return { cls: b.className, label, text: c.measureText(label).width, box: b.clientWidth };
-      });
-    });
-    expect(rows.length).toBe(5);
+    const cold = await measure();
+    await page.evaluate(() => (window as unknown as W).__game.enterRoom(0, 260));
+    await waitSteps(page, 30);
+    await expect(page.locator('.btn-slash')).toBeVisible();
+    const rows = [...cold, ...(await measure())];
+    const seen = new Set(rows.map((r) => r.cls.split(' ')[1]));
+    expect([...seen].sort()).toEqual(['btn-ability', 'btn-heal', 'btn-jump', 'btn-pause', 'btn-slash']);
     for (const r of rows) expect(r.text, r.cls + ' "' + r.label + '"').toBeLessThanOrEqual(r.box - 2);
     expect(await page.locator('.btn-pause').getAttribute('aria-label')).toBe('Pause');
     noErrors(errors);
