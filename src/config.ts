@@ -3684,6 +3684,8 @@ export const STRINGS = {
   'n.mu.prey.outlast': 'Prey rarely wins by force. It wins by making the hunter spend itself, lunge after lunge.',
   // Batch 145 (owner 2026-12-18, "say the win rule early"): the plain rule, right after the intro.
   'n.mu.rule': 'Every strike, and every lunge the machine misses, heats the machine. At full heat, the machine stops.',
+  // Batch 148 (owner 2026-12-18: say how to change weapon, documentary style): the second weapon.
+  'n.weapon.swap': 'A second weapon. Out here, dust change weapons only at a lint nest, while resting. Tradition.',
   'n.mu.prey.warm': 'Every lunge that closes on empty air costs the hunter. This one is running warm.',
   // Batch 117d (the Mage's Way): played once, at the first stall. (owner 2026-12-14 14:21 approved; 14:27 "go" on the rewrite so every "it" is clear).
   'n.mu.prey.shock': 'The torpedo ray cannot outswim a shark. The ray need not. One touch, and the hunter stops.',
@@ -4052,7 +4054,8 @@ export const STRINGS = {
   'gear.off': 'off',
   'gear.pockets': 'Pockets',
   'gear.armor': 'Armor',
-  'gear.help': '↑↓ choose · Space toggle · J or Esc close',
+  // Batch 148 (owner: Esc exits a full-page game in the browser, so it is not advertised).
+  'gear.help': '↑↓ choose · Space toggle · J close',
   'gear.helpTouch': 'Stick choose · Jump toggle · Slash close',
   'glyph.loadout': '↓ Loadout',
   // Batch 147 (owner 2026-12-18: "how to change weapon? was it even stated?"): resting with a

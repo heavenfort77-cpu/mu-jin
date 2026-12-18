@@ -74,9 +74,10 @@ test('save point and continue: nest plate, Saved notice, Continue and New game o
 });
 
 // Batch 147 (player report on itch 2026-12-18: stuck in the weapon panel, "it says press
-// slash to close, but that's not doing anything"): on desktop the panel names its keys, and
-// J, the / key and Esc each close it; Esc then does not open the pause menu.
-test('desktop: the nest loadout panel names its keys and J, / and Esc close it', async ({ page }) => {
+// slash to close, but that's not doing anything"): on desktop the panel names its key (J), and
+// J closes it. Batch 148: the hint does not name Esc (a full-page game in the browser exits
+// full page on Esc); Esc still shuts the panel in a window, without opening the menu.
+test('desktop: the nest loadout panel names J, and J or Esc close it', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   await page.goto(URL);
@@ -90,7 +91,7 @@ test('desktop: the nest loadout panel names its keys and J, / and Esc close it',
   await page.keyboard.down('ArrowUp');
   await waitSteps(page, 5);
   await page.keyboard.up('ArrowUp');
-  for (const key of ['j', '/', 'Escape']) {
+  for (const key of ['j', 'Escape']) {
     await page.keyboard.press('ArrowDown');
     await waitSteps(page, 5);
     expect((await st(page)).world.gearOpen, 'open before ' + key).toBe(true);
@@ -100,6 +101,33 @@ test('desktop: the nest loadout panel names its keys and J, / and Esc close it',
     expect(s.world.gearOpen, key + ' closes').toBe(false);
     expect(s.menuOpen, key + ' opens no menu').toBe(false);
   }
-  expect(STRINGS['gear.help']).toContain('J or Esc close');
+  expect(STRINGS['gear.help']).toContain('J close');
+  expect(STRINGS['gear.help']).not.toContain('Esc');
+  expect(errors).toEqual([]);
+});
+
+// Batch 148 (owner 2026-12-18, "esc in full page"): the browser keeps Esc for leaving full
+// page, so leaving full page pauses the game; a window that was never full page does not.
+test('leaving full page opens the pause menu', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+  // The screen stays 1280 x 720 while the page's size changes (Playwright's own resize moves
+  // the screen with it).
+  const cdp = await page.context().newCDPSession(page);
+  const size = (width: number, height: number) =>
+    cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false, screenWidth: 1280, screenHeight: 720 });
+  await size(1280, 720);
+  await page.goto(URL);
+  await tapIn(page);
+  await waitSteps(page, 30);
+  expect((await st(page)).menuOpen).toBe(false);
+  await size(1100, 640);
+  await page.waitForFunction(() => (window as unknown as W).__game.state().menuOpen === true, null, { timeout: 10_000 });
+  await page.keyboard.press('p');
+  await page.waitForFunction(() => (window as unknown as W).__game.state().menuOpen === false, null, { timeout: 10_000 });
+  // Resizing a page that is not full page leaves play alone.
+  await size(1000, 600);
+  await waitSteps(page, 30);
+  expect((await st(page)).menuOpen).toBe(false);
   expect(errors).toEqual([]);
 });

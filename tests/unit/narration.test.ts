@@ -317,6 +317,23 @@ describe('narrator for T1 (batch 29)', () => {
     expect(after).not.toContain('n.tut.step');
   });
 
+  // Batch 148 (owner 2026-12-18: say how to change weapon, documentary style).
+  it('a second weapon owned: the narrator says weapons change at a lint nest, once; never with the Needle alone', () => {
+    // The hub: no creatures, so no death resets the gains under the test.
+    const { w, said, step } = rig(HUB, 300);
+    const keys = () => said.map((s) => s.key);
+    const run = (s: number) => { for (let i = 0; i < HZ * s; i++) step(); };
+    run(20);
+    expect(keys()).not.toContain('n.weapon.swap');
+    w.gains[Gain.Shield] = 1;
+    run(30);
+    expect(keys().filter((k) => k === 'n.weapon.swap').length).toBe(1);
+    w.gains[Gain.Pin] = 1;
+    run(30);
+    expect(keys().filter((k) => k === 'n.weapon.swap').length).toBe(1);
+    expect(STRINGS['n.weapon.swap']).toContain('lint nest');
+  });
+
   it('a crack in sight with Compress owned: the hint and the fold tutorial; the first squeeze is noted', () => {
     let crackX = -1;
     for (let i = 0; i < R4.doors.length; i += 8) if (isCrack(R4.doors[i + 7]!)) crackX = R4.doors[i]!;

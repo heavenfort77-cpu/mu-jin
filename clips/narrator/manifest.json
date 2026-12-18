@@ -3022,5 +3022,13 @@
   "sig": "9b06a86ec70a",
   "spoken": "The warden of the dark, and its pale brood. Undisturbed for years. Until now.",
   "take": "K"
+ },
+ "n.weapon.swap": {
+  "pitch_spread_st": 3.74,
+  "seconds": 6.48,
+  "seed": 4,
+  "sig": "c90b3b6f7c9f",
+  "spoken": "A second weapon. Out here, dust change weapons only at a lint nest, while resting. Tradition.",
+  "take": "K"
  }
 }

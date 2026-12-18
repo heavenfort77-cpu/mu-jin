@@ -81,6 +81,8 @@ export const NL = {
   RideWarden: 118, RidePrism: 119, RideRoach: 120,
   // Batch 145: the Mu fight's plain win rule, marked with the intro.
   MuRule: 121,
+  // Batch 148: a second weapon owned: where and when weapons change.
+  WeaponSwap: 122,
 } as const;
 
 export const LINES: readonly NLine[] = [
@@ -206,6 +208,7 @@ export const LINES: readonly NLine[] = [
   line('n.ride.prism'),
   line('n.ride.roach'),
   line('n.mu.rule'),
+  line('n.weapon.swap'),
 ];
 
 // Documentary sequences (decision 146): setup, tension, payoff, tied to play. Three variants
@@ -244,7 +247,7 @@ const SCENE: readonly number[] = [
   NL.DeathBug,
   NL.Wall1, NL.Wall2, NL.Wall3, NL.Wall4,
   ...LINES.map((_, i) => i).filter((i) => i <= NL.R4First),
-  NL.R8First, NL.WardenIntro, NL.WardenDown, NL.PinGot, NL.MuPhase3,
+  NL.R8First, NL.WardenIntro, NL.WardenDown, NL.PinGot, NL.WeaponSwap, NL.MuPhase3,
   NL.R5First, NL.R6First, NL.R9First, NL.R10First, NL.R11First, NL.R12First, NL.PrismIntro,
   NL.PrismPhase2, NL.PrismDown, NL.CordLocked, NL.CordOne, NL.CordAll, NL.SkipDuct,
   NL.MuPhase4,
@@ -328,6 +331,7 @@ export class Narration {
   private sweeps = 0;
   private lost = 0;
   private rests = 0;
+  private twoWeapons = false;
   private eliteFight = false;
   private eliteDone = false;
   private cableB = false;
@@ -980,6 +984,10 @@ export class Narration {
     const pin = w.gains[Gain.Pin] === 1;
     if (pin && !this.pinGot) this.mark(NL.PinGot);
     this.pinGot = pin;
+    // Batch 148: the first time a second weapon is owned (the Needle is always owned).
+    const two = w.arena.lensOwned || w.gains[Gain.Shield] === 1 || pin || w.gains[Gain.Wire] === 1;
+    if (two && !this.twoWeapons) this.mark(NL.WeaponSwap);
+    this.twoWeapons = two;
     if (w.cracksUsed > this.cracksUsed && this.cracksUsed === 0) {
       this.mark(NL.CrackFirst);
       this.pendingAt[NL.CrackSeen] = -1;
@@ -1104,6 +1112,7 @@ export class Narration {
     this.wardenFight = w.warden.fightOn;
     this.wardenDone = w.warden.done;
     this.pinGot = w.gains[Gain.Pin] === 1;
+    this.twoWeapons = w.arena.lensOwned || w.gains[Gain.Shield] === 1 || this.pinGot || w.gains[Gain.Wire] === 1;
     this.cracksUsed = w.cracksUsed;
     this.steps = p.stepThroughs;
     this.evades = p.evades;

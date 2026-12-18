@@ -1104,8 +1104,16 @@ window.addEventListener('pagehide', () => {
   save.flush();
 });
 
+// Batch 148 (owner 2026-12-18, "esc in full page"): in full page (the game's or itch's
+// fullscreen) the browser keeps Esc for leaving it, so the game never sees the key. Leaving
+// full page (the page shrinks from the whole screen) pauses instead, so Esc still stops play.
+const fullPage = (): boolean => window.innerWidth >= screen.width - 1 && window.innerHeight >= screen.height - 1;
+let wasFullPage = fullPage();
 let resizeTimer = 0;
 window.addEventListener('resize', () => {
+  const full = fullPage();
+  if (wasFullPage && !full && phase === 'play' && !menuOpen) setMenu(true);
+  wasFullPage = full;
   window.clearTimeout(resizeTimer);
   resizeTimer = window.setTimeout(() => {
     const before = view.backingScale;
