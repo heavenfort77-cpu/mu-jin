@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mu-jin laptop benchmark</title>
+<meta name="claude:search" content="A self-running performance benchmark for the game Mu-jin. Press Start and the game plays its heaviest boss fights with its own bot while the page measures frame rate and frame times on this computer, then shows a results table and sends the numbers back. Dark page with a game window and a results table.">
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; background: #12100e; color: #efe6d8; font: 16px/1.5 system-ui, sans-serif; }
+  #intro, #done { max-width: 640px; margin: 0 auto; padding: 48px 24px; }
+  h1 { font: 600 28px Georgia, serif; margin: 0 0 12px; }
+  ul { padding-left: 20px; } li { margin: 4px 0; }
+  button { font: 600 18px system-ui, sans-serif; padding: 12px 28px; border-radius: 8px; border: 0; background: #e2ad7e; color: #1a1410; cursor: pointer; min-height: 44px; }
+  button.ghost { background: transparent; color: #efe6d8; border: 1px solid #6b5a48; }
+  #game { position: fixed; inset: 0; width: 100vw; height: 100vh; border: 0; display: none; background: #000; }
+  #status { position: fixed; left: 12px; bottom: 12px; z-index: 5; background: rgba(0,0,0,.75); color: #efe6d8; padding: 8px 12px; border-radius: 6px; font: 14px system-ui, sans-serif; display: none; }
+  table { border-collapse: collapse; width: 100%; margin: 16px 0; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid #3a3129; }
+  th:first-child, td:first-child { text-align: left; }
+  .bad { color: #ff8a70; } .ok { color: #9fd49a; }
+  #verdict { font: 600 20px Georgia, serif; margin: 12px 0; }
+  #saved { color: #b8a993; font-size: 14px; }
+  pre { white-space: pre-wrap; background: #1d1915; padding: 12px; border-radius: 6px; font-size: 12px; max-height: 200px; overflow: auto; }
+</style>
+</head>
+<body>
+<div id="intro">
+  <h1>無塵 Mu-jin: laptop benchmark</h1>
+  <p>This plays the game's heaviest scenes with its own bot, on this laptop's processor and graphics chip, and measures every frame. Results are sent back to the studio automatically.</p>
+  <ul>
+    <li>Plug in the charger and close other heavy tabs or apps.</li>
+    <li>It takes about 3 minutes. Don't switch tabs or minimise the window until it finishes (the game pauses when hidden).</li>
+    <li>You don't need to touch anything. Sound is muted.</li>
+  </ul>
+  <p><button id="go">Start benchmark</button></p>
+</div>
+<iframe id="game" title="Mu-jin" allow="autoplay; fullscreen"></iframe>
+<div id="status"></div>
+<div id="done" hidden>
+  <h1>Results</h1>
+  <div id="verdict"></div>
+  <table id="tbl"><thead><tr><th>Scene</th><th>fps</th><th>p95 ms</th><th>worst ms</th><th>frames &gt; 25 ms</th><th>bot ok</th></tr></thead><tbody></tbody></table>
+  <p id="saved"></p>
+  <p><button id="copy" class="ghost">Copy results</button> <button id="again" class="ghost">Run again</button></p>
+  <pre id="raw"></pre>
+</div>
+<script>
+'use strict';
+// Scenes as in the CI perf gate (tests/e2e/perf.spec.ts): settle 6 s, then measure 15 s of
+// game time. The game chooses its own quality tier, as a player's would.
+const SCENES = ['reference', 'stress', 'warden', 'prism', 'mu', 'mu4', 'rush'];
+const FIGHTS = new Set(['warden', 'prism', 'mu', 'mu4', 'rush']);
+const SETTLE_S = 6, MEASURE_S = 15;
+const $ = (id) => document.getElementById(id);
+const status = (t) => { const s = $('status'); s.style.display = 'block'; s.textContent = t; };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let longLines = [], stalls = [];
+
+function deviceInfo() {
+  const d = { ua: navigator.userAgent, cores: navigator.hardwareConcurrency || null, memGb: navigator.deviceMemory || null,
+    screen: screen.width + 'x' + screen.height, window: innerWidth + 'x' + innerHeight, dpr: devicePixelRatio, gpu: null };
+  try {
+    const gl = document.createElement('canvas').getContext('webgl');
+    const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
+    d.gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl ? gl.getParameter(gl.RENDERER) : null;
+  } catch (e) { d.gpu = null; }
+  return d;
+}
+// The display's own frame rate on an empty page (60, 120, 144 Hz...), the ceiling for fps.
+function refreshHz() {
+  return new Promise((res) => { let n = 0, t0 = 0; const f = (t) => { if (n === 20) t0 = t; if (n === 200) return res(180000 / (t - t0)); n++; requestAnimationFrame(f); }; requestAnimationFrame(f); });
+}
+async function waitFor(fn, ms, what) {
+  const t0 = performance.now();
+  for (;;) { let v = false; try { v = fn(); } catch (e) { v = false; } if (v) return v; if (performance.now() - t0 > ms) throw new Error('timed out: ' + what); await sleep(100); }
+}
+async function untilGameTime(g, s) {
+  const t0 = g.gameTime();
+  await waitFor(() => g.gameTime() >= t0 + s, 180000, 'game time');
+}
+
+async function run() {
+  $('intro').hidden = true; $('done').hidden = true;
+  longLines = []; stalls = [];
+  const info = deviceInfo();
+  status('Measuring the display…');
+  info.refreshHz = Math.round(await refreshHz());
+  // A worker that only waits: a gap over 20 ms there at the same time as a long frame means the
+  // whole machine stalled, not the game's thread.
+  const wsrc = 'let p=Date.now();const f=()=>{const n=Date.now();if(n-p>20)postMessage([n,n-p]);p=n;setTimeout(f,0)};f();';
+  const worker = new Worker(URL.createObjectURL(new Blob([wsrc], { type: 'text/javascript' })));
+  worker.onmessage = (e) => stalls.push(e.data);
+  const fr = $('game');
+  fr.style.display = 'block';
+  status('Loading the game…');
+  fr.src = 'game/index.html?perf=1&warmgpu=1';
+  await new Promise((r) => { fr.onload = r; });
+  const w = fr.contentWindow;
+  try {
+    for (const k of ['warn', 'log', 'info']) {
+      const orig = w.console[k].bind(w.console);
+      w.console[k] = (...a) => { const t = String(a[0]); if (t.startsWith('[long-frame]')) longLines.push(label + ': ' + t.slice(13)); orig(...a); };
+    }
+  } catch (e) { /* console hook is optional */ }
+  const g = await waitFor(() => w.__game, 120000, 'game boot');
+  const tap = await waitFor(() => w.document.querySelector('.card.tap'), 120000, 'start card');
+  await sleep(500);
+  tap.dispatchEvent(new w.PointerEvent('pointerdown', { bubbles: true }));
+  await waitFor(() => g.state().phase === 'play', 120000, 'play');
+  const results = [];
+  for (const sc of SCENES) {
+    label = sc + ' settle';
+    status('Scene ' + (results.length + 1) + ' of ' + SCENES.length + ': ' + sc + ' (settling)');
+    const row = { scene: sc };
+    try {
+      g.perfDrawOff(false);
+      if (FIGHTS.has(sc)) g.perfFight(sc); else g.setScene(sc);
+      await untilGameTime(g, SETTLE_S);
+      label = sc;
+      status('Scene ' + (results.length + 1) + ' of ' + SCENES.length + ': ' + sc + ' (measuring)');
+      const s0 = stalls.length;
+      g.perfReset();
+      await untilGameTime(g, MEASURE_S);
+      g.perfSample();
+      const p = g.perf();
+      const st = g.state();
+      const f = st.fight || {};
+      Object.assign(row, { fps: +p.fps.toFixed(1), p95: +p.p95.toFixed(1), worst: +p.worst.toFixed(1), long: p.long, frames: p.frames,
+        calls: p.calls, heapMb: p.heapMb, tier: st.rung, machineStalls: stalls.slice(s0).map((x) => x[1]),
+        botOk: FIGHTS.has(sc) ? (f.deaths === 0 && f.botSteps > 0) : true });
+    } catch (e) { row.error = String(e && e.message || e); }
+    results.push(row);
+  }
+  worker.terminate();
+  fr.style.display = 'none'; fr.src = 'about:blank';
+  $('status').style.display = 'none';
+  const report = { at: new Date().toISOString(), build: '9b43eb8', info, results, longFrames: longLines.slice(0, 80) };
+    window.__benchReport = report;
+  show(report);
+  await save(report);
+}
+let label = 'boot';
+
+function show(report) {
+  $('done').hidden = false;
+  const tb = $('tbl').querySelector('tbody'); tb.textContent = '';
+  let worstFps = Infinity, worstP95 = 0;
+  for (const r of report.results) {
+    const tr = document.createElement('tr');
+    const cells = r.error ? [r.scene, 'error', '', '', '', ''] : [r.scene, r.fps, r.p95, r.worst, r.long, r.botOk ? 'yes' : 'no'];
+    cells.forEach((v, i) => { const td = document.createElement('td'); td.textContent = String(v); if (i === 1 && !r.error) td.className = r.fps >= 55 ? 'ok' : 'bad'; if (i === 2 && !r.error) td.className = r.p95 <= 20 ? 'ok' : 'bad'; tr.appendChild(td); });
+    tb.appendChild(tr);
+    if (!r.error && r.scene !== 'reference') { worstFps = Math.min(worstFps, r.fps); worstP95 = Math.max(worstP95, r.p95); }
+  }
+  const good = worstFps >= 55 && worstP95 <= 20;
+  $('verdict').textContent = good ? 'Smooth on this laptop (every scene at 55+ fps).' : 'Some scenes run below target on this laptop. The studio will see these numbers.';
+  $('verdict').className = good ? 'ok' : 'bad';
+  $('raw').textContent = JSON.stringify(report, null, 1);
+  $('copy').onclick = () => navigator.clipboard && navigator.clipboard.writeText(JSON.stringify(report)).then(() => { $('copy').textContent = 'Copied'; }, () => {});
+  $('again').onclick = () => run().catch(fail);
+}
+async function save(report) {
+  $('saved').textContent = 'Sending results to the studio…';
+  try {
+    const db = await Promise.race([window.claude ? window.claude.use('db') : null, sleep(15000).then(() => null)]);
+    if (!db) { $('saved').textContent = 'Could not send results automatically. Press Copy results and paste them in the chat.'; return; }
+    const id = report.at.replace(/[^0-9]/g, '') + '-' + Math.random().toString(36).slice(2, 7);
+    await db.collection('runs').doc(id).set(report);
+    $('saved').textContent = 'Results sent to the studio. You can close this page.';
+  } catch (e) {
+    $('saved').textContent = 'Could not send results automatically (' + String(e && e.message || e) + '). Press Copy results and paste them in the chat.';
+  }
+}
+function fail(e) {
+  $('status').style.display = 'none';
+  $('game').style.display = 'none';
+  $('done').hidden = false;
+  $('verdict').textContent = 'The benchmark stopped: ' + String(e && e.message || e);
+  $('verdict').className = 'bad';
+}
+$('go').onclick = () => run().catch(fail);
+</script>
+</body>
+</html>
