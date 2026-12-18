@@ -2099,6 +2099,13 @@ export class World {
     // Batch 135: the glyphs that follow him stack upward, one plate apart, so two at once
     // (hurt with Static Cling new, say) never print over each other.
     let gy = p.y - W.glyphFollowPx;
+    // Batch 144 (owner 2026-12-18): cause: the nest plate and the plates that follow him were
+    // placed independently, so "Hold Space in the air" printed over "Lint nest" beside a nest.
+    // The follow stack now starts one plate above the nest plate whenever the two would touch.
+    if (this.nestPlate > 0) {
+      const ny = this.room.floorY - W.nestPlateY;
+      if (Math.abs(p.x - nx) < W.nestPlateClearPx && gy > ny - W.glyphStackPx) gy = ny - W.glyphStackPx;
+    }
     // Heavy-attack glyph: after the first full combo, until the first heavy (decision 108).
     if (p.used[5] === 0 && p.finishers > 0 && p.state === PState.Play) {
       calls += drawPlate(ctx, str(touch ? 'glyph.heavyTouch' : 'glyph.heavy'), p.x, gy);

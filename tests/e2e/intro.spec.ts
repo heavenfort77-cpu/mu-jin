@@ -12,7 +12,7 @@ test('logo, skip to the splash, begin: the intro leaves nothing behind', async (
   await expect(page.locator('.card.tap')).toHaveCount(0);
   await page.keyboard.press('Enter');
   await expect(page.locator('canvas.intro.splash')).toHaveCount(1);
-  await expect(page.locator('.card.tap.over-splash')).toHaveText('Tap to begin');
+  await expect(page.locator('.card.tap.over-splash')).toHaveText('Click or press Enter to begin');
   expect(await page.evaluate(() => (window as unknown as { __game: G }).__game.state().phase)).toBe('tap');
   await page.locator('.card.tap').dispatchEvent('pointerdown');
   await page.waitForFunction(() => (window as unknown as { __game: G }).__game.state().phase === 'play', null, { timeout: 60_000 });
@@ -23,6 +23,6 @@ test('logo, skip to the splash, begin: the intro leaves nothing behind', async (
 
 test('the harness scenes keep the plain card (no intro)', async ({ page }) => {
   await page.goto(withWarm('?scene=reference&tier=desktop&pr=1.25'));
-  await expect(page.locator('.card.tap')).toHaveText('Tap to begin');
+  await expect(page.locator('.card.tap')).toHaveText('Click or press Enter to begin');
   await expect(page.locator('canvas.intro')).toHaveCount(0);
 });

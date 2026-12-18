@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../../src/config';
 import { PState } from '../../src/game/player';
-import { HUB } from '../../src/game/rooms';
+import { HUB, R5 } from '../../src/game/rooms';
 import { World } from '../../src/game/world';
 
 // Batch 135 (store screenshots from the release build showed "Hold J" printed over "Jump
@@ -40,5 +40,25 @@ describe('follow glyphs stack (batch 135)', () => {
     const r = plates(w);
     expect(r.length).toBe(4);
     for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) expect(overlap(r[i]!, r[j]!)).toBe(false);
+  });
+  // Batch 144 (owner laptop check 2026-12-18: "Hold Space in the air" printed over "Lint nest"
+  // in the bookshelf): the follow stack starts above the nest plate wherever the two could touch.
+  it('beside a lint nest, in the air before the first drift: the drift and nest plates never overlap', () => {
+    for (const dx of [-200, -60, 0, 25, 60, 120, 200]) {
+      for (const lift of [0, 10, 30, 60, 100]) {
+        const w = new World();
+        w.enter(R5, R5.nestX + dx);
+        const p = w.player;
+        p.state = PState.Play;
+        p.used.fill(1);
+        p.used[1] = 0;
+        p.onGround = false;
+        p.y = w.room.floorY - lift;
+        p.x = R5.nestX + dx;
+        const r = plates(w);
+        expect(r.length, `dx ${dx} lift ${lift}`).toBe(2);
+        expect(overlap(r[0]!, r[1]!), `dx ${dx} lift ${lift}`).toBe(false);
+      }
+    }
   });
 });

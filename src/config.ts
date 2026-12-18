@@ -3223,6 +3223,10 @@ export const CONFIG = {
     nestSeePx: 320,
     // Batch 141: the name plate's height above the floor, px.
     nestPlateY: 70,
+    // Batch 144 (owner 2026-12-18, laptop check): plates that follow the dust start above the
+    // nest's name plate when the two would overlap: horizontal distance under which they are
+    // treated as touching: the widest nest plate half (76) plus the widest follow plate half (179), game px.
+    nestPlateClearPx: 260,
     // Batch 141: how long the "Saved" notice stays after a rest, s.
     savedNoticeS: 2.5,
     // Lint nest size: half-width and half-height of its bowl, px.
@@ -3399,6 +3403,9 @@ export const CONFIG = {
 export const STRINGS = {
   'boot.tap': 'Tap to begin',
   'boot.continue': 'Tap to continue',
+  // Batch 144: the same prompts for mouse and keyboard (laptops and desktops).
+  'boot.tapDesk': 'Click or press Enter to begin',
+  'boot.continueDesk': 'Click or press Enter to continue',
   'boot.newGame': 'New game',
   'boot.newGameSure': 'Tap again to erase your save',
   'best.button': 'Bestiary',

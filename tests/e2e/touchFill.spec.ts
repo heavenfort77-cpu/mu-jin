@@ -73,3 +73,13 @@ test('desktop keeps the 960 view', async ({ page }) => {
   expect((await st(page)).viewW).toBe(CONFIG.view.width);
   noErrors(errors);
 });
+
+// Batch 144 (owner laptop check 2026-12-18): keyboard and mouse get "Click or press Enter to
+// begin"; touch keeps "Tap to begin".
+test('phone: the start card still says Tap to begin', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 748, height: 360 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  await page.goto('/?tier=phone&pr=1');
+  await expect(page.locator('.card.tap')).toHaveText('Tap to begin', { timeout: 60_000 });
+  await ctx.close();
+});

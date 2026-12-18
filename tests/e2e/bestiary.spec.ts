@@ -9,7 +9,7 @@ test('bestiary: empty on a first visit, met creatures with pictures after, on th
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   await page.goto(URL);
-  await expect(page.locator('.card.tap')).toHaveText('Tap to begin');
+  await expect(page.locator('.card.tap')).toHaveText('Click or press Enter to begin');
   // First visit: the button is there, nothing is met, no picture is drawn.
   await page.locator('.bestbtn').click();
   await expect(page.locator('.bestiary')).toBeVisible();
@@ -31,7 +31,7 @@ test('bestiary: empty on a first visit, met creatures with pictures after, on th
     g.setFlag('coldOpenDone', 1);
   });
   await page.goto(URL);
-  await expect(page.locator('.card.tap')).toHaveText('Tap to continue');
+  await expect(page.locator('.card.tap')).toHaveText('Click or press Enter to continue');
   await page.locator('.bestbtn').click();
   await expect(page.locator('.bcount')).toHaveText('9 of 11 met');
   await expect(page.locator('.bent.unmet')).toHaveCount(2);

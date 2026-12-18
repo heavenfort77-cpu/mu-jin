@@ -1158,7 +1158,7 @@ function layoutCaptions(): void {
 function tapCard(): void {
   setFlag(ui.card, 'over-splash', CONFIG.intro.on && mode === 'game');
   const saved = mode === 'game' && save.data.flags['coldOpenDone'] === 1;
-  ui.showCard(str(saved ? 'boot.continue' : 'boot.tap'), true);
+  ui.showCard(str(saved ? (touch ? 'boot.continue' : 'boot.continueDesk') : touch ? 'boot.tap' : 'boot.tapDesk'), true);
   ui.showNewGame(saved);
   ui.showBestiaryButton(CONFIG.bestiary.on && mode === 'game');
 }

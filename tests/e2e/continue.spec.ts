@@ -16,7 +16,7 @@ test('save point and continue: nest plate, Saved notice, Continue and New game o
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   await page.goto(URL);
   // A first visit: plain "Tap to begin", no New game button.
-  await expect(page.locator('.card.tap')).toHaveText('Tap to begin');
+  await expect(page.locator('.card.tap')).toHaveText('Click or press Enter to begin');
   await expect(page.locator('.newgame')).toBeHidden();
   await tapIn(page);
 
@@ -48,7 +48,7 @@ test('save point and continue: nest plate, Saved notice, Continue and New game o
 
   // Back on the title: Continue, and it resumes in that nest's room.
   await page.goto(URL);
-  await expect(page.locator('.card.tap')).toHaveText('Tap to continue');
+  await expect(page.locator('.card.tap')).toHaveText('Click or press Enter to continue');
   await expect(page.locator('.newgame')).toBeVisible();
   await expect(page.locator('.newgame')).toHaveText('New game');
   await tapIn(page);
@@ -65,7 +65,7 @@ test('save point and continue: nest plate, Saved notice, Continue and New game o
   expect((await page.evaluate(() => (window as unknown as W).__game.flags()))['benchRoom']).toBe(3);
   await page.locator('.newgame').click();
   await expect(page.locator('.newgame')).toBeHidden();
-  await expect(page.locator('.card.tap')).toHaveText('Tap to begin');
+  await expect(page.locator('.card.tap')).toHaveText('Click or press Enter to begin');
   expect(await page.evaluate(() => (window as unknown as W).__game.flags())).toEqual({});
   await tapIn(page);
   expect((await st(page)).scene).toBe('game');
