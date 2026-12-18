@@ -35,6 +35,9 @@ canvas.game { position: absolute; image-rendering: auto; }
 .error { position: absolute; inset: 0; background: var(--error-back); color: var(--error-text); font: 14px ui-monospace, monospace; padding: 24px; white-space: pre-wrap; z-index: 40; }
 .pause { position: absolute; inset: 0; background: rgba(8,7,6,0.88); display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 10px; z-index: 25; overflow-y: auto; touch-action: pan-y; padding: 8px 0; box-sizing: border-box; }
 .pause h2 { margin: 0 0 8px; font-weight: 500; }
+.pgoal { width: min(560px, 92%); font-size: 13px; line-height: 1.35; text-align: left; display: flex; flex-direction: column; gap: 4px; margin-bottom: 4px; }
+.pgoalh { font-weight: 600; font-size: 14px; }
+.pgoalr.done { opacity: 0.5; }
 .pbtn { min-width: 220px; min-height: 44px; font-size: 16px; background: #3a3029; color: #efe6d8; border: 1px solid #6a5848; border-radius: 6px; }
 .code { width: min(520px, 80vw); height: 64px; font: 11px ui-monospace, monospace; background: #1a1512; color: #efe6d8; border: 1px solid #6a5848; }
 .pmsg { min-height: 18px; font-size: 14px; }

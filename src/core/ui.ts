@@ -44,6 +44,8 @@ export class Ui implements CaptionSink {
   readonly perf: HTMLElement;
   readonly error: HTMLElement;
   readonly pause: HTMLElement;
+  private readonly goal: HTMLElement;
+  private readonly goalRows: HTMLElement[] = [];
   private readonly capMu: HTMLElement;
   private readonly capNar: HTMLElement;
   private readonly voiceBtn: HTMLElement;
@@ -104,6 +106,9 @@ export class Ui implements CaptionSink {
 
     this.pause = make('div', 'pause hidden', root);
     setText(make('h2', '', this.pause), str('pause.title'));
+    // Batch 149 (owner 2026-12-19: "give hint of where"): Mu's six power lines, with where.
+    this.goal = make('div', 'pgoal hidden', this.pause);
+    for (let i = 0; i < 7; i++) this.goalRows.push(make('div', i === 0 ? 'pgoalh' : 'pgoalr', this.goal));
     const resume = make('button', 'pbtn', this.pause);
     setText(resume, str('pause.resume'));
     resume.addEventListener('click', () => actions.resume());
@@ -196,6 +201,16 @@ export class Ui implements CaptionSink {
   closeBestiary(): void {
     this.bestiaryOpen = false;
     setFlag(this.best, 'hidden', true);
+  }
+
+  // Batch 149: rows (title, then six lines) or null to hide; done: a bit per line row.
+  setGoal(rows: readonly string[] | null, done: number): void {
+    setFlag(this.goal, 'hidden', rows === null);
+    if (rows === null) return;
+    for (let i = 0; i < this.goalRows.length; i++) {
+      setText(this.goalRows[i]!, rows[i] ?? '');
+      if (i > 0) setFlag(this.goalRows[i]!, 'done', (done & (1 << (i - 1))) !== 0);
+    }
   }
 
   showPause(on: boolean): void {

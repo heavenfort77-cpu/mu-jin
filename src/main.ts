@@ -159,6 +159,8 @@ const coldOpen = new ColdOpen(speech, sfx);
 // After the imu line the world takes over in the same room and spot (batch 6).
 const world = new World(sfx);
 let inWorld = false;
+// Batch 149: the pause menu's goal rows, refilled when the menu opens.
+const goalBuf: string[] = [];
 coldOpen.onDone = () => {
   save.data.flags['coldOpenDone'] = 1;
   save.write();
@@ -349,6 +351,13 @@ function setMenu(on: boolean): void {
   if (phase !== 'play') return;
   menuOpen = on;
   if (!on) ui.closeBestiary();
+  // Batch 149: the pause menu lists Mu's six power lines and where they are, once play is in
+  // the rooms and until Mu is beaten.
+  if (on) {
+    const show = inWorld && world.gains[Gain.MuDone] === 0;
+    const done = show ? world.goalRows(goalBuf) : 0;
+    ui.setGoal(show ? goalBuf : null, done);
+  }
   ui.showPause(on);
   syncPause();
   // Batch 140: soft save changes go out while the simulation is stopped.

@@ -10,7 +10,7 @@ import { CONFIG, STRINGS, type StringKey } from '../config';
 import { Gain } from './gains';
 import { Way } from './gear';
 import { Cause, PState, Weapon } from './player';
-import { isCrack, RoomId } from './rooms';
+import { HUB_UPPER_Y, isCrack, RoomId } from './rooms';
 import { Kind } from './hairballs';
 import type { World } from './world';
 import { MuMove } from './muFight';
@@ -83,6 +83,8 @@ export const NL = {
   MuRule: 121,
   // Batch 148: a second weapon owned: where and when weapons change.
   WeaponSwap: 122,
+  // Batch 149: at Mu's shut door: the six lines and where, plainly.
+  MuLines: 123,
 } as const;
 
 export const LINES: readonly NLine[] = [
@@ -209,6 +211,7 @@ export const LINES: readonly NLine[] = [
   line('n.ride.roach'),
   line('n.mu.rule'),
   line('n.weapon.swap'),
+  line('n.mu.lines'),
 ];
 
 // Documentary sequences (decision 146): setup, tension, payoff, tied to play. Three variants
@@ -249,7 +252,7 @@ const SCENE: readonly number[] = [
   ...LINES.map((_, i) => i).filter((i) => i <= NL.R4First),
   NL.R8First, NL.WardenIntro, NL.WardenDown, NL.PinGot, NL.WeaponSwap, NL.MuPhase3,
   NL.R5First, NL.R6First, NL.R9First, NL.R10First, NL.R11First, NL.R12First, NL.PrismIntro,
-  NL.PrismPhase2, NL.PrismDown, NL.CordLocked, NL.CordOne, NL.CordAll, NL.SkipDuct,
+  NL.PrismPhase2, NL.PrismDown, NL.CordLocked, NL.MuLines, NL.CordOne, NL.CordAll, NL.SkipDuct,
   NL.MuPhase4,
 ];
 // Sequence lines (decision 146) come between: after the tutorial, before other remarks.
@@ -762,6 +765,8 @@ export class Narration {
     if (this.nearRoach < N.mitesNearPx) this.mark(NL.RoachFirst);
     // Both vines cut, roots still feeding the den: at Mu's door in the hub.
     if (id === RoomId.Hub && p.x > w.room.w - N.hubDoorPx && this.cables >= 2 && !w.cordsDoorOpen()) this.mark(NL.CordLocked);
+    // Batch 149: at Mu's door on the upper floor while it is shut (after the door's own line).
+    if (id === RoomId.Hub && this.said[NL.HubDoor] === 1 && p.x > w.room.w - N.hubDoorPx && p.y < HUB_UPPER_Y + N.muLinesFloorPx && w.linesCut() < 6) this.mark(NL.MuLines);
     if (w.gains[Gain.Compress] === 1 && this.cracksUsed === 0 && this.said[NL.CrackSeen] === 0) {
       const d = w.room.doors;
       for (let i = 0; i < d.length; i += 8) {

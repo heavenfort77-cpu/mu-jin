@@ -2,7 +2,7 @@
 // dustball's kit, Dust Mites, motes, toy-brick beds, the nest and death. It proves the
 // core loop: slash for Dust, heal with it, drift over the bricks, die and come back.
 
-import { CONFIG, str, type StringKey } from '../config';
+import { CONFIG, str, STRINGS, type StringKey } from '../config';
 import { VS } from '../core/viewSize';
 import { drawPlate, HINT_FONT } from './hints';
 import { Camera } from '../core/camera';
@@ -30,10 +30,12 @@ import { EndState, Ending } from './ending';
 import { HitKind, MuFight, MuMove } from './muFight';
 import { Traps } from './traps';
 import { doorAt, doorOpen, drawFeatures, hitCableA, hitCord, hitPlug } from './roomFeatures';
-import { GATE_OPEN_X, HUB, isCrack, R7, ROOMS, type RoomDef } from './rooms';
+import { DOOR_CABLES, DOOR_CRACK_CABLES, GATE_OPEN_X, HUB, isCrack, R7, RoomId, ROOMS, type RoomDef } from './rooms';
 import { newPose, P_DX, P_DY, P_FLASH, P_SX, P_SY, restPose, TellKind, tellPose } from './tells';
 
 const W = CONFIG.world;
+// Batch 149: the pause menu's rows for Mu's six power lines, in goalRows' bit order.
+const GOAL_KEYS: readonly StringKey[] = ['goal.den', 'goal.thicket', 'goal.canopy', 'goal.desk', 'goal.nest', 'goal.waste'];
 // A broken cobweb's solid is moved this far down (restored on the next room entry).
 const WEB_GONE = 100000;
 
@@ -237,6 +239,14 @@ export class World {
   gainsGot = 0;
   // The door the dustball stands in (index into room.doors, or -1) and doors used.
   nearDoor = -1;
+  // Batch 149: the door he stands at for its name plate (cracks too, compressed or not), -1 none.
+  labelDoor = -1;
+  // Batch 149: each door's plate text for the room they were built for (built on first need).
+  private readonly doorNames: string[] = [];
+  private doorNamesRoom = -1;
+  // Batch 149: Mu's door plate, rebuilt only when the count of cut lines changes.
+  private muDoorText = '';
+  private muDoorCut = -1;
   doorsUsed = 0;
   // Batch 55: times he went through the duct grille (the skip to Mu).
   ventsUsed = 0;
@@ -297,6 +307,8 @@ export class World {
     this.doc.enter(room.id);
     this.fadeT = -1;
     this.nearDoor = -1;
+    // Batch 149: a door index from the room just left must not name a door of this one.
+    this.labelDoor = -1;
     this.standY = room.floorY;
   }
 
@@ -1242,6 +1254,54 @@ export class World {
   }
 
   // Batch 53: Mu's power cords still uncut (0 with the switch off).
+  // Batch 149: Mu's six power lines cut so far (two cables, four cords).
+  linesCut(): number {
+    return this.gains[Gain.CableA]! + (this.arena.cableCut ? 1 : 0) + 4 - this.cordsUncut();
+  }
+
+  // Batch 149: the pause menu's list: a title with the count, then one row per line with
+  // where it is. Fills out (7 strings) and returns a bit per row that is done (bit 0 = row 1).
+  goalRows(out: Array<string>): number {
+    const g = this.gains;
+    const mask = g[Gain.CableA]! | ((this.arena.cableCut ? 1 : 0) << 1) | (g[Gain.CordR4]! << 2) | (g[Gain.CordR6]! << 3) | (g[Gain.CordR9]! << 4) | (g[Gain.CordR12]! << 5);
+    out.length = 0;
+    out.push(str('goal.title') + this.linesCut() + str('goal.of'));
+    for (let i = 0; i < 6; i++) out.push(str((mask & (1 << i)) !== 0 ? 'goal.done' : 'goal.todo') + str(GOAL_KEYS[i]!));
+    return mask;
+  }
+
+  // Batch 149: the plate text for every door of this room (off the frame path).
+  private buildDoorNames(): void {
+    const d = this.room.doors;
+    this.doorNames.length = 0;
+    for (let i = 0; i < d.length; i += 8) {
+      const to = d[i + 4]!;
+      const title = to === RoomId.Hub ? str('door.hub') : (STRINGS as Record<string, string>)['doc.chap.title.' + to] ?? '';
+      this.doorNames.push(isCrack(d[i + 7]!) ? str('door.crack') + title : title);
+    }
+    this.doorNamesRoom = this.room.id;
+  }
+
+  // Batch 149: the plate for door di (an index into room.doors): the room it leads to, a shut
+  // crack's warning, or Mu's shut door's count.
+  doorPlate(di: number): string {
+    if (this.doorNamesRoom !== this.room.id) this.buildDoorNames();
+    const lock = this.room.doors[di + 7]!;
+    if ((lock === DOOR_CABLES || lock === DOOR_CRACK_CABLES) && !doorOpen(this.room, di, this.gains[Gain.CableA] === 1, this.arena.cableCut, this.cordsDoorOpen())) return this.muDoorPlate();
+    if (isCrack(lock) && this.gains[Gain.Compress] === 0) return str('door.crackShut');
+    return this.doorNames[di / 8]!;
+  }
+
+  // Batch 149: Mu's door plate (rebuilt off the frame path when the count changes).
+  private muDoorPlate(): string {
+    const n = this.linesCut();
+    if (n !== this.muDoorCut) {
+      this.muDoorCut = n;
+      this.muDoorText = str('door.muA') + n + str('door.muB');
+    }
+    return this.muDoorText;
+  }
+
   cordsUncut(): number {
     if (!U_MU.cordsOn) return 0;
     const g = this.gains;
@@ -1684,6 +1744,7 @@ export class World {
       return;
     }
     this.nearDoor = p.onGround ? doorAt(this.room, p.x, p.y) : -1;
+    this.labelDoor = this.nearDoor;
     if (this.nearDoor < 0) {
       this.crackBeeped = false;
       return;
@@ -2099,6 +2160,18 @@ export class World {
       const near = Math.abs(p.x - nx) <= W.nestReachPx;
       this.nestPlate = near ? 2 : 1;
       calls += drawPlate(ctx, str(near ? (touch ? 'glyph.nestRestTouch' : 'glyph.nestRest') : 'glyph.nest'), nx, this.room.floorY - W.nestPlateY);
+    }
+    // Batch 149 (owner 2026-12-19: "give hint of where"): at a door, a plate names the room it
+    // leads to; a crack too narrow without Clump Compress says so; Mu's shut door counts the
+    // power lines cut and points to the pause menu's list.
+    const di = this.labelDoor;
+    if (di >= 0 && p.state === PState.Play) {
+      const d = this.room.doors;
+      const text = this.doorPlate(di);
+      // Kept inside the room (Mu's door sits at the hub's right edge, where the view stops).
+      const hw = (text.length * W.hintCharPx) / 2 + W.hintPadPx + W.doorPlateEdgePx;
+      const x = Math.min(Math.max(d[di]! + d[di + 2]! / 2, hw), this.room.w - hw);
+      calls += drawPlate(ctx, text, x, d[di + 1]! - W.doorPlateGapPx);
     }
     // Batch 135: the glyphs that follow him stack upward, one plate apart, so two at once
     // (hurt with Static Cling new, say) never print over each other.

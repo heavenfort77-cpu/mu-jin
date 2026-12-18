@@ -1711,6 +1711,14 @@
   "spoken": "The predator's den. The machine has learned his habits. He has learned nothing. A fair fight.",
   "take": "K"
  },
+ "n.mu.lines": {
+  "pitch_spread_st": 3.35,
+  "seconds": 8.45,
+  "seed": 1,
+  "sig": "fc95dcd5d7a1",
+  "spoken": "The machine feeds on six lines. Vines: Tangled Den, Carpet Thicket. Roots: bed, desk, cable nest, wastebasket.",
+  "take": "K"
+ },
  "n.mu.phase2": {
   "pitch_spread_st": 2.79,
   "seconds": 4.78,

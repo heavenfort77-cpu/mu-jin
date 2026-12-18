@@ -2817,6 +2817,9 @@ export const CONFIG = {
     fourthWallAt: [3, 5, 7, 9],
     // Mu's door counts as seen this close to the hub's right end, px.
     hubDoorPx: 600,
+    // Batch 149: the plain six-lines line plays at Mu's door on the hub's upper floor (his
+    // feet within this of that floor), px.
+    muLinesFloorPx: 10,
     // The first mites count as met this close, px.
     mitesNearPx: 260,
     // The Remnant counts as found this close, px.
@@ -3297,6 +3300,11 @@ export const CONFIG = {
     // more one this much higher (a plate is hintFontPx + hintPadPx tall).
     glyphFollowPx: 58,
     glyphStackPx: 29,
+    // Batch 149 (owner 2026-12-19: "give hint of where"): a door's name plate sits this far
+    // above the door's top, px.
+    doorPlateGapPx: 30,
+    // Batch 149: a door plate keeps at least this far from the room's ends, px.
+    doorPlateEdgePx: 12,
     hintCharPx: 9,
     colFade: '#000000',
   },
@@ -3686,6 +3694,9 @@ export const STRINGS = {
   'n.mu.rule': 'Every strike, and every lunge the machine misses, heats the machine. At full heat, the machine stops.',
   // Batch 148 (owner 2026-12-18: say how to change weapon, documentary style): the second weapon.
   'n.weapon.swap': 'A second weapon. Out here, dust change weapons only at a lint nest, while resting. Tradition.',
+  // Batch 149 (owner 2026-12-19: say plainly what opens Mu's door, and where): at the door,
+  // while it is still shut.
+  'n.mu.lines': 'The machine feeds on six lines. Vines: Tangled Den, Carpet Thicket. Roots: bed, desk, cable nest, wastebasket.',
   'n.mu.prey.warm': 'Every lunge that closes on empty air costs the hunter. This one is running warm.',
   // Batch 117d (the Mage's Way): played once, at the first stall. (owner 2026-12-14 14:21 approved; 14:27 "go" on the rewrite so every "it" is clear).
   'n.mu.prey.shock': 'The torpedo ray cannot outswim a shark. The ray need not. One touch, and the hunter stops.',
@@ -4098,6 +4109,23 @@ export const STRINGS = {
   'glyph.nest': 'Lint nest',
   'glyph.nestRest': '↑ Rest and save',
   'glyph.nestRestTouch': 'Stick ↑ Rest and save',
+  // Batch 149: door plates (the room a door leads to; a shut crack; Mu's door's count).
+  'door.hub': 'The bedroom floor',
+  'door.crack': 'Crack · ',
+  'door.crackShut': 'A crack: too narrow without Clump Compress',
+  'door.muA': "Mu's door · ",
+  'door.muB': ' of 6 power lines cut · Pause shows where',
+  // Batch 149: the pause menu's list of Mu's six power lines, with where each one is.
+  'goal.title': "Mu's door: power lines cut ",
+  'goal.of': ' of 6',
+  'goal.done': '✓ ',
+  'goal.todo': '○ ',
+  'goal.den': 'Vine · The Tangled Den, near its left end.',
+  'goal.thicket': 'Vine · The Carpet Thicket, at its far right end, past the big hairball.',
+  'goal.canopy': "Root · Under the Great Canopy: the middle door on the hub's upper floor (wall-jump up the table leg; Static Cling comes from the Tangled Den's Matriarch). Past the Mothball Warden.",
+  'goal.desk': "Root · The Desktop Canyon, past the Sunbeam Prism. Reach it through Bookshelf Peak, a door high up at the Carpet Thicket's left end.",
+  'goal.nest': 'Root · The Cable Nest: the door near the start of the Desktop Canyon.',
+  'goal.waste': "Root · The Wastebasket: a crack at the far right of the Cable Nest. Squeeze in with Clump Compress (the Mothball Warden's).",
   'test.mu': 'Pattern updated.',
   'test.narrator': 'Here we observe the dust, at rest.',
 } as const;

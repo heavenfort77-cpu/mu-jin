@@ -5,7 +5,7 @@ import { Speaker, SpeechQueue, type SpeakerId, type VoiceBackend } from '../../s
 import { SEQ_LINES, LINES, NL, Narration, POOLS } from '../../src/game/narration';
 import { Gain } from '../../src/game/gains';
 import { Cause, Weapon } from '../../src/game/player';
-import { HUB, isCrack, R1, R4, R7, R8 } from '../../src/game/rooms';
+import { HUB, HUB_UPPER_Y, isCrack, R1, R4, R7, R8 } from '../../src/game/rooms';
 import { SCRIPT } from '../../src/script/narrator';
 import { World } from '../../src/game/world';
 
@@ -332,6 +332,24 @@ describe('narrator for T1 (batch 29)', () => {
     run(30);
     expect(keys().filter((k) => k === 'n.weapon.swap').length).toBe(1);
     expect(STRINGS['n.weapon.swap']).toContain('lint nest');
+  });
+
+  // Batch 149 (owner 2026-12-19: say what opens Mu's door, and where).
+  it("at Mu's shut door on the upper floor: the six lines and where, once, after the door's own line; not once all are cut", () => {
+    const { w, said, step } = rig(HUB, HUB.w - 140);
+    w.enter(HUB, HUB.w - 140, HUB_UPPER_Y);
+    const keys = () => said.map((s) => s.key);
+    for (let i = 0; i < HZ * 40; i++) step();
+    expect(keys()).toContain('n.hub.door');
+    expect(keys().filter((k) => k === 'n.mu.lines').length).toBe(1);
+    expect(keys().indexOf('n.hub.door')).toBeLessThan(keys().indexOf('n.mu.lines'));
+    const b = rig(HUB, HUB.w - 140);
+    for (const g of [Gain.CableA, Gain.CordR4, Gain.CordR6, Gain.CordR9, Gain.CordR12]) b.w.gains[g] = 1;
+    b.w.applyGains();
+    b.w.arena.setProgress(true, true, false);
+    b.w.enter(HUB, HUB.w - 140, HUB_UPPER_Y);
+    for (let i = 0; i < HZ * 40; i++) b.step();
+    expect(b.said.map((s) => s.key)).not.toContain('n.mu.lines');
   });
 
   it('a crack in sight with Compress owned: the hint and the fold tutorial; the first squeeze is noted', () => {
