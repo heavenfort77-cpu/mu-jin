@@ -158,6 +158,11 @@ test.describe('phone', () => {
     const s = await st(page);
     expect(s.touchUi).toBe(true);
     expect(s.hairTier).toBe('phone');
+    // The Ability button shows only when given (in the cold open nothing re-hides it; in a
+    // room the world shows it from what is owned each step).
+    await expect(page.locator('.btn-ability')).toBeHidden();
+    await page.evaluate(() => (window as unknown as W).__game.setAbility(true));
+    await expect(page.locator('.btn-ability')).toBeVisible();
     // Batch 146: Slash and Heal show in the rooms only (the cold open has no use for them).
     await page.evaluate(() => (window as unknown as W).__game.enterRoom(0, 260));
     await waitSteps(page, 30);
@@ -170,9 +175,8 @@ test.describe('phone', () => {
       expect(b.width).toBeLessThan(jump.width);
       expect(b.y + b.height).toBeLessThan(jump.y + jump.height);
     }
+    // Nothing with a move owned in a fresh room: Ability hidden again.
     await expect(page.locator('.btn-ability')).toBeHidden();
-    await page.evaluate(() => (window as unknown as W).__game.setAbility(true));
-    await expect(page.locator('.btn-ability')).toBeVisible();
     noErrors(errors);
   });
 
