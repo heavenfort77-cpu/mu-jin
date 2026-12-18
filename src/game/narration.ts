@@ -79,6 +79,8 @@ export const NL = {
   Wall1: 114, Wall2: 115, Wall3: 116, Wall4: 117,
   // Batch 133 (owner 2026-12-14 21:40 "you can do the 4"): the first ride on each boss's air.
   RideWarden: 118, RidePrism: 119, RideRoach: 120,
+  // Batch 145: the Mu fight's plain win rule, marked with the intro.
+  MuRule: 121,
 } as const;
 
 export const LINES: readonly NLine[] = [
@@ -203,6 +205,7 @@ export const LINES: readonly NLine[] = [
   line('n.ride.warden'),
   line('n.ride.prism'),
   line('n.ride.roach'),
+  line('n.mu.rule'),
 ];
 
 // Documentary sequences (decision 146): setup, tension, payoff, tied to play. Three variants
@@ -895,6 +898,8 @@ export class Narration {
     const m = w.mu;
     if (m.on && !this.muOn) {
       this.mark(NL.MuIntro);
+      // Batch 145: the win rule said plainly, queued right behind the intro.
+      this.mark(NL.MuRule);
       if (!w.usedOther && w.player.weapon === 0) this.mark(NL.AsideNeedle);
     }
     this.muOn = m.on;
@@ -907,7 +912,10 @@ export class Narration {
     // only then), turret hit or not; the crown line after the first docked turret hit.
     this.muFightT = m.on ? this.muFightT + 1 : 0;
     const hint = Math.floor(this.muFightT / (N.muHintS * HZ));
-    if (m.on && m.turretHits === 0 && (hint === 1 || hint === 2) && this.muFightT % (N.muHintS * HZ) === 0) this.mark(hint === 1 ? NL.MuHintSee : NL.MuHintFall);
+    // Batch 145: the crown (blind-spot) hint on his first close approach to Mu's body, not at
+    // muHintS; the fall hint stays at 2 x muHintS.
+    if (m.on && m.turretHits === 0 && Math.abs(w.player.x - m.x) - CONFIG.coldOpen.muW / 2 < N.muCloseHintPx) this.mark(NL.MuHintSee);
+    if (m.on && m.turretHits === 0 && hint === 2 && this.muFightT % (N.muHintS * HZ) === 0) this.mark(NL.MuHintFall);
     if (m.on && m.atDock) this.mark(NL.MuHintDock);
     if (m.on && m.dockTurretHits > 0) this.mark(NL.MuPreyCrown);
     // Batch 125: after the first flick (the narrator is quiet during the tell itself).

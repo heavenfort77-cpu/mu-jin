@@ -90,6 +90,25 @@ describe('the Mu fight (batch 16, GDD 9)', () => {
     expect(w.mu.heat).toBeGreaterThanOrEqual(U.heatPerPhase);
   });
 
+  // Batch 145 (owner 2026-12-18): the win rule is queued with the intro; the crown hint waits
+  // for his first close approach to Mu's body, not a 40 s timer.
+  it('win rule with the intro; crown hint on the first close approach, never before', () => {
+    const { w } = inFight();
+    const n = w.narration;
+    const due = (id: number) => n.pendingAt[id]! >= 0 || n.said[id] === 1;
+    expect([due(NL.MuIntro), due(NL.MuRule)]).toEqual([true, true]);
+    const gap = () => Math.abs(w.player.x - w.mu.x) - CONFIG.coldOpen.muW / 2;
+    let firstClose = -1;
+    for (let i = 0; i < HZ * 60 && !due(NL.MuHintSee); i++) {
+      w.step(new Input());
+      if (firstClose < 0 && gap() < CONFIG.narration.muCloseHintPx) firstClose = i;
+      expect(due(NL.MuHintSee), `step ${i}, gap ${gap().toFixed(0)}`).toBe(firstClose >= 0);
+    }
+    expect(due(NL.MuHintSee)).toBe(true);
+    expect(firstClose).toBeGreaterThanOrEqual(0);
+    expect(firstClose / HZ).toBeLessThan(CONFIG.narration.muHintS);
+  });
+
   // Batch 124: atDock is true only while Mu sits at its dock (the pause), not on the drive back.
   it('atDock: true only during the dock pause; the dock hint plays on the first arrival, the crown line on the first docked turret hit', () => {
     const { w } = inFight();

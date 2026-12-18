@@ -2755,6 +2755,10 @@ export const CONFIG = {
     // Batch 115: in the Mu fight, a blind-spot hint (see, fall, dock in turn) every this many
     // s while the turret has not been hit; the ride hint after the first dash hit (proposals).
     muHintS: 40,
+    // Batch 145 (owner 2026-12-18 "move 'above its crown' earlier, to the first time Mu gets
+    // close"): the crown hint (n.mu.hint.see) plays the first time the gap between him and
+    // Mu's body is under this many game px, instead of at muHintS. The fall hint keeps 2 x muHintS.
+    muCloseHintPx: 160,
     // Documentary sequences (decision 146): a mite or hairball within its see distance starts
     // one (setup), within its close distance raises it (tension), its kill pays it off;
     // sunbeams: in the light, seqSunTenseS inside, leaving. Close sits just outside where the
@@ -3668,6 +3672,8 @@ export const STRINGS = {
   // Batch 116 (owner 2026-12-14: "narrator to drop hint like documentary on how prey defeat
   // predator"): outlast field notes (proposals).
   'n.mu.prey.outlast': 'Prey rarely wins by force. It wins by making the hunter spend itself, lunge after lunge.',
+  // Batch 145 (owner 2026-12-18, "say the win rule early"): the plain rule, right after the intro.
+  'n.mu.rule': 'Every strike, and every lunge the machine misses, heats the machine. At full heat, the machine stops.',
   'n.mu.prey.warm': 'Every lunge that closes on empty air costs the hunter. This one is running warm.',
   // Batch 117d (the Mage's Way): played once, at the first stall. (owner 2026-12-14 14:21 approved; 14:27 "go" on the rewrite so every "it" is clear).
   'n.mu.prey.shock': 'The torpedo ray cannot outswim a shark. The ray need not. One touch, and the hunter stops.',

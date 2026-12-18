@@ -1799,6 +1799,14 @@
   "spoken": "Every lunge that closes on empty air costs the hunter. This one is running warm.",
   "take": "K"
  },
+ "n.mu.rule": {
+  "pitch_spread_st": 3.77,
+  "seconds": 6.17,
+  "seed": 5,
+  "sig": "aca6139de204",
+  "spoken": "Every strike, and every lunge the machine misses, heats the machine. At full heat, the machine stops.",
+  "take": "K"
+ },
  "n.nest.first": {
   "pitch_spread_st": 3.78,
   "seconds": 4.46,
@@ -1829,6 +1837,14 @@
   "seed": 8,
   "sig": "7079df09c6ca",
   "spoken": "The dust have a word for this. Ee-moo. It means... I miss you.",
+  "take": "K"
+ },
+ "n.open.jump": {
+  "pitch_spread_st": 3.78,
+  "seconds": 4.68,
+  "seed": 4,
+  "sig": "301e72c3a694",
+  "spoken": "Even the smallest dust can leave the ground. A tap of Jump, and he is airborne.",
   "take": "K"
  },
  "n.open.predator": {
@@ -2941,14 +2957,6 @@
   "seed": 4,
   "sig": "40de3b464be9",
   "spoken": "Now hold Slash. He gathers himself, and the blow comes down heavy.",
-  "take": "K"
- },
- "n.open.jump": {
-  "pitch_spread_st": 3.78,
-  "seconds": 4.68,
-  "seed": 4,
-  "sig": "301e72c3a694",
-  "spoken": "Even the smallest dust can leave the ground. A tap of Jump, and he is airborne.",
   "take": "K"
  },
  "n.tut.slam": {
