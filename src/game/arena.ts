@@ -4,7 +4,7 @@
 // Cutting it while the Elite stands is the expert bypass: the gate opens, the Lens stays
 // with the Elite. A death inside resets the fight; the Remnant waits outside the gate.
 
-import { CONFIG, str, type StringKey } from '../config';
+import { CONFIG, str, STRINGS, type StringKey } from '../config';
 import { VS } from '../core/viewSize';
 import { Kit, type FeltArt } from './felt';
 import { cue, S } from '../core/sfx';
@@ -28,6 +28,10 @@ export class Arena {
   bypasses = 0;
   // Gear card on screen: its string key and steps left.
   cardKey: StringKey | null = null;
+  // Batch 147: the card's touch wording (button names), when the key has one; else cardKey.
+  cardKeyTouch: StringKey | null = null;
+  // Batch 147: a smaller second line under the card (a new weapon: where to change weapon).
+  cardSub: StringKey | null = null;
   cardT = 0;
   onGain: ((key: string) => void) | null = null;
   // Set by the bypass: the fight does not restart until the room is entered again.
@@ -69,7 +73,7 @@ export class Arena {
     if (this.lensX >= 0 && Math.abs(px - this.lensX) < AR.lensPickPx && Math.abs(py - room.floorY) < AR.lensPickPx) {
       this.lensX = -1;
       this.lensOwned = true;
-      this.showCard('card.lens');
+      this.showCard('card.lens', 'card.swapHint');
       this.gain('lens');
     }
   }
@@ -109,8 +113,11 @@ export class Arena {
     return this.fightOn ? room.arenaX - AR.remnantOutPx : -1;
   }
 
-  showCard(key: StringKey): void {
+  showCard(key: StringKey, sub: StringKey | null = null): void {
     this.cardKey = key;
+    this.cardSub = sub;
+    const t = key + 'Touch';
+    this.cardKeyTouch = t in STRINGS ? (t as StringKey) : key;
     this.cardT = this.cardSteps;
   }
 
@@ -168,13 +175,17 @@ export class Arena {
   }
 
   // Screen space: the gear card, centred near the top.
-  drawCard(ctx: CanvasRenderingContext2D): number {
+  drawCard(ctx: CanvasRenderingContext2D, touch = false): number {
     if (this.cardT === 0 || this.cardKey === null) return 0;
     ctx.globalAlpha = Math.min(1, this.cardT / this.cardFadeSteps);
     ctx.fillStyle = AR.colCard;
     ctx.font = AR.cardFont;
     ctx.textAlign = 'center';
-    ctx.fillText(str(this.cardKey), VS.w / 2, AR.cardY);
+    ctx.fillText(str(touch && this.cardKeyTouch !== null ? this.cardKeyTouch : this.cardKey), VS.w / 2, AR.cardY);
+    if (this.cardSub !== null) {
+      ctx.font = AR.cardSubFont;
+      ctx.fillText(str(this.cardSub), VS.w / 2, AR.cardY + AR.cardSubGapPx);
+    }
     ctx.globalAlpha = 1;
     return 1;
   }

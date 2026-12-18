@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONFIG } from '../../src/config';
+import { CONFIG, STRINGS } from '../../src/config';
 import { A, Input } from '../../src/core/input';
 import { Gain } from '../../src/game/gains';
 import { armorDamage } from '../../src/game/gear';
@@ -89,6 +89,19 @@ describe('Knight kit (batch 15)', () => {
     expect(w.player.state).toBe(3);
     tap(w, inp, A.Ability);
     expect(w.player.weapon).toBe(Weapon.Needle);
+  });
+
+  // Batch 147 (owner 2026-12-18: "how to change weapon? was it even stated?"): every new
+  // weapon's card says where to change weapon; the Needle's does not.
+  it('a weapon card carries the "change weapon at a lint nest" line', () => {
+    const { w } = make(R1, 300);
+    w.gain(Gain.Shield);
+    w.setWeapon(Weapon.Shield);
+    expect(w.arena.cardKey).toBe('card.shield');
+    expect(w.arena.cardSub).toBe('card.swapHint');
+    expect(STRINGS['card.swapHint']).toContain('lint nest');
+    w.setWeapon(Weapon.Needle);
+    expect(w.arena.cardSub).toBe(null);
   });
 
   it('the Thimble Shield bashes for 2 needle-hits; its charge rushes forward and blocks a dart from the front', () => {

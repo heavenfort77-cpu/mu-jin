@@ -666,7 +666,9 @@ function step(dt: number): void {
   input.latch(dt);
   ftBotMs += performance.now() - ft0;
   if (input.pressed[A.Pause] && phase === 'play') {
-    setMenu(!menuOpen);
+    // Batch 147: Esc (or the Pause button) first shuts the nest's loadout panel.
+    if (!menuOpen && inWorld && world.gear.open) world.gear.open = false;
+    else setMenu(!menuOpen);
     return;
   }
   if (mode === 'game' && phase === 'play' && inWorld) {
@@ -1266,6 +1268,7 @@ const game = {
       motes: world.motes.count,
       motesTaken: world.motesTaken,
       rests: world.rests,
+      gearOpen: world.gear.open,
       dustCap: world.player.dustCap,
       hairballs: world.hairballs.pool.count,
       nestRoom: world.nestRoom.id,

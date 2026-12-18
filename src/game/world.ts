@@ -882,13 +882,13 @@ export class World {
     this.lensKnown = true;
     this.player.pips = L.startPips;
     this.setWeapon(Weapon.Lens);
-    this.arena.showCard('card.lens');
+    this.arena.showCard('card.lens', 'card.swapHint');
   }
 
   setWeapon(w: number): void {
     this.player.weapon = w;
     if (w !== Weapon.Needle) this.usedOther = true;
-    this.arena.showCard(w === Weapon.Lens ? 'card.lens' : w === Weapon.Shield ? 'card.shield' : w === Weapon.Pin ? 'card.pin' : w === Weapon.Wire ? 'card.wire' : 'card.needle');
+    this.arena.showCard(w === Weapon.Lens ? 'card.lens' : w === Weapon.Shield ? 'card.shield' : w === Weapon.Pin ? 'card.pin' : w === Weapon.Wire ? 'card.wire' : 'card.needle', w === Weapon.Needle ? null : 'card.swapHint');
     this.applyLoadout();
     if (this.onWeapon !== null) this.onWeapon(w);
   }
@@ -1417,7 +1417,7 @@ export class World {
     if (this.den.shieldNow) {
       this.den.shieldNow = false;
       this.gain(Gain.Shield);
-      this.arena.showCard('card.shield');
+      this.arena.showCard('card.shield', 'card.swapHint');
     }
   }
 
@@ -1980,7 +1980,7 @@ export class World {
     dt0 = dt1;
     calls += this.drawHud(ctx);
     calls += this.drawGear(ctx);
-    calls += this.arena.drawCard(ctx);
+    calls += this.arena.drawCard(ctx, touch);
     calls += this.gear.draw(ctx, p.weapon, touch);
     calls += this.drawStatic(ctx);
     if (room.muGateX >= 0 && !this.ending.active()) calls += this.mu.drawHud(ctx, this.art);
@@ -2123,6 +2123,11 @@ export class World {
     // Loadout glyph: resting at a nest with the panel closed.
     if (p.state === PState.Rest && !this.gear.open) {
       calls += drawPlate(ctx, str(touch ? 'glyph.loadoutTouch' : 'glyph.loadout'), p.x, gy);
+      gy -= W.glyphStackPx;
+    }
+    // Batch 147: how to change weapon, resting with a second one owned.
+    if (p.state === PState.Rest && !this.gear.open && this.nextWeapon() !== p.weapon) {
+      calls += drawPlate(ctx, str(touch ? 'glyph.swapTouch' : 'glyph.swap'), p.x, gy);
       gy -= W.glyphStackPx;
     }
     // Wall-jump glyph: once Static Cling is owned, until the first wall-jump.

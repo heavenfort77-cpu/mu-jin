@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { noErrors, st, waitSteps, withWarm, type W } from './helpers';
+import { STRINGS } from '../../src/config';
 
 // Batch 141 (owner 2026-12-15: "the game can save correct but i see neither save point nor
 // continue button"): lint nests wear a name plate, a rest says it saved, and the title offers
@@ -70,4 +71,35 @@ test('save point and continue: nest plate, Saved notice, Continue and New game o
   await tapIn(page);
   expect((await st(page)).scene).toBe('game');
   noErrors(errors);
+});
+
+// Batch 147 (player report on itch 2026-12-18: stuck in the weapon panel, "it says press
+// slash to close, but that's not doing anything"): on desktop the panel names its keys, and
+// J, the / key and Esc each close it; Esc then does not open the pause menu.
+test('desktop: the nest loadout panel names its keys and J, / and Esc close it', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+  await page.goto(URL);
+  await tapIn(page);
+  await page.evaluate(() => (window as unknown as W).__game.enterRoom(3, 40));
+  await waitSteps(page, 10);
+  const nx = (await st(page)).world.nestX;
+  await page.evaluate((x) => (window as unknown as W).__game.enterRoom(3, x), nx);
+  await page.waitForFunction(() => (window as unknown as W).__game.state().world.chapterOn === false, null, { timeout: 30_000 });
+  await waitSteps(page, 5);
+  await page.keyboard.down('ArrowUp');
+  await waitSteps(page, 5);
+  await page.keyboard.up('ArrowUp');
+  for (const key of ['j', '/', 'Escape']) {
+    await page.keyboard.press('ArrowDown');
+    await waitSteps(page, 5);
+    expect((await st(page)).world.gearOpen, 'open before ' + key).toBe(true);
+    await page.keyboard.press(key);
+    await waitSteps(page, 5);
+    const s = await st(page);
+    expect(s.world.gearOpen, key + ' closes').toBe(false);
+    expect(s.menuOpen, key + ' opens no menu').toBe(false);
+  }
+  expect(STRINGS['gear.help']).toContain('J or Esc close');
+  expect(errors).toEqual([]);
 });

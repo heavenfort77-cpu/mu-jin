@@ -29,6 +29,9 @@ const KEYMAP: Record<string, number> = {
   ArrowDown: A.Down,
   Space: A.Jump,
   KeyJ: A.Slash,
+  // Batch 147 (player report 2026-12-18: "press slash to close" did nothing): the / key
+  // slashes too.
+  Slash: A.Slash,
   KeyK: A.Ability,
   KeyL: A.Heal,
   Escape: A.Pause,
