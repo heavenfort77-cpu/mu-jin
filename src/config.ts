@@ -200,6 +200,8 @@ export const CONFIG = {
     // Batch 60 (owner, 2026-12-13, decision 153: no audio inside the page): narrator clips are
     // files beside index.html (narrator/KEY.mp3). Clip keys starting with this are fetched and
     // decoded under the loading card, before the cold open.
+    // Batch 151: also decoded at the start and kept: a shout must sound at once.
+    clipShoutPrefix: 'n.shout.',
     clipBootPrefix: 'n.open.',
     // After the boot clips, the rest are fetched one at a time in the background, this many
     // ms apart, and kept as compressed bytes (about 4 MB) until their line comes up.
@@ -675,6 +677,14 @@ export const CONFIG = {
     // Drift (decision 130, owner 2026-12-12; replaces the down-slash bounce, cut by decision 129): fall
     // speed while Jump is held in the air, px per step. A full jump then carries about 400 px.
     driftFall: 0.8,
+    // Batch 152 (owner 2026-12-23, from the jam comments: "all expected dust to float fly
+    // more"): holding Jump past the top of a jump carries him up a little longer, then he sinks
+    // slower than before. Switch (off: the jam build's drift); the gentle climb, px per step,
+    // and how long it lasts, s, once per airtime; the slower sinking, px per step.
+    floatOn: false,
+    floatRise: 0.9,
+    floatRiseS: 0.6,
+    floatFall: 0.4,
     // Drawn fluff grows by this factor while drifting.
     driftPuff: 1.25,
     // Static Cling (batch 13, GDD 7; from the Matriarch): sliding speed down a wall while
@@ -2827,6 +2837,8 @@ export const CONFIG = {
     // Batch 149: the plain six-lines line plays at Mu's door on the hub's upper floor (his
     // feet within this of that floor), px.
     muLinesFloorPx: 10,
+    // Batch 151: a trap's first-sight line plays when he is within this of the trap, px.
+    trapSeePx: 520,
     // The first mites count as met this close, px.
     mitesNearPx: 260,
     // The Remnant counts as found this close, px.
@@ -3337,12 +3349,41 @@ export const CONFIG = {
     colBossBack: 'rgba(20,14,10,0.75)',
     colBossFill: '#e9dcc4',
     colBossName: 'rgba(244,236,223,0.9)',
+    // Batch 151 (owner 2026-12-23: in a boss fight, when he loses life fast, the narrator
+    // shouts 0.5 s before the attack arrives, to prompt a dodge). Switch; the lead, s; the
+    // health lost (wisps, 4 a tuft) with no more than this many seconds between hits that
+    // starts the help; how long the help lasts after the last such hit, s; the shortest time
+    // between shouts, s; how long the big word stays, s; its size and height over him, px;
+    // colours.
+    shoutOn: true,
+    // The owner asked for 0.5; measured with a bot that obeys: at 0.5 a 0.35 s reaction is
+    // always too late for a roll or Mu's dash, at 0.65 it clears them.
+    shoutLeadS: 0.65,
+    // Move! warns this early (the whole tell: walking out takes longer than a jump), and only
+    // while he stands in the strike or this near it, px.
+    shoutMoveLeadS: 0.7,
+    shoutClearPx: 4,
+    shoutLossWisps: 8,
+    shoutLossGapS: 8,
+    shoutHelpS: 20,
+    shoutGapS: 1.2,
+    shoutShowS: 0.6,
+    shoutFont: '800 34px system-ui, sans-serif',
+    shoutUpPx: 96,
+    colShout: '#ffd23f',
+    colShoutEdge: 'rgba(20,10,4,0.9)',
     // Batch 150 (owner 2026-12-23: "goal line on screen"): the current goal under the room
     // name, out of boss fights. Switch, baseline px, font, colour.
     goalLineOn: true,
     goalLineY: 44,
     goalLineFont: '500 11px "Liberation Sans", Arial, sans-serif',
     colGoalLine: 'rgba(244,236,223,0.7)',
+    // Batch 151: the same two texts on touch screens (the picture is drawn at about two
+    // thirds size there, so desktop sizes came out near 7 px).
+    goalLineFontTouch: '600 17px "Liberation Sans", Arial, sans-serif',
+    goalLineYTouch: 47,
+    bossNameFontTouch: '600 16px "Liberation Sans", Arial, sans-serif',
+    bossNameYTouch: 63,
     hintCharPx: 9,
     colFade: '#000000',
   },
@@ -3737,6 +3778,15 @@ export const STRINGS = {
   'n.mu.lines': 'The machine feeds on six lines. Vines: Tangled Den, Carpet Thicket. Roots: bed, desk, cable nest, wastebasket.',
   // Batch 150 (owner 2026-12-23: keep the radiator climb hard, the narrator vague): the first
   // ride in the radiator's warm air.
+  // Batch 151 (owner 2026-12-23: the traps as the dust sees them), at first sight; each says
+  // the trap's own warning.
+  'n.see.vent': 'To a dust, the floor vent is a cave. When the cave glows red, the cave inhales.',
+  'n.see.snap': 'To a dust, tape is a sleeping beast. When the tape lifts and quivers, the beast wakes.',
+  'n.see.spark': 'To a dust, a frayed wire is a dragon. When the copper tip glows, the dragon spits lightning.',
+  // Batch 151: the boss-fight shouts (Jump where a jump clears the attack, Move where the
+  // attack fills the air from floor to ceiling).
+  'n.shout.jump': 'Jump!',
+  'n.shout.move': 'Move!',
   'n.hub.radiator': 'The radiator breathes warm air upward. Most dust falls out of the climb. A rare few never do.',
   'n.mu.prey.warm': 'Every lunge that closes on empty air costs the hunter. This one is running warm.',
   // Batch 117d (the Mage's Way): played once, at the first stall. (owner 2026-12-14 14:21 approved; 14:27 "go" on the rewrite so every "it" is clear).

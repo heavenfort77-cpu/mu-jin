@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest';
+import { CONFIG } from '../../src/config';
+import { A, Input } from '../../src/core/input';
+import { PState } from '../../src/game/player';
+import { R1, R3, R6, R7 } from '../../src/game/rooms';
+import { World } from '../../src/game/world';
+import { inMuFight, inR4, step, walkIn } from './bots';
+
+// Batch 151 (owner 2026-12-23: when he loses life fast in a boss fight the narrator shouts
+// just before the attack arrives, "to prompte player to dodge"). A bot that stands still and
+// only does what the shout says, a slow 0.35 s later, must be spared what a bot that ignores
+// it takes; and the shout stays quiet until health goes fast.
+const HZ = CONFIG.loop.stepHz;
+type Setup = () => { w: World; inp: Input; lo: number; hi: number };
+const fresh = () => { const w = new World(); w.gains.fill(0); w.applyGains(); return w; };
+const sets: Record<string, Setup> = {
+  elite: () => { const w = fresh(); w.enter(R1, R1.arenaX + 100); const inp = new Input(); for (let i = 0; i < 400 && !w.arena.fightOn; i++) step(w, inp, [], 1); return { w, inp, lo: R1.arenaX + 60, hi: R1.w - 80 }; },
+  matriarch: () => { const w = fresh(); w.enter(R3, R3.denX + 20); const inp = new Input(); for (let i = 0; i < 400 && !w.den.fightOn; i++) step(w, inp, [], 1); return { w, inp, lo: R3.denX + 60, hi: R3.w - 80 }; },
+  warden: () => { const { w, inp } = inR4(); walkIn(w, inp); return { w, inp, lo: 1950, hi: 2820 }; },
+  prism: () => { const w = fresh(); const inp = new Input(); w.enter(R6, 1950); for (let i = 0; i < 600 && !w.prism.fightOn; i++) step(w, inp, [], 1); return { w, inp, lo: 2080, hi: 2820 }; },
+  mu: () => { const { w, inp } = inMuFight(); return { w, inp, lo: 200, hi: R7.w - 200 }; },
+};
+
+function play(name: string, obey: boolean): { heard: number; hit: number } {
+  const { w, inp, lo, hi } = sets[name]!();
+  let act = 0;
+  let wait = -1;
+  let key = '';
+  let dir = 0;
+  let openT = -1;
+  let base = 0;
+  let heard = 0;
+  let hit = 0;
+  w.onShout = (k) => {
+    if (openT > 0 && w.player.hurts > base) hit++;
+    key = k;
+    wait = Math.round(0.35 * HZ);
+    openT = Math.round(1.1 * HZ);
+    base = w.player.hurts;
+    heard++;
+  };
+  for (let i = 0; i < HZ * 90 && w.player.deaths === 0; i++) {
+    const p = w.player;
+    if (p.state === PState.Play) p.wisps = 20;
+    // Help held on: every strike is measured (the trigger has its own test below).
+    (w as unknown as { shoutHelp: number }).shoutHelp = 100;
+    if (w.warden.fightOn) for (let m = 1; m < 4; m++) w.warden.members[m]!.x = 1000;
+    let mx = 0;
+    let held: number[] = [];
+    if (obey && wait >= 0 && wait-- === 0) {
+      act = Math.round((key === 'n.shout.jump' ? 0.9 : 0.55) * HZ);
+      dir = w.shoutDir;
+    }
+    if (act > 0) {
+      act--;
+      const out = w.warden.fightOn ? w.warden.slamOut(p.x, 14) : w.prism.fightOn ? w.prism.splitOut(p.x, 14) : 0;
+      if (key === 'n.shout.jump') held = [A.Jump];
+      else mx = out === 0 ? 0 : dir;
+    } else if (wait < 0 && (p.x < lo + 150 || p.x > hi - 150)) mx = p.x < (lo + hi) / 2 ? 1 : -1;
+    step(w, inp, held, mx);
+    if (openT > 0 && --openT === 0 && p.hurts > base) hit++;
+  }
+  return { heard, hit };
+}
+
+describe('the boss-fight shout (batch 151)', () => {
+  for (const name of ['matriarch', 'warden', 'prism', 'mu']) {
+    it(name + ': doing what it says clears the attack; ignoring it does not', () => {
+      const deaf = play(name, false);
+      const good = play(name, true);
+      expect(deaf.heard).toBeGreaterThan(5);
+      expect(good.heard).toBeGreaterThan(5);
+      expect(deaf.hit / deaf.heard).toBeGreaterThan(0.4);
+      expect(good.hit / good.heard).toBeLessThanOrEqual(0.1);
+    });
+  }
+
+  it('quiet until two standard hits close together; quiet again after the help runs out', () => {
+    const { w, inp } = sets['matriarch']!();
+    const p = w.player;
+    let heard = 0;
+    w.onShout = () => { heard++; };
+    const run = (s: number) => { for (let i = 0; i < HZ * s; i++) { p.iframes = 1e9; step(w, inp); } };
+    run(20);
+    expect(heard).toBe(0);
+    p.wisps -= 4;
+    run(CONFIG.world.shoutLossGapS + 1);
+    p.wisps -= 4;
+    run(12);
+    expect(heard).toBe(0);
+    p.wisps -= 4;
+    run(1);
+    p.wisps -= 4;
+    run(15);
+    expect(heard).toBeGreaterThan(0);
+    run(CONFIG.world.shoutHelpS);
+    heard = 0;
+    run(20);
+    expect(heard).toBe(0);
+  });
+});

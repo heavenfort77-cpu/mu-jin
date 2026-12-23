@@ -87,6 +87,10 @@ export const NL = {
   MuLines: 123,
   // Batch 150: the first ride in the radiator's warm air (vague, by the owner's choice).
   HubRadiator: 124,
+  // Batch 151: each trap at first sight, as the dust sees it (in TrapKind's order).
+  SeeVent: 125,
+  SeeSnap: 126,
+  SeeSpark: 127,
 } as const;
 
 export const LINES: readonly NLine[] = [
@@ -215,6 +219,9 @@ export const LINES: readonly NLine[] = [
   line('n.weapon.swap'),
   line('n.mu.lines'),
   line('n.hub.radiator'),
+  line('n.see.vent'),
+  line('n.see.snap'),
+  line('n.see.spark'),
 ];
 
 // Documentary sequences (decision 146): setup, tension, payoff, tied to play. Three variants
@@ -244,6 +251,8 @@ const TUT: readonly number[] = [
   NL.TutSlash, NL.TutCombo, NL.TutHeavy, NL.TutDrift, NL.TutCompress, NL.TutStep, NL.TutFlurry,
   NL.TutDash, NL.TutBlink, NL.TutChain, NL.TutFlip, NL.TutBeam,
   NL.TutCharge, NL.TutSlam, NL.TutStatic,
+  // Batch 151: the traps at first sight, after every how-to line.
+  NL.SeeVent, NL.SeeSnap, NL.SeeSpark,
 ];
 // Scene-setting lines added after the first block (batch 29) go with it.
 // Batch 61: a bug death goes with the other deaths, first (one death marks one line).
@@ -430,7 +439,8 @@ export class Narration {
     if (k !== null) return k;
     const s = this.seqPick();
     if (s !== null) return s;
-    const r = this.pick(ORDER_SPLIT, ORDER.length);
+    this.traps(w);
+    const r = this.pick(0, ORDER.length);
     if (r !== null) return r;
     // Quiet at the peak (decision 146): no fill line while an attack tell is on screen.
     if (this.quietT < N.fillQuietS * HZ || w.narrateQuiet) return null;
@@ -693,6 +703,17 @@ export class Narration {
     if (this.pendingAt[i]! < 0) this.pendingAt[i] = this.t;
   }
 
+  // Batch 151: a trap near enough to see, before he is in it. Only while nothing else waits
+  // and no sequence is under way: these lines can come later, a payoff cannot.
+  private traps(w: World): void {
+    for (let i = 0; i < LINES.length; i++) if (this.pendingAt[i]! >= 0) return;
+    for (let i = 0; i < SEQ_NAMES.length; i++) if (this.seqStep[i]! > 0 || this.seqWant[i]! >= 0) return;
+    const tr = w.room.traps;
+    for (let i = 0; i < tr.length; i += 2) {
+      if (Math.abs(w.player.x - tr[i]!) < N.trapSeePx) this.mark(NL.SeeVent + tr[i + 1]!);
+    }
+  }
+
   // The first waiting line among ORDER[from..to).
   private pick(from: number, to: number): StringKey | null {
     const stale = N.pendingS * HZ;
@@ -769,9 +790,9 @@ export class Narration {
     if (this.nearRoach < N.mitesNearPx) this.mark(NL.RoachFirst);
     // Both vines cut, roots still feeding the den: at Mu's door in the hub.
     if (id === RoomId.Hub && p.x > w.room.w - N.hubDoorPx && this.cables >= 2 && !w.cordsDoorOpen()) this.mark(NL.CordLocked);
-    // Batch 149: at Mu's door on the upper floor while it is shut (after the door's own line).
     // Batch 150: drifting up the radiator's warm air for the first time.
     if (id === RoomId.Hub && p.updraftSteps > 0) this.mark(NL.HubRadiator);
+    // Batch 149: at Mu's door on the upper floor while it is shut (after the door's own line).
     if (id === RoomId.Hub && this.said[NL.HubDoor] === 1 && p.x > w.room.w - N.hubDoorPx && p.y < HUB_UPPER_Y + N.muLinesFloorPx && w.linesCut() < 6) this.mark(NL.MuLines);
     if (w.gains[Gain.Compress] === 1 && this.cracksUsed === 0 && this.said[NL.CrackSeen] === 0) {
       const d = w.room.doors;

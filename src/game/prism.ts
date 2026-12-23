@@ -70,6 +70,33 @@ export class Prism {
   phase2(): boolean {
     return this.hp <= C.hp * C.phase2At;
   }
+  // Batch 151: steps until the sweep's hot spot reaches x px (in its tell, or sweeping at x),
+  // or -1.
+  sweepIn(x: number): number {
+    if (!this.fightOn) return -1;
+    const v = C.sweepSpeed * this.k();
+    if (this.state === PMove.SweepTell) return Math.max(0, steps(C.sweepTellS / this.k()) - this.t) + Math.max(0, Math.abs(x - this.x) - C.spotW / 2) / v;
+    if (this.state !== PMove.Sweep || Math.sign(x - this.spotX) !== this.spotDir) return -1;
+    return Math.max(0, Math.abs(x - this.spotX) - C.spotW / 2) / v;
+  }
+
+  // Batch 151: the way out of the split's beams for a body at x px, half width hw: -1 or 1
+  // (toward the nearer gap), 0 when no beam will touch it.
+  splitOut(x: number, hw: number): number {
+    const n = this.phase2() ? C.splitBeams2 : C.splitBeams;
+    for (let i = 0; i < n; i++) {
+      const c = Math.min(this.right - C.beamW / 2, Math.max(this.left + C.beamW / 2, this.aimX + (i - (n - 1) / 2) * C.splitGapPx));
+      if (Math.abs(x - c) <= C.beamW / 2 + hw) return x === c ? (x > (this.left + this.right) / 2 ? -1 : 1) : Math.sign(x - c);
+    }
+    return 0;
+  }
+
+  // Batch 151: steps until the split beams light (in their tell), or -1.
+  splitIn(): number {
+    if (!this.fightOn || this.state !== PMove.SplitTell) return -1;
+    return Math.max(0, steps(C.splitTellS / this.k()) - this.t);
+  }
+
   private k(): number {
     return this.phase2() ? C.speedK2 : 1;
   }

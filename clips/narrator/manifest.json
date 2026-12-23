@@ -2071,6 +2071,30 @@
   "spoken": "The blow meets the wool, and the wool simply eats it. Wool does this. Astonishing.",
   "take": "K"
  },
+ "n.see.snap": {
+  "pitch_spread_st": 3.27,
+  "seconds": 5.59,
+  "seed": 5,
+  "sig": "8fbccbcb2cd1",
+  "spoken": "To a dust, tape is a sleeping beast. When the tape lifts and quivers, the beast wakes.",
+  "take": "K"
+ },
+ "n.see.spark": {
+  "pitch_spread_st": 4.01,
+  "seconds": 5.83,
+  "seed": 6,
+  "sig": "4dc94b7f9b8f",
+  "spoken": "To a dust, a frayed wire is a dragon. When the copper tip glows, the dragon spits lightning.",
+  "take": "K"
+ },
+ "n.see.vent": {
+  "pitch_spread_st": 3.72,
+  "seconds": 5.33,
+  "seed": 2,
+  "sig": "5d52c13f5b1e",
+  "spoken": "To a dust, the floor vent is a cave. When the cave glows red, the cave inhales.",
+  "take": "K"
+ },
  "n.seq.beast.pay.1": {
   "pitch_spread_st": 3.07,
   "seconds": 4.9,
@@ -2861,6 +2885,22 @@
   "seed": 2,
   "sig": "044f2b2f54e9",
   "spoken": "Still in the beam. Dust does not burn. It simply leaves.",
+  "take": "K"
+ },
+ "n.shout.jump": {
+  "pitch_spread_st": 3.67,
+  "seconds": 0.31,
+  "seed": 8,
+  "sig": "73e63db683da",
+  "spoken": "Jump!",
+  "take": "K"
+ },
+ "n.shout.move": {
+  "pitch_spread_st": 3.75,
+  "seconds": 0.5,
+  "seed": 4,
+  "sig": "afaf5477a06c",
+  "spoken": "Move!",
   "take": "K"
  },
  "n.skip": {

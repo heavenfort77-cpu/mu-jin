@@ -218,6 +218,11 @@ world.onRest = (roomId) => {
   if (saveWorld()) ui.showNotice(str('save.saved'), gameTime, CONFIG.world.savedNoticeS);
 };
 
+// Batch 151: the boss-fight shout, straight past the queue.
+world.onShout = (key) => {
+  speech.shout(key, gameTime);
+};
+
 world.onNarrate = (key) => {
   // The ending's lines are one scripted sequence: exempt from the gap (decision 128). Lines
   // from play only come when the queue can start one at once, so the waiver changes nothing.

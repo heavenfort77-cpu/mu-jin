@@ -128,6 +128,8 @@ export class World {
   readonly mu = new MuFight(R7.w, R7.h);
   readonly ending = new Ending();
   // A narrator line to speak (the ending's), handed to main.
+  // Batch 151: a boss-fight shout, to be spoken at once.
+  onShout: ((key: StringKey) => void) | null = null;
   onNarrate: ((key: StringKey) => void) | null = null;
   // Run stats for the ending screen (saved by main): steps played, deaths, any weapon but
   // the Needle used.
@@ -307,6 +309,7 @@ export class World {
     this.doc.enter(room.id);
     this.fadeT = -1;
     this.nearDoor = -1;
+    this.resetShout();
     // Batch 149: a door index from the room just left must not name a door of this one.
     this.labelDoor = -1;
     this.standY = room.floorY;
@@ -403,6 +406,7 @@ export class World {
     const rides = p.bowRides;
     p.step(input, this.room);
     if (this.airSrc > 0 && p.bowRides > rides) this.bossRides[this.airSrc]!++;
+    if (W.shoutOn) this.stepShout();
     if (p.slamLanded && p.landSolid >= 0) this.slamWeb(p.landSolid);
     if (p.state === PState.Hazard && p.stateT >= p.hazardSteps) p.finishHazard();
     if (p.state === PState.Dead && p.stateT >= p.deathSteps) this.startFade(this.nestRoom, this.nestRoom.nestX, true);
@@ -1254,6 +1258,82 @@ export class World {
   }
 
   // Batch 53: Mu's power cords still uncut (0 with the switch off).
+  // Batch 151 (owner 2026-12-23): the boss-fight shout. While he is losing health fast, half a
+  // second before a boss's attack reaches him the narrator shouts the move that clears it.
+  shouts = 0;
+  shoutKey: StringKey = 'n.shout.jump';
+  // Which way Move! points: -1 left, 1 right.
+  shoutDir = 0;
+  shoutT = 0;
+  private shoutWisps = -1;
+  private shoutLost = 0;
+  private shoutSince = 1e9;
+  private shoutHelp = 0;
+  private shoutWait = 0;
+  private shoutArmed = true;
+
+  private resetShout(): void {
+    this.shoutWisps = -1;
+    this.shoutLost = 0;
+    this.shoutSince = 1e9;
+    this.shoutHelp = 0;
+    this.shoutWait = 0;
+    this.shoutT = 0;
+    this.shoutArmed = true;
+  }
+
+  // Steps until a boss's attack reaches him, or -1; sets shoutKey to the move that clears it.
+  bossThreatIn(): number {
+    const x = this.player.x;
+    const a = this.arena;
+    const d = this.den;
+    this.shoutKey = 'n.shout.jump';
+    if (a.fightOn && a.elite !== null) return this.hairballs.rollIn(a.elite, x, P.coreR);
+    if (d.fightOn && d.boss !== null) return this.hairballs.rollIn(d.boss, x, P.coreR);
+    if (this.mu.on) return this.mu.dashIn(x);
+    if (this.prism.fightOn) {
+      const s = this.prism.splitIn();
+      if (s < 0) return this.prism.sweepIn(x);
+      this.shoutKey = 'n.shout.move';
+      this.shoutDir = this.prism.splitOut(x, P.bodyHalfW + W.shoutClearPx);
+      return this.shoutDir === 0 ? -1 : s;
+    }
+    this.shoutKey = 'n.shout.move';
+    this.shoutDir = this.warden.slamOut(x, P.bodyHalfW + W.shoutClearPx);
+    return this.shoutDir === 0 ? -1 : this.warden.slamIn();
+  }
+
+  private stepShout(): void {
+    if (this.shoutT > 0) this.shoutT--;
+    if (this.shoutWait > 0) this.shoutWait--;
+    if (this.shoutHelp > 0) this.shoutHelp--;
+    const p = this.player;
+    if (!this.mu.on && this.bossHealth() < 0) {
+      if (this.shoutWisps >= 0) this.resetShout();
+      return;
+    }
+    this.shoutSince++;
+    if (this.shoutWisps > p.wisps) {
+      if (this.shoutSince > W.shoutLossGapS * HZ) this.shoutLost = 0;
+      this.shoutLost += this.shoutWisps - p.wisps;
+      this.shoutSince = 0;
+      if (this.shoutLost >= W.shoutLossWisps) this.shoutHelp = W.shoutHelpS * HZ;
+    }
+    this.shoutWisps = p.wisps;
+    if (this.shoutHelp <= 0 || p.state !== PState.Play) return;
+    const n = this.bossThreatIn();
+    if (n < 0 || n > (this.shoutKey === 'n.shout.move' ? W.shoutMoveLeadS : W.shoutLeadS) * HZ) {
+      this.shoutArmed = true;
+      return;
+    }
+    if (!this.shoutArmed || this.shoutWait > 0) return;
+    this.shoutArmed = false;
+    this.shoutWait = W.shoutGapS * HZ;
+    this.shoutT = W.shoutShowS * HZ;
+    this.shouts++;
+    if (this.onShout !== null) this.onShout(this.shoutKey);
+  }
+
   // Batch 150: whether an uncut power line (cable A, cable B or this room's cord) is within
   // CONFIG.world.lineLabelPx of him.
   nearUncutLine(): boolean {
@@ -2068,7 +2148,8 @@ export class World {
     calls += this.drawCaches(ctx);
     calls += this.mu.draw(ctx, room, alpha, this.art);
     calls += this.ending.draw(ctx, room, this.art);
-    calls += this.drawGlyphs(ctx, touch);
+    // Batch 151: while a shout is up, only its big word shows over him.
+    calls += this.shoutT > 0 ? this.drawShout(ctx) : this.drawGlyphs(ctx, touch);
     calls += this.drawMites(ctx, alpha);
     calls += this.drawFish(ctx, alpha);
     calls += this.drawFleas(ctx, alpha);
@@ -2100,8 +2181,8 @@ export class World {
     if (room.muGateX >= 0 && !this.ending.active()) calls += this.mu.drawHud(ctx, this.art);
     // Batch 150: a boss's health bar; out of fights, the goal line.
     const bossOn = W.bossBarOn && this.bossHealth() >= 0;
-    if (bossOn) calls += this.drawBossBar(ctx);
-    else if (W.goalLineOn && room.muGateX < 0 && !this.ending.active()) calls += this.drawGoalLine(ctx);
+    if (bossOn) calls += this.drawBossBar(ctx, touch);
+    else if (W.goalLineOn && room.muGateX < 0 && !this.ending.active()) calls += this.drawGoalLine(ctx, touch);
     calls += this.ending.drawScreen(ctx, touch);
     calls += this.doc.drawChapter(ctx);
     dsec[3]! += performance.now() - dt0;
@@ -2793,7 +2874,7 @@ export class World {
 
   // Batch 150: the boss bar (screen space): the dust gauge's felt strip, cropped to the boss's
   // health, the name under it.
-  private drawBossBar(ctx: CanvasRenderingContext2D): number {
+  private drawBossBar(ctx: CanvasRenderingContext2D, touch: boolean): number {
     const k = Math.max(0, Math.min(1, this.bossHealth()));
     const w = W.bossBarW;
     const x = (VS.w - w) / 2;
@@ -2811,22 +2892,49 @@ export class World {
       ctx.fillRect(x, y, w * k, h);
       calls += 2;
     }
-    ctx.font = W.bossNameFont;
+    ctx.font = touch ? W.bossNameFontTouch : W.bossNameFont;
     ctx.fillStyle = W.colBossName;
     ctx.textAlign = 'center';
-    ctx.fillText(str(this.bossName), VS.w / 2, W.bossNameY);
+    ctx.fillText(str(this.bossName), VS.w / 2, touch ? W.bossNameYTouch : W.bossNameY);
     ctx.textAlign = 'left';
     return calls + 1;
   }
 
+  // Batch 151: the shouted word, big over him (many phones play muted).
+  private drawShout(ctx: CanvasRenderingContext2D): number {
+    const p = this.player;
+    ctx.font = W.shoutFont;
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = W.colShoutEdge;
+    ctx.strokeText(str(this.shoutKey), p.x, p.y - W.shoutUpPx);
+    ctx.fillStyle = W.colShout;
+    ctx.fillText(str(this.shoutKey), p.x, p.y - W.shoutUpPx);
+    // The way: an arrow up for a jump, left or right for a move.
+    const jump = this.shoutKey === 'n.shout.jump';
+    const dx = jump ? 0 : this.shoutDir;
+    const dy = jump ? -1 : 0;
+    const ax = p.x + dx * 96;
+    const ay = p.y - W.shoutUpPx - 12 + dy * 40;
+    ctx.beginPath();
+    ctx.moveTo(ax + dx * 18, ay + dy * 16);
+    ctx.lineTo(ax - dx * 8 + dy * 15, ay - dy * 8 + dx * 15);
+    ctx.lineTo(ax - dx * 8 - dy * 15, ay - dy * 8 - dx * 15);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.fill();
+    ctx.textAlign = 'left';
+    return 2;
+  }
+
   // Batch 150: the goal line (screen space), under the room name.
-  private drawGoalLine(ctx: CanvasRenderingContext2D): number {
+  private drawGoalLine(ctx: CanvasRenderingContext2D, touch: boolean): number {
     const g = this.goalLine();
     if (g.length === 0) return 0;
-    ctx.font = W.goalLineFont;
+    ctx.font = touch ? W.goalLineFontTouch : W.goalLineFont;
     ctx.fillStyle = W.colGoalLine;
     ctx.textAlign = 'center';
-    ctx.fillText(g, VS.w / 2, W.goalLineY);
+    ctx.fillText(g, VS.w / 2, touch ? W.goalLineYTouch : W.goalLineY);
     ctx.textAlign = 'left';
     return 1;
   }

@@ -97,6 +97,9 @@ export class Player {
   drifting = false;
   // Batch 115: in a giant roll's bow wave this step (the world sets it); steps ridden.
   bowLift = false;
+  // Batch 152: steps of this airtime's float spent climbing, and whether it is climbing now.
+  floatT = 0;
+  private floating = false;
   bowRides = 0;
   // Batch 116: times a boss strand tugged him off a platform.
   tugs = 0;
@@ -639,14 +642,25 @@ export class Player {
       this.updraftSteps++;
       return;
     }
-    const on = inAir && this.vy > 0;
+    if (this.onGround || this.clinging) this.floatT = 0;
+    // While the float climbs his speed is upward, so it carries on until its time is up.
+    const on = inAir && (this.vy > 0 || this.floating);
+    this.floating = false;
     if (on && !this.drifting) {
       this.drifts++;
       this.used[1] = 1;
       this.sfx.play(S.feltPuff);
     }
     this.drifting = on;
-    const fall = this.balloon ? P.driftFall * CONFIG.mage.balloonFallK : P.driftFall;
+    if (on && P.floatOn && this.floatT < P.floatRiseS * HZ) {
+      // Batch 152: the first moments of a float still climb.
+      this.floatT++;
+      this.vy = -P.floatRise;
+      this.floating = true;
+      return;
+    }
+    const slow = P.floatOn ? P.floatFall : P.driftFall;
+    const fall = this.balloon ? slow * CONFIG.mage.balloonFallK : slow;
     if (on && this.vy > fall) this.vy = fall;
   }
 

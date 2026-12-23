@@ -246,6 +246,14 @@ export class MuFight {
     return (this.phase - 1) * this.heatPer;
   }
 
+  // Batch 151: steps until Mu's dash reaches x px (in its tell or dashing at x), or -1.
+  dashIn(x: number): number {
+    if (!this.on || (this.state !== MuMove.DashTell && this.state !== MuMove.Dash)) return -1;
+    if (Math.sign(x - this.x) !== this.dir) return -1;
+    const travel = Math.max(0, Math.abs(x - this.x) - C.muW / 2) / (U.dashSpeed * this.pace);
+    return this.state === MuMove.DashTell ? Math.max(0, this.dashTellSteps() - this.t) + travel : travel;
+  }
+
   dashTellSteps(): number {
     return this.phase >= 2 ? this.dashTell2Steps : this.dashTell1Steps;
   }

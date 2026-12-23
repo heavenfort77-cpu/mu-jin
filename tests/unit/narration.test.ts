@@ -349,6 +349,17 @@ describe('narrator for T1 (batch 29)', () => {
     expect(STRINGS['n.weapon.swap']).toContain('lint nest');
   });
 
+  // Batch 151 (owner 2026-12-23: the traps as a dust would see them).
+  it('a floor vent near him: its first-sight line once, before he is in it', () => {
+    const { w, said, step } = rig(R1, 930 - 400);
+    quietTuts(w);
+    w.mites.pool.releaseAll();
+    w.hairballs.pool.releaseAll();
+    for (let i = 0; i < HZ * 60; i++) step();
+    expect(said.filter((s) => s.key === 'n.see.vent').length).toBe(1);
+    expect(w.player.hurts).toBe(0);
+  });
+
   // Batch 150 (owner 2026-12-23: the radiator climb stays hard; the narrator stays vague).
   it("the first ride in the radiator's warm air: one vague line, once", () => {
     const { w, said, step } = rig(HUB, 300);

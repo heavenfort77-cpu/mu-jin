@@ -58,7 +58,7 @@ export class ClipVoice implements VoiceBackend {
     if (ctx === null || this.decoded > 0 || this.pending > 0) return;
     const boot: Promise<void>[] = [];
     for (const key of this.keys) {
-      if (!key.startsWith(CONFIG.speech.clipBootPrefix) || !this.clips.has(key)) continue;
+      if ((!key.startsWith(CONFIG.speech.clipBootPrefix) && !key.startsWith(CONFIG.speech.clipShoutPrefix)) || !this.clips.has(key)) continue;
       const k = key as StringKey;
       this.pending++;
       boot.push(

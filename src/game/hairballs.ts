@@ -250,6 +250,15 @@ export class Hairballs {
     }
   }
 
+  // Batch 151 (owner 2026-12-23: shout "Jump" 0.5 s before an attack lands): steps until a
+  // roll (in its tell or rolling) reaches x px, or -1 when it is not rolling at x.
+  rollIn(b: Hairball, x: number, reach: number): number {
+    if (b.state !== BState.RollTell && b.state !== BState.Roll) return -1;
+    if (Math.sign(x - b.x) !== b.dir) return -1;
+    const travel = Math.max(0, Math.abs(x - b.x) - b.r - reach) / KINDS[b.kind]!.rollSpeed;
+    return b.state === BState.RollTell ? Math.max(0, this.tellSteps(b) - b.t) + travel : travel;
+  }
+
   // Length of the ball's current tell, steps (0 when it is not in a tell); drawing uses it
   // to time the closing flash.
   tellSteps(b: Hairball): number {

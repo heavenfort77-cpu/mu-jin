@@ -120,6 +120,13 @@ export class SpeechQueue {
     else this.narrator.push(key, now);
   }
 
+  // Batch 151: a warning that cannot wait: cuts the line being spoken (Mu's too) and starts at
+  // once, past the gap and the fight's peak. Lines waiting keep their place.
+  shout(key: StringKey, now: number): void {
+    if (this.current !== -1) this.finish(true);
+    this.start(Speaker.Narrator, key, now);
+  }
+
   // @hot
   // True when nothing is speaking or waiting.
   idle(): boolean {

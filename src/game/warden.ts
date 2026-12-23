@@ -129,6 +129,22 @@ export class Warden {
     return role === Role.Warden || role === Role.Flank ? this.right : this.left;
   }
 
+  // Batch 151: the way out of the slam's column for a body at x px, half width hw: -1 or 1
+  // (the nearer edge), 0 when it is already clear.
+  slamOut(x: number, hw: number): number {
+    const m = this.members[0]!;
+    const c = m.x + (m.dir * (C.slamNearPx + C.slamFarPx)) / 2;
+    if (Math.abs(x - c) > (C.slamFarPx - C.slamNearPx) / 2 + hw) return 0;
+    return x === c ? m.dir : Math.sign(x - c);
+  }
+
+  // Batch 151: steps until the Warden's slam lands (in its wind-up), or -1.
+  slamIn(): number {
+    const m = this.members[0]!;
+    if (!this.fightOn || m.state !== WState.Windup) return -1;
+    return Math.max(0, needSteps(Role.Warden) - m.t);
+  }
+
   anyWindup(): boolean {
     if (!this.fightOn) return false;
     for (let i = 0; i < 4; i++) if (this.members[i]!.state === WState.Windup) return true;
