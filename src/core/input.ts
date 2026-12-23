@@ -74,12 +74,17 @@ export function readStick(
 }
 
 const HIDEABLE = [A.Slash, A.Heal] as const;
+// Batch 150: mouse button (PointerEvent.button) to action: 0 left Slash, 2 right Ability.
+const MOUSEMAP: Record<number, number> = { 0: A.Slash, 2: A.Ability };
 
 export class Input {
   // held[a] counts sources holding the action (key + button can overlap).
   readonly keyHeld = new Uint8Array(ACTION_COUNT);
   readonly btnHeld = new Uint8Array(ACTION_COUNT);
   readonly stickHeld = new Uint8Array(ACTION_COUNT);
+  // Batch 150 (post-jam player: "wish attack was mapped to the mouse"): mouse buttons on the
+  // game picture: left slashes, right uses the Ability.
+  readonly mouseHeld = new Uint8Array(ACTION_COUNT);
   readonly queued = new Uint8Array(ACTION_COUNT);
   readonly releasedQ = new Uint8Array(ACTION_COUNT);
   // Per logic step results.
@@ -108,6 +113,23 @@ export class Input {
   attach(root: HTMLElement, touch: boolean): void {
     window.addEventListener('keydown', (e) => this.onKey(e, true));
     window.addEventListener('keyup', (e) => this.onKey(e, false));
+    // Batch 150: mouse buttons on the picture itself (menus, cards and buttons are other
+    // elements, so their clicks never act in play). The right button's menu is kept away.
+    root.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || !(e.target instanceof HTMLCanvasElement)) return;
+      const a = MOUSEMAP[e.button];
+      if (a === undefined) return;
+      e.preventDefault();
+      this.onMouse(a, true);
+    });
+    window.addEventListener('pointerup', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      const a = MOUSEMAP[e.button];
+      if (a !== undefined) this.onMouse(a, false);
+    });
+    root.addEventListener('contextmenu', (e) => {
+      if (e.target instanceof HTMLCanvasElement) e.preventDefault();
+    });
     window.addEventListener('blur', () => this.releaseAll());
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.releaseAll();
@@ -136,7 +158,7 @@ export class Input {
   // Called once per logic step.
   latch(dtS: number): void {
     for (let a = 0; a < ACTION_COUNT; a++) {
-      const h = this.keyHeld[a]! | this.btnHeld[a]! | this.stickHeld[a]! ? 1 : 0;
+      const h = this.keyHeld[a]! | this.btnHeld[a]! | this.stickHeld[a]! | this.mouseHeld[a]! ? 1 : 0;
       this.pressed[a] = this.queued[a]! > 0 ? 1 : 0;
       this.released[a] = this.releasedQ[a]! > 0 ? 1 : 0;
       this.queued[a] = 0;
@@ -158,8 +180,9 @@ export class Input {
 
   releaseAll(): void {
     for (let a = 0; a < ACTION_COUNT; a++) {
-      if (this.keyHeld[a]! | this.btnHeld[a]! | this.stickHeld[a]!) this.releasedQ[a] = 1;
+      if (this.keyHeld[a]! | this.btnHeld[a]! | this.stickHeld[a]! | this.mouseHeld[a]!) this.releasedQ[a] = 1;
       this.keyHeld[a] = 0;
+      this.mouseHeld[a] = 0;
       this.btnHeld[a] = 0;
       this.stickHeld[a] = 0;
       this.btnPointer[a] = -1;
@@ -167,6 +190,16 @@ export class Input {
     this.stickId = -1;
     this.stick.x = 0;
     if (this.stickEl !== null) setFlag(this.stickEl, 'on', false);
+  }
+
+  private onMouse(a: number, down: boolean): void {
+    if (down) {
+      if (this.mouseHeld[a] === 0) this.queued[a] = 1;
+      this.mouseHeld[a] = 1;
+    } else {
+      if (this.mouseHeld[a] === 1) this.releasedQ[a] = 1;
+      this.mouseHeld[a] = 0;
+    }
   }
 
   private onKey(e: KeyboardEvent, down: boolean): void {

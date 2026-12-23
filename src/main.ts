@@ -223,17 +223,19 @@ world.onNarrate = (key) => {
   // from play only come when the queue can start one at once, so the waiver changes nothing.
   speech.waiveNarratorGap();
   speech.say(Speaker.Narrator, key, gameTime);
-  // Firsts already said stay said across sessions (four masks; written only when they change).
+  // Firsts already said stay said across sessions (five masks; written only when they change).
   const m0 = world.narration.mask(0);
   const m1 = world.narration.mask(1);
   const m2 = world.narration.mask(2);
   const m3 = world.narration.mask(3);
+  const m4 = world.narration.mask(4);
   const f = save.data.flags;
-  if (m0 !== f['nar0'] || m1 !== f['nar1'] || m2 !== (f['nar2'] ?? 0) || m3 !== (f['nar3'] ?? 0)) {
+  if (m0 !== f['nar0'] || m1 !== f['nar1'] || m2 !== (f['nar2'] ?? 0) || m3 !== (f['nar3'] ?? 0) || m4 !== (f['nar4'] ?? 0)) {
     f['nar0'] = m0;
     f['nar1'] = m1;
     f['nar2'] = m2;
     f['nar3'] = m3;
+    f['nar4'] = m4;
     // Batch 140: a soft change. This runs inside the world step (often mid-fight) and a
     // storage write is synchronous; it goes out with the next save or flush.
     save.soft();
@@ -457,7 +459,7 @@ function startPlay(): void {
     world.arena.setProgress(f['eliteDone'] === 1, f['cableB'] === 1, f['lens'] === 1);
     for (let i = 0; i < GAIN_KEYS.length; i++) world.gains[i] = f[GAIN_KEYS[i]!] === 1 ? 1 : 0;
     world.applyGains();
-    world.narration.load(f['nar0'] ?? 0, f['nar1'] ?? 0, f['nar2'] ?? 0, f['nar3'] ?? 0);
+    world.narration.load(f['nar0'] ?? 0, f['nar1'] ?? 0, f['nar2'] ?? 0, f['nar3'] ?? 0, f['nar4'] ?? 0);
     world.doc.load(f);
     world.enterAtNest(f['benchRoom'] ?? 0);
     bakeRoomNow();
@@ -1276,6 +1278,8 @@ const game = {
       healing: world.player.healT,
       heals: world.player.heals,
       drifts: world.player.drifts,
+      // Batch 150: the first slash done (mouse test).
+      slashUsed: world.player.used[0],
       drifting: world.player.drifting,
       hurts: world.player.hurts,
       hazardHits: world.player.hazardHits,

@@ -272,7 +272,22 @@ describe('narrator for T1 (batch 29)', () => {
     b.load(a.mask(0), a.mask(1), a.mask(2), a.mask(3));
     expect(Array.from(b.said)).toEqual(Array.from(a.said));
     expect(b.said[NL.MuPhase4]).toBe(1);
-    expect(LINES.length).toBeLessThanOrEqual(124);
+    expect(LINES.length).toBeLessThanOrEqual(124 + 31);
+  });
+
+  // Batch 150: the lines passed 124, so a fifth mask (nar4); a save without it loads as none said.
+  it('a said line past the fourth mask stays said across a save (five masks); old saves load', () => {
+    const a = new Narration();
+    a.said[NL.HubRadiator] = 1;
+    a.said[NL.MuLines] = 1;
+    expect(NL.HubRadiator).toBeGreaterThanOrEqual(124);
+    const b = new Narration();
+    b.load(a.mask(0), a.mask(1), a.mask(2), a.mask(3), a.mask(4));
+    expect(Array.from(b.said)).toEqual(Array.from(a.said));
+    const c = new Narration();
+    c.load(a.mask(0), a.mask(1), a.mask(2), a.mask(3));
+    expect(c.said[NL.HubRadiator]).toBe(0);
+    expect(c.said[NL.MuLines]).toBe(1);
   });
 
   it("R8: the locked first-visit line first, then R8's own fill pool, never the hub's", () => {
@@ -332,6 +347,17 @@ describe('narrator for T1 (batch 29)', () => {
     run(30);
     expect(keys().filter((k) => k === 'n.weapon.swap').length).toBe(1);
     expect(STRINGS['n.weapon.swap']).toContain('lint nest');
+  });
+
+  // Batch 150 (owner 2026-12-23: the radiator climb stays hard; the narrator stays vague).
+  it("the first ride in the radiator's warm air: one vague line, once", () => {
+    const { w, said, step } = rig(HUB, 300);
+    for (let i = 0; i < HZ * 5; i++) step();
+    expect(said.map((s) => s.key)).not.toContain('n.hub.radiator');
+    w.player.updraftSteps = 1;
+    for (let i = 0; i < HZ * 30; i++) step();
+    expect(said.filter((s) => s.key === 'n.hub.radiator').length).toBe(1);
+    expect(STRINGS['n.hub.radiator']).not.toMatch(/\bit\b/i);
   });
 
   // Batch 149 (owner 2026-12-19: say what opens Mu's door, and where).

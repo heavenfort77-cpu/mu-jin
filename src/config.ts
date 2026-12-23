@@ -1476,6 +1476,13 @@ export const CONFIG = {
     colVentSlot: '#1b1d20',
     colFibre: '#b3bcc0',
     colAir: 'rgba(220,230,240,0.35)',
+    // Batch 150 (post-jam, players read the vent's air as lift): a vent pulls in, never lifts.
+    // In the tell and while it pulls, its grille glows this red; its streaks are this cold
+    // blue-grey and fall into the grille, narrowing as they go.
+    colVentWarn: 'rgba(225,62,40,0.6)',
+    colSuck: 'rgba(160,182,210,0.85)',
+    // How far above the grille the fibres start in the tell, px.
+    ventFibreTopPx: 18,
     colTape: 'rgba(235,228,205,0.85)',
     colTapeShine: 'rgba(255,255,255,0.9)',
     // Batch 43 (proposals): static sparks from a frayed wire end (R9): rest s, tell s (its tip
@@ -3305,6 +3312,37 @@ export const CONFIG = {
     doorPlateGapPx: 30,
     // Batch 149: a door plate keeps at least this far from the room's ends, px.
     doorPlateEdgePx: 12,
+    // Batch 150 (owner 2026-12-23: "line to be cut label when close"): an uncut power line
+    // shows its plate when he is within this, px.
+    lineLabelPx: 220,
+    // Batch 150 (post-jam: players could not tell when air lifts a drift): air that lifts a
+    // drift (a big roll's bow wave, the Warden's slat crash, the Prism's hot spot, a Roach's
+    // gust) is drawn as pale streaks rising, only while it lifts. Switch, colour, streaks per
+    // zone, rise speed px per step, streak height and width px.
+    liftAirOn: true,
+    colLiftAir: 'rgba(255,240,214,0.6)',
+    liftStreaks: 10,
+    liftRisePx: 3,
+    liftStreakH: 22,
+    liftStreakW: 3,
+    // Batch 150 (owner 2026-12-23: a boss shows it is dying, "similar to health bar"): the
+    // boss's health as a bar at the top centre, under the room name (Mu keeps the Heat bar). Switch, width,
+    // height, top, the name's baseline under it, px; font and colours.
+    bossBarOn: true,
+    bossBarW: 320,
+    bossBarH: 10,
+    bossBarY: 32,
+    bossNameY: 57,
+    bossNameFont: '600 12px "Liberation Sans", Arial, sans-serif',
+    colBossBack: 'rgba(20,14,10,0.75)',
+    colBossFill: '#e9dcc4',
+    colBossName: 'rgba(244,236,223,0.9)',
+    // Batch 150 (owner 2026-12-23: "goal line on screen"): the current goal under the room
+    // name, out of boss fights. Switch, baseline px, font, colour.
+    goalLineOn: true,
+    goalLineY: 44,
+    goalLineFont: '500 11px "Liberation Sans", Arial, sans-serif',
+    colGoalLine: 'rgba(244,236,223,0.7)',
     hintCharPx: 9,
     colFade: '#000000',
   },
@@ -3697,6 +3735,9 @@ export const STRINGS = {
   // Batch 149 (owner 2026-12-19: say plainly what opens Mu's door, and where): at the door,
   // while it is still shut.
   'n.mu.lines': 'The machine feeds on six lines. Vines: Tangled Den, Carpet Thicket. Roots: bed, desk, cable nest, wastebasket.',
+  // Batch 150 (owner 2026-12-23: keep the radiator climb hard, the narrator vague): the first
+  // ride in the radiator's warm air.
+  'n.hub.radiator': 'The radiator breathes warm air upward. Most dust falls out of the climb. A rare few never do.',
   'n.mu.prey.warm': 'Every lunge that closes on empty air costs the hunter. This one is running warm.',
   // Batch 117d (the Mage's Way): played once, at the first stall. (owner 2026-12-14 14:21 approved; 14:27 "go" on the rewrite so every "it" is clear).
   'n.mu.prey.shock': 'The torpedo ray cannot outswim a shark. The ray need not. One touch, and the hunter stops.',
@@ -4126,6 +4167,18 @@ export const STRINGS = {
   'goal.desk': "Root · The Desktop Canyon, past the Sunbeam Prism. Reach it through Bookshelf Peak, a door high up at the Carpet Thicket's left end.",
   'goal.nest': 'Root · The Cable Nest: the door near the start of the Desktop Canyon.',
   'goal.waste': "Root · The Wastebasket: a crack at the far right of the Cable Nest. Squeeze in with Clump Compress (the Mothball Warden's).",
+  // Batch 150: the goal line under the room name.
+  'goal.lineA': "Goal: cut Mu's power lines · ",
+  'goal.lineB': ' of 6 cut · Pause shows where',
+  'goal.open': "Goal: Mu's door is open, at the right end of the hub's upper floor",
+  // Batch 150: an uncut power line's plate when he is near it.
+  'glyph.line': 'Power line · J or click to cut',
+  'glyph.lineTouch': 'Power line · Slash to cut',
+  // Batch 150: the boss bar's names.
+  'boss.elite': 'The Hairball Elite',
+  'boss.matriarch': 'The Tangled Matriarch',
+  'boss.warden': 'The Mothball Warden',
+  'boss.prism': 'The Sunbeam Prism',
   'test.mu': 'Pattern updated.',
   'test.narrator': 'Here we observe the dust, at rest.',
 } as const;

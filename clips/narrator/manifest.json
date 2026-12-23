@@ -1599,6 +1599,14 @@
   "spoken": "Home again. The warmth remains. The family does not.",
   "take": "K"
  },
+ "n.hub.radiator": {
+  "pitch_spread_st": 2.63,
+  "seconds": 5.69,
+  "seed": 6,
+  "sig": "93edcd7fab84",
+  "spoken": "The radiator breathes warm air upward. Most dust falls out of the climb. A rare few never do.",
+  "take": "K"
+ },
  "n.mat.down": {
   "pitch_spread_st": 3.82,
   "seconds": 5.88,

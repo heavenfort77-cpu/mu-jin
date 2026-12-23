@@ -3583,6 +3583,7 @@ export const Kit = {
   Crack: 60, Backlight: 61, MuLens: 62, MuLensRed: 63, MuSlit: 64, MuIntake: 65, MuIntakeGlow: 66,
   MuClog: 67, MuGlint: 68,
   Mote: 69, Fleck: 70, Pip: 71, PipEmpty: 72, FlashOval: 73,
+  VentWarn: 74, SuckL: 75, SuckR: 76,
 } as const;
 // Batch 107: a slab tile's size and the lip rows the tiles below it skip, px.
 export const SLAB_W = 256;
@@ -3628,6 +3629,9 @@ const KIT_BOX: readonly (readonly [number, number])[] = [
   [26, 12], [24, 24],
   // Batch 111: a dust mote (pickup), a fleck, a Lens pip lit and empty, the mite's tell flash.
   [10, 10], [4, 4], [8, 8], [8, 8], [32, 20],
+  // Batch 150 (post-jam: vents read as lift): a vent's red grille glow (tell and pull), and
+  // one streak falling inward from each side while it pulls.
+  [TRP.ventHalfW * 2, TRP.ventH], [12, 10], [12, 10],
 ];
 
 // A soft warm glow under a thing on the floor, centred at (0, 0), half-width hw.
@@ -4554,6 +4558,20 @@ function bakeFx(g: Ctx2D, id: number, w: number, h: number, r: () => number): vo
     }
   } else if (id === Kit.Wisp) {
     oval('250,250,255', 0.85, w / 2, h / 2);
+  } else if (id === Kit.VentWarn) {
+    g.fillStyle = TR.colVentWarn;
+    g.beginPath();
+    g.roundRect(-w / 2, -h / 2, w, h, 2);
+    g.fill();
+  } else if (id === Kit.SuckL || id === Kit.SuckR) {
+    const f = id === Kit.SuckL ? 1 : -1;
+    g.strokeStyle = TR.colSuck;
+    g.lineWidth = 2;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(-f * (w / 2 - 1), -h / 2 + 1);
+    g.lineTo(f * (w / 2 - 1), h / 2 - 1);
+    g.stroke();
   } else if (id === Kit.Fibre) {
     fibre(0, h / 2 - 1, h - 2, -Math.PI / 2 + 0.2, TR.colFibre, 1);
   } else if (id === Kit.SparkA || id === Kit.SparkB) {

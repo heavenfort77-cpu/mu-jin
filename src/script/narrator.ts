@@ -61,6 +61,7 @@ export const SCRIPT: readonly ScriptLine[] = [
   { trigger: 'mu.fight.rule', key: 'n.mu.rule', speaker: 'narrator' },
   { trigger: 'weapon.second', key: 'n.weapon.swap', speaker: 'narrator' },
   { trigger: 'mu.door.shut', key: 'n.mu.lines', speaker: 'narrator' },
+  { trigger: 'hub.radiator.ride', key: 'n.hub.radiator', speaker: 'narrator' },
   { trigger: 'matriarch.phase2', key: 'n.mat.phase2', speaker: 'narrator' },
   { trigger: 'mu.fight.phase2', key: 'n.mu.phase2', speaker: 'narrator' },
   { trigger: 'mu.fight.baited', key: 'n.mu.baited', speaker: 'narrator' },

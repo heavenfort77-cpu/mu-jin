@@ -1254,6 +1254,58 @@ export class World {
   }
 
   // Batch 53: Mu's power cords still uncut (0 with the switch off).
+  // Batch 150: whether an uncut power line (cable A, cable B or this room's cord) is within
+  // CONFIG.world.lineLabelPx of him.
+  nearUncutLine(): boolean {
+    const r = this.room;
+    const x = this.player.x;
+    const L = W.lineLabelPx;
+    if (r.cableAX >= 0 && this.gains[Gain.CableA] === 0 && Math.abs(x - r.cableAX) < L) return true;
+    if (r.cableX >= 0 && !this.arena.cableCut && Math.abs(x - r.cableX) < L) return true;
+    if (r.cordX !== undefined && r.cordGain !== undefined && this.gains[r.cordGain] === 0 && Math.abs(x - r.cordX) < L) return true;
+    return false;
+  }
+
+  // Batch 150: the boss in a fight now and its health share (0..1), or -1 with none. Mu keeps
+  // the Heat bar. bossName holds the boss's name key while one is on.
+  bossName: StringKey = 'boss.elite';
+  bossHealth(): number {
+    const a = this.arena;
+    if (a.fightOn && a.elite !== null && a.elite.hp > 0) {
+      this.bossName = 'boss.elite';
+      return a.elite.hp / KINDS[Kind.Elite]!.hp;
+    }
+    const d = this.den;
+    if (d.fightOn && d.boss !== null && d.boss.hp > 0) {
+      this.bossName = 'boss.matriarch';
+      return d.boss.hp / KINDS[Kind.Matriarch]!.hp;
+    }
+    const wd = this.warden;
+    if (wd.fightOn && wd.members[0]!.hp > 0) {
+      this.bossName = 'boss.warden';
+      return wd.members[0]!.hp / CONFIG.warden.wardenHp;
+    }
+    if (this.prism.fightOn && this.prism.hp > 0) {
+      this.bossName = 'boss.prism';
+      return this.prism.hp / CONFIG.prism.hp;
+    }
+    return -1;
+  }
+
+  // Batch 150: the goal line's text (rebuilt off the frame path when the state changes), or
+  // '' when there is none (Mu beaten).
+  private goalText = '';
+  private goalKey = -2;
+  goalLine(): string {
+    const cut = this.linesCut();
+    const key = this.gains[Gain.MuDone] === 1 ? -1 : cut;
+    if (key !== this.goalKey) {
+      this.goalKey = key;
+      this.goalText = key < 0 ? '' : cut < 6 ? str('goal.lineA') + cut + str('goal.lineB') : str('goal.open');
+    }
+    return this.goalText;
+  }
+
   // Batch 149: Mu's six power lines cut so far (two cables, four cords).
   linesCut(): number {
     return this.gains[Gain.CableA]! + (this.arena.cableCut ? 1 : 0) + 4 - this.cordsUncut();
@@ -2006,6 +2058,7 @@ export class World {
     if (room.hubArt && felt) calls += drawHubLive(ctx, this.art!, room.floorY, room.w, this.arena.cableCut, this.cordsCutMask());
     calls += this.drawRoom(ctx, felt);
     calls += drawFeatures(ctx, room, this.bobT, this.gains[Gain.CableA] === 1, this.arena.cableCut, this.nearDoor, room.cordGain !== undefined && this.gains[room.cordGain] === 1, this.cordsDoorOpen(), this.art);
+    if (W.liftAirOn) calls += this.drawLiftAir(ctx);
     calls += this.traps.draw(ctx, room, this.art);
     calls += this.arena.draw(ctx, room, this.art);
     calls += this.den.draw(ctx, room, this.art);
@@ -2045,6 +2098,10 @@ export class World {
     calls += this.gear.draw(ctx, p.weapon, touch);
     calls += this.drawStatic(ctx);
     if (room.muGateX >= 0 && !this.ending.active()) calls += this.mu.drawHud(ctx, this.art);
+    // Batch 150: a boss's health bar; out of fights, the goal line.
+    const bossOn = W.bossBarOn && this.bossHealth() >= 0;
+    if (bossOn) calls += this.drawBossBar(ctx);
+    else if (W.goalLineOn && room.muGateX < 0 && !this.ending.active()) calls += this.drawGoalLine(ctx);
     calls += this.ending.drawScreen(ctx, touch);
     calls += this.doc.drawChapter(ctx);
     dsec[3]! += performance.now() - dt0;
@@ -2182,6 +2239,12 @@ export class World {
     if (this.nestPlate > 0) {
       const ny = this.room.floorY - W.nestPlateY;
       if (Math.abs(p.x - nx) < W.nestPlateClearPx && gy > ny - W.glyphStackPx) gy = ny - W.glyphStackPx;
+    }
+    // Batch 150 (owner 2026-12-23: "line to be cut label when close"): an uncut power line
+    // within reach names itself and how to cut it.
+    if (p.state === PState.Play && this.nearUncutLine()) {
+      calls += drawPlate(ctx, str(touch ? 'glyph.lineTouch' : 'glyph.line'), p.x, gy);
+      gy -= W.glyphStackPx;
     }
     // Heavy-attack glyph: after the first full combo, until the first heavy (decision 108).
     if (p.used[5] === 0 && p.finishers > 0 && p.state === PState.Play) {
@@ -2726,6 +2789,103 @@ export class World {
     }
     for (let k = 1; k < P.dustMax / P.healCost; k++) calls += art.drawKitBox(ctx, Kit.Stitch, gx + (gw * k * P.healCost) / P.dustMax - 2, gy - 2, 4, 14);
     return calls;
+  }
+
+  // Batch 150: the boss bar (screen space): the dust gauge's felt strip, cropped to the boss's
+  // health, the name under it.
+  private drawBossBar(ctx: CanvasRenderingContext2D): number {
+    const k = Math.max(0, Math.min(1, this.bossHealth()));
+    const w = W.bossBarW;
+    const x = (VS.w - w) / 2;
+    const y = W.bossBarY;
+    const h = W.bossBarH;
+    let calls = 0;
+    const art = this.art;
+    if (CONFIG.felt.kit.hudOn && art !== null && art.kit !== null) {
+      calls += art.drawKitBox(ctx, Kit.GaugeBack, x - 2, y - 2, w + 4, h + 4);
+      calls += art.drawKitPart(ctx, Kit.GaugeFill, 0, 0, 150 * k, 10, x, y, w * k, h);
+    } else {
+      ctx.fillStyle = W.colBossBack;
+      ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
+      ctx.fillStyle = W.colBossFill;
+      ctx.fillRect(x, y, w * k, h);
+      calls += 2;
+    }
+    ctx.font = W.bossNameFont;
+    ctx.fillStyle = W.colBossName;
+    ctx.textAlign = 'center';
+    ctx.fillText(str(this.bossName), VS.w / 2, W.bossNameY);
+    ctx.textAlign = 'left';
+    return calls + 1;
+  }
+
+  // Batch 150: the goal line (screen space), under the room name.
+  private drawGoalLine(ctx: CanvasRenderingContext2D): number {
+    const g = this.goalLine();
+    if (g.length === 0) return 0;
+    ctx.font = W.goalLineFont;
+    ctx.fillStyle = W.colGoalLine;
+    ctx.textAlign = 'center';
+    ctx.fillText(g, VS.w / 2, W.goalLineY);
+    ctx.textAlign = 'left';
+    return 1;
+  }
+
+  // Batch 150: air that lifts a drift, drawn as pale streaks rising while it lifts (world
+  // space): a big roll's bow wave, the Warden's slat crash, the Prism's hot spot, a Roach's
+  // gust. The zones match inBow and inBossAir.
+  private drawLiftAir(ctx: CanvasRenderingContext2D): number {
+    let calls = 0;
+    const fy = this.room.floorY;
+    ctx.fillStyle = W.colLiftAir;
+    const B = CONFIG.bow;
+    if (B.on) {
+      const hb = this.hairballs.pool.active;
+      for (let i = 0; i < this.hairballs.pool.count; i++) {
+        const o = hb[i]!;
+        if (o.state !== BState.Roll || 2 * o.r <= B.minH) continue;
+        const front = o.x + o.dir * o.r;
+        const far = front + o.dir * B.aheadPx;
+        calls += this.liftZone(ctx, Math.min(front, far), Math.max(front, far), o.y - 2 * o.r - B.clearPx, fy);
+      }
+    }
+    const WD = CONFIG.warden;
+    if (WD.airOn && this.warden.fightOn) {
+      const m = this.warden.members[0]!;
+      if (m.state === WState.Live || (m.state === WState.Recover && m.t < WD.airS * HZ)) {
+        const cx = m.x + (m.dir * (WD.slamNearPx + WD.slamFarPx)) / 2;
+        calls += this.liftZone(ctx, cx - WD.airPx, cx + WD.airPx, fy - WD.airTopPx, fy);
+      }
+    }
+    const PR = CONFIG.prism;
+    const pr = this.prism;
+    if (PR.airOn && pr.fightOn && pr.state === PMove.Sweep) {
+      const hw = PR.spotW / 2 + PR.airPx;
+      calls += this.liftZone(ctx, pr.spotX - hw, pr.spotX + hw, fy - PR.airTopPx, fy);
+    }
+    const RC = CONFIG.roach;
+    if (RC.airOn) {
+      const a = this.roaches.pool.active;
+      for (let i = 0; i < this.roaches.pool.count; i++) {
+        const r = a[i]!;
+        if (r.state !== RState.Slam) continue;
+        const far = r.x + r.dir * (RC.halfW + RC.gustPx);
+        calls += this.liftZone(ctx, Math.min(r.x, far), Math.max(r.x, far), r.y - RC.gustH, r.y);
+      }
+    }
+    return calls;
+  }
+
+  private liftZone(ctx: CanvasRenderingContext2D, x0: number, x1: number, top: number, bottom: number): number {
+    const n = W.liftStreaks;
+    const span = bottom - top;
+    if (span <= W.liftStreakH) return 0;
+    for (let k = 0; k < n; k++) {
+      const sx = x0 + ((k + 0.5) * (x1 - x0)) / n;
+      const y = bottom - ((this.bobT * W.liftRisePx + k * 37) % span);
+      ctx.fillRect(sx - W.liftStreakW / 2, y - W.liftStreakH, W.liftStreakW, W.liftStreakH);
+    }
+    return 1;
   }
 
   // The Static meter, from the moment Static Cling is owned (GDD 4: each HUD part appears

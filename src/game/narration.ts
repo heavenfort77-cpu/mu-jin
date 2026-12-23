@@ -85,6 +85,8 @@ export const NL = {
   WeaponSwap: 122,
   // Batch 149: at Mu's shut door: the six lines and where, plainly.
   MuLines: 123,
+  // Batch 150: the first ride in the radiator's warm air (vague, by the owner's choice).
+  HubRadiator: 124,
 } as const;
 
 export const LINES: readonly NLine[] = [
@@ -212,6 +214,7 @@ export const LINES: readonly NLine[] = [
   line('n.mu.rule'),
   line('n.weapon.swap'),
   line('n.mu.lines'),
+  line('n.hub.radiator'),
 ];
 
 // Documentary sequences (decision 146): setup, tension, payoff, tied to play. Three variants
@@ -252,7 +255,7 @@ const SCENE: readonly number[] = [
   ...LINES.map((_, i) => i).filter((i) => i <= NL.R4First),
   NL.R8First, NL.WardenIntro, NL.WardenDown, NL.PinGot, NL.WeaponSwap, NL.MuPhase3,
   NL.R5First, NL.R6First, NL.R9First, NL.R10First, NL.R11First, NL.R12First, NL.PrismIntro,
-  NL.PrismPhase2, NL.PrismDown, NL.CordLocked, NL.MuLines, NL.CordOne, NL.CordAll, NL.SkipDuct,
+  NL.PrismPhase2, NL.PrismDown, NL.CordLocked, NL.MuLines, NL.HubRadiator, NL.CordOne, NL.CordAll, NL.SkipDuct,
   NL.MuPhase4,
 ];
 // Sequence lines (decision 146) come between: after the tutorial, before other remarks.
@@ -393,7 +396,8 @@ export class Narration {
   // The fourth-wall line waiting for the respawn (-1 none).
   private wallDue = -1;
 
-  // Saved flags: four 31-bit masks (save keys nar0 to nar3; nar3 since batch 61).
+  // Saved flags: five 31-bit masks (save keys nar0 to nar4; nar3 since batch 61, nar4 since
+  // batch 150, when the lines passed 124).
   mask(i: number): number {
     let m = 0;
     for (let b = 0; b < 31; b++) {
@@ -403,9 +407,9 @@ export class Narration {
     return m;
   }
 
-  load(m0: number, m1: number, m2 = 0, m3 = 0): void {
+  load(m0: number, m1: number, m2 = 0, m3 = 0, m4 = 0): void {
     for (let k = 0; k < LINES.length; k++) {
-      const m = k < 31 ? m0 : k < 62 ? m1 : k < 93 ? m2 : m3;
+      const m = k < 31 ? m0 : k < 62 ? m1 : k < 93 ? m2 : k < 124 ? m3 : m4;
       this.said[k] = (m >> k % 31) & 1;
     }
   }
@@ -766,6 +770,8 @@ export class Narration {
     // Both vines cut, roots still feeding the den: at Mu's door in the hub.
     if (id === RoomId.Hub && p.x > w.room.w - N.hubDoorPx && this.cables >= 2 && !w.cordsDoorOpen()) this.mark(NL.CordLocked);
     // Batch 149: at Mu's door on the upper floor while it is shut (after the door's own line).
+    // Batch 150: drifting up the radiator's warm air for the first time.
+    if (id === RoomId.Hub && p.updraftSteps > 0) this.mark(NL.HubRadiator);
     if (id === RoomId.Hub && this.said[NL.HubDoor] === 1 && p.x > w.room.w - N.hubDoorPx && p.y < HUB_UPPER_Y + N.muLinesFloorPx && w.linesCut() < 6) this.mark(NL.MuLines);
     if (w.gains[Gain.Compress] === 1 && this.cracksUsed === 0 && this.said[NL.CrackSeen] === 0) {
       const d = w.room.doors;

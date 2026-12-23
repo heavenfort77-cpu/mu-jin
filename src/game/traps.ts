@@ -204,29 +204,55 @@ export class Traps {
           for (let k = 0; k < TR.ventSlots; k++) ctx.fillRect(x - TR.ventHalfW + 6 + k * TR.ventSlotGap, fy - TR.ventH + 3 + rattle, 4, TR.ventH - 6);
           calls += 2;
         }
-        if (felt && CONFIG.felt.kit.fxOn && s !== TrapState.Rest) {
-          // Batch 110: lint fibres lifting (tell) and air wisps rising (active), same places.
-          if (s === TrapState.Tell) {
-            const k = t / this.ventTell;
-            for (let f = -1; f <= 1; f += 2) calls += art!.drawKitBox(ctx, Kit.Fibre, x + f * (TR.ventHalfW - 4) - 1, fy - TR.ventH - 7 - k * 10, 4, 8);
-          } else if (s === TrapState.Active) {
-            for (let b = 0; b < 4; b++) {
-              const y = fy - TR.ventColumnPx + (((t * 6 + b * 50) % TR.ventColumnPx) | 0);
-              calls += art!.drawKitBox(ctx, Kit.Wisp, x - TR.ventHalfW + 4, y - 1, TR.ventHalfW * 2 - 8, 4);
+        // Batch 150 (post-jam: players read the vent's rising air as lift): a vent only pulls
+        // in. In the tell its grille glows red and loose fibres sink toward it; while it pulls,
+        // the grille stays red and dark streaks fall into it, narrowing as they go. Nothing
+        // rises (rising pale air means lift everywhere in the game).
+        const kitFx = felt && CONFIG.felt.kit.fxOn;
+        if (s !== TrapState.Rest) {
+          ctx.globalAlpha = s === TrapState.Tell ? 0.55 + 0.45 * ((t >> 2) & 1) : 1;
+          if (kitFx) calls += art!.drawKitBox(ctx, Kit.VentWarn, x - TR.ventHalfW, fy - TR.ventH, TR.ventHalfW * 2, TR.ventH);
+          else {
+            ctx.fillStyle = TR.colVentWarn;
+            ctx.fillRect(x - TR.ventHalfW, fy - TR.ventH, TR.ventHalfW * 2, TR.ventH);
+            calls++;
+          }
+          ctx.globalAlpha = 1;
+        }
+        if (s === TrapState.Tell) {
+          const k = t / this.ventTell;
+          const y = fy - TR.ventH - TR.ventFibreTopPx * (1 - k);
+          for (let f = -1; f <= 1; f += 2) {
+            const fx = x + f * (TR.ventHalfW - 4) * (1 - 0.5 * k);
+            if (kitFx) calls += art!.drawKitBox(ctx, Kit.Fibre, fx - 1, y - 8, 4, 8);
+            else {
+              ctx.fillStyle = TR.colFibre;
+              ctx.fillRect(fx, y - 6, 2, 6);
+              calls++;
             }
           }
-        } else if (s === TrapState.Tell) {
-          // Fibres lifting at the grille's edges: on the trap, not a marked zone.
-          ctx.fillStyle = TR.colFibre;
-          const k = t / this.ventTell;
-          for (let f = -1; f <= 1; f += 2) ctx.fillRect(x + f * (TR.ventHalfW - 4), fy - TR.ventH - 6 - k * 10, 2, 6);
-          calls++;
-        } else if (s === TrapState.Active) {
-          ctx.fillStyle = TR.colAir;
+        } else if (s === TrapState.Active && kitFx) {
           for (let b = 0; b < 4; b++) {
-            const y = fy - TR.ventColumnPx + (((t * 6 + b * 50) % TR.ventColumnPx) | 0);
-            ctx.fillRect(x - TR.ventHalfW + 4, y, TR.ventHalfW * 2 - 8, 2);
+            const ph = ((t * 6 + b * 50) % TR.ventColumnPx) / TR.ventColumnPx;
+            const y = fy - TR.ventColumnPx + ph * (TR.ventColumnPx - TR.ventH);
+            const hw = (TR.ventHalfW + TR.ventPullReachPx) * (1 - 0.7 * ph);
+            calls += art!.drawKitBox(ctx, Kit.SuckL, x - hw, y, hw * 0.4, 10);
+            calls += art!.drawKitBox(ctx, Kit.SuckR, x + hw * 0.6, y, hw * 0.4, 10);
           }
+        } else if (s === TrapState.Active) {
+          ctx.strokeStyle = TR.colSuck;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let b = 0; b < 4; b++) {
+            const ph = ((t * 6 + b * 50) % TR.ventColumnPx) / TR.ventColumnPx;
+            const y = fy - TR.ventColumnPx + ph * (TR.ventColumnPx - TR.ventH);
+            const hw = (TR.ventHalfW + TR.ventPullReachPx) * (1 - 0.7 * ph);
+            ctx.moveTo(x - hw, y);
+            ctx.lineTo(x - hw * 0.6, y + 10);
+            ctx.moveTo(x + hw, y);
+            ctx.lineTo(x + hw * 0.6, y + 10);
+          }
+          ctx.stroke();
           calls++;
         }
       } else {

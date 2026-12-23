@@ -131,3 +131,24 @@ test('leaving full page opens the pause menu', async ({ page }) => {
   expect((await st(page)).menuOpen).toBe(false);
   expect(errors).toEqual([]);
 });
+
+// Batch 150 (post-jam player: "wish attack was mapped to the mouse"): on desktop a left click
+// on the picture slashes; a click on a menu does not reach play.
+test('desktop: a left click on the picture slashes', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+  await page.goto(URL);
+  await tapIn(page);
+  await page.evaluate(() => (window as unknown as W).__game.enterRoom(1, 300));
+  await page.waitForFunction(() => (window as unknown as W).__game.state().world.chapterOn === false, null, { timeout: 30_000 });
+  await waitSteps(page, 10);
+  expect((await st(page)).world.slashUsed).toBe(0);
+  const box = (await page.locator('canvas').first().boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await waitSteps(page, 6);
+  await page.mouse.up();
+  await waitSteps(page, 6);
+  expect((await st(page)).world.slashUsed).toBe(1);
+  expect(errors).toEqual([]);
+});
