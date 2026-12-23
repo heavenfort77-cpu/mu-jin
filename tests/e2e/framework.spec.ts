@@ -244,7 +244,8 @@ test('cold open plays to the imu line, then Continue skips it', async ({ page })
   // Recorded narrator clips (decision 118): all decoded, every narrator line played as a clip.
   const v = await st(page);
   // Batch 137: an idle cold open also plays the jump lesson (n.open.jump): 4 narrator lines.
-  expect(v.clipsDecoded).toBe(4);
+  // Batch 151: the two boss-fight shouts are decoded at the start too (6), not played here.
+  expect(v.clipsDecoded).toBe(6);
   expect(v.clipsPlayed).toBe(4);
   // Sound presets (batch 4): built once after the tap, every cold-open beat played, hum
   // written only on change (not per frame).
