@@ -38,6 +38,8 @@ const W = CONFIG.world;
 const GOAL_KEYS: readonly StringKey[] = ['goal.den', 'goal.thicket', 'goal.canopy', 'goal.desk', 'goal.nest', 'goal.waste'];
 // A broken cobweb's solid is moved this far down (restored on the next room entry).
 const WEB_GONE = 100000;
+// Where creatures look for him during the arrival grace: outside every notice distance.
+const UNSEEN_X = -100000;
 
 function restoreWebs(room: RoomDef): void {
   const s = room.solids;
@@ -267,6 +269,12 @@ export class World {
   private pendingY = 0;
   private pendingRespawn = false;
   private readonly fadeSteps = Math.round(W.roomFadeS * HZ);
+  // Arrival grace (CONFIG.arrive): steps since he came in, or -1 once it is over; and
+  // whether he has acted since.
+  arriveT = -1;
+  private arriveActed = false;
+  private readonly arriveMin = Math.round(CONFIG.arrive.minS * HZ);
+  private readonly arriveIdle = Math.round(CONFIG.arrive.idleS * HZ);
   private readonly moteLife = Math.round(W.moteLifeS * HZ);
   private readonly box = new Float32Array(4);
   private readonly sfx: SfxSink;
@@ -308,6 +316,7 @@ export class World {
     if (this.art !== null) this.art.startRoom(room);
     this.doc.enter(room.id);
     this.fadeT = -1;
+    this.arriveT = -1;
     this.nearDoor = -1;
     this.resetShout();
     // Batch 149: a door index from the room just left must not name a door of this one.
@@ -353,6 +362,7 @@ export class World {
     const r = ROOMS[roomId];
     this.nestRoom = r !== undefined && r.nestX >= 0 ? r : HUB;
     this.enter(this.nestRoom, this.nestRoom.nestX);
+    this.startArrive();
   }
 
   // Hand-off from the cold open: same room, same spot, no fade.
@@ -413,12 +423,15 @@ export class World {
     u = performance.now();
     sec[1]! += u - t;
     t = u;
-    this.mites.step(this.room, p.x, p.y);
-    this.fish.step(this.room, p.x, p.y);
-    this.fleas.step(this.room, p.x, p.y);
-    this.roaches.step(this.room, p.x, p.y);
+    if (this.arriveT >= 0) this.stepArrive(input);
+    // During the arrival grace the creatures look for him far outside the room.
+    const seenX = this.arriveT >= 0 ? UNSEEN_X : p.x;
+    this.mites.step(this.room, seenX, p.y);
+    this.fish.step(this.room, seenX, p.y);
+    this.fleas.step(this.room, seenX, p.y);
+    this.roaches.step(this.room, seenX, p.y);
     this.stepGusts();
-    this.hairballs.step(this.room, p.x, p.y);
+    this.hairballs.step(this.room, seenX, p.y);
     this.shakeMites();
     u = performance.now();
     sec[2]! += u - t;
@@ -439,7 +452,7 @@ export class World {
       this.fireShot();
       this.stepSun();
       this.slashHits();
-      this.contacts();
+      if (this.arriveT < 0) this.contacts();
       this.strandHits();
       this.dartHits();
       this.wardenStrikes();
@@ -489,6 +502,63 @@ export class World {
     sec[8]! += performance.now() - t;
   }
 
+  // The player came in (a door, a room edge, a respawn or Continue): the arrival grace starts.
+  // A bare enter() only places him (dev jumps and tests), so it has none.
+  private startArrive(): void {
+    this.arriveT = CONFIG.arrive.on ? 0 : -1;
+    this.arriveActed = false;
+  }
+
+  // Arrival grace: over at his first attack or a boss fight; over at his first other act once
+  // the minimum has passed; over after the idle limit, unless he stands at a lint nest.
+  private stepArrive(input: Input): void {
+    const p = this.player;
+    this.arriveT++;
+    let attack = false;
+    // Resting is not acting (the gear panel uses the same keys); standing up is.
+    if (p.state === PState.Play) {
+      const h = input.held;
+      const q = input.pressed;
+      attack = h[A.Slash] !== 0 || q[A.Slash] !== 0 || h[A.Ability] !== 0 || q[A.Ability] !== 0;
+      if (input.moveX !== 0 || h[A.Jump] !== 0 || q[A.Jump] !== 0 || h[A.Heal] !== 0 || q[A.Heal] !== 0) this.arriveActed = true;
+    }
+    const nx = this.room.nestX;
+    const atNest = nx >= 0 && Math.abs(p.x - nx) <= W.nestReachPx;
+    const idleOver = !atNest && this.arriveT > this.arriveIdle;
+    const fight = this.arena.fightOn || this.den.fightOn || this.warden.fightOn || this.prism.fightOn || this.mu.on;
+    if (attack || fight || idleOver || (this.arriveActed && this.arriveT > this.arriveMin)) {
+      this.arriveT = -1;
+      return;
+    }
+    this.steerClear();
+  }
+
+  // Arrival grace: a creature walking toward him turns back CONFIG.arrive.keepPx away.
+  private steerClear(): void {
+    const x = this.player.x;
+    const keep = CONFIG.arrive.keepPx;
+    const m = this.mites.pool.active;
+    for (let i = 0; i < this.mites.pool.count; i++) {
+      const o = m[i]!;
+      if (o.state === MState.Walk && Math.abs(x - o.x) < keep + M.halfW) o.dir = o.x < x ? -1 : 1;
+    }
+    const f = this.fish.pool.active;
+    for (let i = 0; i < this.fish.pool.count; i++) {
+      const o = f[i]!;
+      if (o.state === FState.Walk && Math.abs(x - o.x) < keep + SF.halfW) o.dir = o.x < x ? -1 : 1;
+    }
+    const r = this.roaches.pool.active;
+    for (let i = 0; i < this.roaches.pool.count; i++) {
+      const o = r[i]!;
+      if (o.state === RState.Walk && Math.abs(x - o.x) < keep + RO.halfW) o.dir = o.x < x ? -1 : 1;
+    }
+    const b = this.hairballs.pool.active;
+    for (let i = 0; i < this.hairballs.pool.count; i++) {
+      const o = b[i]!;
+      if (o.awake && o.state === BState.Walk && Math.abs(x - o.x) < keep + o.r) o.dir = o.x < x ? -1 : 1;
+    }
+  }
+
   private stepFade(): void {
     // Batch 111: hold at full black until the new room's felt is baked (one screen per step),
     // so its box fallback never shows under the lifting fade.
@@ -499,6 +569,7 @@ export class World {
     this.fadeT++;
     if (this.fadeT === this.fadeSteps) {
       this.enter(this.pendingRoom, this.pendingX, this.pendingY);
+      this.startArrive();
       this.roomChanges++;
       if (this.pendingRespawn) this.player.respawn(this.pendingX, this.pendingRoom.floorY);
       this.fadeT = this.fadeSteps;

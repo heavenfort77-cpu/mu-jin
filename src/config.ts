@@ -3242,6 +3242,22 @@ export const CONFIG = {
     colCrackLine: '#c9b79c',
   },
 
+  // Arrival grace (playtest 2026-12-26: a player still reading the screen was hit 0.9 s after
+  // a door and 1.9 s after a respawn). After any room entry, respawn or Continue the room's
+  // creatures do not notice or hurt him until he acts. Bosses, traps and tape are unchanged.
+  arrive: {
+    // The whole rule on or off.
+    on: true,
+    // It holds at least this long even when he moves at once, s; his own attack ends it
+    // sooner. The shortest creature tell (0.45 s) then follows, so no hit before 0.95 s.
+    minS: 0.5,
+    // An idle player is left alone this long, s. In reach of a lint nest there is no limit.
+    idleS: 8,
+    // Meanwhile a wandering creature turns back this far from him, edge to centre, px, so
+    // none stands on him when it ends.
+    keepPx: 60,
+  },
+
   world: {
     // Mote pool size.
     motePool: 48,
