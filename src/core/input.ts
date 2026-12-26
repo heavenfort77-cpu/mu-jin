@@ -91,6 +91,8 @@ export class Input {
   // Batch 150 (post-jam player: "wish attack was mapped to the mouse"): mouse buttons on the
   // game picture: left slashes, right uses the Ability.
   readonly mouseHeld = new Uint8Array(ACTION_COUNT);
+  // The last right press began on the game picture.
+  private rightOnPicture = false;
   readonly queued = new Uint8Array(ACTION_COUNT);
   readonly releasedQ = new Uint8Array(ACTION_COUNT);
   // Per logic step results.
@@ -145,8 +147,10 @@ export class Input {
     window.addEventListener('pointermove', mouse);
     window.addEventListener('pointerup', mouse);
     window.addEventListener('pointercancel', mouse);
-    root.addEventListener('contextmenu', (e) => {
-      if (e.target instanceof HTMLCanvasElement) e.preventDefault();
+    // Windows opens the menu where the button is let go, which may be off the picture: a right
+    // press that began on the picture opens none.
+    window.addEventListener('contextmenu', (e) => {
+      if (this.rightOnPicture || e.target instanceof HTMLCanvasElement) e.preventDefault();
     });
     window.addEventListener('blur', () => this.releaseAll());
     document.addEventListener('visibilitychange', () => {
@@ -259,7 +263,9 @@ export class Input {
     if ((e.buttons & 2) === 0) this.onMouse(A.Ability, false);
     const a = MOUSEMAP[e.button];
     if (a === undefined || (e.buttons & MOUSEBIT[e.button]!) === 0) return;
-    if (e.target instanceof HTMLCanvasElement) this.onMouse(a, true);
+    const onPicture = e.target instanceof HTMLCanvasElement;
+    if (a === A.Ability) this.rightOnPicture = onPicture;
+    if (onPicture) this.onMouse(a, true);
   }
 
   private onMouse(a: number, down: boolean): void {

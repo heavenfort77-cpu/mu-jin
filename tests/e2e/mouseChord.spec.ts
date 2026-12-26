@@ -173,3 +173,15 @@ test('mouse: buttons pressed on the menu never act in play, alone or together', 
   expect(await heavies(page)).toBe(h0);
   noErrors(errors);
 });
+
+// Windows opens the menu where the right button is let go: a press that began on the picture
+// must not open one over another element.
+test('right press on the picture let go over another element: no menu', async ({ page }) => {
+  await boot(page);
+  const menu = () => page.evaluate(() => document.body.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })));
+  expect(await menu()).toBe(true);
+  await page.mouse.move(640, 300);
+  await page.mouse.down({ button: 'right' });
+  await page.mouse.up({ button: 'right' });
+  expect(await menu()).toBe(false);
+});

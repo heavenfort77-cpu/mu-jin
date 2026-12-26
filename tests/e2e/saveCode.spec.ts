@@ -8,7 +8,7 @@ import { noErrors, waitSteps, withWarm, type W } from './helpers';
 // page into that save; these tests compare it with a plain reload of the same save.
 const URL = withWarm('/?tier=desktop&pr=1.25');
 const KEY = 'mujin.save.v1';
-const game = (flags: Record<string, number>, voice = true): SaveData => ({ v: 1, bench: null, flags, settings: { voice, mute: false, reduceFlash: false } });
+const game = (flags: Record<string, number>, voice = true): SaveData => ({ v: 1, bench: null, flags, settings: { voice, mute: false, music: true, reduceFlash: false, flashChosen: false } });
 const RICH = game(
   {
     coldOpenDone: 1, eliteDone: 1, cableB: 1, lens: 1, cableA: 1, cling: 1, shield: 1, matriarchDone: 1, compress: 1, button: 1,
