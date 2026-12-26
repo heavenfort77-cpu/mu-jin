@@ -44,6 +44,8 @@ export class Doc {
   seen2 = 0;
   // Set by main each step: the narrator is speaking.
   speaking = false;
+  // Set by main each step: Mu's caption is up in the top bar. The stamp waits for it.
+  muSpeaking = false;
   // Main turns the layer on in the browser; headless runs leave it off (no chapter pauses).
   on = false;
   // Letterbox 0..1, and steps left to hold it after a line.
@@ -182,13 +184,14 @@ export class Doc {
     else if (this.holdT > 0) this.holdT--;
     const target = this.holdT > 0 ? 1 : 0;
     this.boxK += target > this.boxK ? Math.min(this.easeK, target - this.boxK) : -Math.min(this.easeK, this.boxK - target);
-    if (this.stampT >= 0 && ++this.stampT >= this.stampSteps) this.stampT = -1;
+    if (this.stampT >= 0 && !this.muSpeaking && ++this.stampT >= this.stampSteps) this.stampT = -1;
     if (this.chapT >= 0 && ++this.chapT >= this.chapSteps) this.chapT = -1;
     if (this.cardT >= 0 && this.chapT < 0 && ++this.cardT >= this.cardSteps) this.cardT = -1;
   }
 
-  // Screen space, after the world. camX, camY: the view's room offset. Returns draw calls.
-  draw(ctx: CanvasRenderingContext2D, camX: number, camY: number): number {
+  // Screen space, after the world. camX, camY: the view's room offset. bigText: the larger
+  // stamp for a phone's small picture. Returns draw calls.
+  draw(ctx: CanvasRenderingContext2D, camX: number, camY: number, bigText = false): number {
     let calls = 0;
     if (this.boxK > 0) {
       const h = this.barPx * this.boxK;
@@ -197,7 +200,7 @@ export class Doc {
       ctx.fillRect(0, VH - h, VS.w, h);
       calls += 2;
     }
-    if (this.stampT >= 0) calls += this.drawStamp(ctx);
+    if (this.stampT >= 0 && !this.muSpeaking) calls += this.drawStamp(ctx, bigText);
     if (this.cardT >= 0 && this.chapT < 0) calls += this.drawCard(ctx, camX, camY);
     return calls;
   }
@@ -230,17 +233,25 @@ export class Doc {
     return 7;
   }
 
-  private drawStamp(ctx: CanvasRenderingContext2D): number {
+  private drawStamp(ctx: CanvasRenderingContext2D, bigText: boolean): number {
     const f = D.stampFadeS * HZ;
     const t = this.stampT;
     ctx.globalAlpha = t < f ? t / f : t > this.stampSteps - f ? (this.stampSteps - t) / f : 1;
-    ctx.font = D.stampFont;
+    const text = STRINGS[STAMP[this.stampRoom]!];
+    let x = VS.w / 2;
+    if (bigText) {
+      const w = text.length * D.stampPlateCharPx + D.stampPlatePadPx * 2;
+      x = Math.max(x, D.hudLeftPx + w / 2);
+      ctx.fillStyle = CONFIG.world.colHudPlate;
+      ctx.fillRect(x - w / 2, D.stampPlateY, w, D.stampPlateH);
+    }
+    ctx.font = bigText ? D.stampFontTouch : D.stampFont;
     ctx.fillStyle = D.stampCol;
     ctx.textAlign = 'center';
-    ctx.fillText(STRINGS[STAMP[this.stampRoom]!], VS.w / 2, D.stampY);
+    ctx.fillText(text, x, bigText ? D.stampYTouch : D.stampY);
     ctx.textAlign = 'left';
     ctx.globalAlpha = 1;
-    return 1;
+    return bigText ? 2 : 1;
   }
 
   private drawCard(ctx: CanvasRenderingContext2D, camX: number, camY: number): number {

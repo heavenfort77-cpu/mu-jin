@@ -77,7 +77,7 @@ test('save point and continue: nest plate, Saved notice, Continue and New game o
 // slash to close, but that's not doing anything"): on desktop the panel names its key (J), and
 // J closes it. Batch 148: the hint does not name Esc (a full-page game in the browser exits
 // full page on Esc); Esc still shuts the panel in a window, without opening the menu.
-test('desktop: the nest loadout panel names J, and J or Esc close it', async ({ page }) => {
+test('desktop: the nest loadout panel names J and click, and J, a left click or Esc close it', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   await page.goto(URL);
@@ -91,17 +91,18 @@ test('desktop: the nest loadout panel names J, and J or Esc close it', async ({ 
   await page.keyboard.down('ArrowUp');
   await waitSteps(page, 5);
   await page.keyboard.up('ArrowUp');
-  for (const key of ['j', 'Escape']) {
+  for (const key of ['j', 'click', 'Escape']) {
     await page.keyboard.press('ArrowDown');
     await waitSteps(page, 5);
     expect((await st(page)).world.gearOpen, 'open before ' + key).toBe(true);
-    await page.keyboard.press(key);
+    if (key === 'click') await page.mouse.click(300, 300);
+    else await page.keyboard.press(key);
     await waitSteps(page, 5);
     const s = await st(page);
     expect(s.world.gearOpen, key + ' closes').toBe(false);
     expect(s.menuOpen, key + ' opens no menu').toBe(false);
   }
-  expect(STRINGS['gear.help']).toContain('J close');
+  expect(STRINGS['gear.help']).toContain('J/click close');
   expect(STRINGS['gear.help']).not.toContain('Esc');
   expect(errors).toEqual([]);
 });

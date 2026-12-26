@@ -178,16 +178,21 @@ export class Arena {
   drawCard(ctx: CanvasRenderingContext2D, touch = false): number {
     if (this.cardT === 0 || this.cardKey === null) return 0;
     ctx.globalAlpha = Math.min(1, this.cardT / this.cardFadeSteps);
+    const text = str(touch && this.cardKeyTouch !== null ? this.cardKeyTouch : this.cardKey);
+    const subW = this.cardSub !== null ? str(this.cardSub).length * AR.cardPlateSubCharPx : 0;
+    const w = Math.max(text.length * AR.cardPlateCharPx, subW) + AR.cardPlatePadPx * 2;
+    ctx.fillStyle = CONFIG.world.colHudPlate;
+    ctx.fillRect((VS.w - w) / 2, AR.cardPlateY, w, AR.cardPlateH + (this.cardSub !== null ? AR.cardPlateSubH : 0));
     ctx.fillStyle = AR.colCard;
     ctx.font = AR.cardFont;
     ctx.textAlign = 'center';
-    ctx.fillText(str(touch && this.cardKeyTouch !== null ? this.cardKeyTouch : this.cardKey), VS.w / 2, AR.cardY);
+    ctx.fillText(text, VS.w / 2, AR.cardY);
     if (this.cardSub !== null) {
       ctx.font = AR.cardSubFont;
       ctx.fillText(str(this.cardSub), VS.w / 2, AR.cardY + AR.cardSubGapPx);
     }
     ctx.globalAlpha = 1;
-    return 1;
+    return 2;
   }
   // @hot-end
 }

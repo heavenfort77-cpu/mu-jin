@@ -2745,6 +2745,17 @@ export const CONFIG = {
     stampY: 26,
     stampFont: '600 12px "Liberation Sans", Arial, sans-serif',
     stampCol: 'rgba(244,236,223,0.85)',
+    // Playtest 2026-12-26: on a phone's small picture the stamp came out 7.7 px. There: baseline
+    // y, font, and the goal line's plate behind it (CONFIG.world.colHudPlate): top, height, side
+    // padding, width per letter (no measureText per frame), and its least left edge, px (right
+    // of the weapon icon, for narrow touch screens).
+    stampYTouch: 26,
+    stampFontTouch: '600 19px "Liberation Sans", Arial, sans-serif',
+    stampPlateY: 8,
+    stampPlateH: 24,
+    stampPlatePadPx: 8,
+    stampPlateCharPx: 11.6,
+    hudLeftPx: 210,
     // Chapter card on a room's first visit (play waits under it), s.
     chapterS: 2.6,
     chapterFadeS: 0.5,
@@ -3076,6 +3087,15 @@ export const CONFIG = {
     cardSubFont: '15px system-ui, sans-serif',
     cardSubGapPx: 26,
     cardY: 110,
+    // Playtest 2026-12-26: the text was lost over bright rooms: the goal line's plate behind it
+    // (CONFIG.world.colHudPlate): top, height, more height with a second line, side padding,
+    // width per letter of the first and second lines (no measureText per frame), px.
+    cardPlateY: 88,
+    cardPlateH: 30,
+    cardPlateSubH: 26,
+    cardPlatePadPx: 12,
+    cardPlateCharPx: 12,
+    cardPlateSubCharPx: 8,
     // Colours (box prototype, not final art).
     colGate: '#2a2220',
     colCord: '#8a7f72',
@@ -3392,8 +3412,10 @@ export const CONFIG = {
     bossBarOn: true,
     bossBarW: 320,
     bossBarH: 10,
-    bossBarY: 32,
-    bossNameY: 57,
+    // Playtest 2026-12-26: y was 32 (name 57), across the letterbox bar's edge; the whole bar and
+    // its name are now under it (CONFIG.doc.bar).
+    bossBarY: 44,
+    bossNameY: 69,
     bossNameFont: '600 12px "Liberation Sans", Arial, sans-serif',
     colBossBack: 'rgba(20,14,10,0.75)',
     colBossFill: '#e9dcc4',
@@ -3445,6 +3467,8 @@ export const CONFIG = {
     // side padding, and its width per letter as a share of the font size (as drawPlate: no
     // measureText per frame), px.
     colGoalPlate: 'rgba(14,11,9,0.8)',
+    // The same plate behind the gear card, and on phones behind the room stamp and the boss bar.
+    colHudPlate: 'rgba(14,11,9,0.82)',
     goalPlateY: 42,
     goalPlateH: 16,
     goalPlateHTouch: 24,
@@ -3455,8 +3479,14 @@ export const CONFIG = {
     // thirds size there, so desktop sizes came out near 7 px).
     goalLineFontTouch: '600 19px "Liberation Sans", Arial, sans-serif',
     goalLineYTouch: 61,
-    bossNameFontTouch: '600 16px "Liberation Sans", Arial, sans-serif',
-    bossNameYTouch: 63,
+    // Playtest 2026-12-26: 16 px came out 10.3 px on a phone. There the name now stands left of
+    // the bar, both on a plate in the goal line's place (it never shows in a boss fight): name font and
+    // baseline, bar top, the name's width per letter, and the gap between name and bar, px.
+    bossNameFontTouch: '600 19px "Liberation Sans", Arial, sans-serif',
+    bossNameYTouch: 61,
+    bossBarYTouch: 49,
+    bossNameCharPxTouch: 11,
+    bossNameGapPxTouch: 6,
     hintCharPx: 9,
     colFade: '#000000',
   },
@@ -4243,7 +4273,7 @@ export const STRINGS = {
   'gear.pockets': 'Pockets',
   'gear.armor': 'Armor',
   // Batch 148 (owner: Esc exits a full-page game in the browser, so it is not advertised).
-  'gear.help': '↑↓ choose · Space toggle · J close',
+  'gear.help': '↑↓ choose · Space toggle · J/click close',
   'gear.helpTouch': 'Stick choose · Jump toggle · Slash close',
   'glyph.loadout': '↓ Loadout',
   // Batch 147 (owner 2026-12-18: "how to change weapon? was it even stated?"): resting with a

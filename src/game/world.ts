@@ -2402,7 +2402,7 @@ export class World {
     dt1 = performance.now();
     dsec[1]! += dt1 - dt0;
     dt0 = dt1;
-    calls += this.doc.draw(ctx, cx, cy);
+    calls += this.doc.draw(ctx, cx, cy, bigText);
     dt1 = performance.now();
     dsec[2]! += dt1 - dt0;
     dt0 = dt1;
@@ -3109,14 +3109,26 @@ export class World {
   }
 
   // Batch 150: the boss bar (screen space): the dust gauge's felt strip, cropped to the boss's
-  // health, the name under it.
+  // health, the name under it (on a phone's small picture: beside it, both on one plate).
   private drawBossBar(ctx: CanvasRenderingContext2D, touch: boolean): number {
     const k = Math.max(0, Math.min(1, this.bossHealth()));
     const w = W.bossBarW;
-    const x = (VS.w - w) / 2;
-    const y = W.bossBarY;
+    let x = (VS.w - w) / 2;
+    let nameX = VS.w / 2;
+    const y = touch ? W.bossBarYTouch : W.bossBarY;
     const h = W.bossBarH;
+    const name = str(this.bossName);
     let calls = 0;
+    if (touch) {
+      const nameW = name.length * W.bossNameCharPxTouch;
+      const pw = nameW + W.bossNameGapPxTouch + w + W.goalPlatePadPx * 2;
+      const px = Math.max((VS.w - pw) / 2, CONFIG.doc.hudLeftPx);
+      nameX = px + W.goalPlatePadPx + nameW / 2;
+      x = px + pw - W.goalPlatePadPx - w;
+      ctx.fillStyle = W.colHudPlate;
+      ctx.fillRect(px, W.goalPlateY, pw, W.goalPlateHTouch);
+      calls++;
+    }
     const art = this.art;
     if (CONFIG.felt.kit.hudOn && art !== null && art.kit !== null) {
       calls += art.drawKitBox(ctx, Kit.GaugeBack, x - 2, y - 2, w + 4, h + 4);
@@ -3131,7 +3143,7 @@ export class World {
     ctx.font = touch ? W.bossNameFontTouch : W.bossNameFont;
     ctx.fillStyle = W.colBossName;
     ctx.textAlign = 'center';
-    ctx.fillText(str(this.bossName), VS.w / 2, touch ? W.bossNameYTouch : W.bossNameY);
+    ctx.fillText(name, nameX, touch ? W.bossNameYTouch : W.bossNameY);
     ctx.textAlign = 'left';
     return calls + 1;
   }

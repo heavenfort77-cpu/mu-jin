@@ -209,6 +209,8 @@ export class Input {
       this.btnHeld[a] = 0;
       this.btnPointer[a] = -1;
     }
+    if (this.slashEl !== null) setFlag(this.slashEl, 'held', false);
+    if (this.healEl !== null) setFlag(this.healEl, 'held', false);
   }
 
   setAbilityVisible(on: boolean): void {
@@ -249,6 +251,7 @@ export class Input {
       this.stickHeld[a] = 0;
       this.btnPointer[a] = -1;
     }
+    for (let i = 0; i < this.btnEls.length; i++) setFlag(this.btnEls[i]!, 'held', false);
     this.stickId = -1;
     this.stick.x = 0;
     if (this.stickEl !== null) setFlag(this.stickEl, 'on', false);

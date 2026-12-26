@@ -771,6 +771,7 @@ function step(dt: number): void {
     world.narrateQuiet = speech.tellActive;
     // Batch 137: the bars hold either caption (narrator below, Mu above), so both bring them in.
     world.doc.speaking = speech.current !== -1;
+    world.doc.muSpeaking = speech.current === Speaker.Mu;
     const ftW = performance.now();
     world.step(input);
     const ftP = performance.now();
@@ -1125,6 +1126,7 @@ let warmTextMs = 0;
 const WARM_FONTS: readonly string[] = [
   HINT_FONT,
   CONFIG.doc.stampFont,
+  CONFIG.doc.stampFontTouch,
   CONFIG.doc.chapNum,
   CONFIG.doc.chapTitle,
   CONFIG.doc.chapSub,
