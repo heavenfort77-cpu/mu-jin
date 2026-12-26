@@ -180,3 +180,68 @@ describe('playtest fault (arrive): the arrival grace', () => {
     expect(w.arriveT).toBe(-1);
   });
 });
+
+// Second fault: creatures gathered while he rested and hit him as he stood up.
+describe('playtest fault (arrive 2): standing up from a rest', () => {
+  // Rests at a nest long after the grace of coming in is over.
+  function rested(r: number, gains: number[]) {
+    const o = make(gains);
+    o.w.enter(ROOMS[r]!, ROOMS[r]!.nestX);
+    step(o.w, o.inp);
+    step(o.w, o.inp, [A.Up]);
+    expect(o.p.state).toBe(PState.Rest);
+    for (let i = 0; i < 60 * HZ; i++) step(o.w, o.inp);
+    return o;
+  }
+
+  it('rests 60 s, stands with a tap, waits: safe for 60 s at every nest', () => {
+    const bad: string[] = [];
+    for (const [st, gains] of STAGES) for (const r of nests) for (const key of ['jump', 'move']) {
+      const { w, inp, p } = rested(r.id, gains);
+      const at = w.playSteps;
+      for (let i = 0; i < 6; i++) step(w, inp, key === 'jump' ? [A.Jump] : [], key === 'move' ? 1 : 0);
+      expect(p.state).toBe(PState.Play);
+      for (let i = 0; i < 60 * HZ && p.hurts === 0; i++) step(w, inp);
+      if (p.hurts > 0) bad.push(`${st} ${name(r.id)} ${key}: hit ${((w.playSteps - at) / HZ).toFixed(1)} s after standing`);
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it('walking on ends it after the minimum; a slash ends it at once', () => {
+    const { w, inp } = rested(RoomId.R3, []);
+    for (let i = 0; i < MIN; i++) step(w, inp, [], 1);
+    expect(w.arriveT).toBe(MIN);
+    step(w, inp, [], 1);
+    expect(w.arriveT).toBe(-1);
+    const b = rested(RoomId.R3, []);
+    step(b.w, b.inp, [A.Slash]);
+    expect(b.w.arriveT).toBe(-1);
+  });
+
+  it('no shield in a boss fight: with the gate shut no nest can be rested at', () => {
+    const boss: [string, number[], number, number][] = [
+      ['Elite', [], RoomId.R1, ROOMS[RoomId.R1]!.arenaX], ['Matriarch', [Gain.CableA], RoomId.R3, ROOMS[RoomId.R3]!.denX],
+      ['Warden', T0, RoomId.R4, ROOMS[RoomId.R4]!.wardenX], ['Prism', T0, RoomId.R6, ROOMS[RoomId.R6]!.prismX!], ['Mu', T3, RoomId.R7, ROOMS[RoomId.R7]!.muGateX],
+    ];
+    for (const [who, gains, r, x] of boss) {
+      const { w, inp, p } = make(gains);
+      if (who === 'Elite') w.arena.setProgress(false, false, false);
+      w.enter(ROOMS[r]!, x + 150);
+      for (let i = 0; i < HZ && !fighting(w); i++) step(w, inp, [], 1);
+      expect(fighting(w), who).toBe(true);
+      // Pushes at the gate, jumping and pressing Up all the way, for 30 s.
+      for (let i = 0; i < 30 * HZ && fighting(w); i++) {
+        p.iframes = 9;
+        step(w, inp, i % 50 < 35 ? [A.Jump] : i % 4 < 2 ? [A.Up] : [], -1);
+      }
+      expect(w.rests, who).toBe(0);
+      // (Ways over or through a shut gate are the roof and floor fixes' own tests.)
+      // Even put at the nest by force, a rest is the end of the fight, not a pause in it.
+      expect(fighting(w), who).toBe(true);
+      p.place(w.room.nestX, w.room.floorY);
+      for (let i = 0; i < 10 && p.state !== PState.Rest; i++) step(w, inp, i % 4 < 2 ? [] : [A.Up]);
+      expect(p.state, who).toBe(PState.Rest);
+      expect(fighting(w), who).toBe(false);
+    }
+  });
+});

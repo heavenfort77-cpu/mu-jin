@@ -3243,8 +3243,9 @@ export const CONFIG = {
   },
 
   // Arrival grace (playtest 2026-12-26: a player still reading the screen was hit 0.9 s after
-  // a door and 1.9 s after a respawn). After any room entry, respawn or Continue the room's
-  // creatures do not notice or hurt him until he acts. Bosses, traps and tape are unchanged.
+  // a door and 1.9 s after a respawn). After any room entry, respawn, Continue or rest at
+  // a nest the room's creatures do not notice or hurt him until he acts. Bosses, traps and
+  // tape are unchanged.
   arrive: {
     // The whole rule on or off.
     on: true,

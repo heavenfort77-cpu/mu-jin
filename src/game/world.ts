@@ -269,10 +269,11 @@ export class World {
   private pendingY = 0;
   private pendingRespawn = false;
   private readonly fadeSteps = Math.round(W.roomFadeS * HZ);
-  // Arrival grace (CONFIG.arrive): steps since he came in, or -1 once it is over; and
-  // whether he has acted since.
+  // Arrival grace (CONFIG.arrive): steps since he came in, or -1 once it is over; whether he
+  // has acted since; and whether it began with a rest.
   arriveT = -1;
   private arriveActed = false;
+  private arriveRest = false;
   private readonly arriveMin = Math.round(CONFIG.arrive.minS * HZ);
   private readonly arriveIdle = Math.round(CONFIG.arrive.idleS * HZ);
   private readonly moteLife = Math.round(W.moteLifeS * HZ);
@@ -502,11 +503,13 @@ export class World {
     sec[8]! += performance.now() - t;
   }
 
-  // The player came in (a door, a room edge, a respawn or Continue): the arrival grace starts.
+  // The player came in (a door, a room edge, a respawn or Continue) or rested: the arrival
+  // grace starts.
   // A bare enter() only places him (dev jumps and tests), so it has none.
   private startArrive(): void {
     this.arriveT = CONFIG.arrive.on ? 0 : -1;
     this.arriveActed = false;
+    this.arriveRest = false;
   }
 
   // Arrival grace: over at his first attack or a boss fight; over at his first other act once
@@ -515,12 +518,17 @@ export class World {
     const p = this.player;
     this.arriveT++;
     let attack = false;
-    // Resting is not acting (the gear panel uses the same keys); standing up is.
+    // Resting is not acting (the gear panel uses the same keys): the count starts when he stands.
+    if (p.state === PState.Rest) this.arriveT = 0;
     if (p.state === PState.Play) {
       const h = input.held;
       const q = input.pressed;
       attack = h[A.Slash] !== 0 || q[A.Slash] !== 0 || h[A.Ability] !== 0 || q[A.Ability] !== 0;
-      if (input.moveX !== 0 || h[A.Jump] !== 0 || q[A.Jump] !== 0 || h[A.Heal] !== 0 || q[A.Heal] !== 0) this.arriveActed = true;
+      if (input.moveX !== 0 || h[A.Jump] !== 0 || q[A.Jump] !== 0 || h[A.Heal] !== 0 || q[A.Heal] !== 0) {
+        // The tap that stands him up from a rest is not an act yet; still acting after the
+        // minimum is.
+        if (!this.arriveRest || this.arriveT > this.arriveMin) this.arriveActed = true;
+      }
     }
     const nx = this.room.nestX;
     const atNest = nx >= 0 && Math.abs(p.x - nx) <= W.nestReachPx;
@@ -1244,6 +1252,8 @@ export class World {
     this.warden.spawn(this.room);
     this.prism.spawn(this.room);
     this.mu.reset(this.room, this.muPhases(), this.muSuckPhase(), this.muSpotPhase(), this.cordsUncut());
+    this.startArrive();
+    this.arriveRest = true;
     if (this.onRest !== null) this.onRest(this.room.id);
   }
 
