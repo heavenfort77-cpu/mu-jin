@@ -60,7 +60,7 @@ describe('readability (batch 150)', () => {
     expect(w.nearUncutLine()).toBe(true);
   });
 
-  it('the goal line: lines to cut with the count, then the open door, then nothing after Mu', () => {
+  it('the goal line: lines to cut with the count, then the open door, then back to the family, then nothing after the ending', () => {
     const w = world();
     expect(w.goalLine()).toBe(STRINGS['goal.lineA'] + '0' + STRINGS['goal.lineB']);
     w.gains[Gain.CordR6] = 1;
@@ -69,6 +69,8 @@ describe('readability (batch 150)', () => {
     w.arena.setProgress(true, true, false);
     expect(w.goalLine()).toBe(STRINGS['goal.open']);
     w.gains[Gain.MuDone] = 1;
+    expect(w.goalLine()).toBe(STRINGS['goal.family']);
+    w.gains[Gain.EndingSeen] = 1;
     expect(w.goalLine()).toBe('');
   });
 });

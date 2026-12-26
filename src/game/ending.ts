@@ -66,12 +66,35 @@ export class Ending {
     this.t = 0;
     this.clock = 0;
     this.thuds = 0;
-    this.sunX = room.muGateX + (room.w - room.muGateX) * N.sunAt;
+    this.sunX = this.sunAt(room);
     this.fromX = muX;
     this.fromY = room.floorY - CONFIG.coldOpen.muH;
     this.famX.fill(muX);
     this.famY.fill(this.fromY);
     this.line = 'n.end.overheat';
+  }
+
+  private sunAt(room: RoomDef): number {
+    return room.muGateX + (room.w - room.muGateX) * N.sunAt;
+  }
+
+  // Mu is beaten and the ending not yet seen: the family already stands in the sunbeam and
+  // waits for the one input (Continue, coming back into the room, a respawn).
+  wait(room: RoomDef): void {
+    this.go(EndState.Prompt);
+    this.line = null;
+    this.thuds = 0;
+    this.sunX = this.sunAt(room);
+    for (let i = 0; i < FAMILY; i++) {
+      this.famX[i] = this.sunX + (i - 1) * N.familyGapPx;
+      this.famY[i] = room.floorY;
+    }
+  }
+
+  // Outside its room the ending does not run.
+  stop(): void {
+    this.go(EndState.Off);
+    this.line = null;
   }
 
   // @hot

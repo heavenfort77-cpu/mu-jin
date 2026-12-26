@@ -4242,6 +4242,8 @@ export const STRINGS = {
   'goal.lineA': "Goal: cut Mu's power lines · ",
   'goal.lineB': ' of 6 cut · Pause shows where',
   'goal.open': "Goal: Mu's door is open, at the right end of the hub's upper floor",
+  // Mu beaten, the ending not seen yet: the family waits in Mu's room.
+  'goal.family': "Goal: go back to your family, in the light past Mu's door",
   // Batch 150: an uncut power line's plate when he is near it.
   'glyph.line': 'Power line · J or click to cut',
   'glyph.lineTouch': 'Power line · Slash to cut',

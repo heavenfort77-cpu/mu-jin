@@ -316,6 +316,14 @@ export class MuFight {
     this.placeTop(room);
   }
 
+  // After reset(): Mu already beaten (the ending still to be seen): it stands dead at its dock,
+  // overheated as at the win, with no body, deck or gate in the way.
+  switchOff(room: RoomDef): void {
+    this.overheated = true;
+    this.state = MuMove.Overheat;
+    this.placeTop(room);
+  }
+
   // Walking past the gate starts the fight: the gate shuts and Mu names a habit (114).
   start(room: RoomDef, habit: StringKey): void {
     this.on = true;

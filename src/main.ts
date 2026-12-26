@@ -172,6 +172,12 @@ function saveWorld(): boolean {
   save.data.flags['playS'] = Math.round(world.playSteps / CONFIG.loop.stepHz);
   save.data.flags['deaths'] = world.deathsTotal;
   save.data.flags['other'] = world.usedOther ? 1 : 0;
+  // The same three as they stood when Mu fell: the ending may be seen in a later session.
+  if (world.winSteps >= 0) {
+    save.data.flags['winS'] = Math.round(world.winSteps / CONFIG.loop.stepHz);
+    save.data.flags['winDeaths'] = world.winDeaths;
+    save.data.flags['winOther'] = world.winOther ? 1 : 0;
+  }
   return save.write();
 }
 // The Remnant is saved at once (decision 75); -1 means none.
@@ -472,6 +478,12 @@ function startPlay(): void {
     world.playSteps = (f['playS'] ?? 0) * CONFIG.loop.stepHz;
     world.deathsTotal = f['deaths'] ?? 0;
     world.usedOther = f['other'] === 1;
+    // A save won before these were kept: the stats of its last save are the nearest.
+    if (world.gains[Gain.MuDone] === 1) {
+      world.winSteps = (f['winS'] ?? f['playS'] ?? 0) * CONFIG.loop.stepHz;
+      world.winDeaths = f['winDeaths'] ?? f['deaths'] ?? 0;
+      world.winOther = (f['winOther'] ?? f['other']) === 1;
+    }
     const wpn = f['weapon'] ?? 0;
     world.player.weapon = world.owns(wpn) ? wpn : 0;
     world.applyLoadout();

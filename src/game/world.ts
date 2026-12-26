@@ -146,6 +146,11 @@ export class World {
   deathsTotal = 0;
   usedOther = false;
   private endingBegun = false;
+  // The run's stats at the moment Mu overheated (-1: not known), for the ending screen; saved
+  // by main, so play between the win and the ending does not change them.
+  winSteps = -1;
+  winDeaths = 0;
+  winOther = false;
   // Steps since the last gain (stuck hints) and the glimpse's steps left (-1 none).
   stuckT = 0;
   hints = 0;
@@ -306,6 +311,7 @@ export class World {
     this.wireX = room.prismX !== undefined && this.gains[Gain.PrismDone] === 1 && this.gains[Gain.Wire] === 0 ? this.prism.x : -1;
     this.pinX = room.wardenX >= 0 && this.gains[Gain.WardenDone] === 1 && this.gains[Gain.Pin] === 0 ? room.wardenX + CONFIG.rogue.pinInPx : -1;
     this.mu.reset(room, this.muPhases(), this.muSuckPhase(), this.muSpotPhase(), this.cordsUncut());
+    this.settleEnding();
     this.player.dustK = 1;
     this.traps.spawn(room);
     this.motes.releaseAll();
@@ -323,6 +329,21 @@ export class World {
     // Batch 149: a door index from the room just left must not name a door of this one.
     this.labelDoor = -1;
     this.standY = room.floorY;
+  }
+
+  // Mu is beaten and the ending not yet seen.
+  private endingWaits(): boolean {
+    return this.gains[Gain.MuDone] === 1 && this.gains[Gain.EndingSeen] === 0;
+  }
+
+  // On entering a room: in Mu's, a won but unseen ending waits in the light with Mu switched
+  // off; in every other room, and in every other case, no ending runs.
+  private settleEnding(): void {
+    this.endingBegun = this.room.muGateX >= 0 && this.endingWaits();
+    if (this.endingBegun) {
+      this.mu.switchOff(this.room);
+      this.ending.wait(this.room);
+    } else this.ending.stop();
   }
 
   // Set a permanent gain once, apply it, and save it (decision 73).
@@ -1251,7 +1272,9 @@ export class World {
     this.den.spawn(this.room, this.hairballs);
     this.warden.spawn(this.room);
     this.prism.spawn(this.room);
-    this.mu.reset(this.room, this.muPhases(), this.muSuckPhase(), this.muSpotPhase(), this.cordsUncut());
+    // A beaten Mu stays as it is until the ending is seen: a reset would dock it, solid, in the
+    // way to the light.
+    if (!this.endingWaits()) this.mu.reset(this.room, this.muPhases(), this.muSuckPhase(), this.muSpotPhase(), this.cordsUncut());
     this.startArrive();
     this.arriveRest = true;
     if (this.onRest !== null) this.onRest(this.room.id);
@@ -1457,15 +1480,15 @@ export class World {
   }
 
   // Batch 150: the goal line's text (rebuilt off the frame path when the state changes), or
-  // '' when there is none (Mu beaten).
+  // '' when there is none (the ending seen). Mu beaten, the ending not seen: back to the family.
   private goalText = '';
   private goalKey = -2;
   goalLine(): string {
     const cut = this.linesCut();
-    const key = this.gains[Gain.MuDone] === 1 ? -1 : cut;
+    const key = this.endingWaits() ? -3 : this.gains[Gain.MuDone] === 1 ? -1 : cut;
     if (key !== this.goalKey) {
       this.goalKey = key;
-      this.goalText = key < 0 ? '' : cut < 6 ? str('goal.lineA') + cut + str('goal.lineB') : str('goal.open');
+      this.goalText = key === -3 ? str('goal.family') : key < 0 ? '' : cut < 6 ? str('goal.lineA') + cut + str('goal.lineB') : str('goal.open');
     }
     return this.goalText;
   }
@@ -1636,11 +1659,15 @@ export class World {
       mu.noteHit();
       if (!this.blocked(o.x - p.x)) p.shotHit(this.mu.gritW, o.x);
     }
-    if (mu.overheated && this.gains[Gain.MuDone] === 0) this.gain(Gain.MuDone);
+    if (mu.overheated && this.gains[Gain.MuDone] === 0) {
+      this.winSteps = this.playSteps;
+      this.winDeaths = this.deathsTotal;
+      this.winOther = this.usedOther;
+      this.gain(Gain.MuDone);
+    }
     if (mu.overheated && !mu.on && !this.endingBegun) {
       this.endingBegun = true;
       this.ending.begin(room, mu.x);
-      this.ending.setStats(this.playSteps / HZ, this.deathsTotal, !this.usedOther, this.gains[Gain.Skip] === 1);
     }
   }
 
@@ -1680,6 +1707,10 @@ export class World {
     if (e.line !== null) {
       if (this.onNarrate !== null) this.onNarrate(e.line);
       e.line = null;
+    }
+    if (was === EndState.Prompt && e.state === EndState.Light) {
+      const won = this.winSteps >= 0;
+      e.setStats((won ? this.winSteps : this.playSteps) / HZ, won ? this.winDeaths : this.deathsTotal, !(won ? this.winOther : this.usedOther), this.gains[Gain.Skip] === 1);
     }
     const k = e.shake();
     this.shakeX = k > 0 ? (this.playSteps & 1 ? k : -k) : this.shakeX;
@@ -2298,7 +2329,7 @@ export class World {
     // Batch 150: a boss's health bar; out of fights, the goal line.
     const bossOn = W.bossBarOn && this.bossHealth() >= 0;
     if (bossOn) calls += this.drawBossBar(ctx, touch);
-    else if (W.goalLineOn && room.muGateX < 0 && !this.ending.active()) calls += this.drawGoalLine(ctx, touch);
+    else if (W.goalLineOn && (room.muGateX < 0 ? !this.ending.active() : this.ending.state === EndState.Prompt)) calls += this.drawGoalLine(ctx, touch);
     calls += this.ending.drawScreen(ctx, touch);
     calls += this.doc.drawChapter(ctx);
     dsec[3]! += performance.now() - dt0;
