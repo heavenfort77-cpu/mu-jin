@@ -79,6 +79,10 @@ const MOUSEMAP: Record<number, number> = { 0: A.Slash, 2: A.Ability };
 // The same buttons as bits of PointerEvent.buttons (the right button is 2 there, not 4).
 const MOUSEBIT: Record<number, number> = { 0: 1, 2: 2 };
 
+// The game picture itself, the title's splash and its start card: a real touch on one of these
+// brings the touch buttons (a tap on a menu does not).
+const PICTURE = '.game, .intro, .card';
+
 export class Input {
   // held[a] counts sources holding the action (key + button can overlap).
   readonly keyHeld = new Uint8Array(ACTION_COUNT);
@@ -95,7 +99,11 @@ export class Input {
   readonly released = new Uint8Array(ACTION_COUNT);
   readonly holdS = new Float32Array(ACTION_COUNT);
   moveX = 0;
+  // The player is using touch right now: the buttons show and hints name them. A first guess
+  // at load (attach), then it follows the kind of input he really uses (noteKey, notePointer).
   touchUi = false;
+  // Called after touchUi changed in play or on the title (not for the guess at load).
+  onTouchUi: (() => void) | null = null;
   abilityVisible = false;
   // Batch 146 (owner 2026-12-18): Slash and Heal show only where they do something; the cold
   // open uses only Move and Jump, and its buttons sat over Mu's body on phones.
@@ -105,6 +113,11 @@ export class Input {
   private stickId = -1;
   private stickOx = 0;
   private stickOy = 0;
+  private root: HTMLElement | null = null;
+  // Built on the first need: the parts that show and hide with touchUi, and every button.
+  private readonly touchEls: HTMLElement[] = [];
+  private readonly btnEls: HTMLElement[] = [];
+  private zoneEl: HTMLElement | null = null;
   private stickEl: HTMLElement | null = null;
   private knobEl: HTMLElement | null = null;
   private abilityEl: HTMLElement | null = null;
@@ -113,6 +126,11 @@ export class Input {
   private readonly btnPointer = new Int32Array(ACTION_COUNT).fill(-1);
 
   attach(root: HTMLElement, touch: boolean): void {
+    this.root = root;
+    if (touch) this.setTouchUi(true);
+    // Before every other listener, so the press that switches is already read the new way.
+    window.addEventListener('keydown', (e) => this.noteKey(e), true);
+    root.addEventListener('pointerdown', (e) => this.notePointer(e), true);
     window.addEventListener('keydown', (e) => this.onKey(e, true));
     window.addEventListener('keyup', (e) => this.onKey(e, false));
     // Batch 150: mouse buttons on the picture itself (menus, cards and buttons are other
@@ -134,7 +152,47 @@ export class Input {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.releaseAll();
     });
-    if (touch) this.buildTouch(root);
+  }
+
+  // A game key (or Enter, which starts the game): he is at a keyboard. Letters typed into the
+  // save-code box are not play (a phone's on-screen keyboard sends them too).
+  private noteKey(e: KeyboardEvent): void {
+    if (!this.touchUi || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (KEYMAP[e.code] === undefined && e.code !== 'Enter') return;
+    if (e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement) return;
+    this.setTouchUi(false);
+  }
+
+  // A finger or a pen on the picture: he is using the screen. A mouse never counts.
+  private notePointer(e: PointerEvent): void {
+    if (this.touchUi || (e.pointerType !== 'touch' && e.pointerType !== 'pen')) return;
+    if (!(e.target instanceof Element) || !e.target.matches(PICTURE)) return;
+    this.setTouchUi(true);
+    // This first touch landed before the stick's zone was there: it starts the stick itself.
+    if (e.target.matches('.game') && this.zoneEl !== null && e.clientX < this.zoneEl.getBoundingClientRect().right) this.stickDown(e);
+  }
+
+  private setTouchUi(on: boolean): void {
+    if (on === this.touchUi) return;
+    this.touchUi = on;
+    if (on && this.zoneEl === null && this.root !== null) this.buildTouch(this.root);
+    for (const el of this.touchEls) setFlag(el, 'hidden', !on);
+    if (!on) this.dropTouch();
+    if (this.onTouchUi !== null) this.onTouchUi();
+  }
+
+  // Hidden buttons and a hidden stick cannot be let go of: drop their holds.
+  private dropTouch(): void {
+    for (let a = 0; a < ACTION_COUNT; a++) {
+      if (this.btnHeld[a]! | this.stickHeld[a]!) this.releasedQ[a] = 1;
+      this.btnHeld[a] = 0;
+      this.stickHeld[a] = 0;
+      this.btnPointer[a] = -1;
+    }
+    for (const b of this.btnEls) setFlag(b, 'held', false);
+    this.stickId = -1;
+    this.stick.x = 0;
+    if (this.stickEl !== null) setFlag(this.stickEl, 'on', false);
   }
 
   setFightVisible(on: boolean): void {
@@ -253,23 +311,27 @@ export class Input {
   }
   // @hot-end
 
+  private stickDown(e: PointerEvent): void {
+    const zone = this.zoneEl;
+    const stick = this.stickEl;
+    if (this.stickId >= 0 || zone === null || stick === null) return;
+    this.stickId = e.pointerId;
+    this.stickOx = e.clientX;
+    this.stickOy = e.clientY;
+    capture(zone, e.pointerId);
+    setTranslate(stick, e.clientX, e.clientY);
+    setFlag(stick, 'on', true);
+    this.onStick(0, 0);
+  }
+
   private buildTouch(root: HTMLElement): void {
-    this.touchUi = true;
     const zone = make('div', 'stick-zone', root);
     const stick = make('div', 'stick', root);
     const knob = make('div', 'knob', stick);
+    this.zoneEl = zone;
     this.stickEl = stick;
     this.knobEl = knob;
-    zone.addEventListener('pointerdown', (e) => {
-      if (this.stickId >= 0) return;
-      this.stickId = e.pointerId;
-      this.stickOx = e.clientX;
-      this.stickOy = e.clientY;
-      capture(zone, e.pointerId);
-      setTranslate(stick, e.clientX, e.clientY);
-      setFlag(stick, 'on', true);
-      this.onStick(0, 0);
-    });
+    zone.addEventListener('pointerdown', (e) => this.stickDown(e));
     zone.addEventListener('pointermove', (e) => {
       if (e.pointerId !== this.stickId) return;
       this.onStick(e.clientX - this.stickOx, e.clientY - this.stickOy);
@@ -291,13 +353,15 @@ export class Input {
     this.healEl = this.button(pad, 'btn-heal', A.Heal, 'Heal');
     // Batch 140: the button names its action with a short mark that fits its 44 px box
     // (it showed the menu's title, "Paused", wider than the box).
-    this.button(root, 'btn-pause', A.Pause, str('pause.button'), str('pause.buttonMark'));
+    const pause = this.button(root, 'btn-pause', A.Pause, str('pause.button'), str('pause.buttonMark'));
+    this.touchEls.push(zone, stick, pad, pause);
     this.setAbilityVisible(this.abilityVisible);
     this.setFightVisible(this.fightVisible);
   }
 
   private button(parent: HTMLElement, cls: string, a: number, label: string, shown: string = label): HTMLElement {
     const b = make('div', 'btn ' + cls, parent);
+    this.btnEls.push(b);
     b.setAttribute('aria-label', label);
     // Visible name on the button (decision 149): set once here, drawn by CSS.
     b.setAttribute('data-label', shown);

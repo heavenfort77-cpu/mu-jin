@@ -4167,7 +4167,8 @@ export const STRINGS = {
   'mu.hintA': 'Foreign matter detected: den entrance.',
   'mu.hintB': 'Foreign matter detected: carpet, far east.',
   'mu.glimpse': 'Debris pattern logged: carpet route.',
-  'glyph.slash': 'J  Slash',
+  // The mouse works too (batch 150: left Slash, right Ability), so key hints name both.
+  'glyph.slash': 'J or click  Slash',
   'glyph.slashTouch': 'Tap Slash',
   // Gear card on picking up the Lens, and on swapping at a nest (decision 8: item + class).
   'card.lens': 'Lens · Archer',
@@ -4176,14 +4177,14 @@ export const STRINGS = {
   'card.button': 'Shirt Button · Knight trinket',
   'card.penny': 'Dropped Penny · Knight trinket',
   'card.paperclip': 'Paperclip · Knight trinket',
-  'card.pin': 'Safety Pin · Rogue · K steps through',
+  'card.pin': 'Safety Pin · Rogue · K or right-click steps through',
   'card.pinTouch': 'Safety Pin · Rogue · Ability steps through',
   'card.cloak': 'Tissue Cloak · Rogue armor · every 4th hit misses',
   'card.shaving': 'Pencil Shaving · Rogue trinket · sharper crits',
   'card.watch': 'Watch Gear · Rogue trinket · quicker step-through',
   'card.dryer': 'Dryer Sheet · Rogue trinket · snares slip off',
   // Batch 42 (proposals): the Static Mage.
-  'card.wire': 'Copper Wire · Mage · K blinks up',
+  'card.wire': 'Copper Wire · Mage · K or right-click blinks up',
   'card.wireTouch': 'Copper Wire · Mage · Ability blinks up',
   'card.robe': 'Wool-sock Robe · Mage armor · a barrier soaks one hit',
   'card.battery': 'Capacitor Battery · Mage trinket · Static fills faster',
@@ -4229,23 +4230,23 @@ export const STRINGS = {
   // Batch 147 (owner 2026-12-18: "how to change weapon? was it even stated?"): resting with a
   // second weapon owned.
   'card.swapHint': 'Change weapon while resting at a lint nest',
-  'glyph.swap': 'K  Swap weapon',
+  'glyph.swap': 'K or right-click  Swap weapon',
   'glyph.swapTouch': 'Ability: swap weapon',
   'glyph.wall': 'Space against a wall',
   'glyph.wallTouch': 'Jump against a wall',
   'glyph.loadoutTouch': 'Stick down: Loadout',
   'card.cling': 'Static Cling · jump off walls',
-  'card.compress': 'Clump Compress · Down + K',
+  'card.compress': 'Clump Compress · Down + K or right-click',
   'card.compressTouch': 'Clump Compress · Down + Ability',
   // Batch 41 (proposal).
   'card.dash': 'Draft Dash · Space again in the air',
   'card.dashTouch': 'Draft Dash · Jump again in the air',
   'card.needle': 'Needle',
   // First-use glyph for the heavy attack (batch 10).
-  'glyph.heavy': 'Hold J',
+  'glyph.heavy': 'Hold J or left mouse',
   'glyph.heavyTouch': 'Hold Slash',
   // First-use glyph for the Lens's backflip shot.
-  'glyph.shot': 'K',
+  'glyph.shot': 'K or right-click',
   'glyph.shotTouch': 'Ability',
   // Decision 149: move and jump hints in the cold open, until first used.
   'hint.move': 'A / D  Move',
@@ -4253,9 +4254,9 @@ export const STRINGS = {
   'hint.jump': 'Space  Jump',
   'hint.jumpTouch': 'Tap Jump',
   // Compress (batch 24): shown in the Compress test room until first used.
-  'glyph.compress': 'S + K  Compress',
+  'glyph.compress': 'S + K or right-click  Compress',
   'glyph.compressTouch': 'Stick down + Ability  Compress',
-  'glyph.slam': 'In the air: S + K  Slam',
+  'glyph.slam': 'In the air: S + K or right-click  Slam',
   'glyph.slamTouch': 'In the air: stick down + Ability  Slam',
   'glyph.drift': 'Hold Space in the air',
   'glyph.driftTouch': 'Hold Jump in the air',

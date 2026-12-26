@@ -2342,7 +2342,9 @@ export class World {
     this.cam.setViewW(w);
   }
 
-  draw(ctx: CanvasRenderingContext2D, alpha: number, scale: number, touch: boolean): number {
+  // touch: hints name the touch buttons (follows the input used). bigText: the larger goal line
+  // and boss name for a phone's small picture (belongs to the screen, fixed at load).
+  draw(ctx: CanvasRenderingContext2D, alpha: number, scale: number, touch: boolean, bigText: boolean = touch): number {
     const V = CONFIG.view;
     const room = this.room;
     const p = this.player;
@@ -2406,8 +2408,8 @@ export class World {
     if (room.muGateX >= 0 && !this.ending.active()) calls += this.mu.drawHud(ctx, this.art);
     // Batch 150: a boss's health bar; out of fights, the goal line.
     const bossOn = W.bossBarOn && this.bossHealth() >= 0;
-    if (bossOn) calls += this.drawBossBar(ctx, touch);
-    else if (W.goalLineOn && (room.muGateX < 0 ? !this.ending.active() : this.ending.state === EndState.Prompt)) calls += this.drawGoalLine(ctx, touch);
+    if (bossOn) calls += this.drawBossBar(ctx, bigText);
+    else if (W.goalLineOn && (room.muGateX < 0 ? !this.ending.active() : this.ending.state === EndState.Prompt)) calls += this.drawGoalLine(ctx, bigText);
     calls += this.ending.drawScreen(ctx, touch);
     calls += this.doc.drawChapter(ctx);
     dsec[3]! += performance.now() - dt0;

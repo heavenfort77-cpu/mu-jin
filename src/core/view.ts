@@ -26,6 +26,8 @@ export class View {
   // showing more of the room (logicalW, up to CONFIG.view.touchMaxWidth) and the see-through
   // buttons sit on top of it. This replaces batch 138's free band right of the view.
   // btnK: the diamond's scale (1 = CONFIG.input sizes; never below the 44 px minimum target).
+  // touch: the device's main pointer is a finger. Set once at load: the picture's size and the
+  // portrait card belong to the screen and never change with the input he uses.
   touch = false;
   btnK = 1;
   logicalW: number = CONFIG.view.width;
@@ -65,13 +67,12 @@ export class View {
     if (this.touch && !this.portrait) {
       // The view keeps its height and widens to the screen (never narrower than the design
       // width, never wider than the cap).
-      const I = CONFIG.input;
       lw = Math.max(CONFIG.view.width, Math.min(CONFIG.view.touchMaxWidth, Math.floor(w / s)));
-      const dH = I.jumpButtonPx + I.buttonPx * 2 + I.diamondGapPx * 2;
-      this.btnK = Math.max(I.minTargetPx / I.buttonPx, Math.min(1, (h - I.bandMarginPx * 2) / dH, (h * I.diamondMaxScreenK) / dH));
-    } else {
-      this.btnK = 1;
     }
+    // Kept ready on every device: the buttons can come at the first touch (Input.touchUi).
+    const I = CONFIG.input;
+    const dH = I.jumpButtonPx + I.buttonPx * 2 + I.diamondGapPx * 2;
+    this.btnK = this.portrait ? 1 : Math.max(I.minTargetPx / I.buttonPx, Math.min(1, (h - I.bandMarginPx * 2) / dH, (h * I.diamondMaxScreenK) / dH));
     this.logicalW = lw;
     VS.w = lw;
     const left = (w - lw * s) / 2;

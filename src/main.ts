@@ -294,7 +294,13 @@ world.onNarrate = (key) => {
   }
 };
 
-const touch = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+// The main pointer at load: a finger (phone, tablet), or a mouse or touchpad. A laptop with a
+// touchscreen has a touchpad as its main pointer, so it starts with keys and mouse; one that can
+// be touched and reports no hovering fine pointer counts as a touch device. The picture's layout
+// keeps this guess; the touch buttons and the hints then follow the input used (Input.touchUi).
+const touch =
+  window.matchMedia('(pointer: coarse)').matches ||
+  ('ontouchstart' in window && !window.matchMedia('(hover: hover) and (pointer: fine)').matches);
 input.attach(root, touch);
 
 const tierParam = params.get('tier');
@@ -839,7 +845,7 @@ function draw(alpha: number): void {
   }
   const ftD = performance.now();
   if (mode === 'game' && phase === 'play' && inWorld) {
-    perf.drawCalls = world.draw(view.ctx, alpha, view.backingScale, input.touchUi);
+    perf.drawCalls = world.draw(view.ctx, alpha, view.backingScale, input.touchUi, touch);
     worldDraws++;
     if (perfOn && world.art !== null && world.art.firstDraws !== firstDrawsSeen) logFirstDraw(performance.now() - ftD);
   } else if (mode === 'game' && phase === 'play') {
@@ -1066,7 +1072,7 @@ function rhRun(w: World): void {
     w.step(input);
     warmGpuSteps++;
     if ((i + 1) % CONFIG.perf.warmGpuDrawEvery === 0) {
-      w.draw(view.ctx, 1, view.backingScale, input.touchUi);
+      w.draw(view.ctx, 1, view.backingScale, input.touchUi, touch);
       rhFlush();
       warmGpuDraws++;
     }
@@ -1137,7 +1143,7 @@ function warmDraw(): void {
   if (!CONFIG.perf.warmDraw) return;
   bakeRoomNow();
   const t0 = performance.now();
-  world.draw(view.ctx, 0, view.backingScale, input.touchUi);
+  world.draw(view.ctx, 0, view.backingScale, input.touchUi, touch);
   worldDraws++;
   const t1 = performance.now();
   coldOpen.draw(view.ctx, 0, view.backingScale, input.touchUi, world.art);
@@ -1271,6 +1277,14 @@ function layoutCaptions(): void {
   st.setProperty('--notice-top', Math.round(r.top + C.noticeY * (r.height / CONFIG.view.height)) + 'px');
 }
 
+// The start card names the input he uses, also when that changes while the card is up.
+function startText(saved: boolean): string {
+  return str(saved ? (input.touchUi ? 'boot.continue' : 'boot.continueDesk') : input.touchUi ? 'boot.tap' : 'boot.tapDesk');
+}
+input.onTouchUi = () => {
+  if (phase === 'tap' && ui.card.classList.contains('tap')) ui.showCard(startText(mode === 'game' && save.data.flags['coldOpenDone'] === 1), true);
+};
+
 // Batch 134 (CONFIG.intro): the V logo, then the splash under a see-through "Tap to begin"
 // card. The test harness scenes (?scene=) keep the plain card.
 // Batch 141 (owner 2026-12-15, "I see neither save point nor continue button"): with a save
@@ -1278,7 +1292,7 @@ function layoutCaptions(): void {
 function tapCard(): void {
   setFlag(ui.card, 'over-splash', CONFIG.intro.on && mode === 'game');
   const saved = mode === 'game' && save.data.flags['coldOpenDone'] === 1;
-  ui.showCard(str(saved ? (touch ? 'boot.continue' : 'boot.continueDesk') : touch ? 'boot.tap' : 'boot.tapDesk'), true);
+  ui.showCard(startText(saved), true);
   ui.showNewGame(saved);
   ui.showBestiaryButton(CONFIG.bestiary.on && mode === 'game');
 }
