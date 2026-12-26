@@ -100,6 +100,8 @@ export class SpeechQueue {
   onLineStart: ((speaker: SpeakerId, key: StringKey) => void) | null = null;
   private endAt = 0;
   private ended = false;
+  // The voice was paused by pause() and not yet resumed.
+  private held = false;
   // When the current line started (run 110: a voice that ends at once must not flash the caption).
   private startAt = 0;
   private lastNarratorStart = -1e9;
@@ -194,11 +196,17 @@ export class SpeechQueue {
   // Pause menu and hidden tab: the line holds and carries on (decision 148). Game time stops
   // too, so its end time still fits; recorded clips pause with the audio context.
   pause(): void {
-    if (this.current !== -1 && this.backend.pause !== undefined) this.backend.pause();
+    if (this.current === -1 || this.backend.pause === undefined) return;
+    this.held = true;
+    this.backend.pause();
   }
 
+  // Undoes a pause even if its line was dropped meanwhile (Voice switched off in the menu): the
+  // browser's voice stays paused through a cancel, and every later line would be silent.
   resume(): void {
-    if (this.current !== -1 && this.backend.resume !== undefined) this.backend.resume();
+    if (!this.held || this.backend.resume === undefined) return;
+    this.held = false;
+    this.backend.resume();
   }
 
   // Sound switched off mid-line: the voice stops, the caption stays for its reading time.
