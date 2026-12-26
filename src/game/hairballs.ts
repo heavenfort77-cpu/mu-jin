@@ -255,8 +255,25 @@ export class Hairballs {
   rollIn(b: Hairball, x: number, reach: number): number {
     if (b.state !== BState.RollTell && b.state !== BState.Roll) return -1;
     if (Math.sign(x - b.x) !== b.dir) return -1;
-    const travel = Math.max(0, Math.abs(x - b.x) - b.r - reach) / KINDS[b.kind]!.rollSpeed;
+    const travel = Math.max(0, Math.abs(x - b.x) - b.r - reach) / (KINDS[b.kind]!.rollSpeed * b.speedK);
     return b.state === BState.RollTell ? Math.max(0, this.tellSteps(b) - b.t) + travel : travel;
+  }
+
+  // Playtest 2026-12-26: steps left of a roll's tell (0 once it rolls).
+  rollWait(b: Hairball): number {
+    return b.state === BState.RollTell ? Math.max(0, this.tellSteps(b) - b.t) : 0;
+  }
+
+  // Playtest 2026-12-26: where a roll (in its tell or rolling) will stop, x px; else its x.
+  rollStop(b: Hairball, room: RoomDef): number {
+    const x = b.x;
+    const speed = KINDS[b.kind]!.rollSpeed * b.speedK;
+    const max = STEPS[b.kind]!.rollMax;
+    let left = b.state === BState.RollTell ? max : b.state === BState.Roll ? max - b.t : 0;
+    while (left > 0 && this.roll(b, room, speed)) left--;
+    const stop = b.x;
+    b.x = x;
+    return stop;
   }
 
   // Length of the ball's current tell, steps (0 when it is not in a tell); drawing uses it

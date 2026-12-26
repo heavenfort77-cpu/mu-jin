@@ -3384,6 +3384,14 @@ export const CONFIG = {
     // while he stands in the strike or this near it, px.
     shoutMoveLeadS: 0.7,
     shoutClearPx: 4,
+    // Playtest 2026-12-26: a Jump! with an arrow to one side (the Elite) warns this early, s:
+    // over a ball that would stop under him; out from under a block first (a longer way).
+    shoutSideLeadS: 0.9,
+    shoutBlockLeadS: 1.3,
+    // The slow reaction the arrow's side reckons with, s (as the shout test's bot).
+    shoutReactS: 0.35,
+    // The Elite's ball stopping this near him, px past touching, counts as landing on it.
+    shoutLandPx: 12,
     shoutLossWisps: 8,
     shoutLossGapS: 8,
     shoutHelpS: 20,

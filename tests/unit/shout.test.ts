@@ -31,11 +31,13 @@ function play(name: string, obey: boolean): { heard: number; hit: number } {
   let base = 0;
   let heard = 0;
   let hit = 0;
+  // The Elite's sideways Jump! is shouted up to 1.3 s ahead: its window is longer.
+  const openS = name === 'elite' ? 1.6 : 1.1;
   w.onShout = (k) => {
     if (openT > 0 && w.player.hurts > base) hit++;
     key = k;
     wait = Math.round(0.35 * HZ);
-    openT = Math.round(1.1 * HZ);
+    openT = Math.round(openS * HZ);
     base = w.player.hurts;
     heard++;
   };
@@ -54,8 +56,11 @@ function play(name: string, obey: boolean): { heard: number; hit: number } {
     if (act > 0) {
       act--;
       const out = w.warden.fightOn ? w.warden.slamOut(p.x, 14) : w.prism.fightOn ? w.prism.splitOut(p.x, 14) : 0;
-      if (key === 'n.shout.jump') held = [A.Jump];
-      else mx = out === 0 ? 0 : dir;
+      // A jump follows the arrow on screen (straight up for all but the Elite).
+      if (key === 'n.shout.jump') {
+        held = [A.Jump];
+        mx = w.shoutDir;
+      } else mx = out === 0 ? 0 : dir;
     } else if (wait < 0 && (p.x < lo + 150 || p.x > hi - 150)) mx = p.x < (lo + hi) / 2 ? 1 : -1;
     step(w, inp, held, mx);
     if (openT > 0 && --openT === 0 && p.hurts > base) hit++;
@@ -64,7 +69,7 @@ function play(name: string, obey: boolean): { heard: number; hit: number } {
 }
 
 describe('the boss-fight shout (batch 151)', () => {
-  for (const name of ['matriarch', 'warden', 'prism', 'mu']) {
+  for (const name of ['elite', 'matriarch', 'warden', 'prism', 'mu']) {
     it(name + ': doing what it says clears the attack; ignoring it does not', () => {
       const deaf = play(name, false);
       const good = play(name, true);
@@ -98,4 +103,80 @@ describe('the boss-fight shout (batch 151)', () => {
     run(20);
     expect(heard).toBe(0);
   });
+});
+
+// Playtest 2026-12-26 (fault "elite"): "Jump!" was shouted at the Elite's roll where a jump on
+// the spot cannot clear it: under the arena's two blocks (his head stops at -100 px, the ball
+// is 110 px tall) and by the walls (the ball stops under him and he comes down on it). The
+// arrow now leans the way that clears it. A bot walks to places all over the arena between
+// shouts and does only what the word and the arrow say.
+function roam(hp: number, obey: boolean, lagS: number): { heard: number; hit: number; leaned: number } {
+  const { w, inp, lo } = sets['elite']!();
+  const e = w.arena.elite!;
+  e.hp = hp + 1;
+  w.hairballs.hit(e);
+  const seen: number[] = [];
+  const lag = Math.round(lagS * HZ);
+  let act = 0;
+  let wait = -1;
+  let openT = 0;
+  let base = 0;
+  let heard = 0;
+  let hit = 0;
+  let leaned = 0;
+  let place = 0;
+  let walked = 0;
+  w.onShout = () => {
+    if (openT > 0 && w.player.hurts > base) hit++;
+    wait = Math.round(0.35 * HZ);
+    openT = Math.round(1.6 * HZ);
+    base = w.player.hurts;
+    heard++;
+    if (w.shoutDir !== 0) leaned++;
+    place++;
+    walked = 0;
+  };
+  for (let i = 0; i < HZ * 240 && w.player.deaths === 0; i++) {
+    const p = w.player;
+    if (p.state === PState.Play) p.wisps = 20;
+    (w as unknown as { shoutHelp: number }).shoutHelp = 100;
+    seen.push(w.shoutDir);
+    let mx = 0;
+    let held: number[] = [];
+    if (obey && wait >= 0 && wait-- === 0) act = Math.round(0.9 * HZ);
+    if (act > 0) {
+      act--;
+      held = [A.Jump];
+      mx = seen[Math.max(0, seen.length - 1 - lag)]!;
+    } else if (openT === 0) {
+      // 37 places, 20 px apart, in a mixed order; the next one after 4 s with no shout.
+      const x = lo - 20 + ((place * 13) % 37) * 20;
+      if (Math.abs(p.x - x) > 5) mx = p.x < x ? 1 : -1;
+      if (++walked > 4 * HZ) {
+        place++;
+        walked = 0;
+      }
+    }
+    step(w, inp, held, mx);
+    if (openT > 0 && --openT === 0 && p.hurts > base) hit++;
+  }
+  return { heard, hit, leaned };
+}
+
+describe('the shout in the Elite fight, all over its arena (playtest 2026-12-26)', () => {
+  // Full size, just smaller, half, and too small for a bow wave.
+  for (const hp of [CONFIG.elite.hp - 1, 19, 11, 2]) {
+    it('Elite at ' + hp + ' HP: doing what the word and arrow say clears the roll', () => {
+      const deaf = roam(hp, false, 0);
+      expect(deaf.heard).toBeGreaterThan(20);
+      expect(deaf.hit / deaf.heard).toBeGreaterThan(0.4);
+      // The arrow's turns followed at once, and a slow 0.15 s later.
+      for (const lagS of [0, 0.15]) {
+        const good = roam(hp, true, lagS);
+        expect(good.heard).toBeGreaterThan(20);
+        expect(good.leaned).toBeGreaterThan(0);
+        expect(good.hit / good.heard).toBeLessThanOrEqual(0.1);
+      }
+    });
+  }
 });

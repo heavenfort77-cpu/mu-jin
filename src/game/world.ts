@@ -12,7 +12,7 @@ import { cueSfx, S, setListener, type SfxSink } from '../core/sfx';
 import { drawHubBack, drawHubLive, drawNest } from './hubArt';
 import { drawMuBody, MuLook } from './muArt';
 import { Arena } from './arena';
-import { BState, Hairballs, Kind, KINDS, type Strand } from './hairballs';
+import { BState, Hairballs, type Hairball, Kind, KINDS, type Strand } from './hairballs';
 import { Mites, MState, type Mite } from './mites';
 import { FState, Silverfish } from './silverfish';
 import { Fleas, LState } from './flea';
@@ -1369,7 +1369,7 @@ export class World {
   // second before a boss's attack reaches him the narrator shouts the move that clears it.
   shouts = 0;
   shoutKey: StringKey = 'n.shout.jump';
-  // Which way Move! points: -1 left, 1 right.
+  // Which way the shout's arrow points: -1 left, 1 right, 0 straight up (a jump on the spot).
   shoutDir = 0;
   shoutT = 0;
   private shoutWisps = -1;
@@ -1378,6 +1378,8 @@ export class World {
   private shoutHelp = 0;
   private shoutWait = 0;
   private shoutArmed = true;
+  // How early the shout bossThreatIn chose is made, steps.
+  private shoutLead = 0;
 
   private resetShout(): void {
     this.shoutWisps = -1;
@@ -1395,19 +1397,69 @@ export class World {
     const a = this.arena;
     const d = this.den;
     this.shoutKey = 'n.shout.jump';
-    if (a.fightOn && a.elite !== null) return this.hairballs.rollIn(a.elite, x, P.coreR);
+    this.shoutLead = W.shoutLeadS * HZ;
+    if (a.fightOn && a.elite !== null) {
+      const n = this.eliteRollIn(a.elite);
+      // Still over the ball it has rolled under: the arrow leans until he is past it.
+      const over = this.shoutT > 0 && !this.player.onGround && a.elite.state === BState.Dizzy;
+      const way = n >= 0 || (this.shoutT > 0 && a.elite.state === BState.Roll) || over ? this.eliteJumpWay(a.elite) : 0;
+      // Once shouted the arrow keeps its side until he is clear, then points up; the word
+      // stays up for as long as it leans.
+      if (this.shoutT === 0 || way === 0) this.shoutDir = way;
+      else if (this.shoutDir !== 0 && this.shoutT === 1) this.shoutT = 2;
+      return n;
+    }
+    this.shoutDir = 0;
     if (d.fightOn && d.boss !== null) return this.hairballs.rollIn(d.boss, x, P.coreR);
     if (this.mu.on) return this.mu.dashIn(x);
     if (this.prism.fightOn) {
       const s = this.prism.splitIn();
       if (s < 0) return this.prism.sweepIn(x);
       this.shoutKey = 'n.shout.move';
+      this.shoutLead = W.shoutMoveLeadS * HZ;
       this.shoutDir = this.prism.splitOut(x, P.bodyHalfW + W.shoutClearPx);
       return this.shoutDir === 0 ? -1 : s;
     }
     this.shoutKey = 'n.shout.move';
+    this.shoutLead = W.shoutMoveLeadS * HZ;
     this.shoutDir = this.warden.slamOut(x, P.bodyHalfW + W.shoutClearPx);
     return this.shoutDir === 0 ? -1 : this.warden.slamIn();
+  }
+
+  // Playtest 2026-12-26: the Elite's roll cannot reach him up on a block, and is no warning
+  // once the ball already touches him.
+  private eliteRollIn(b: Hairball): number {
+    const p = this.player;
+    if (p.onGround && p.coreY() < b.y - 2 * b.r - P.coreR) return -1;
+    if (Math.abs(p.x - b.x) < b.r + P.coreR) return -1;
+    return this.hairballs.rollIn(b, p.x, P.coreR);
+  }
+
+  // Playtest 2026-12-26: which way to jump the Elite's roll. A jump on the spot (0) fails
+  // where a block over his head keeps him in the ball's way, and where the ball stops under
+  // him so he comes down on it; there he jumps over it, toward where it comes from (away from
+  // it when he cannot come out from under the block in time). Sets how early to shout it.
+  private eliteJumpWay(b: Hairball): number {
+    const p = this.player;
+    const rr = b.r + P.coreR;
+    const s = this.room.solids;
+    for (let i = 0; i < s.length; i += 4) {
+      const under = s[i + 1]! + s[i + 3]!;
+      if (under > p.y - P.bodyH || p.x + P.bodyHalfW <= s[i]! || p.x - P.bodyHalfW >= s[i]! + s[i + 2]!) continue;
+      // His core's height with his head at the block, over the ball's centre.
+      if (b.y - b.r - (under + P.bodyH + p.coreY() - p.y) >= rr) continue;
+      this.shoutLead = W.shoutBlockLeadS * HZ;
+      const out = (b.dir < 0 ? s[i]! + s[i + 2]! - p.x : p.x - s[i]!) + P.bodyHalfW;
+      const rolled = W.shoutReactS * HZ + out / P.runSpeed - this.hairballs.rollWait(b);
+      const gap = Math.abs(p.x - b.x) - b.r;
+      return out + Math.max(0, rolled) * CONFIG.elite.rollSpeed * b.speedK < gap ? -b.dir : b.dir;
+    }
+    if (Math.abs(p.x - this.hairballs.rollStop(b, this.room)) < rr + W.shoutLandPx) {
+      // A ball too small for a bow wave is jumped at the usual time, or he sinks back onto it.
+      if (2 * b.r > CONFIG.bow.minH) this.shoutLead = W.shoutSideLeadS * HZ;
+      return -b.dir;
+    }
+    return 0;
   }
 
   private stepShout(): void {
@@ -1429,7 +1481,7 @@ export class World {
     this.shoutWisps = p.wisps;
     if (this.shoutHelp <= 0 || p.state !== PState.Play) return;
     const n = this.bossThreatIn();
-    if (n < 0 || n > (this.shoutKey === 'n.shout.move' ? W.shoutMoveLeadS : W.shoutLeadS) * HZ) {
+    if (n < 0 || n > this.shoutLead) {
       this.shoutArmed = true;
       return;
     }
@@ -3057,16 +3109,17 @@ export class World {
     ctx.strokeText(str(this.shoutKey), p.x, p.y - W.shoutUpPx);
     ctx.fillStyle = W.colShout;
     ctx.fillText(str(this.shoutKey), p.x, p.y - W.shoutUpPx);
-    // The way: an arrow up for a jump, left or right for a move.
+    // The way: an arrow up for a jump (aslant when he must jump that way), left or right for
+    // a move.
     const jump = this.shoutKey === 'n.shout.jump';
-    const dx = jump ? 0 : this.shoutDir;
+    const dx = this.shoutDir;
     const dy = jump ? -1 : 0;
     const ax = p.x + dx * 96;
     const ay = p.y - W.shoutUpPx - 12 + dy * 40;
     ctx.beginPath();
     ctx.moveTo(ax + dx * 18, ay + dy * 16);
-    ctx.lineTo(ax - dx * 8 + dy * 15, ay - dy * 8 + dx * 15);
-    ctx.lineTo(ax - dx * 8 - dy * 15, ay - dy * 8 - dx * 15);
+    ctx.lineTo(ax - dx * 8 - dy * 15, ay - dy * 8 + dx * 15);
+    ctx.lineTo(ax - dx * 8 + dy * 15, ay - dy * 8 - dx * 15);
     ctx.closePath();
     ctx.stroke();
     ctx.fill();
