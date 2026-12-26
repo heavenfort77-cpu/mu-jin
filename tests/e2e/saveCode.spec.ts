@@ -160,7 +160,7 @@ test('a bad code changes nothing and says so; editing the code or reopening the 
   await waitSteps(page, 10);
   await openMenu(page);
   const box = page.locator('textarea.code');
-  const btn = page.locator('.pbtn').last();
+  const btn = page.locator('textarea.code ~ .pbtn').nth(1);
   const msg = page.locator('.pmsg');
   const before = await page.evaluate((k) => [JSON.stringify((window as unknown as W).__game.flags()), localStorage.getItem(k)], KEY);
   for (const bad of ['', 'junk', encodeCode(RICH).slice(0, -1) + 'z']) {
