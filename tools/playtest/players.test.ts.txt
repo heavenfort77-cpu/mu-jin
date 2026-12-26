@@ -1,0 +1,158 @@
+import { appendFileSync, writeFileSync } from 'node:fs';
+import { it } from 'vitest';
+import { CONFIG } from '../../src/config';
+import { A, Input } from '../../src/core/input';
+import { Gain } from '../../src/game/gains';
+import { EndState } from '../../src/game/ending';
+import { PState } from '../../src/game/player';
+import { ROOMS, RoomId } from '../../src/game/rooms';
+import { World } from '../../src/game/world';
+import { step } from './bots';
+import { rng } from './skipRunner';
+const HZ = CONFIG.loop.stepHz;
+const NAME = Object.fromEntries(Object.entries(RoomId).map(([k, v]) => [v, k]));
+const OUT = process.env.PT_OUT ?? '/tmp/pt/players.txt';
+const log = (s: string) => appendFileSync(OUT, s + '\n');
+writeFileSync(OUT, '');
+const T0 = [Gain.CableA, Gain.Cling, Gain.Shield, Gain.MatriarchDone, Gain.Shortcut];
+const T1 = [...T0, Gain.WardenDone, Gain.Compress, Gain.Pin, Gain.CordR4];
+const T2 = [...T1, Gain.PrismDone, Gain.Dash, Gain.Wire, Gain.CordR6];
+const T3 = [...T2, Gain.CordR9, Gain.CordR12, Gain.Robe, Gain.Goggles];
+const STAGES: [string, number[], number[]][] = [
+  ['start', [], [0, 1, 2]],
+  ['T0', T0, [0, 1, 2, 3, 4, 6, 7, 8]],
+  ['T1', T1, [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 10]],
+  ['T2', T2, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]],
+  ['T3', T3, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]],
+];
+function mk(gains: number[]): { w: World; inp: Input } {
+  const w = new World(); const inp = new Input();
+  for (const g of gains) w.gains[g] = 1;
+  const t = gains.length > 0;
+  w.arena.setProgress(t, t, t);
+  w.applyGains(); w.applyLoadout();
+  return { w, inp };
+}
+function inSolid(w: World): boolean { return (w as unknown as { inSolid(x: number, y: number): boolean }).inSolid(w.player.x, w.player.y - 6); }
+const only = process.env.PT ?? '';
+const T = (n: string, f: () => void) => { if (only === '' || only.split(',').includes(n)) it(n, f, 900000); };
+
+T('monkey', () => {
+  const seen = new Map<string, number>();
+  const note = (k: string, d: string) => { const n = (seen.get(k) ?? 0) + 1; seen.set(k, n); if (n <= 2) log(`MONKEY ${k} :: ${d}`); };
+  for (const [st, gains, rooms] of STAGES) for (const r of rooms) {
+    let left = 0, deaths = 0; const N = 8;
+    for (let s = 0; s < N; s++) {
+      const { w, inp } = mk(gains); const rnd = rng(1000 * r + s + 7);
+      const room = ROOMS[r]!;
+      w.enterAtNest(r); if (room.nestX < 0) w.enter(room, 100);
+      const p = w.player; let dir = 1, dT = 0, jT = 0, emb = 0; let held: number[] = []; let didLeave = false;
+      let lo = p.x, hi = p.x, trapT = 0, rm = w.room.id, up = 0;
+      try {
+        for (let i = 0; i < HZ * 120; i++) {
+          if (dT-- <= 0) { dir = rnd() < 0.12 ? 0 : rnd() < 0.5 ? -1 : 1; dT = HZ * (0.2 + rnd() * 3) | 0; }
+          held = [];
+          if (jT > 0) { jT--; held.push(A.Jump); } else if (rnd() < 0.05) jT = 5 + rnd() * 70 | 0;
+          if (rnd() < 0.05) held.push(A.Slash);
+          if (rnd() < 0.03) held.push(A.Ability);
+          if (rnd() < 0.02) held.push(A.Heal);
+          if (rnd() < 0.03) held.push(A.Down); if (rnd() < 0.01) held.push(A.Down, A.Ability);
+          if (rnd() < 0.03) held.push(A.Up);
+          step(w, inp, held, dir);
+          if (!Number.isFinite(p.x + p.y + p.vx + p.vy + p.wisps + p.dust)) { note('NaN', `${st} ${NAME[r]} s${s} t${i}`); break; }
+          if (w.fadeT >= 0) { emb = 0; lo = hi = p.x; trapT = 0; continue; }
+          if (w.room.id !== rm) { rm = w.room.id; didLeave = true; lo = hi = p.x; trapT = 0; up = 0; }
+          if (p.y > w.room.h + 40 || p.y < -80 || p.x < -60 || p.x > w.room.w + 60) { note(`OOB ${NAME[rm]}`, `${st} start ${NAME[r]} s${s} t${(i / HZ).toFixed(1)} x${p.x.toFixed(0)} y${p.y.toFixed(0)}`); break; }
+          emb = p.state === PState.Play && inSolid(w) ? emb + 1 : 0;
+          if (emb === 30) note(`EMBED ${NAME[rm]}`, `${st} start ${NAME[r]} s${s} t${(i / HZ).toFixed(1)} x${p.x.toFixed(0)} y${p.y.toFixed(0)} pellet=${p.compressed}`);
+          lo = Math.min(lo, p.x); hi = Math.max(hi, p.x); trapT++;
+          if (trapT > HZ * 25) { if (hi - lo < 160) note(`TRAPPED ${NAME[rm]} x~${Math.round(lo / 50) * 50}`, `${st} start ${NAME[r]} s${s} t${(i / HZ).toFixed(1)} x ${lo.toFixed(0)}-${hi.toFixed(0)} y${p.y.toFixed(0)} state${p.state} pellet=${p.compressed}`); lo = hi = p.x; trapT = 0; }
+        }
+      } catch (e) { note('THROW ' + String(e).slice(0, 80), `${st} ${NAME[r]} s${s} ${(e as Error).stack?.split('\n')[1]}`); }
+      if (didLeave) left++; deaths += w.deathsTotal;
+    }
+    log(`monkey ${st} ${NAME[r]}: left ${left}/${N}, deaths ${deaths}`);
+  }
+  for (const [k, n] of seen) log(`TOTAL ${k}: ${n}`);
+});
+
+T('arrive', () => {
+  // The slow reader: arrives by every way in and stands still for 20 s.
+  const pts: [number, number, number, string][] = [];
+  for (const room of ROOMS) {
+    for (let i = 0; i < room.doors.length; i += 8) pts.push([room.doors[i + 4]!, room.doors[i + 5]!, room.doors[i + 6]!, 'door from ' + NAME[room.id]]);
+    if (room.exitL >= 0) pts.push([room.exitL, ROOMS[room.exitL]!.w - 40, ROOMS[room.exitL]!.floorY, 'edge from ' + NAME[room.id]]);
+    if (room.exitR >= 0) pts.push([room.exitR, 40, ROOMS[room.exitR]!.floorY, 'edge from ' + NAME[room.id]]);
+    if (room.nestX >= 0) pts.push([room.id, room.nestX, room.floorY, 'nest']);
+  }
+  for (const [st, g] of [['start', []], ['T0', T0], ['T3', T3]] as [string, number[]][]) for (const [r, x, y, how] of pts) {
+    const { w, inp } = mk(g); w.enter(ROOMS[r]!, x, y); let first = -1, cause = -1;
+    const h0 = w.player.hurts + w.player.hazardHits; let min = 1e9;
+    for (let i = 0; i < HZ * 60 && w.player.deaths === 0; i++) { step(w, inp); if (first < 0 && w.player.hurts + w.player.hazardHits > h0) { first = i; cause = w.player.cause; } min = Math.min(min, w.player.wisps); }
+    if (first >= 0) log(`ARRIVE ${st} ${NAME[r]} at ${x},${y} (${how}): first hit ${(first / HZ).toFixed(1)}s cause ${cause}, hits in 60s ${w.player.hurts - h0}, deaths ${w.player.deaths}`);
+    if (inSolid(w)) log(`ARRIVE EMBED ${st} ${NAME[r]} ${how}`);
+  }
+});
+
+T('ending', () => {
+  const setup = () => { const o = mk(T3); o.w.enterAtNest(RoomId.R7); return o; };
+  const winIt = (w: World, inp: Input) => { for (let i = 0; i < HZ * 20 && !w.mu.on; i++) { w.player.iframes = 1e9; step(w, inp, [], 1); } w.mu.overheatNow(); for (let i = 0; i < 5; i++) step(w, inp); };
+  { // quits after Mu overheats, before the light
+    const { w, inp } = setup(); winIt(w, inp);
+    log(`ENDING begun state ${w.ending.state} MuDone ${w.gains[Gain.MuDone]} EndingSeen ${w.gains[Gain.EndingSeen]}`);
+    const b = mk([...T3, Gain.MuDone]); b.w.enterAtNest(RoomId.R7);
+    let any = 0; for (let i = 0; i < HZ * 60; i++) { b.w.player.iframes = 1e9; step(b.w, b.inp, [], 1); if (b.w.ending.active()) any = 1; }
+    log(`ENDING quit then Continue: walks R7 60 s: ending ever plays again = ${any}, muOn ${b.w.mu.on}, x ${b.w.player.x.toFixed(0)}`);
+  }
+  { // walks out of Mu's room instead of into the light
+    const { w, inp } = setup(); winIt(w, inp); let changes = 0;
+    for (let i = 0; i < HZ * 60; i++) { const near = w.room.id === RoomId.R7 && Math.abs(w.player.x - 75) < 20; step(w, inp, near ? [A.Up] : [], w.room.id === RoomId.R7 ? -1 : 0); changes = w.roomChanges; }
+    log(`ENDING leaves: room ${NAME[w.room.id]} ending state ${w.ending.state} x ${w.player.x.toFixed(0)} changes ${changes} sunX ${w.ending.sunX.toFixed(0)}`);
+    if (w.room.id !== RoomId.R7) { for (let i = 0; i < 200; i++) step(w, inp, i % 20 === 0 ? [A.Up] : [], Math.abs(w.ending.sunX - w.player.x) < 10 ? 0 : Math.sign(w.ending.sunX - w.player.x)); log(`ENDING in other room after walking to sunX: state ${w.ending.state} room ${NAME[w.room.id]}`); }
+  }
+  { // dies between overheat and the light
+    const { w, inp } = setup(); winIt(w, inp); w.player.iframes = 0; w.player.wisps = 1; w.player.hurt(5, 0); for (let i = 0; i < HZ * 12; i++) step(w, inp);
+    log(`ENDING dies: state ${w.ending.state} pstate ${w.player.state} room ${NAME[w.room.id]} x ${w.player.x.toFixed(0)}`);
+  }
+  { // never takes the light: rests
+    const { w, inp } = setup(); winIt(w, inp); for (let i = 0; i < HZ * 60; i++) { const nx = w.room.nestX - w.player.x; step(w, inp, Math.abs(nx) < 10 && i % 60 === 0 ? [A.Up] : [], Math.abs(nx) < 10 ? 0 : Math.sign(nx)); }
+    log(`ENDING rests: state ${w.ending.state} pstate ${w.player.state} rests ${w.rests} muOn ${w.mu.on} overheated ${w.mu.overheated}`);
+    for (let i = 0; i < HZ * 30; i++) { const nx = w.ending.sunX - w.player.x; step(w, inp, Math.abs(nx) < 10 && i % 60 === 0 ? [A.Up] : [], Math.abs(nx) < 10 ? 0 : Math.sign(nx)); }
+    log(`ENDING rests then light: state ${w.ending.state}`);
+  }
+  { // takes the light, mashes Jump and Slash all through, then second run into R7
+    const { w, inp } = setup(); winIt(w, inp);
+    for (let i = 0; i < HZ * 90; i++) { const nx = w.ending.sunX - w.player.x; const on = w.ending.state <= EndState.Prompt; step(w, inp, on ? (Math.abs(nx) < 10 && i % 30 === 0 ? [A.Up] : []) : i % 7 < 3 ? [A.Jump, A.Slash] : [], on ? (Math.abs(nx) < 10 ? 0 : Math.sign(nx)) : 0); }
+    log(`ENDING masher: state ${w.ending.state} room ${NAME[w.room.id]} seen ${w.gains[Gain.EndingSeen]}`);
+  }
+});
+
+T('death', () => {
+  const places: [string, number[], number, number][] = [];
+  for (const r of [0, 1, 2]) places.push(['start', [], r, 200]);
+  for (const room of ROOMS) for (const fx of [0.1, 0.5, 0.9]) places.push(['T3', T3, room.id, room.w * fx]);
+  const boss: [string, number[], number, number][] = [['elite', [], 1, 3200], ['matriarch', [Gain.CableA], 2, 1150], ['warden', T0, 4, 2060], ['prism', T1, 7, ROOMS[7]!.prismX! + 120], ['mu', T3, 3, 780]];
+  for (const [st, g, r, x] of [...places, ...boss]) for (const how of ['plain', 'pellet', 'air', 'heal']) {
+    const { w, inp } = mk(g); if (st === 'elite' || st === 'matriarch') w.arena.setProgress(st === 'matriarch', st === 'matriarch', false);
+    w.enter(ROOMS[r]!, x); const p = w.player;
+    for (let i = 0; i < 90; i++) { p.iframes = 1e9; step(w, inp, [], boss.some((b) => b[0] === st) ? 1 : 0); }
+    if (how === 'pellet') { if (!p.compress) continue; step(w, inp, [A.Down, A.Ability]); }
+    if (how === 'air') for (let i = 0; i < 8; i++) step(w, inp, [A.Jump]);
+    if (how === 'heal') { p.dust = 99; p.wisps = 2; for (let i = 0; i < 10; i++) step(w, inp, [A.Heal]); }
+    const fight = w.arena.fightOn || w.den.fightOn || w.warden.fightOn || w.prism.fightOn || w.mu.on;
+    p.iframes = 0; p.wisps = 1; p.hurt(5, 0); let t = 0;
+    for (; t < HZ * 15; t++) { step(w, inp); if (t > 60 && p.state === PState.Play && w.fadeT < 0) break; }
+    const bad: string[] = [];
+    if (p.deaths !== 1) bad.push('deaths=' + p.deaths);
+    if (w.room.id !== w.nestRoom.id) bad.push('not at nest');
+    if (p.state !== PState.Play) bad.push('state=' + p.state);
+    if (p.compressed) bad.push('still pellet');
+    if (inSolid(w)) bad.push('in solid');
+    if (w.arena.fightOn || w.den.fightOn || w.warden.fightOn || w.prism.fightOn || w.mu.on) bad.push('fight still on');
+    if (w.remnantRoom >= 0) { const rr = ROOMS[w.remnantRoom]!; if (w.remnantX < 0 || w.remnantX > rr.w || w.remnantY > rr.h) bad.push(`remnant out ${w.remnantX},${w.remnantY}`); } else bad.push('no remnant');
+    if (boss.some((b) => b[0] === st) && !fight) bad.push('boss fight never began');
+    if (bad.length) log(`DEATH ${st} ${NAME[r]} x${x.toFixed(0)} ${how}: ${bad.join(', ')}`);
+    if (boss.some((b) => b[0] === st) && how === 'plain') log(`death ${st}: back in ${(t / HZ).toFixed(1)}s, remnant ${NAME[w.remnantRoom]} ${w.remnantX.toFixed(0)},${w.remnantY.toFixed(0)}, gate ${ROOMS[r]!.gateSolid >= 0 ? ROOMS[r]!.solids[ROOMS[r]!.gateSolid * 4] : '-'}`);
+  }
+  log('death done');
+});

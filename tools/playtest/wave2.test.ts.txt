@@ -1,0 +1,49 @@
+import { appendFileSync, writeFileSync } from 'node:fs';
+import { it } from 'vitest';
+import { CONFIG } from '../../src/config';
+import { A, Input } from '../../src/core/input';
+import { PState } from '../../src/game/player';
+import { ROOMS, RoomId } from '../../src/game/rooms';
+import { World } from '../../src/game/world';
+import { step } from './bots';
+import { rng } from './skipRunner';
+const HZ = CONFIG.loop.stepHz; const O = '/tmp/pt/wave2.txt'; writeFileSync(O, ''); const log = (s: string) => appendFileSync(O, s + '\n');
+const NAME = Object.fromEntries(Object.entries(RoomId).map(([k, v]) => [v, k]));
+const seen = new Map<string, number>(); const note = (k: string, d: string) => { const n = (seen.get(k) ?? 0) + 1; seen.set(k, n); if (n <= 2) log(`${k} :: ${d}`); };
+function mk(mode: string, r: number) {
+  const w = new World(); const inp = new Input(); for (let g = 0; g < w.gains.length; g++) w.gains[g] = 1;
+  w.gains[5] = 0; w.gains[14] = 0; w.arena.setProgress(true, true, true);
+  if (mode === 'boss') { if (r === 1) w.arena.setProgress(false, false, true); if (r === 2) w.gains[4] = 0; if (r === 4) w.gains[17] = 0; if (r === 7) w.gains[25] = 0; }
+  w.applyGains(); w.applyLoadout(); return { w, inp };
+}
+function run(tag: string, w: World, inp: Input, s: number, secs: number, panel: boolean) {
+  const rnd = rng(s * 31 + 5); const p = w.player; let dir = 1, dT = 0, jT = 0, emb = 0, below = 0, idle = 0, lastX = p.x, lastY = p.y;
+  const solid = () => (w as unknown as { inSolid(x: number, y: number): boolean }).inSolid(p.x, p.y - 6);
+  try { for (let i = 0; i < HZ * secs; i++) {
+    if (dT-- <= 0) { dir = rnd() < 0.1 ? 0 : rnd() < 0.5 ? -1 : 1; dT = HZ * (0.1 + rnd() * 2.5) | 0; }
+    const h: number[] = []; if (jT > 0) { jT--; h.push(A.Jump); } else if (rnd() < 0.07) jT = 2 + rnd() * 60 | 0;
+    if (rnd() < 0.08) h.push(A.Slash); if (rnd() < 0.09) h.push(A.Ability); if (rnd() < 0.02) h.push(A.Heal); if (rnd() < 0.05) h.push(A.Down); if (rnd() < 0.015) h.push(A.Down, A.Ability); if (rnd() < (panel ? 0.1 : 0.02)) h.push(A.Up);
+    if (rnd() < 0.3 && p.pips < 3) p.pips = 3; if (rnd() < 0.01) p.dust = 90;
+    if (p.wisps < 6 && rnd() < 0.5) p.wisps = 20;
+    step(w, inp, h, panel && p.state === PState.Rest && rnd() < 0.97 ? 0 : dir);
+    const where = `${tag} s${s} t${(i / HZ).toFixed(1)} ${NAME[w.room.id]} x${p.x.toFixed(0)} y${p.y.toFixed(0)} wpn${p.weapon} st${p.state} pel${p.compressed ? 1 : 0}`;
+    if (!Number.isFinite(p.x + p.y + p.vx + p.vy + p.wisps + p.dust + p.pips)) { note('NaN', where); return; }
+    if (w.fadeT >= 0) { emb = below = idle = 0; continue; }
+    const r = w.room; emb = p.state === PState.Play && solid() ? emb + 1 : 0; if (emb === 20) note(`EMBED ${NAME[r.id]}`, where);
+    let pit = r.floorY; for (let k = 0; k < r.solids.length; k += 4) if (r.solids[k]! <= p.x && r.solids[k]! + r.solids[k + 2]! >= p.x && r.solids[k + 1]! >= r.floorY) pit = Math.max(pit, r.solids[k + 1]!);
+    below = p.y > pit + 3 ? below + 1 : 0; if (below === 3) note(`BELOW FLOOR ${NAME[r.id]}`, where + ` floor ${pit}`);
+    if (p.y < -60) note(`ABOVE ROOM ${NAME[r.id]}`, where);
+    const gate = (on: boolean, gx: number | undefined) => { if (on && gx !== undefined && p.x < gx - 10 && p.state === PState.Play) note(`FIGHT WITHOUT HIM ${NAME[r.id]}`, where); };
+    gate(w.mu.on, r.muGateX); gate(w.warden.fightOn, r.wardenX); gate(w.prism.fightOn, r.prismX); gate(w.den.fightOn, r.denX); gate(w.arena.fightOn, r.arenaX);
+    if (w.prism.fightOn && p.x > r.prismExitX! + 20) note('OUT PAST PRISM WALL', where);
+    if (p.state === PState.Hazard && p.stateT > 120) note('STUCK HAZARD', where);
+    if (p.dust > p.dustCap + 0.01 && p.dust > 100) note('DUST OVER CAP', where + ' ' + p.dust);
+    idle = p.x === lastX && p.y === lastY && p.state === PState.Play && dir !== 0 && p.stun === 0 ? idle + 1 : 0; if (idle === HZ * 6) note(`FROZEN ${NAME[r.id]}`, where); lastX = p.x; lastY = p.y;
+    if (w.gear.open && (w.gear.cursor < 0 || w.gear.cursor >= w.gear.rowCount)) note('PANEL CURSOR', where);
+    if (!w.owns(p.weapon)) note('WEAPON NOT OWNED', where);
+  } } catch (e) { note('THROW ' + String(e).slice(0, 90), `${tag} s${s} ${(e as Error).stack?.split('\n')[1]}`); }
+}
+it('weapons', () => { for (const room of ROOMS) for (let wp = 0; wp < 5; wp++) for (let s = 0; s < 5; s++) { const { w, inp } = mk('all', room.id); w.player.weapon = wp; w.applyLoadout(); w.enter(room, Math.max(60, room.nestX)); run(`weapon${wp}`, w, inp, s + wp * 9 + room.id * 100, 60, false); } log('weapons done'); }, 9e5);
+it('bosses', () => { const at: [number, number][] = [[1, 3180], [2, 1120], [4, 2060], [7, ROOMS[7]!.prismX! + 90], [3, 760]]; for (const [r, x] of at) for (let wp = 0; wp < 5; wp++) for (let s = 0; s < 8; s++) { const { w, inp } = mk('boss', r); w.player.weapon = wp; w.applyLoadout(); w.enter(ROOMS[r]!, x); run(`boss w${wp}`, w, inp, s + wp * 11 + r * 77, 90, false); } log('bosses done'); }, 9e5);
+it('panel', () => { for (const r of [0, 1, 3, 5, 9]) for (let s = 0; s < 10; s++) { const { w, inp } = mk('all', r); w.enterAtNest(r); run('panel', w, inp, s, 60, true); } log('panel done'); }, 9e5);
+it('sum', () => { for (const [k, n] of seen) log(`TOTAL ${k}: ${n}`); });

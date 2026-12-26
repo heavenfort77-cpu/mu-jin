@@ -2820,3 +2820,9 @@ grows"; traps: floor vent, sparking wires, gaps drifted across; jump line approv
   the 63 samples 20.1 ms. Logged and allowed by the gate: one 153.4 ms frame during boot
   (shard 3). Room-screen first draws: 84 in play, median 0.4-0.5 ms, max 15.3, none over 25.
 - Release check on the 5cf0ee4 zip: 11 of 11. Store images retaken from it.
+
+## Batch 153 (2026-12-26): playtest as many kinds of player, one thread per fault (branch playtest-fixes, on post-jam 40251c2)
+- Players: random masher (every room and gain stage), slow reader (stands still on arrival), quitter, rester, leaver, dier (every room and boss), every weapon in every room and arena, loadout fiddler; in the browser: keyboard only, mouse chords, touchscreen laptop, phone fingers and rotation, blocked storage, sound and Web Audio, save-code user, idle newcomer, five screen sizes. Scripts: tools/playtest (copy the .txt files to tests/unit/zz_*.test.ts to run).
+- Fixed, each with a test that fails on the old code: ending lost after quit, rest, leave or death; fall out of the world at Mu's gate; no ceiling (Wire over boss gates); hit on arrival (CONFIG.arrive); stuck Slash from a mouse chord; keyboard menus and the save-code box; save code half-loaded; touchscreen laptop treated as a phone; no sound, music or flash switches (CONFIG.calm); goal line, boss name, room stamp, gear card unreadable or overlapping; shouts that led into the attack (Elite, Matriarch, Warden, Prism, under Mu's lip); family drawn twice; ending replay after its end screen; browser voice left paused.
+- Existing tests changed on purpose: readability and goalLine (family goal line), continue.spec (wording), shout "quiet until" (place), bots.ts PERCH_GATE 400 to 370 (ceiling).
+- Known, not changed: the Saved notice can cover the start of the species card's title on a 748x360 phone; quitting during the ending's footsteps, broom or fade replays it; the prototype float (floatOn) is still off.
