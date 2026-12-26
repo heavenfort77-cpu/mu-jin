@@ -40,6 +40,18 @@ export function setMuSprite(c: CanvasImageSource, w: number, h: number, scale: n
   muCellH = h;
   muScale = scale;
 }
+// Playtest fix (window): the bin window baked empty, under the sprite's two rows (at rest, then
+// overheated, CONFIG.felt.mu.binGapPx apart): its place in the cell and its size, sprite px.
+let binX = 0;
+let binY = 0;
+let binW = 0;
+let binH = 0;
+export function setMuBin(x: number, y: number, w: number, h: number): void {
+  binX = x;
+  binY = y;
+  binW = w;
+  binH = h;
+}
 
 // What the body shows this frame.
 export class MuLook {
@@ -68,6 +80,8 @@ export class MuLook {
   cooking = false;
   // Batch 121: a cord-fed heavy dash's sparks on the front face (0 none, 1 or 2 the frame).
   surge = 0;
+  // Playtest fix (window): the family is out of the bin; its window is empty.
+  freed = false;
 }
 
 // Batch 117b: the approved art's vent grille slat v while choked (CONFIG.rogue.muVentU, in
@@ -115,6 +129,10 @@ export function drawMuBody(ctx: CanvasRenderingContext2D, x: number, floorY: num
     ctx.translate(bx, 0);
     if (face > 0) ctx.scale(-1, 1);
     ctx.drawImage(muSprite, 0, k.hot > 0 ? muCellH : 0, muCellW, muCellH, -C.muW / 2 - pad, top - C.turretH - pad, dw, dh);
+    if (k.freed) {
+      const sx = k.hot > 0 ? binW + CONFIG.felt.mu.binGapPx : 0;
+      ctx.drawImage(muSprite, sx, muCellH * 2, binW, binH, -C.muW / 2 - pad + binX / muScale, top - C.turretH - pad + binY / muScale, binW / muScale, binH / muScale);
+    }
     ctx.restore();
   } else {
     ctx.fillStyle = k.hot > 0 ? C.colMuHot : C.colMu;

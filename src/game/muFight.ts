@@ -972,7 +972,7 @@ export class MuFight {
   }
 
   // World space: Mu, its grit. The tell pose and the raised brush are on its body only.
-  draw(ctx: CanvasRenderingContext2D, room: RoomDef, alpha: number, art: FeltArt | null = null, calm = false): number {
+  draw(ctx: CanvasRenderingContext2D, room: RoomDef, alpha: number, art: FeltArt | null = null, calm = false, freed = false): number {
     if (room.muGateX < 0) return 0;
     let calls = 0;
     if (this.on && this.state !== MuMove.Overheat && (art === null || !art.feltGate(room))) {
@@ -1010,6 +1010,7 @@ export class MuFight {
     k.cooking = this.cookT > 0;
     // Calm: the sparks stand still in one frame (the heavy dash still wears them).
     k.surge = calm ? Math.min(1, this.surgeFrame()) : this.surgeFrame();
+    k.freed = freed;
     const x = this.px + (this.x - this.px) * alpha;
     calls += drawMuBody(ctx, x, room.floorY, k);
     // Batch 110: felt grit, bristle and air in the same places when the kit is baked.

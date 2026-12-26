@@ -337,6 +337,11 @@ export class World {
     return this.gains[Gain.MuDone] === 1 && this.gains[Gain.EndingSeen] === 0;
   }
 
+  // Playtest fix (window): the family is out of Mu's bin from the spill on, and for good.
+  private familyFreed(): boolean {
+    return this.gains[Gain.MuDone] === 1 && (this.endingBegun || this.gains[Gain.EndingSeen] === 1);
+  }
+
   // On entering a room: in Mu's, a won but unseen ending waits in the light with Mu switched
   // off; in every other room, and in every other case, no ending runs.
   private settleEnding(): void {
@@ -1796,8 +1801,9 @@ export class World {
       this.player.vx = 0;
       this.cam.follow(this.player.x, this.player.y - 40, 0);
     }
+    // Playtest fix (window): seen, and saved, once its screen is up: quitting there is no replay.
+    if (was === EndState.Fade && e.state === EndState.Screen) this.gain(Gain.EndingSeen);
     if (was === EndState.Screen && e.state === EndState.Off) {
-      this.gain(Gain.EndingSeen);
       this.endingBegun = false;
       this.enterAtNest(HUB.id);
     }
@@ -2373,7 +2379,7 @@ export class World {
     calls += this.prism.draw(ctx, room, this.art, this.reduceMotion);
     calls += this.drawItems(ctx);
     calls += this.drawCaches(ctx);
-    calls += this.mu.draw(ctx, room, alpha, this.art, this.reduceMotion);
+    calls += this.mu.draw(ctx, room, alpha, this.art, this.reduceMotion, this.familyFreed());
     calls += this.ending.draw(ctx, room, this.art);
     // Batch 151: while a shout is up, only its big word shows over him.
     calls += this.shoutT > 0 ? this.drawShout(ctx) : this.drawGlyphs(ctx, touch);
@@ -3052,6 +3058,7 @@ export class World {
       const look = this.glimpseLook;
       look.face = -1;
       look.slit = true;
+      look.freed = this.gains[Gain.MuDone] === 1;
       n += drawMuBody(ctx, 0, 0, look);
       ctx.restore();
       return n;

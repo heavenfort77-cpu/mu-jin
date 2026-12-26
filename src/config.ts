@@ -2696,6 +2696,11 @@ export const CONFIG = {
       kinFloorK: 0.8,
       // Batch 115: their size in the bin window against the hero's (Mu at size).
       binKinK: 1.9,
+      // Playtest fix (window): the part of the body baked again with the bin window empty, for
+      // when the family is out: x, y, w, h in bakeMuBody's units (round the window and its rim).
+      binU: [136, 130, 148, 86],
+      // Gap between the two empty windows (at rest, overheated) in the sprite, sprite px.
+      binGapPx: 4,
       // Overheated: tint strength of colMuHot over the body.
       hotAlpha: 0.55,
     },
@@ -4147,6 +4152,7 @@ export const STRINGS = {
   'n.f.ast.4': 'He is still dust. After all of this. Still dust. Incredible.',
   'end.prompt': '↑ Stay in the light',
   'end.promptTouch': 'Stick up: Stay in the light',
+  'end.walk': 'Walk into the light',
   'end.title': '無塵',
   'end.time': 'Clear time',
   'end.deaths': 'Deaths',

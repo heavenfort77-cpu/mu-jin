@@ -9,7 +9,7 @@ import { CONFIG } from '../config';
 import { VS } from '../core/viewSize';
 import type { BakeCache, Canvas2D, Ctx2D } from '../core/bake';
 import { Gain } from './gains';
-import { setMuFx, setMuSprite, setMuWheel } from './muArt';
+import { setMuBin, setMuFx, setMuSprite, setMuWheel } from './muArt';
 import { RoomId, type RoomDef } from './rooms';
 
 const F = CONFIG.felt;
@@ -3413,8 +3413,8 @@ const MU_UNITS = 700;
 // low at the front, the stereo lens glass, the dust-bin window glowing with the family
 // inside, seams, the vent grille at the back, the LiDAR turret on top.
 // kin: batch 103, the warm family's stroke lists in window order (Ma, Kid, Pa); null = the old
-// three grey hero dustballs (CONFIG.felt.mu.binKinOn off).
-function bakeMuBody(g: Ctx2D, list: Stroke[], kin: Stroke[][] | null = null): void {
+// three grey hero dustballs (CONFIG.felt.mu.binKinOn off). inside: how many are in the bin.
+function bakeMuBody(g: Ctx2D, list: Stroke[], kin: Stroke[][] | null = null, inside = 3): void {
   // Batch 115 (owner 2026-12-14, Mu as the true Goliath): the approved style test's option A
   // (claude/mujin-macro-felt-style-test.html, bakeMu), drawn in its own units scaled to the
   // body's width (MU_UNITS wide from its front end at x 10; lid top y 98, floor y 258), so the
@@ -3521,7 +3521,7 @@ function bakeMuBody(g: Ctx2D, list: Stroke[], kin: Stroke[][] | null = null): vo
   g.fillRect(wx, wy, ww, wh);
   g.globalAlpha = 1;
   const kk = (F.dustK * P.binKinK) / k;
-  for (let m = 0; m < 3; m++) {
+  for (let m = 0; m < inside; m++) {
     g.save();
     if (kin !== null) {
       const who = BIN_KIN[m]!;
@@ -5746,7 +5746,13 @@ export class FeltArt {
     const h = Math.ceil((C.muH + C.turretH + P.padPx * 2) * S);
     const E = F.ending;
     const kin = P.binKinOn ? [strokes(F.seed + E.ma.seed), strokes(F.seed + E.kid.seed), strokes(F.seed + E.pa.seed)] : null;
-    this.mu = this.cache.add('felt.mu', w, h * 2, (g) => {
+    // Playtest fix (window): the bin window's part of the cell, whole sprite px.
+    const u = C.muW / MU_UNITS;
+    const bx = Math.floor((P.padPx + (P.binU[0]! - 10) * u) * S);
+    const by = Math.floor((P.padPx + C.turretH + (P.binU[1]! - 98) * u) * S);
+    const bw = Math.ceil(P.binU[2]! * u * S);
+    const bh = Math.ceil(P.binU[3]! * u * S);
+    this.mu = this.cache.add('felt.mu', w, h * 2 + bh + P.binGapPx, (g) => {
       for (let row = 0; row < 2; row++) {
         g.save();
         g.translate(0, row * h);
@@ -5763,8 +5769,29 @@ export class FeltArt {
           g.restore();
         }
       }
+      // The same body again with nobody in the bin, only round the window: at rest, overheated.
+      for (let hot = 0; hot < 2; hot++) {
+        const x = hot * (bw + P.binGapPx);
+        g.save();
+        g.beginPath();
+        g.rect(x, h * 2, bw, bh);
+        g.clip();
+        g.save();
+        g.translate(x - bx, h * 2 - by);
+        g.scale(S, S);
+        g.translate(P.padPx, P.padPx + C.turretH);
+        bakeMuBody(g, this.list, kin, 0);
+        g.restore();
+        if (hot === 1) {
+          g.globalAlpha = P.hotAlpha;
+          g.fillStyle = C.colMuHot;
+          g.fillRect(x, h * 2, bw, bh);
+        }
+        g.restore();
+      }
     });
     setMuSprite(this.mu, w, h, S);
+    setMuBin(bx, by, bw, bh);
   }
 
   // Perf ladder 6: per screen of the current room, 0 = baked and never drawn, 1 = drawn in

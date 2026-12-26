@@ -30,6 +30,8 @@ export class Ending {
   state: number = EndState.Off;
   t = 0;
   sunX = 0;
+  // He stands (or jumps) in the sunbeam: the one input is asked for only here.
+  inBeam = false;
   // Family members: x, y, and where they fly from.
   readonly famX = new Float32Array(FAMILY);
   readonly famY = new Float32Array(FAMILY);
@@ -83,6 +85,7 @@ export class Ending {
   wait(room: RoomDef): void {
     this.go(EndState.Prompt);
     this.line = null;
+    this.inBeam = false;
     this.thuds = 0;
     this.sunX = this.sunAt(room);
     for (let i = 0; i < FAMILY; i++) {
@@ -102,6 +105,7 @@ export class Ending {
     if (this.state === EndState.Off) return;
     this.t++;
     this.clock++;
+    this.inBeam = Math.abs(p.x - this.sunX) < N.sunHalfW;
     const s = this.state;
     if (s === EndState.Spill) {
       // The family arcs out of the bin into the sunbeam.
@@ -113,8 +117,7 @@ export class Ending {
       }
       if (this.t >= this.spillSteps) this.go(EndState.Prompt);
     } else if (s === EndState.Prompt) {
-      const inLight = Math.abs(p.x - this.sunX) < N.sunHalfW && p.onGround;
-      if (inLight && input.pressed[A.Up] === 1) {
+      if (this.inBeam && p.onGround && input.pressed[A.Up] === 1) {
         this.line = 'n.end.light';
         sfx.play(S.chirpHappy);
         this.go(EndState.Light);
@@ -231,7 +234,7 @@ export class Ending {
       ctx.fillStyle = N.colPrompt;
       ctx.font = N.promptFont;
       ctx.textAlign = 'center';
-      ctx.fillText(str(touch ? 'end.promptTouch' : 'end.prompt'), VS.w / 2, N.promptY);
+      ctx.fillText(str(!this.inBeam ? 'end.walk' : touch ? 'end.promptTouch' : 'end.prompt'), VS.w / 2, N.promptY);
       return 1;
     }
     if (this.state === EndState.Fade || this.state === EndState.Screen) {
