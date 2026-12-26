@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../../src/config';
 import { A, Input } from '../../src/core/input';
+import { MuMove } from '../../src/game/muFight';
 import { PState } from '../../src/game/player';
 import { R1, R3, R6, R7 } from '../../src/game/rooms';
 import { World } from '../../src/game/world';
@@ -85,7 +86,10 @@ describe('the boss-fight shout (batch 151)', () => {
     const p = w.player;
     let heard = 0;
     w.onShout = () => { heard++; };
-    const run = (s: number) => { for (let i = 0; i < HZ * s; i++) { p.iframes = 1e9; step(w, inp); } };
+    // Held in mid den, so her rolls really come at him (playtest 2026-12-26: by the gate she
+    // parks on him, and a ball already on him is no longer shouted).
+    const mid = R3.denX + 420;
+    const run = (s: number) => { for (let i = 0; i < HZ * s; i++) { p.iframes = 1e9; p.x = mid; step(w, inp); } };
     run(20);
     expect(heard).toBe(0);
     p.wisps -= 4;
@@ -110,14 +114,22 @@ describe('the boss-fight shout (batch 151)', () => {
 // is 110 px tall) and by the walls (the ball stops under him and he comes down on it). The
 // arrow now leans the way that clears it. A bot walks to places all over the arena between
 // shouts and does only what the word and the arrow say.
-function roam(hp: number, obey: boolean, lagS: number): { heard: number; hit: number; leaned: number } {
-  const { w, inp, lo } = sets['elite']!();
-  const e = w.arena.elite!;
-  e.hp = hp + 1;
-  w.hairballs.hit(e);
+// The Matriarch's den has the same two traps (her shelf, the walls), so she shares the way out.
+// Her Shake's mites are cleared: the shout is for her roll, and this bot never fights. The
+// Warden's hounds are kept away, as in play().
+function roam(name: string, hp: number, obey: boolean, lagS: number): { heard: number; hit: number; leaned: number } {
+  const { w, inp, lo, hi } = sets[name]!();
+  const ball = name === 'elite' ? w.arena.elite : w.den.boss;
+  if (name === 'warden') w.warden.members[0]!.hp = hp;
+  else {
+    ball!.hp = hp + 1;
+    w.hairballs.hit(ball!);
+  }
   const seen: number[] = [];
   const lag = Math.round(lagS * HZ);
   let act = 0;
+  let move = false;
+  let dir = 0;
   let wait = -1;
   let openT = 0;
   let base = 0;
@@ -126,7 +138,8 @@ function roam(hp: number, obey: boolean, lagS: number): { heard: number; hit: nu
   let leaned = 0;
   let place = 0;
   let walked = 0;
-  w.onShout = () => {
+  w.onShout = (k) => {
+    move = k === 'n.shout.move';
     if (openT > 0 && w.player.hurts > base) hit++;
     wait = Math.round(0.35 * HZ);
     openT = Math.round(1.6 * HZ);
@@ -141,16 +154,24 @@ function roam(hp: number, obey: boolean, lagS: number): { heard: number; hit: nu
     if (p.state === PState.Play) p.wisps = 20;
     (w as unknown as { shoutHelp: number }).shoutHelp = 100;
     seen.push(w.shoutDir);
+    w.mites.pool.releaseAll();
+    if (w.warden.fightOn) for (let m = 1; m < 4; m++) w.warden.members[m]!.x = 1000;
     let mx = 0;
     let held: number[] = [];
-    if (obey && wait >= 0 && wait-- === 0) act = Math.round(0.9 * HZ);
-    if (act > 0) {
+    if (obey && wait >= 0 && wait-- === 0) {
+      act = Math.round((move ? 0.55 : 0.9) * HZ);
+      dir = w.shoutDir;
+    }
+    if (act > 0 && move) {
+      act--;
+      if (w.warden.slamOut(p.x, 14) !== 0) mx = dir;
+    } else if (act > 0) {
       act--;
       held = [A.Jump];
       mx = seen[Math.max(0, seen.length - 1 - lag)]!;
     } else if (openT === 0) {
-      // 37 places, 20 px apart, in a mixed order; the next one after 4 s with no shout.
-      const x = lo - 20 + ((place * 13) % 37) * 20;
+      // 37 places across the arena in a mixed order; the next one after 4 s with no shout.
+      const x = lo - 20 + (((place * 13) % 37) * (hi - lo + 60)) / 36;
       if (Math.abs(p.x - x) > 5) mx = p.x < x ? 1 : -1;
       if (++walked > 4 * HZ) {
         place++;
@@ -163,20 +184,59 @@ function roam(hp: number, obey: boolean, lagS: number): { heard: number; hit: nu
   return { heard, hit, leaned };
 }
 
-describe('the shout in the Elite fight, all over its arena (playtest 2026-12-26)', () => {
-  // Full size, just smaller, half, and too small for a bow wave.
-  for (const hp of [CONFIG.elite.hp - 1, 19, 11, 2]) {
-    it('Elite at ' + hp + ' HP: doing what the word and arrow say clears the roll', () => {
-      const deaf = roam(hp, false, 0);
-      expect(deaf.heard).toBeGreaterThan(20);
-      expect(deaf.hit / deaf.heard).toBeGreaterThan(0.4);
-      // The arrow's turns followed at once, and a slow 0.15 s later.
-      for (const lagS of [0, 0.15]) {
-        const good = roam(hp, true, lagS);
-        expect(good.heard).toBeGreaterThan(20);
-        expect(good.leaned).toBeGreaterThan(0);
-        expect(good.hit / good.heard).toBeLessThanOrEqual(0.1);
-      }
-    });
+describe('the shout all over the arena (playtest 2026-12-26)', () => {
+  // The balls at full size, smaller, half, and nearly unravelled; the Warden whole and in its
+  // fast last stand.
+  const cases: [string, number[]][] = [
+    ['elite', [CONFIG.elite.hp - 1, 19, 11, 2]],
+    ['matriarch', [CONFIG.matriarch.hp - 1, 38, 25, 12, 2]],
+    ['warden', [CONFIG.warden.wardenHp, 2]],
+  ];
+  for (const [name, hps] of cases) {
+    for (const hp of hps) {
+      it(name + ' at ' + hp + ' HP: doing what the word and arrow say clears the attack', () => {
+        const deaf = roam(name, hp, false, 0);
+        expect(deaf.heard).toBeGreaterThan(20);
+        expect(deaf.hit / deaf.heard).toBeGreaterThan(0.4);
+        // The arrow's turns followed at once, and a slow 0.15 s later.
+        for (const lagS of [0, 0.15]) {
+          const good = roam(name, hp, true, lagS);
+          expect(good.heard).toBeGreaterThan(20);
+          expect(good.leaned).toBeGreaterThan(0);
+          expect(good.hit / good.heard).toBeLessThanOrEqual(0.1);
+        }
+      });
+    }
   }
+
+  it('mu: no Jump! while he stands under its bumper lip (a jump only bumps his head)', () => {
+    const { w, inp } = sets['mu']!();
+    const CO = CONFIG.coldOpen;
+    let under = 0;
+    let far = 0;
+    let shouts = 0;
+    w.onShout = () => { shouts++; };
+    for (const gap of [20, 200]) {
+      shouts = 0;
+      let dashes = 0;
+      let was = false;
+      for (let i = 0; i < HZ * 90 && dashes < 3; i++) {
+        const p = w.player;
+        p.wisps = 20;
+        p.iframes = 1e9;
+        (w as unknown as { shoutHelp: number }).shoutHelp = 100;
+        const tell = w.mu.state === MuMove.DashTell;
+        // Held on the floor in front of it through each dash tell.
+        if (tell) p.place(w.mu.x + w.mu.dir * (CO.muW / 2 + gap), R7.floorY);
+        if (tell && !was) dashes++;
+        was = tell;
+        step(w, inp);
+      }
+      expect(dashes).toBe(3);
+      if (gap === 20) under = shouts;
+      else far = shouts;
+    }
+    expect(under).toBe(0);
+    expect(far).toBeGreaterThan(0);
+  });
 });

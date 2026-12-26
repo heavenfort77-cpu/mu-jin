@@ -1378,7 +1378,8 @@ export class World {
   private shoutHelp = 0;
   private shoutWait = 0;
   private shoutArmed = true;
-  // How early the shout bossThreatIn chose is made, steps.
+  // The way out now (shoutDir is the way last shouted), and how early that is shouted, steps.
+  private shoutWay = 0;
   private shoutLead = 0;
 
   private resetShout(): void {
@@ -1398,48 +1399,61 @@ export class World {
     const d = this.den;
     this.shoutKey = 'n.shout.jump';
     this.shoutLead = W.shoutLeadS * HZ;
-    if (a.fightOn && a.elite !== null) {
-      const n = this.eliteRollIn(a.elite);
+    // A boss ball's roll: the Elite's, or the Matriarch's.
+    const b = a.fightOn ? a.elite : d.fightOn ? d.boss : null;
+    if (b !== null) {
+      const n = this.bossRollIn(b);
       // Still over the ball it has rolled under: the arrow leans until he is past it.
-      const over = this.shoutT > 0 && !this.player.onGround && a.elite.state === BState.Dizzy;
-      const way = n >= 0 || (this.shoutT > 0 && a.elite.state === BState.Roll) || over ? this.eliteJumpWay(a.elite) : 0;
-      // Once shouted the arrow keeps its side until he is clear, then points up; the word
-      // stays up for as long as it leans.
-      if (this.shoutT === 0 || way === 0) this.shoutDir = way;
-      else if (this.shoutDir !== 0 && this.shoutT === 1) this.shoutT = 2;
+      const over = this.shoutT > 0 && !this.player.onGround && b.state === BState.Dizzy;
+      const way = n >= 0 || (this.shoutT > 0 && b.state === BState.Roll) || over ? this.rollJumpWay(b) : 0;
+      this.shoutSide(way);
       return n;
     }
-    this.shoutDir = 0;
-    if (d.fightOn && d.boss !== null) return this.hairballs.rollIn(d.boss, x, P.coreR);
-    if (this.mu.on) return this.mu.dashIn(x);
+    if (this.mu.on) {
+      this.shoutSide(0);
+      return this.mu.underLip(x, this.room.floorY - this.player.y) ? -1 : this.mu.dashIn(x);
+    }
     if (this.prism.fightOn) {
       const s = this.prism.splitIn();
-      if (s < 0) return this.prism.sweepIn(x);
+      if (s < 0) {
+        this.shoutSide(0);
+        return this.prism.sweepIn(x);
+      }
       this.shoutKey = 'n.shout.move';
       this.shoutLead = W.shoutMoveLeadS * HZ;
-      this.shoutDir = this.prism.splitOut(x, P.bodyHalfW + W.shoutClearPx);
-      return this.shoutDir === 0 ? -1 : s;
+      this.shoutSide(this.prism.splitOut(x, P.bodyHalfW + W.shoutClearPx));
+      return this.shoutWay === 0 ? -1 : s;
     }
     this.shoutKey = 'n.shout.move';
-    this.shoutLead = W.shoutMoveLeadS * HZ;
-    this.shoutDir = this.warden.slamOut(x, P.bodyHalfW + W.shoutClearPx);
-    return this.shoutDir === 0 ? -1 : this.warden.slamIn();
+    this.shoutLead = W.shoutSlamLeadS * HZ;
+    const n = this.warden.slamIn(this.player);
+    const out = n < 0 ? 0 : this.warden.slamOut(x, P.bodyHalfW + W.shoutClearPx);
+    this.shoutSide(out);
+    return out === 0 ? -1 : n;
   }
 
-  // Playtest 2026-12-26: the Elite's roll cannot reach him up on a block, and is no warning
+  // Playtest 2026-12-26: once shouted the arrow keeps its side until he is clear (0), and the
+  // word stays up for as long as it points aside.
+  private shoutSide(way: number): void {
+    this.shoutWay = way;
+    if (this.shoutT === 0 || way === 0) this.shoutDir = way;
+    else if (this.shoutDir !== 0 && this.shoutT === 1) this.shoutT = 2;
+  }
+
+  // Playtest 2026-12-26: a boss ball's roll cannot reach him up on a block, and is no warning
   // once the ball already touches him.
-  private eliteRollIn(b: Hairball): number {
+  private bossRollIn(b: Hairball): number {
     const p = this.player;
     if (p.onGround && p.coreY() < b.y - 2 * b.r - P.coreR) return -1;
     if (Math.abs(p.x - b.x) < b.r + P.coreR) return -1;
     return this.hairballs.rollIn(b, p.x, P.coreR);
   }
 
-  // Playtest 2026-12-26: which way to jump the Elite's roll. A jump on the spot (0) fails
+  // Playtest 2026-12-26: which way to jump a boss ball's roll. A jump on the spot (0) fails
   // where a block over his head keeps him in the ball's way, and where the ball stops under
   // him so he comes down on it; there he jumps over it, toward where it comes from (away from
   // it when he cannot come out from under the block in time). Sets how early to shout it.
-  private eliteJumpWay(b: Hairball): number {
+  private rollJumpWay(b: Hairball): number {
     const p = this.player;
     const rr = b.r + P.coreR;
     const s = this.room.solids;
@@ -1452,7 +1466,7 @@ export class World {
       const out = (b.dir < 0 ? s[i]! + s[i + 2]! - p.x : p.x - s[i]!) + P.bodyHalfW;
       const rolled = W.shoutReactS * HZ + out / P.runSpeed - this.hairballs.rollWait(b);
       const gap = Math.abs(p.x - b.x) - b.r;
-      return out + Math.max(0, rolled) * CONFIG.elite.rollSpeed * b.speedK < gap ? -b.dir : b.dir;
+      return out + Math.max(0, rolled) * KINDS[b.kind]!.rollSpeed * b.speedK < gap ? -b.dir : b.dir;
     }
     if (Math.abs(p.x - this.hairballs.rollStop(b, this.room)) < rr + W.shoutLandPx) {
       // A ball too small for a bow wave is jumped at the usual time, or he sinks back onto it.
@@ -1485,8 +1499,10 @@ export class World {
       this.shoutArmed = true;
       return;
     }
-    if (!this.shoutArmed || this.shoutWait > 0) return;
+    // Too late for a slow player to act on: no shout.
+    if (!this.shoutArmed || this.shoutWait > 0 || n < W.shoutReactS * HZ) return;
     this.shoutArmed = false;
+    this.shoutDir = this.shoutWay;
     this.shoutWait = W.shoutGapS * HZ;
     this.shoutT = W.shoutShowS * HZ;
     this.shouts++;

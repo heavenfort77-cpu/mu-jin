@@ -131,17 +131,48 @@ export class Warden {
 
   // Batch 151: the way out of the slam's column for a body at x px, half width hw: -1 or 1
   // (the nearer edge), 0 when it is already clear.
+  // Playtest 2026-12-26: before its wind-up it still walks: the column is where it will stand
+  // when it may slam, on the side he is on; and never out into the arena's end.
   slamOut(x: number, hw: number): number {
     const m = this.members[0]!;
-    const c = m.x + (m.dir * (C.slamNearPx + C.slamFarPx)) / 2;
-    if (Math.abs(x - c) > (C.slamFarPx - C.slamNearPx) / 2 + hw) return 0;
-    return x === c ? m.dir : Math.sign(x - c);
+    const walks = m.state === WState.Move;
+    const side = walks ? (x >= m.x ? 1 : -1) : m.dir;
+    const go = walks ? this.speed(m) * this.slamWait(m) : 0;
+    const at = this.scattering(m) ? m.x + m.dir * go : m.x + side * Math.min(go, Math.abs(x - m.x));
+    const c = at + (side * (C.slamNearPx + C.slamFarPx)) / 2;
+    const reach = (C.slamFarPx - C.slamNearPx) / 2 + hw;
+    if (Math.abs(x - c) > reach) return 0;
+    const out = x === c ? side : Math.sign(x - c);
+    const to = c + out * reach;
+    const wall = C.marginPx - CONFIG.player.bodyHalfW;
+    return to < this.left - wall || to > this.right + wall ? -out : out;
   }
 
-  // Batch 151: steps until the Warden's slam lands (in its wind-up), or -1.
-  slamIn(): number {
+  private scattering(m: Member): boolean {
+    return m.state === WState.Move && this.mode === Mode.Scatter && !this.elroy();
+  }
+
+  // Playtest 2026-12-26: steps until the walking Warden may slam: its cooldown, and the rest
+  // of its scatter.
+  private slamWait(m: Member): number {
+    return this.scattering(m) ? Math.max(m.cd, this.scatterSteps() - this.modeT) : m.cd;
+  }
+
+  private scatterSteps(): number {
+    return Math.round((this.stepN <= this.modeT ? C.openScatterS : C.scatterS) * HZ);
+  }
+
+  // Batch 151: steps until the Warden's slam lands (in its wind-up), or -1. Playtest
+  // 2026-12-26: also while its cooldown (or its scatter) runs out with him in reach (its wind-up alone is too
+  // short for a slow player in the middle of the column to walk out).
+  slamIn(p: Target): number {
     const m = this.members[0]!;
-    if (!this.fightOn || m.state !== WState.Windup) return -1;
+    if (!this.fightOn) return -1;
+    if (m.state === WState.Move) {
+      const wait = this.slamWait(m);
+      return wait > 0 && Math.abs(p.x - m.x) <= C.slamReachPx ? wait + needSteps(Role.Warden) : -1;
+    }
+    if (m.state !== WState.Windup) return -1;
     return Math.max(0, needSteps(Role.Warden) - m.t);
   }
 

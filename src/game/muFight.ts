@@ -254,6 +254,11 @@ export class MuFight {
     return this.state === MuMove.DashTell ? Math.max(0, this.dashTellSteps() - this.t) + travel : travel;
   }
 
+  // Playtest 2026-12-26: under a bumper lip (feet h px over the floor) a jump only bumps his head.
+  underLip(x: number, h: number): boolean {
+    return h < C.lipH && Math.abs(x - this.x) - C.muW / 2 < C.lipW + P.bodyHalfW;
+  }
+
   dashTellSteps(): number {
     return this.phase >= 2 ? this.dashTell2Steps : this.dashTell1Steps;
   }

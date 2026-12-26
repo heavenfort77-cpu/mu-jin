@@ -3383,14 +3383,18 @@ export const CONFIG = {
     // Move! warns this early (the whole tell: walking out takes longer than a jump), and only
     // while he stands in the strike or this near it, px.
     shoutMoveLeadS: 0.7,
+    // Playtest 2026-12-26: the Warden's Move! starts before its 0.6 s wind-up, s: a slow player
+    // in the middle of the slat's column needs this long to walk out.
+    shoutSlamLeadS: 0.9,
     shoutClearPx: 4,
-    // Playtest 2026-12-26: a Jump! with an arrow to one side (the Elite) warns this early, s:
+    // Playtest 2026-12-26: a Jump! with an arrow to one side (Elite, Matriarch) warns this early, s:
     // over a ball that would stop under him; out from under a block first (a longer way).
     shoutSideLeadS: 0.9,
     shoutBlockLeadS: 1.3,
-    // The slow reaction the arrow's side reckons with, s (as the shout test's bot).
+    // The slow reaction the arrow's side reckons with, s (as the shout test's bot); an attack
+    // nearer than this is not shouted.
     shoutReactS: 0.35,
-    // The Elite's ball stopping this near him, px past touching, counts as landing on it.
+    // A boss ball stopping this near him, px past touching, counts as landing on it.
     shoutLandPx: 12,
     shoutLossWisps: 8,
     shoutLossGapS: 8,
