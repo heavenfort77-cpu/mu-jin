@@ -2774,6 +2774,7 @@ export const CONFIG = {
     cardS: 5,
     cardSeePx: 380,
     // Playtest 2026-12-26: y was 56; the goal line's plate on phones reaches down to 66.
+    // Owner approved the new place 2026-12-26.
     card: { x: 660, y: 70, w: 268, h: 112 },
     // Batch 146 (owner 2026-12-18, phone shots: the card covered Mu): the card's other side,
     // x px (right of the health tufts and Dust bar), used when the creature's keep-out span
@@ -3299,7 +3300,7 @@ export const CONFIG = {
   // Arrival grace (playtest 2026-12-26: a player still reading the screen was hit 0.9 s after
   // a door and 1.9 s after a respawn). After any room entry, respawn, Continue or rest at
   // a nest the room's creatures do not notice or hurt him until he acts. Bosses, traps and
-  // tape are unchanged.
+  // tape are unchanged. Owner approved 2026-12-26.
   arrive: {
     // The whole rule on or off.
     on: true,
