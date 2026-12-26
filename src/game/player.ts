@@ -450,10 +450,11 @@ export class Player {
     return true;
   }
 
-  // Back to full size, if nothing solid is in the way above.
+  // Back to full size, if nothing solid (the room's ceiling too) is in the way above.
   private unfold(room: RoomDef): void {
     const hw = P.bodyHalfW;
     const top = this.y - P.bodyH;
+    if (top < P.roofY) return;
     const s = room.solids;
     for (let i = 0; i < s.length; i += 4) {
       if (this.x + hw <= s[i]! || this.x - hw >= s[i]! + s[i + 2]!) continue;
@@ -759,11 +760,11 @@ export class Player {
   }
 
   // Vertical blink (Ability, Copper Wire; batch 42): straight up by blinkPx (Rubber Band
-  // further), stopping under any solid in the way; the fall is reset.
+  // further), stopping under any solid or the ceiling (P.roofY); the fall is reset.
   private blink(room: RoomDef): void {
     const want = CONFIG.mage.blinkPx * this.blinkK;
     const hw = P.bodyHalfW;
-    let top = this.y - want;
+    let top = Math.max(this.y - want, P.roofY + this.bodyH);
     const s = room.solids;
     for (let i = 0; i < s.length; i += 4) {
       const rx = s[i]!;
@@ -1181,6 +1182,12 @@ export class Player {
         this.vy = 0;
         this.rising = false;
       }
+    }
+    // The room's ceiling: his head stops at it, as under a solid.
+    if (this.y - this.bodyH < P.roofY) {
+      this.y = P.roofY + this.bodyH;
+      this.vy = 0;
+      this.rising = false;
     }
   }
 

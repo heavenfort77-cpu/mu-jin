@@ -422,8 +422,9 @@ const ON_TOP_PX = 120;
 // at CONFIG.mu.highPx caps its climb); drift fall per step and run speed give the reach of a
 // launch; land this far inside the deck's ends, px; stand this far from the turret's middle,
 // toward Mu's middle, px; give up a perch after this long, s, and wait this long before the
-// next climb, s.
-const PERCH_GATE = 400;
+// next climb, s. Playtest 2026-12-26 (roof): the gate's perch was 400, whose wall-jumps (about
+// 74 px) went out of the picture; from 370 they stay under the ceiling (CONFIG.player.roofY).
+const PERCH_GATE = 370;
 const PERCH_LEG = 262;
 const DECK_IN = 60;
 const TURRET_STAND = CO.turretHalfW + 14;

@@ -650,6 +650,10 @@ export const CONFIG = {
     bodyHalfW: 12,
     // Terrain box height, px.
     bodyH: 26,
+    // Every room's ceiling (playtest 2026-12-26): his head never goes above this y, px. 0 is the
+    // picture's top, where the boss gates and walls start, so nothing can be passed over. Not
+    // lower: the hub's duct grille and last warm-air column need the space under the bars.
+    roofY: 0,
     // Core hurtbox radius, px (the core is the hitbox, GDD 4).
     coreR: 9,
     // Drawn fluff radius at full health, px (the outline keeps its size, GDD 4).
