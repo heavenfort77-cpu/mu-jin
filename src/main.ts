@@ -22,7 +22,7 @@ import { humFor, setCueSink, Sfx, silentSfx } from './core/sfx';
 import { A, Input } from './core/input';
 import { FixedLoop } from './core/loop';
 import { PerfMeter, perfRequested } from './core/perf';
-import { SaveStore, defaultStorage } from './core/save';
+import { SaveStore, defaultStorage, reduceFlashOn } from './core/save';
 import { Speaker, SpeechQueue, type SpeakerId } from './core/speech';
 import { Ui, type BestiaryEntry } from './core/ui';
 import { BESTIARY_ORDER, cardText, drawSpecimen, dustLengthPx, lengthPx, metCount, metFromBits, metFromFlags, mmText, trackPx } from './game/bestiary';
@@ -116,20 +116,42 @@ let throwOnce = false;
 let flushRoomChanges = 0;
 // Batch 142 (read by tests): pictures drawn the last time the bestiary opened.
 let bestiaryDrawn = 0;
+// The browser asks for less motion: "Less flashing and shaking" starts on until the player chooses.
+const systemCalm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const ui = new Ui(root, {
   resume: () => setMenu(false),
   toggleVoice: () => {
     save.data.settings.voice = !save.data.settings.voice;
-    speech.voiceOn = save.data.settings.voice;
+    speech.voiceOn = save.data.settings.voice && !save.data.settings.mute;
     if (!speech.voiceOn) speech.stopAll();
     save.write();
     return save.data.settings.voice;
   },
+  toggleSound: () => {
+    save.data.settings.mute = !save.data.settings.mute;
+    applySettings();
+    save.write();
+    return !save.data.settings.mute;
+  },
+  toggleMusic: () => {
+    save.data.settings.music = !save.data.settings.music;
+    applySettings();
+    save.write();
+    return save.data.settings.music;
+  },
+  toggleCalm: () => {
+    const s = save.data.settings;
+    s.reduceFlash = !reduceFlashOn(s, systemCalm);
+    s.flashChosen = true;
+    applySettings();
+    save.write();
+    return s.reduceFlash;
+  },
   code: () => save.code(),
   loadCode: (c) => {
     const ok = save.loadCode(c);
-    if (ok) speech.voiceOn = save.data.settings.voice;
+    if (ok) applySettings();
     return ok;
   },
   newGame: () => {
@@ -264,10 +286,24 @@ layoutControls();
 layoutCaptions();
 
 if (!save.boot() && !sandboxWarden && !sandboxCompress && !sandboxRogue && !sandboxMu3 && !sandboxMu4 && !sandboxDash && !sandboxMage && !sandboxFlea && !sandboxRoach) ui.showNotice(str('save.failed'), 0, 8);
-speech.voiceOn = save.data.settings.voice;
-// Batch 11: the reduce-flash setting also turns off screen shake.
-world.reduceMotion = save.data.settings.reduceFlash;
-ui.setVoiceLabel(speech.voiceOn);
+applySettings();
+
+// Every setting of the save, put into effect with its label: at boot, after a switch in the
+// pause menu and after a save code. Cold; nothing of it is read per frame but world.reduceMotion.
+function applySettings(): void {
+  const s = save.data.settings;
+  audio.setMuted(s.mute);
+  music.setOn(s.music);
+  // The browser's own voice does not pass through the game's mixer: no sound means no voice.
+  speech.voiceOn = s.voice && !s.mute;
+  if (s.mute) speech.hush();
+  const calm = reduceFlashOn(s, systemCalm);
+  world.setReduceMotion(calm);
+  ui.setVoiceLabel(s.voice);
+  ui.setSoundLabel(!s.mute);
+  ui.setMusicLabel(s.music);
+  ui.setCalmLabel(calm);
+}
 
 // Batch 54: event marks for the long-frame log (codes read in tests/e2e/perf.spec.ts):
 // 1 a sentinel spawned, 2 Mu changed move, 3 a mite came, 4 a sound played, 5 a speech line
@@ -1208,6 +1244,7 @@ function layoutCaptions(): void {
   st.setProperty('--cap-bottom', Math.round(window.innerHeight - r.bottom - view.captionStripPx + Math.max(0, (zone - box) / 2)) + 'px');
   st.setProperty('--cap-top', Math.round(r.top + Math.max(0, (bar - box) / 2)) + 'px');
   st.setProperty('--cap-h', box + 'px');
+  st.setProperty('--notice-top', Math.round(r.top + C.noticeY * (r.height / CONFIG.view.height)) + 'px');
 }
 
 // Batch 134 (CONFIG.intro): the V logo, then the splash under a see-through "Tap to begin"
@@ -1376,6 +1413,8 @@ const game = {
     hairTier: view.hairTier,
     saveAvailable: save.available,
     voice: speech.voiceOn,
+    masterGain: audio.master === null ? -1 : audio.master.gain.value,
+    reduceMotion: world.reduceMotion,
     clipsDecoded: voice.decoded,
     clipsPlayed: voice.clipsPlayed,
     clipsFetched: voice.fetched,

@@ -24,7 +24,7 @@ canvas.game { position: absolute; image-rendering: auto; }
 .bstrack { flex: 1; position: relative; display: block; border-radius: 3px; overflow: hidden; }
 .bsbar { position: absolute; left: 0; top: 0; bottom: 0; display: block; border-radius: 3px; }
 .bsmm { flex: none; width: 52px; text-align: right; font-variant-numeric: tabular-nums; }
-.notice { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.7); padding: 6px 12px; border-radius: 6px; font-size: 14px; z-index: 15; max-width: 90vw; }
+.notice { position: absolute; top: var(--notice-top, 10px); left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.7); padding: 6px 12px; border-radius: 6px; font-size: 14px; z-index: 15; max-width: 90vw; }
 .caption { position: absolute; left: var(--cap-x, 50%); transform: translateX(-50%); width: max-content; max-width: var(--cap-w, 80vw); max-height: var(--cap-h, none); overflow: hidden; text-align: center; padding: 2px 8px; box-sizing: border-box; line-height: 1.2; border-radius: 4px; font-size: var(--cap-font, 18px); z-index: 12; pointer-events: none; }
 .caption.mu { top: var(--cap-top, 12%); color: #ffd0cc; font-family: ui-monospace, monospace; background: none; text-shadow: 0 1px 3px rgba(0,0,0,0.9); }
 .caption.narrator { bottom: var(--cap-bottom, 1.6%); font-style: italic; color: #f4ecdf; background: none; font-family: "Liberation Serif", Georgia, serif; text-shadow: 0 1px 3px rgba(0,0,0,0.9); }
@@ -39,6 +39,10 @@ canvas.game { position: absolute; image-rendering: auto; }
 .pgoalh { font-weight: 600; font-size: 14px; }
 .pgoalr.done { opacity: 0.5; }
 .pbtn { min-width: 220px; min-height: 44px; font-size: 16px; background: #3a3029; color: #efe6d8; border: 1px solid #6a5848; border-radius: 6px; }
+/* Too tall for the screen, the menu scrolls; nothing in it is squashed (the code box was). */
+.pause > * { flex-shrink: 0; }
+.ptoggles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(560px, 92%); }
+.ptoggles .pbtn { min-width: 0; }
 .code { width: min(520px, 80vw); height: 64px; font: 11px ui-monospace, monospace; background: #1a1512; color: #efe6d8; border: 1px solid #6a5848; }
 .pbtn:focus-visible, .tbtn:focus-visible, .code:focus-visible { outline: 3px solid #ffd27a; outline-offset: 2px; }
 .bestiary:focus { outline: none; }

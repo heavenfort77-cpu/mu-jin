@@ -236,7 +236,7 @@ export class Prism {
 
   // Box prototype. The pose: the Sweep tilts its top toward him; the Split rises on its base;
   // the last flashS of a tell glints (decision 137). Cracks grow as it is hit.
-  draw(ctx: CanvasRenderingContext2D, room: RoomDef, art: FeltArt | null = null): number {
+  draw(ctx: CanvasRenderingContext2D, room: RoomDef, art: FeltArt | null = null, calm = false): number {
     if (room.prismX === undefined || room.prismX < 0) return 0;
     const felt = art !== null && art.crit !== null;
     if (this.done) {
@@ -276,7 +276,7 @@ export class Prism {
       calls++;
     }
     // The light (the attack itself): a beam from its apex to the hot spot, or the split beams.
-    ctx.globalAlpha = C.lightAlpha;
+    ctx.globalAlpha = calm ? CONFIG.calm.prismLightAlpha : C.lightAlpha;
     // Batch 110: soft light (spot, beam, columns) in the same rects.
     if (felt && CONFIG.felt.kit.fxOn && art.kit !== null) {
       if (this.state === PMove.Sweep) {

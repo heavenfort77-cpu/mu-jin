@@ -3173,6 +3173,23 @@ export const CONFIG = {
     colSmear: 'rgba(255,248,236,1)',
   },
 
+  // Playtest 2026-12-26: what "Less flashing and shaking" tones down (world.reduceMotion).
+  // Screen shake, the ending's thuds, the 30 Hz spark frames and the hurt tint are switched
+  // off; the values here replace the bright or blinking parts. Tells keep their pose and light.
+  calm: {
+    // The swing's pale crescent and the hit burst: share of their normal strength.
+    smearK: 0.45,
+    burstK: 0.45,
+    // The Prism's light (75% normally): still plain to see where it burns.
+    prismLightAlpha: 0.45,
+    // The Lens's focus beam strip (solid normally).
+    beamAlpha: 0.45,
+    // The dustball while it cannot be hurt: steady see-through, not blinking.
+    iframeAlpha: 0.55,
+    // The vent's red grille in its tell: steady, then full once it pulls.
+    ventTellAlpha: 0.75,
+  },
+
   // Batch 9b: the Lens, the Lens Archer's weapon (GDD 6, decisions 8, 11, 20). The attack
   // and the shot numbers are proposals; pips and sunbeams follow GDD 6 and 8.
   lens: {
@@ -3436,6 +3453,9 @@ export const CONFIG = {
     // Padding inside the caption box and the margin between it and the bar's edges, CSS px.
     padPx: 2,
     marginPx: 3,
+    // Top of the notice line ("Saved", "Saving is off"), px in the 540 px high view: under the
+    // room stamp, the goal line and a boss's name (playtest 2026-12-26: it covered the stamp).
+    noticeY: 72,
   },
 
   // Batch 134 (owner 2026-12-14 21:40 "add in a logo at the start of a stylish V in tune
@@ -3570,6 +3590,9 @@ export const STRINGS = {
   'pause.copyCode': 'Copy save code',
   'pause.loadCode': 'Load save code',
   'pause.voice': 'Voice',
+  'pause.sound': 'Sound',
+  'pause.music': 'Music',
+  'pause.calm': 'Less flashing and shaking',
   'pause.on': 'on',
   'pause.off': 'off',
   'error.title': 'Something broke. The game keeps running; reload if it stays stuck.',

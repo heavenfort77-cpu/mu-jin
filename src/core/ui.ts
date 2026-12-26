@@ -8,6 +8,10 @@ import { Speaker, type CaptionSink, type SpeakerId } from './speech';
 export interface PauseActions {
   resume(): void;
   toggleVoice(): boolean;
+  // Playtest 2026-12-26: each returns its setting's new state.
+  toggleSound(): boolean;
+  toggleMusic(): boolean;
+  toggleCalm(): boolean;
   code(): string;
   loadCode(code: string): boolean;
   // Batch 141: the title's "New game" was confirmed (second tap).
@@ -54,6 +58,9 @@ export class Ui implements CaptionSink {
   private readonly capMu: HTMLElement;
   private readonly capNar: HTMLElement;
   private readonly voiceBtn: HTMLElement;
+  private readonly soundBtn: HTMLElement;
+  private readonly musicBtn: HTMLElement;
+  private readonly calmBtn: HTMLElement;
   private readonly codeBox: HTMLTextAreaElement;
   private readonly pauseMsg: HTMLElement;
   private noticeUntil = 0;
@@ -125,8 +132,16 @@ export class Ui implements CaptionSink {
       setText(best, str('best.button'));
       best.addEventListener('click', () => actions.openBestiary());
     }
-    this.voiceBtn = make('button', 'pbtn', this.pause);
+    // Playtest 2026-12-26: the settings switches, two to a row.
+    const toggles = make('div', 'ptoggles', this.pause);
+    this.voiceBtn = make('button', 'pbtn', toggles);
     this.voiceBtn.addEventListener('click', () => this.setVoiceLabel(actions.toggleVoice()));
+    this.soundBtn = make('button', 'pbtn', toggles);
+    this.soundBtn.addEventListener('click', () => this.setSoundLabel(actions.toggleSound()));
+    this.musicBtn = make('button', 'pbtn', toggles);
+    this.musicBtn.addEventListener('click', () => this.setMusicLabel(actions.toggleMusic()));
+    this.calmBtn = make('button', 'pbtn', toggles);
+    this.calmBtn.addEventListener('click', () => this.setCalmLabel(actions.toggleCalm()));
     this.codeBox = make('textarea', 'code', this.pause) as HTMLTextAreaElement;
     this.codeBox.spellcheck = false;
     const copy = make('button', 'pbtn', this.pause);
@@ -152,6 +167,18 @@ export class Ui implements CaptionSink {
 
   setVoiceLabel(on: boolean): void {
     setText(this.voiceBtn, str('pause.voice') + ': ' + str(on ? 'pause.on' : 'pause.off'));
+  }
+
+  setSoundLabel(on: boolean): void {
+    setText(this.soundBtn, str('pause.sound') + ': ' + str(on ? 'pause.on' : 'pause.off'));
+  }
+
+  setMusicLabel(on: boolean): void {
+    setText(this.musicBtn, str('pause.music') + ': ' + str(on ? 'pause.on' : 'pause.off'));
+  }
+
+  setCalmLabel(on: boolean): void {
+    setText(this.calmBtn, str('pause.calm') + ': ' + str(on ? 'pause.on' : 'pause.off'));
   }
 
   showCard(text: string | null, tappable: boolean): void {

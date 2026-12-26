@@ -31,6 +31,10 @@ export class Music {
   evictions = 0;
   duckWrites = 0;
   playing = '';
+  // The Music setting. Off: nothing plays, loads or decodes, but the wanted cue and the duck
+  // are still followed, so switching on again picks up where the game is.
+  private on = true;
+  private roomKeys: readonly string[] = [];
   private wanted = '';
   private ducked = false;
   private bus: GainNode | null = null;
@@ -62,6 +66,20 @@ export class Music {
     return this.buffers.has(key);
   }
 
+  // The Music setting, at once (a player's tap: cold).
+  setOn(on: boolean): void {
+    if (on === this.on) return;
+    this.on = on;
+    if (!on) {
+      for (const s of this.slots) this.release(s, CONFIG.music.clearS);
+      this.playing = '';
+      return;
+    }
+    this.preload(CONFIG.music.bootCues);
+    this.preload(this.roomKeys);
+    this.switchTo(this.wanted);
+  }
+
   // After the audio unlock. Builds the bus and the two slots once.
   prepare(): void {
     const ctx = this.audio.ctx;
@@ -84,6 +102,10 @@ export class Music {
   // Starts decoding these cues (a room's cues, on entry). Evicts the oldest decoded cues
   // that are not playing or wanted when over the cap.
   preload(keys: readonly string[]): void {
+    if (!this.on) {
+      this.roomKeys = keys;
+      return;
+    }
     const ctx = this.audio.ctx;
     if (ctx === null || this.bus === null) return;
     for (const k of keys) {
@@ -124,7 +146,7 @@ export class Music {
   sting(): void {
     const ctx = this.audio.ctx;
     const buf = this.buffers.get(CONFIG.music.stingCue);
-    if (ctx === null || this.stingGain === null || buf === undefined) return;
+    if (!this.on || ctx === null || this.stingGain === null || buf === undefined) return;
     try {
       const s = ctx.createBufferSource();
       s.buffer = buf;
@@ -183,7 +205,7 @@ export class Music {
 
   private switchTo(key: string): void {
     const ctx = this.audio.ctx;
-    if (ctx === null || this.bus === null || key === this.playing) return;
+    if (!this.on || ctx === null || this.bus === null || key === this.playing) return;
     const M = CONFIG.music;
     const now = ctx.currentTime;
     const old = this.slots[this.main]!;

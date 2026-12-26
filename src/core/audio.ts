@@ -8,6 +8,8 @@ export class Audio {
   master: GainNode | null = null;
   voiceBus: GainNode | null = null;
   sfxBus: GainNode | null = null;
+  // The Sound setting; kept here so it also holds when the context is made after it.
+  private muted = false;
 
   // Call from the tap gesture. Safe to call again.
   unlock(): void {
@@ -20,7 +22,7 @@ export class Audio {
         if (Ctor === undefined) return;
         this.ctx = new Ctor();
         this.master = this.ctx.createGain();
-        this.master.gain.value = CONFIG.audio.masterGain;
+        this.master.gain.value = this.muted ? 0 : CONFIG.audio.masterGain;
         this.master.connect(this.ctx.destination);
         this.voiceBus = this.ctx.createGain();
         this.voiceBus.gain.value = CONFIG.audio.voiceGain;
@@ -36,6 +38,7 @@ export class Audio {
   }
 
   setMuted(m: boolean): void {
+    this.muted = m;
     if (this.master !== null && this.ctx !== null) this.master.gain.setValueAtTime(m ? 0 : CONFIG.audio.masterGain, this.ctx.currentTime);
   }
 

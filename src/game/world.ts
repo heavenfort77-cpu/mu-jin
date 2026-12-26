@@ -58,6 +58,7 @@ const E = CONFIG.elite;
 const MA = CONFIG.matriarch;
 const L = CONFIG.lens;
 const J = CONFIG.juice;
+const CALM = CONFIG.calm;
 const HZ = CONFIG.loop.stepHz;
 // Weapons in the swap cycle (Needle, Lens, Thimble Shield, Safety Pin).
 const WEAPONS = 5;
@@ -692,6 +693,15 @@ export class World {
     o.x = x;
     o.y = y;
     o.life = this.burstSteps;
+  }
+
+  // "Less flashing and shaking" (CONFIG.calm), at once: a shake under way ends too.
+  setReduceMotion(on: boolean): void {
+    this.reduceMotion = on;
+    if (!on) return;
+    this.shakeAmp = 0;
+    this.shakeX = 0;
+    this.shakeY = 0;
   }
 
   private impact(stop: number, shake: number): void {
@@ -1780,7 +1790,7 @@ export class World {
       const won = this.winSteps >= 0;
       e.setStats((won ? this.winSteps : this.playSteps) / HZ, won ? this.winDeaths : this.deathsTotal, !(won ? this.winOther : this.usedOther), this.gains[Gain.Skip] === 1);
     }
-    const k = e.shake();
+    const k = this.reduceMotion ? 0 : e.shake();
     this.shakeX = k > 0 ? (this.playSteps & 1 ? k : -k) : this.shakeX;
     if (e.locksPlayer()) {
       this.player.vx = 0;
@@ -2354,14 +2364,14 @@ export class World {
     calls += this.drawRoom(ctx, felt);
     calls += drawFeatures(ctx, room, this.bobT, this.gains[Gain.CableA] === 1, this.arena.cableCut, this.nearDoor, room.cordGain !== undefined && this.gains[room.cordGain] === 1, this.cordsDoorOpen(), this.art);
     if (W.liftAirOn) calls += this.drawLiftAir(ctx);
-    calls += this.traps.draw(ctx, room, this.art);
+    calls += this.traps.draw(ctx, room, this.art, this.reduceMotion);
     calls += this.arena.draw(ctx, room, this.art);
     calls += this.den.draw(ctx, room, this.art);
     calls += this.warden.draw(ctx, room, this.art);
-    calls += this.prism.draw(ctx, room, this.art);
+    calls += this.prism.draw(ctx, room, this.art, this.reduceMotion);
     calls += this.drawItems(ctx);
     calls += this.drawCaches(ctx);
-    calls += this.mu.draw(ctx, room, alpha, this.art);
+    calls += this.mu.draw(ctx, room, alpha, this.art, this.reduceMotion);
     calls += this.ending.draw(ctx, room, this.art);
     // Batch 151: while a shout is up, only its big word shows over him.
     calls += this.shoutT > 0 ? this.drawShout(ctx) : this.drawGlyphs(ctx, touch);
@@ -2818,12 +2828,12 @@ export class World {
       const ry = o.r * p[P_SY]! * f[1]!;
       // Batch 70: the felt atlas (look 2 hurt, 1 tell flash, 3 dizzy, 0 rest); a roll turns it.
       if (this.art !== null && this.art.hair !== null) {
-        const v = o.flash < B.flashSteps ? 2 : p[P_FLASH]! > 0 ? 1 : s === BState.Dizzy ? 3 : 0;
+        const v = o.flash < B.flashSteps && !this.reduceMotion ? 2 : p[P_FLASH]! > 0 ? 1 : s === BState.Dizzy ? 3 : 0;
         const spin = s === BState.Roll ? x / o.r : 0;
         calls += this.art.drawHair(ctx, o.kind, v, x, o.y - ry + p[P_DY]!, rx, ry, spin);
         continue;
       }
-      ctx.fillStyle = o.flash < B.flashSteps ? W.colDustCore : p[P_FLASH]! > 0 ? look.colTellFlash : s === BState.Dizzy ? look.colDizzy : look.col;
+      ctx.fillStyle = o.flash < B.flashSteps && !this.reduceMotion ? W.colDustCore : p[P_FLASH]! > 0 ? look.colTellFlash : s === BState.Dizzy ? look.colDizzy : look.col;
       ctx.beginPath();
       ctx.ellipse(x, o.y - ry + p[P_DY]!, rx, ry, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -2959,8 +2969,10 @@ export class World {
       }
     }
     if (this.beamShowT > 0) {
+      if (this.reduceMotion) ctx.globalAlpha = CALM.beamAlpha;
       ctx.fillStyle = CONFIG.archer.colBeam;
       ctx.fillRect(this.beamX, this.beamY, CONFIG.archer.beamPx, CONFIG.archer.beamH);
+      ctx.globalAlpha = 1;
       calls++;
     }
     if (!p.barrierUp) return calls;
@@ -3375,7 +3387,7 @@ export class World {
     ctx.fillStyle = J.colSmear;
     for (let l = 0; l < layers; l++) {
       const grow = 1 + l * J.smearLayerGrow;
-      ctx.globalAlpha = J.smearAlpha * fade * (l === 0 ? 1 : J.smearLayerAlpha);
+      ctx.globalAlpha = J.smearAlpha * (this.reduceMotion ? CALM.smearK : 1) * fade * (l === 0 ? 1 : J.smearLayerAlpha);
       ctx.beginPath();
       this.crescent(ctx, x, y, b, grow, bend);
       ctx.fill();
@@ -3417,11 +3429,12 @@ export class World {
     const a = this.bursts.active;
     // Batch 88: a felt puff behind the lines, growing and fading with the burst.
     let puffs = 0;
+    const strength = this.reduceMotion ? CALM.burstK : 1;
     if (this.art !== null && this.art.bits !== null) {
       for (let i = 0; i < this.bursts.count; i++) {
         const o = a[i]!;
         const k = 1 - o.life / this.burstSteps;
-        ctx.globalAlpha = 1 - k;
+        ctx.globalAlpha = (1 - k) * strength;
         puffs += this.art.drawBit(ctx, BitCell.Puff, o.x, o.y, 0.6 + k * 0.8);
       }
       ctx.globalAlpha = 1;
@@ -3442,7 +3455,9 @@ export class World {
         ctx.lineTo(o.x + c * r1, o.y + s * r1);
       }
     }
+    ctx.globalAlpha = strength;
     ctx.stroke();
+    ctx.globalAlpha = 1;
     return 1 + puffs;
   }
 
@@ -3544,13 +3559,15 @@ export class World {
   private drawPlayer(ctx: CanvasRenderingContext2D, alpha: number): number {
     const p = this.player;
     if (p.state === PState.Dead && p.stateT > 6) return 0;
-    if (p.iframes > 0 && ((p.iframes / 4) | 0) % 2 === 0) return 0;
+    if (p.iframes > 0 && !this.reduceMotion && ((p.iframes / 4) | 0) % 2 === 0) return 0;
     let calls = 0;
     const x = p.px + (p.x - p.px) * alpha;
     const y = p.py + (p.y - p.py) * alpha - p.bodyH / 2;
     if (this.art !== null && this.art.dust !== null) {
       const k = this.fluffShape();
+      if (p.iframes > 0 && this.reduceMotion) ctx.globalAlpha = CALM.iframeAlpha;
       calls += this.art.drawDust(ctx, x, y + k[2]!, p.wisps, k[0]!, k[1]!);
+      ctx.globalAlpha = 1;
     } else {
       calls += this.drawFluff(ctx, x, y);
       ctx.fillStyle = W.colDustCore;

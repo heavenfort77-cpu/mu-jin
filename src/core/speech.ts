@@ -201,6 +201,13 @@ export class SpeechQueue {
     if (this.current !== -1 && this.backend.resume !== undefined) this.backend.resume();
   }
 
+  // Sound switched off mid-line: the voice stops, the caption stays for its reading time.
+  hush(): void {
+    if (this.current === -1 || this.currentKey === null) return;
+    this.backend.cancel();
+    this.endAt = Math.min(this.endAt, this.startAt + captionSeconds(STRINGS[this.currentKey]));
+  }
+
   stopAll(): void {
     if (this.current !== -1) this.finish(true);
     this.mu.clear();

@@ -154,7 +154,7 @@ export class Traps {
   // an arc while it snaps).
   // Batch 100: with the kit atlas baked (CONFIG.felt.kit.trapOn) the pieces at rest are felt;
   // the tell offsets and the attack arcs are unchanged.
-  draw(ctx: CanvasRenderingContext2D, room: RoomDef, art: FeltArt | null = null): number {
+  draw(ctx: CanvasRenderingContext2D, room: RoomDef, art: FeltArt | null = null, calm = false): number {
     const tr = room.traps;
     const fy = room.floorY;
     const felt = art !== null && art.kit !== null && CONFIG.felt.kit.trapOn;
@@ -178,14 +178,15 @@ export class Traps {
         }
         if (s === TrapState.Active && felt && CONFIG.felt.kit.fxOn) {
           // Batch 110: the glowing bolts (the old arcs, alternating by step).
-          calls += art!.drawKitBox(ctx, (t & 1) === 0 ? Kit.SparkA : Kit.SparkB, x - 18, fy - 6 - TR.sparkReachUpPx - 2, 36, TR.sparkReachUpPx + 4);
+          calls += art!.drawKitBox(ctx, calm || (t & 1) === 0 ? Kit.SparkA : Kit.SparkB, x - 18, fy - 6 - TR.sparkReachUpPx - 2, 36, TR.sparkReachUpPx + 4);
         } else if (s === TrapState.Active) {
           ctx.strokeStyle = TR.colSpark;
           ctx.lineWidth = 2;
+          const tk = calm ? 0 : t;
           for (let b = -1; b <= 1; b++) {
             ctx.beginPath();
             ctx.moveTo(x + b * 8, fy - 6);
-            for (let k = 1; k <= 4; k++) ctx.lineTo(x + b * 8 + ((k + t + b) & 1 ? 7 : -7), fy - 6 - (k * TR.sparkReachUpPx) / 4);
+            for (let k = 1; k <= 4; k++) ctx.lineTo(x + b * 8 + ((k + tk + b) & 1 ? 7 : -7), fy - 6 - (k * TR.sparkReachUpPx) / 4);
             ctx.stroke();
           }
           calls += 3;
@@ -210,7 +211,7 @@ export class Traps {
         // rises (rising pale air means lift everywhere in the game).
         const kitFx = felt && CONFIG.felt.kit.fxOn;
         if (s !== TrapState.Rest) {
-          ctx.globalAlpha = s === TrapState.Tell ? 0.55 + 0.45 * ((t >> 2) & 1) : 1;
+          ctx.globalAlpha = s !== TrapState.Tell ? 1 : calm ? CONFIG.calm.ventTellAlpha : 0.55 + 0.45 * ((t >> 2) & 1);
           if (kitFx) calls += art!.drawKitBox(ctx, Kit.VentWarn, x - TR.ventHalfW, fy - TR.ventH, TR.ventHalfW * 2, TR.ventH);
           else {
             ctx.fillStyle = TR.colVentWarn;

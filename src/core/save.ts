@@ -8,6 +8,14 @@ export interface Settings {
   voice: boolean;
   mute: boolean;
   reduceFlash: boolean;
+  // Playtest 2026-12-26: the music alone (mute covers all sound), and whether the player ever
+  // set reduceFlash; until then the browser's prefers-reduced-motion decides (reduceFlashOn).
+  music: boolean;
+  flashChosen: boolean;
+}
+
+export function reduceFlashOn(s: Settings, systemPrefers: boolean): boolean {
+  return s.flashChosen ? s.reduceFlash : systemPrefers;
 }
 
 export interface SaveData {
@@ -32,7 +40,7 @@ export type Upgrade = (d: Record<string, unknown>) => Record<string, unknown>;
 export const UPGRADES: Record<number, Upgrade> = {};
 
 export function freshSave(): SaveData {
-  return { v: CONFIG.save.version, bench: null, flags: {}, settings: { voice: true, mute: false, reduceFlash: false } };
+  return { v: CONFIG.save.version, bench: null, flags: {}, settings: { voice: true, mute: false, reduceFlash: false, music: true, flashChosen: false } };
 }
 
 // FNV-1a 32-bit, as 8 hex chars.
@@ -83,6 +91,9 @@ export function normalise(raw: unknown, upgrades: Record<number, Upgrade> = UPGR
       voice: typeof s?.voice === 'boolean' ? s.voice : base.settings.voice,
       mute: typeof s?.mute === 'boolean' ? s.mute : base.settings.mute,
       reduceFlash: typeof s?.reduceFlash === 'boolean' ? s.reduceFlash : base.settings.reduceFlash,
+      music: typeof s?.music === 'boolean' ? s.music : base.settings.music,
+      // Saves from before the switch hold reduceFlash false that nobody chose; true is a choice.
+      flashChosen: typeof s?.flashChosen === 'boolean' ? s.flashChosen : s?.reduceFlash === true,
     },
   };
 }
@@ -184,6 +195,11 @@ export class SaveStore {
   loadCode(code: string): boolean {
     const d = decodeCode(code);
     if (d === null) return false;
+    // A code whose player never set "Less flashing" does not undo the choice made here.
+    if (!d.settings.flashChosen) {
+      d.settings.flashChosen = this.data.settings.flashChosen;
+      d.settings.reduceFlash = this.data.settings.reduceFlash;
+    }
     this.data = d;
     this.write();
     return true;
