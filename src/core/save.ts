@@ -126,6 +126,23 @@ export function defaultStorage(): StorageLike | null {
   }
 }
 
+// A code handed to the page's next load through window.name. Any name the tab or frame had is
+// kept behind it and put back by takeHandover.
+export function putHandover(w: { name: string }, code: string): void {
+  w.name = CONFIG.save.handoverPrefix + code + '|' + w.name;
+}
+
+// The handed-over code, once ('' when there is none).
+export function takeHandover(w: { name: string }): string {
+  const p = CONFIG.save.handoverPrefix;
+  if (!w.name.startsWith(p)) return '';
+  const end = w.name.indexOf('|', p.length);
+  if (end < 0) return '';
+  const code = w.name.slice(p.length, end);
+  w.name = w.name.slice(end + 1);
+  return code;
+}
+
 export class SaveStore {
   data: SaveData = freshSave();
   // False when the boot probe failed: the game shows the save.failed notice (decision 78).

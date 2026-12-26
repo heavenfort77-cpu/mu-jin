@@ -22,7 +22,7 @@ import { humFor, setCueSink, Sfx, silentSfx } from './core/sfx';
 import { A, Input } from './core/input';
 import { FixedLoop } from './core/loop';
 import { PerfMeter, perfRequested } from './core/perf';
-import { SaveStore, defaultStorage, reduceFlashOn } from './core/save';
+import { SaveStore, decodeCode, defaultStorage, putHandover, takeHandover, reduceFlashOn } from './core/save';
 import { Speaker, SpeechQueue, type SpeakerId } from './core/speech';
 import { Ui, type BestiaryEntry } from './core/ui';
 import { BESTIARY_ORDER, cardText, drawSpecimen, dustLengthPx, lengthPx, metCount, metFromBits, metFromFlags, mmText, trackPx } from './game/bestiary';
@@ -105,6 +105,10 @@ const sceneParam = params.get('scene');
 let mode: 'game' | 'arena' = sceneParam === 'reference' || sceneParam === 'stress' || sceneParam === 'arena' ? 'arena' : 'game';
 let menuOpen = false;
 let hidden = document.hidden;
+// True from a save code's load until the page reloads: nothing runs any more.
+let leaving = false;
+// True when this page started from a handed-over save code, until play says so.
+let codeLoaded = false;
 let gameTime = 0;
 let rafTicks = 0;
 let calibFrames = 0;
@@ -148,11 +152,26 @@ const ui = new Ui(root, {
     save.write();
     return s.reduceFlash;
   },
-  code: () => save.code(),
+  code: () => {
+    // The present run: waiting soft changes are in save.data already; play time and deaths
+    // are only put there by a world save.
+    if (inWorld) saveWorld();
+    return save.code();
+  },
+  checkCode: (c) => decodeCode(c) !== null,
+  // A loaded code starts from a fresh page, so nothing of the old run can be left in the
+  // world, speech, music or menus: Continue then runs as after any reload. The code goes over
+  // in window.name as well as in storage, because storage may be blocked. This page's run is
+  // stopped first (leaving), so it cannot write its stats into the loaded save.
   loadCode: (c) => {
-    const ok = save.loadCode(c);
-    if (ok) applySettings();
-    return ok;
+    if (!save.loadCode(c)) return;
+    leaving = true;
+    speech.stopAll();
+    ui.showPause(false);
+    ui.showCard(str('boot.loading'), false);
+    syncPause();
+    putHandover(window, save.code());
+    location.reload();
   },
   newGame: () => {
     save.clear();
@@ -286,6 +305,8 @@ layoutControls();
 layoutCaptions();
 
 if (!save.boot() && !sandboxWarden && !sandboxCompress && !sandboxRogue && !sandboxMu3 && !sandboxMu4 && !sandboxDash && !sandboxMage && !sandboxFlea && !sandboxRoach) ui.showNotice(str('save.failed'), 0, 8);
+// The code that the page before this one loaded (see the loadCode action above).
+codeLoaded = save.loadCode(takeHandover(window));
 applySettings();
 
 // Every setting of the save, put into effect with its label: at boot, after a switch in the
@@ -377,7 +398,7 @@ perf.onLongFrame = (ms, codes, times, now) => {
 };
 
 function blocked(): boolean {
-  return menuOpen || hidden || rotateBlock;
+  return menuOpen || hidden || rotateBlock || leaving;
 }
 
 function syncPause(): void {
@@ -532,6 +553,9 @@ function startPlay(): void {
     coldOpen.reset();
     inWorld = false;
   }
+  // With storage blocked the "Saving is off" notice from boot is the one to keep.
+  if (codeLoaded && save.available) ui.showNotice(str('save.codeLoaded'), gameTime, CONFIG.world.savedNoticeS);
+  codeLoaded = false;
   perf.resetSoak();
   checkOrientation();
 }
@@ -1298,6 +1322,8 @@ function openBestiary(): void {
 if (CONFIG.intro.on && mode === 'game') {
   ui.showCard(null, false);
   intro = new Intro(root, tapCard);
+  // The player has seen the logo in this sitting: straight to "Tap to continue".
+  if (codeLoaded) intro.skip();
 } else {
   tapCard();
 }

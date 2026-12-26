@@ -13,7 +13,10 @@ export interface PauseActions {
   toggleMusic(): boolean;
   toggleCalm(): boolean;
   code(): string;
-  loadCode(code: string): boolean;
+  // True if the code can be loaded; changes nothing.
+  checkCode(code: string): boolean;
+  // Replaces the run with a code that checkCode passed (the second press).
+  loadCode(code: string): void;
   // Batch 141: the title's "New game" was confirmed (second tap).
   newGame(): void;
   // Batch 142: the title's "Bestiary" button was tapped.
@@ -63,6 +66,9 @@ export class Ui implements CaptionSink {
   private readonly calmBtn: HTMLElement;
   private readonly codeBox: HTMLTextAreaElement;
   private readonly pauseMsg: HTMLElement;
+  private readonly loadBtn: HTMLElement;
+  // The code that the next press of Load loads ('' = the next press only asks).
+  private loadSure = '';
   private noticeUntil = 0;
   errorShown = false;
 
@@ -147,22 +153,50 @@ export class Ui implements CaptionSink {
     const copy = make('button', 'pbtn', this.pause);
     setText(copy, str('pause.copyCode'));
     copy.addEventListener('click', () => {
+      this.disarmLoad();
       const c = actions.code();
       this.codeBox.value = c;
       this.codeBox.select();
-      try {
-        void navigator.clipboard?.writeText(c).catch(() => undefined);
-      } catch {
-        // Clipboard blocked: the code stays selected in the box for manual copy.
-      }
-      setText(this.pauseMsg, str('save.copied'));
+      // Says "copied" only once the browser has done it; if it refuses, the code stays selected
+      // in the box for a manual copy. A late answer never covers a newer message.
+      setText(this.pauseMsg, '');
+      const tell = (key: 'save.copied' | 'save.copyManual'): void => {
+        if (this.pauseMsg.textContent === '' && this.codeBox.value === c) setText(this.pauseMsg, str(key));
+      };
+      const clip = navigator.clipboard as Clipboard | undefined;
+      if (clip === undefined) tell('save.copyManual');
+      else clip.writeText(c).then(() => tell('save.copied'), () => tell('save.copyManual'));
     });
-    const load = make('button', 'pbtn', this.pause);
-    setText(load, str('pause.loadCode'));
-    load.addEventListener('click', () => {
-      setText(this.pauseMsg, str(actions.loadCode(this.codeBox.value) ? 'save.codeLoaded' : 'save.codeBad'));
+    this.loadBtn = make('button', 'pbtn', this.pause);
+    setText(this.loadBtn, str('pause.loadCode'));
+    // Loading replaces the run, so the first press asks and the second loads, as New game does.
+    this.loadBtn.addEventListener('click', () => {
+      const c = this.codeBox.value;
+      const sure = this.loadSure !== '' && this.loadSure === c;
+      this.disarmLoad();
+      if (!actions.checkCode(c)) {
+        setText(this.pauseMsg, str('save.codeBad'));
+        return;
+      }
+      if (sure) {
+        actions.loadCode(c);
+        return;
+      }
+      this.loadSure = c;
+      setText(this.loadBtn, str('pause.loadCodeSure'));
+      setText(this.pauseMsg, str('save.codeSure'));
+    });
+    this.codeBox.addEventListener('input', () => {
+      if (this.loadSure === '') return;
+      this.disarmLoad();
+      setText(this.pauseMsg, '');
     });
     this.pauseMsg = make('div', 'pmsg', this.pause);
+  }
+
+  private disarmLoad(): void {
+    this.loadSure = '';
+    setText(this.loadBtn, str('pause.loadCode'));
   }
 
   setVoiceLabel(on: boolean): void {
@@ -290,7 +324,10 @@ export class Ui implements CaptionSink {
 
   showPause(on: boolean): void {
     setFlag(this.pause, 'hidden', !on);
-    if (on) setText(this.pauseMsg, '');
+    if (on) {
+      setText(this.pauseMsg, '');
+      this.disarmLoad();
+    }
     // Opened by key: the first button (Resume) has the focus. Closed: the game has the keys.
     if (!on) this.dropFocus();
     else if (this.lastInput === 'key') this.pause.querySelector('button')?.focus();

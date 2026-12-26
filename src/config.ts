@@ -171,6 +171,9 @@ export const CONFIG = {
     version: 1,
     // Prefix on save codes so a pasted code is recognisable.
     codePrefix: 'MUJIN1:',
+    // Marks a save code left in window.name for the page's next load (loading a code reloads
+    // the page; window.name outlives that even where storage is blocked).
+    handoverPrefix: 'mujin.load|',
   },
 
   speech: {
@@ -3583,12 +3586,15 @@ export const STRINGS = {
   'save.codeBad': 'That save code does not work.',
   'save.codeLoaded': 'Save code loaded.',
   'save.copied': 'Save code copied.',
+  'save.copyManual': 'The browser did not allow the copy. The code is selected: copy it from the box.',
+  'save.codeSure': 'This replaces your present run.',
   'pause.title': 'Paused',
   'pause.button': 'Pause',
   'pause.buttonMark': 'II',
   'pause.resume': 'Resume',
   'pause.copyCode': 'Copy save code',
   'pause.loadCode': 'Load save code',
+  'pause.loadCodeSure': 'Press again to load it',
   'pause.voice': 'Voice',
   'pause.sound': 'Sound',
   'pause.music': 'Music',
