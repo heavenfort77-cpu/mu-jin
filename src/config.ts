@@ -3493,7 +3493,7 @@ export const CONFIG = {
     bossBarYTouch: 49,
     bossNameCharPxTouch: 11,
     bossNameGapPxTouch: 6,
-    hintCharPx: 9,
+    hintCharPx: 10,
     colFade: '#000000',
   },
 
@@ -4298,7 +4298,7 @@ export const STRINGS = {
   'card.dashTouch': 'Draft Dash · Jump again in the air',
   'card.needle': 'Needle',
   // First-use glyph for the heavy attack (batch 10).
-  'glyph.heavy': 'Hold J or left mouse',
+  'glyph.heavy': 'Hold J or left click',
   'glyph.heavyTouch': 'Hold Slash',
   // First-use glyph for the Lens's backflip shot.
   'glyph.shot': 'K or right-click',
