@@ -76,6 +76,8 @@ export function readStick(
 const HIDEABLE = [A.Slash, A.Heal] as const;
 // Batch 150: mouse button (PointerEvent.button) to action: 0 left Slash, 2 right Ability.
 const MOUSEMAP: Record<number, number> = { 0: A.Slash, 2: A.Ability };
+// The same buttons as bits of PointerEvent.buttons (the right button is 2 there, not 4).
+const MOUSEBIT: Record<number, number> = { 0: 1, 2: 2 };
 
 export class Input {
   // held[a] counts sources holding the action (key + button can overlap).
@@ -115,18 +117,16 @@ export class Input {
     window.addEventListener('keyup', (e) => this.onKey(e, false));
     // Batch 150: mouse buttons on the picture itself (menus, cards and buttons are other
     // elements, so their clicks never act in play). The right button's menu is kept away.
+    // Browsers send pointerdown only for the first button and pointerup only for the last;
+    // the presses and releases between arrive as pointermove, so all three are read alike.
     root.addEventListener('pointerdown', (e) => {
-      if (e.pointerType !== 'mouse' || !(e.target instanceof HTMLCanvasElement)) return;
-      const a = MOUSEMAP[e.button];
-      if (a === undefined) return;
-      e.preventDefault();
-      this.onMouse(a, true);
+      if (e.pointerType === 'mouse' && e.target instanceof HTMLCanvasElement && MOUSEMAP[e.button] !== undefined) e.preventDefault();
+      this.onMouseEvent(e);
     });
-    window.addEventListener('pointerup', (e) => {
-      if (e.pointerType !== 'mouse') return;
-      const a = MOUSEMAP[e.button];
-      if (a !== undefined) this.onMouse(a, false);
-    });
+    const mouse = (e: PointerEvent): void => this.onMouseEvent(e);
+    window.addEventListener('pointermove', mouse);
+    window.addEventListener('pointerup', mouse);
+    window.addEventListener('pointercancel', mouse);
     root.addEventListener('contextmenu', (e) => {
       if (e.target instanceof HTMLCanvasElement) e.preventDefault();
     });
@@ -190,6 +190,18 @@ export class Input {
     this.stickId = -1;
     this.stick.x = 0;
     if (this.stickEl !== null) setFlag(this.stickEl, 'on', false);
+  }
+
+  // e.button is the button that changed (-1 on a plain move), e.buttons those still down. A
+  // release counts wherever the pointer is; one the page never saw (let go outside the window)
+  // shows as a cleared bit on the next event. A press counts only on the picture.
+  private onMouseEvent(e: PointerEvent): void {
+    if (e.pointerType !== 'mouse') return;
+    if ((e.buttons & 1) === 0) this.onMouse(A.Slash, false);
+    if ((e.buttons & 2) === 0) this.onMouse(A.Ability, false);
+    const a = MOUSEMAP[e.button];
+    if (a === undefined || (e.buttons & MOUSEBIT[e.button]!) === 0) return;
+    if (e.target instanceof HTMLCanvasElement) this.onMouse(a, true);
   }
 
   private onMouse(a: number, down: boolean): void {
