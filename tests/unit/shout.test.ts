@@ -3,7 +3,8 @@ import { CONFIG } from '../../src/config';
 import { A, Input } from '../../src/core/input';
 import { MuMove } from '../../src/game/muFight';
 import { PState } from '../../src/game/player';
-import { R1, R3, R6, R7 } from '../../src/game/rooms';
+import { PMove } from '../../src/game/prism';
+import { R1, R3, R6, R6_ARENA_X, R7 } from '../../src/game/rooms';
 import { World } from '../../src/game/world';
 import { inMuFight, inR4, step, walkIn } from './bots';
 
@@ -121,6 +122,7 @@ function roam(name: string, hp: number, obey: boolean, lagS: number): { heard: n
   const { w, inp, lo, hi } = sets[name]!();
   const ball = name === 'elite' ? w.arena.elite : w.den.boss;
   if (name === 'warden') w.warden.members[0]!.hp = hp;
+  else if (name === 'prism') w.prism.hp = hp;
   else {
     ball!.hp = hp + 1;
     w.hairballs.hit(ball!);
@@ -164,7 +166,7 @@ function roam(name: string, hp: number, obey: boolean, lagS: number): { heard: n
     }
     if (act > 0 && move) {
       act--;
-      if (w.warden.slamOut(p.x, 14) !== 0) mx = dir;
+      if ((w.prism.fightOn ? w.prism.splitOut(p.x, 14) : w.warden.slamOut(p.x, 14)) !== 0) mx = dir;
     } else if (act > 0) {
       act--;
       held = [A.Jump];
@@ -191,6 +193,7 @@ describe('the shout all over the arena (playtest 2026-12-26)', () => {
     ['elite', [CONFIG.elite.hp - 1, 19, 11, 2]],
     ['matriarch', [CONFIG.matriarch.hp - 1, 38, 25, 12, 2]],
     ['warden', [CONFIG.warden.wardenHp, 2]],
+    ['prism', [CONFIG.prism.hp, 2]],
   ];
   for (const [name, hps] of cases) {
     for (const hp of hps) {
@@ -239,4 +242,59 @@ describe('the shout all over the arena (playtest 2026-12-26)', () => {
     expect(under).toBe(0);
     expect(far).toBeGreaterThan(0);
   });
+});
+
+// Playtest 2026-12-26 (fault "prism"): at the arena's right end the Split's "Move!" pointed into
+// the wall, and where the ends push two beams together it pointed out of one into the other.
+// He stands at every 4th px of the arena (or walks a step or two aside once it has aimed) as
+// the Split comes, and does what the arrow says a slow 0.35 s after the shout.
+describe('the Split shout at every place in the arena (playtest 2026-12-26, prism)', () => {
+  const lo = R6_ARENA_X + CONFIG.eliteArena.gateW + CONFIG.player.bodyHalfW;
+  const hi = R6.prismExitX! - CONFIG.player.bodyHalfW;
+  for (const hp of [CONFIG.prism.hp, 2]) {
+    it('at ' + hp + ' HP the arrow leads him out of the light', () => {
+      const { w, inp } = sets['prism']!();
+      const p = w.player;
+      const pr = w.prism as unknown as { hp: number; moves: number; state: number; t: number };
+      const bad: string[] = [];
+      let heard = 0;
+      let deafHit = 0;
+      w.onShout = () => { heard++; };
+      const one = (x: number, drift: number, obey: boolean): boolean => {
+        pr.hp = hp;
+        pr.moves = 2;
+        pr.state = PMove.Idle;
+        pr.t = 0;
+        p.place(x, R6.floorY);
+        p.iframes = 0;
+        const base = p.hurts;
+        const n0 = heard;
+        let wait = -1;
+        let aimed = false;
+        for (let i = 0; i < HZ * 4 && (!aimed || w.prism.state !== PMove.Idle); i++) {
+          p.wisps = 20;
+          (w as unknown as { shoutHelp: number }).shoutHelp = 100;
+          if (!aimed && w.prism.state === PMove.SplitTell) {
+            aimed = true;
+            p.place(Math.min(hi, Math.max(lo, x + drift)), R6.floorY);
+          }
+          if (heard > n0 && wait < 0) wait = Math.round(0.35 * HZ);
+          if (wait > 0) wait--;
+          step(w, inp, [], obey && wait === 0 && w.prism.splitOut(p.x, 14) !== 0 ? w.shoutDir : 0);
+        }
+        expect(aimed).toBe(true);
+        // No shout: he was clear of every beam already.
+        if (heard === n0) expect(p.hurts).toBe(base);
+        return p.hurts > base;
+      };
+      for (let x = lo; x <= hi; x += 4) {
+        for (const drift of [-6, 0, 6]) {
+          if (one(x, drift, false)) deafHit++;
+          if (one(x, drift, true)) bad.push(x + (drift < 0 ? '' : '+') + drift);
+        }
+      }
+      expect(deafHit).toBeGreaterThan(100);
+      expect(bad).toEqual([]);
+    });
+  }
 });

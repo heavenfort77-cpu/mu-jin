@@ -82,19 +82,40 @@ export class Prism {
 
   // Batch 151: the way out of the split's beams for a body at x px, half width hw: -1 or 1
   // (toward the nearer gap), 0 when no beam will touch it.
+  // Playtest 2026-12-26: beams too close together for him to stand between (the arena's ends
+  // push them together) count as one; and never out into the arena's end. Before the tell it
+  // has not aimed yet: it will aim at him.
   splitOut(x: number, hw: number): number {
     const n = this.phase2() ? C.splitBeams2 : C.splitBeams;
+    const reach = C.beamW / 2 + hw;
+    const aim = this.state === PMove.Idle ? x : this.aimX;
+    let lo = Infinity;
+    let hi = -Infinity;
     for (let i = 0; i < n; i++) {
-      const c = Math.min(this.right - C.beamW / 2, Math.max(this.left + C.beamW / 2, this.aimX + (i - (n - 1) / 2) * C.splitGapPx));
-      if (Math.abs(x - c) <= C.beamW / 2 + hw) return x === c ? (x > (this.left + this.right) / 2 ? -1 : 1) : Math.sign(x - c);
+      const c = Math.min(this.right - C.beamW / 2, Math.max(this.left + C.beamW / 2, aim + (i - (n - 1) / 2) * C.splitGapPx));
+      if (c - reach > hi) {
+        if (x <= hi) break;
+        lo = c - reach;
+      }
+      hi = c + reach;
     }
-    return 0;
+    if (x < lo || x > hi) return 0;
+    const body = CONFIG.player.bodyHalfW;
+    if (hi > this.right - body) return -1;
+    if (lo < this.left + body) return 1;
+    if (x - lo === hi - x) return x > (this.left + this.right) / 2 ? -1 : 1;
+    return x - lo < hi - x ? -1 : 1;
   }
 
-  // Batch 151: steps until the split beams light (in their tell), or -1.
+  // Batch 151: steps until the split beams light (in their tell), or -1. Playtest 2026-12-26:
+  // also in the rest before it (phase 2's faster tell alone is too short for a slow player to
+  // walk out from the arena's end).
   splitIn(): number {
-    if (!this.fightOn || this.state !== PMove.SplitTell) return -1;
-    return Math.max(0, steps(C.splitTellS / this.k()) - this.t);
+    if (!this.fightOn) return -1;
+    const tell = steps(C.splitTellS / this.k());
+    if (this.state === PMove.Idle && (this.moves + 1) % 3 === 0) return Math.max(0, steps(C.restS / this.k()) - this.t) + tell;
+    if (this.state !== PMove.SplitTell) return -1;
+    return Math.max(0, tell - this.t);
   }
 
   private k(): number {
