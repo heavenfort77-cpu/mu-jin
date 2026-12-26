@@ -1443,7 +1443,9 @@ export const CONFIG = {
     // Heat bar (screen space).
     barW: 320,
     barH: 10,
-    barY: 22,
+    // Playtest 2026-12-26: y was 22, under Mu's own caption in the letterbox bar; now where the
+    // other bosses' bar is (CONFIG.world.bossBarY), wholly under the letterbox bar.
+    barY: 44,
     colHeat: '#ff6a3a',
     colHeatBack: 'rgba(255,255,255,0.15)',
     colHeatFloor: '#fff2d8',
@@ -3086,6 +3088,10 @@ export const CONFIG = {
     // Batch 147: the weapon card's second line (where to change weapon), smaller, under it.
     cardSubFont: '15px system-ui, sans-serif',
     cardSubGapPx: 26,
+    // Playtest 2026-12-26: 15 px came out 9.6 px on a phone's small picture. There: font, and
+    // the plate's width per letter for it, px.
+    cardSubFontTouch: '19px system-ui, sans-serif',
+    cardPlateSubCharPxTouch: 10.2,
     cardY: 110,
     // Playtest 2026-12-26: the text was lost over bright rooms: the goal line's plate behind it
     // (CONFIG.world.colHudPlate): top, height, more height with a second line, side padding,

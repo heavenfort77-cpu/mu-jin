@@ -60,9 +60,14 @@ export class Arena {
   }
 
   // @hot
+  // The gear card's time, every world step: while he rested (a weapon change at a nest) it stood
+  // still, and what waits for the card would have waited until he stood up.
+  stepCard(): void {
+    if (this.cardT > 0) this.cardT--;
+  }
+
   step(room: RoomDef, hb: Hairballs, px: number, py: number): void {
     this.bobT++;
-    if (this.cardT > 0) this.cardT--;
     if (room.arenaX < 0) return;
     if (!this.fightOn && !this.bypassedVisit && this.elite !== null && px > room.arenaX + AR.startInPx) {
       this.fightOn = true;
@@ -174,12 +179,13 @@ export class Arena {
     return 2;
   }
 
-  // Screen space: the gear card, centred near the top.
-  drawCard(ctx: CanvasRenderingContext2D, touch = false): number {
+  // Screen space: the gear card, centred near the top. bigText: the larger second line for a
+  // phone's small picture.
+  drawCard(ctx: CanvasRenderingContext2D, touch = false, bigText = touch): number {
     if (this.cardT === 0 || this.cardKey === null) return 0;
     ctx.globalAlpha = Math.min(1, this.cardT / this.cardFadeSteps);
     const text = str(touch && this.cardKeyTouch !== null ? this.cardKeyTouch : this.cardKey);
-    const subW = this.cardSub !== null ? str(this.cardSub).length * AR.cardPlateSubCharPx : 0;
+    const subW = this.cardSub !== null ? str(this.cardSub).length * (bigText ? AR.cardPlateSubCharPxTouch : AR.cardPlateSubCharPx) : 0;
     const w = Math.max(text.length * AR.cardPlateCharPx, subW) + AR.cardPlatePadPx * 2;
     ctx.fillStyle = CONFIG.world.colHudPlate;
     ctx.fillRect((VS.w - w) / 2, AR.cardPlateY, w, AR.cardPlateH + (this.cardSub !== null ? AR.cardPlateSubH : 0));
@@ -188,7 +194,7 @@ export class Arena {
     ctx.textAlign = 'center';
     ctx.fillText(text, VS.w / 2, AR.cardY);
     if (this.cardSub !== null) {
-      ctx.font = AR.cardSubFont;
+      ctx.font = bigText ? AR.cardSubFontTouch : AR.cardSubFont;
       ctx.fillText(str(this.cardSub), VS.w / 2, AR.cardY + AR.cardSubGapPx);
     }
     ctx.globalAlpha = 1;

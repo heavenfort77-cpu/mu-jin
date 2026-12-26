@@ -804,7 +804,7 @@ function step(dt: number): void {
   const ftB = performance.now();
   if (mode === 'game' && phase === 'play') stepMusic();
   const ftC = performance.now();
-  ui.tick(gameTime);
+  ui.tick(gameTime, inWorld && world.arena.cardT > 0);
   const ft1 = performance.now();
   ftSoundMs += ft1 - ftA;
   ftSpeechMs += ftB - ftA;
@@ -1137,6 +1137,7 @@ const WARM_FONTS: readonly string[] = [
   CONFIG.ending.titleFont,
   CONFIG.knight.panelFont,
   CONFIG.eliteArena.cardFont,
+  CONFIG.eliteArena.cardSubFontTouch,
 ];
 const WARM_TEXT = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 .,:;!?\'"()-/+%';
 // Batch 69h: the caption warm-up line: the letters above plus every other mark the strings use.

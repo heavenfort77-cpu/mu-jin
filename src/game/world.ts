@@ -412,6 +412,7 @@ export class World {
     let t = performance.now();
     let u = t;
     setListener(this.player.x);
+    this.doc.cardWait = this.arena.cardT > 0;
     this.doc.step();
     // A room's felt backdrop bakes one screen per step: under the fade, or (dev jumps) at once.
     if (this.art !== null && !this.art.roomReady(this.room)) this.art.bakeStep(this.room);
@@ -425,6 +426,7 @@ export class World {
     sec[0]! += u - t;
     t = u;
     this.playSteps++;
+    this.arena.stepCard();
     this.stepShake();
     this.stepBursts();
     if (this.ending.active()) {
@@ -2402,13 +2404,14 @@ export class World {
     dt1 = performance.now();
     dsec[1]! += dt1 - dt0;
     dt0 = dt1;
+    this.doc.cardWait = this.arena.cardT > 0;
     calls += this.doc.draw(ctx, cx, cy, bigText);
     dt1 = performance.now();
     dsec[2]! += dt1 - dt0;
     dt0 = dt1;
     calls += this.drawHud(ctx);
     calls += this.drawGear(ctx);
-    calls += this.arena.drawCard(ctx, touch);
+    calls += this.arena.drawCard(ctx, touch, bigText);
     calls += this.gear.draw(ctx, p.weapon, touch);
     calls += this.drawStatic(ctx);
     if (room.muGateX >= 0 && !this.ending.active()) calls += this.mu.drawHud(ctx, this.art);

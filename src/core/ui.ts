@@ -70,6 +70,7 @@ export class Ui implements CaptionSink {
   // The code that the next press of Load loads ('' = the next press only asks).
   private loadSure = '';
   private noticeUntil = 0;
+  private lastTickAt = 0;
   errorShown = false;
 
   constructor(root: HTMLElement, actions: PauseActions) {
@@ -341,7 +342,14 @@ export class Ui implements CaptionSink {
   }
 
   // @hot
-  tick(now: number): void {
+  // cardUp: a gear card is in the notice's place; the notice holds its time and shows after it.
+  tick(now: number, cardUp: boolean): void {
+    const dt = now - this.lastTickAt;
+    this.lastTickAt = now;
+    if (this.noticeUntil > 0) {
+      if (cardUp) this.noticeUntil += dt;
+      setFlag(this.notice, 'hidden', cardUp);
+    }
     if (this.noticeUntil > 0 && now >= this.noticeUntil) {
       this.noticeUntil = 0;
       setFlag(this.notice, 'hidden', true);

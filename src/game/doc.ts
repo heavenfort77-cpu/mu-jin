@@ -46,6 +46,9 @@ export class Doc {
   speaking = false;
   // Set by main each step: Mu's caption is up in the top bar. The stamp waits for it.
   muSpeaking = false;
+  // Set by the world: a gear card is up. The two cards share the top of the picture, so the
+  // species card holds its time and shows after it.
+  cardWait = false;
   // Main turns the layer on in the browser; headless runs leave it off (no chapter pauses).
   on = false;
   // Letterbox 0..1, and steps left to hold it after a line.
@@ -134,7 +137,7 @@ export class Doc {
       this.setKeep(kx0, kx1, ky);
       return;
     }
-    if (this.saw(kind) || this.cardT >= 0 || this.chapT >= 0) return;
+    if (this.saw(kind) || this.cardT >= 0 || this.chapT >= 0 || this.cardWait) return;
     if (kind < SEEN2_FROM) this.seen |= 1 << kind;
     else this.seen2 |= 1 << (kind - SEEN2_FROM);
     this.cardT = 0;
@@ -186,7 +189,7 @@ export class Doc {
     this.boxK += target > this.boxK ? Math.min(this.easeK, target - this.boxK) : -Math.min(this.easeK, this.boxK - target);
     if (this.stampT >= 0 && !this.muSpeaking && ++this.stampT >= this.stampSteps) this.stampT = -1;
     if (this.chapT >= 0 && ++this.chapT >= this.chapSteps) this.chapT = -1;
-    if (this.cardT >= 0 && this.chapT < 0 && ++this.cardT >= this.cardSteps) this.cardT = -1;
+    if (this.cardT >= 0 && this.chapT < 0 && !this.cardWait && ++this.cardT >= this.cardSteps) this.cardT = -1;
   }
 
   // Screen space, after the world. camX, camY: the view's room offset. bigText: the larger
@@ -201,7 +204,7 @@ export class Doc {
       calls += 2;
     }
     if (this.stampT >= 0 && !this.muSpeaking) calls += this.drawStamp(ctx, bigText);
-    if (this.cardT >= 0 && this.chapT < 0) calls += this.drawCard(ctx, camX, camY);
+    if (this.cardT >= 0 && this.chapT < 0 && !this.cardWait) calls += this.drawCard(ctx, camX, camY);
     return calls;
   }
 
