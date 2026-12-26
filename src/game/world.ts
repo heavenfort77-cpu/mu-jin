@@ -723,6 +723,9 @@ export class World {
       if (g === 0) continue;
       const nx = p.x + g * p.knockK;
       if (this.inSolid(nx, p.y - 1) || this.inSolid(nx, p.coreY())) continue;
+      // Playtest fix (floor): his body's edge too, not only its middle.
+      const ex = nx + Math.sign(g) * P.bodyHalfW;
+      if (this.inSolid(ex, p.y - 1) || this.inSolid(ex, p.coreY())) continue;
       p.x = nx;
       p.clampToRoom(this.room);
       this.roaches.gusted++;
@@ -1478,10 +1481,14 @@ export class World {
     const onDeck = Math.abs(p.y - top) < 1 && adx < CO.muW / 2 + P.bodyHalfW;
     const onLip = Math.abs(p.y - (room.floorY - CO.lipH)) < 1 && adx > CO.muW / 2 - P.bodyHalfW && adx < CO.muW / 2 + CO.lipW + P.bodyHalfW;
     const riding = p.onGround && (onDeck || onLip);
+    const x0 = p.x;
     mu.step(room, p, this.mites);
     if (riding) p.x += mu.x - mu.px;
     // Batch 115: in the air in front of its dash, held over the front lip (carried, not hit).
     else if (mu.carrying(p, room.floorY)) p.x = mu.lipX();
+    // Playtest fix (floor): the ride, the carry and the suction stop at the lane's ends (they
+    // used to put him inside the shut gate or the table leg).
+    if (p.x !== x0) p.x = mu.inLane(p.x, room);
     // Batch 30: a Compress slam landing on Mu's top clogs a Max Suction.
     if (p.slamLanded && riding) mu.clog();
     if (mu.line !== null) {
@@ -1537,6 +1544,7 @@ export class World {
         }
       }
     }
+    this.lipSqueeze();
     // Batch 45: a Spot Clean ring (grit: a projectile hit).
     const rw = mu.ringAt(p, room.floorY);
     if (rw > 0 && p.iframes === 0 && p.shotHit(rw, mu.x)) mu.ringHits++;
@@ -1552,6 +1560,33 @@ export class World {
       this.endingBegun = true;
       this.ending.begin(room, mu.x);
       this.ending.setStats(this.playSteps / HZ, this.deathsTotal, !this.usedOther, this.gains[Gain.Skip] === 1);
+    }
+  }
+
+  // Playtest fix (floor): a bumper lip driven into him with no room for his body between it and
+  // the gate or the leg squeezes him up onto the lip (as batch 32 does on the deck). It used to
+  // push him sideways into the gate, whose underside then put him below the floor. With room
+  // there, one caught between the lip and Mu's body comes out on the lip's outer side (its inner
+  // side is the body, which shoved him back into the lip every step).
+  private lipSqueeze(): void {
+    const p = this.player;
+    const mu = this.mu;
+    const s = this.room.solids;
+    const hw = P.bodyHalfW;
+    for (let k = 1; k <= 2; k++) {
+      const i = (this.room.muTopSolid + k) * 4;
+      const l = s[i]!;
+      const r = l + s[i + 2]!;
+      const top = s[i + 1]!;
+      if (p.x + hw <= l || p.x - hw >= r || p.y <= top || p.y - p.bodyH >= top + s[i + 3]!) continue;
+      const out = k === 1 ? l - hw : r + hw;
+      if (mu.inLane(out, this.room) === out) {
+        if (p.x < (l + r) / 2 !== (k === 1)) p.x = out;
+        continue;
+      }
+      p.y = top;
+      p.vy = 0;
+      p.onGround = true;
     }
   }
 

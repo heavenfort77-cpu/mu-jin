@@ -1127,6 +1127,7 @@ export class Player {
 
   // Terrain: resolve x then y against the room's solid rects.
   private moveX(dx: number, room: RoomDef): void {
+    const from = this.x;
     this.x += dx;
     const hw = P.bodyHalfW;
     const s = room.solids;
@@ -1137,7 +1138,10 @@ export class Player {
       const rh = s[i + 3]!;
       if (this.y <= ry || this.y - this.bodyH >= ry + rh) continue;
       if (this.x + hw <= rx || this.x - hw >= rx + rw) continue;
-      if (this.x < rx + rw / 2) this.x = rx - hw;
+      // Playtest fix (floor): back out on the side he came from (a fast dash past a thin gate's
+      // middle came out behind it); the nearer side only when the solid itself moved onto him.
+      const left = from + hw <= rx ? true : from - hw >= rx + rw ? false : this.x < rx + rw / 2;
+      if (left) this.x = rx - hw;
       else this.x = rx + rw + hw;
       this.vx = 0;
     }

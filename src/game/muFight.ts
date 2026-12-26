@@ -748,6 +748,13 @@ export class MuFight {
     return this.x + this.dir * (C.muW / 2 + C.lipW / 2);
   }
 
+  // Playtest fix (floor): x held between the shut gate and the table leg, his body clear of both.
+  inLane(x: number, room: RoomDef): number {
+    const min = room.muGateX + CONFIG.eliteArena.gateW + P.bodyHalfW;
+    const max = room.w - U.legPx - P.bodyHalfW;
+    return x < min ? min : x > max ? max : x;
+  }
+
   // Overlapping the body from the side (not on top): the x to push him out to, or NaN.
   shoveX(p: Player, floorY: number): number {
     if (!this.on && this.state !== MuMove.Off) return NaN;
