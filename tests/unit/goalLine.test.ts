@@ -100,7 +100,9 @@ describe('the goal line is readable and clear of the HUD (playtest 2026-12-26)',
       expect(has()).toBe(false);
       w.warden.fightOn = false;
       expect(has()).toBe(true);
+      // Gone for good once the ending is seen (until then it sends him back to his family).
       w.gains[Gain.MuDone] = 1;
+      w.gains[Gain.EndingSeen] = 1;
       expect(has()).toBe(false);
     });
   }
