@@ -3157,16 +3157,19 @@ export class World {
     return 2;
   }
 
-  // Batch 150: the goal line (screen space), under the room name.
+  // Batch 150: the goal line (screen space), under the room name, on its plate below the bar.
   private drawGoalLine(ctx: CanvasRenderingContext2D, touch: boolean): number {
     const g = this.goalLine();
     if (g.length === 0) return 0;
+    const w = g.length * (touch ? W.goalPlateCharPxTouch : W.goalPlateCharPx) + W.goalPlatePadPx * 2;
+    ctx.fillStyle = W.colGoalPlate;
+    ctx.fillRect((VS.w - w) / 2, W.goalPlateY, w, touch ? W.goalPlateHTouch : W.goalPlateH);
     ctx.font = touch ? W.goalLineFontTouch : W.goalLineFont;
     ctx.fillStyle = W.colGoalLine;
     ctx.textAlign = 'center';
     ctx.fillText(g, VS.w / 2, touch ? W.goalLineYTouch : W.goalLineY);
     ctx.textAlign = 'left';
-    return 1;
+    return 2;
   }
 
   // Batch 150: air that lifts a drift, drawn as pale streaks rising while it lifts (world

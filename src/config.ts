@@ -2755,7 +2755,8 @@ export const CONFIG = {
     // the 1 mm scale bar under the creature (px long).
     cardS: 5,
     cardSeePx: 380,
-    card: { x: 660, y: 56, w: 268, h: 112 },
+    // Playtest 2026-12-26: y was 56; the goal line's plate on phones reaches down to 66.
+    card: { x: 660, y: 70, w: 268, h: 112 },
     // Batch 146 (owner 2026-12-18, phone shots: the card covered Mu): the card's other side,
     // x px (right of the health tufts and Dust bar), used when the creature's keep-out span
     // (Mu's turret) is under the right side; the gap kept around that span, px.
@@ -3429,14 +3430,26 @@ export const CONFIG = {
     colShoutEdge: 'rgba(20,10,4,0.9)',
     // Batch 150 (owner 2026-12-23: "goal line on screen"): the current goal under the room
     // name, out of boss fights. Switch, baseline px, font, colour.
+    // Playtest 2026-12-26: the line sat across the letterbox bar's edge. It now hangs on its own
+    // dark plate wholly under the bar (CONFIG.doc.bar; Mu's captions use the bar itself).
     goalLineOn: true,
-    goalLineY: 44,
-    goalLineFont: '500 11px "Liberation Sans", Arial, sans-serif',
+    goalLineY: 54,
+    goalLineFont: '500 13px "Liberation Sans", Arial, sans-serif',
     colGoalLine: 'rgba(244,236,223,0.7)',
+    // The plate: colour (dark enough for 4.5:1 even over white), top, height, height on touch,
+    // side padding, and its width per letter as a share of the font size (as drawPlate: no
+    // measureText per frame), px.
+    colGoalPlate: 'rgba(14,11,9,0.8)',
+    goalPlateY: 42,
+    goalPlateH: 16,
+    goalPlateHTouch: 24,
+    goalPlatePadPx: 8,
+    goalPlateCharPx: 6,
+    goalPlateCharPxTouch: 9.2,
     // Batch 151: the same two texts on touch screens (the picture is drawn at about two
     // thirds size there, so desktop sizes came out near 7 px).
-    goalLineFontTouch: '600 17px "Liberation Sans", Arial, sans-serif',
-    goalLineYTouch: 47,
+    goalLineFontTouch: '600 19px "Liberation Sans", Arial, sans-serif',
+    goalLineYTouch: 61,
     bossNameFontTouch: '600 16px "Liberation Sans", Arial, sans-serif',
     bossNameYTouch: 63,
     hintCharPx: 9,
