@@ -38,3 +38,12 @@ export function make(tag: string, cls: string, parent: HTMLElement): HTMLElement
   parent.appendChild(el);
   return el;
 }
+
+// Who a key press belongs to (menus by keyboard).
+export function isButton(t: EventTarget | null): boolean {
+  return t instanceof HTMLButtonElement;
+}
+
+export function isTextField(t: EventTarget | null): boolean {
+  return t instanceof HTMLTextAreaElement || t instanceof HTMLInputElement;
+}

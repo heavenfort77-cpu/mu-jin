@@ -61,7 +61,7 @@ test('save point and continue: nest plate, Saved notice, Continue and New game o
   // New game: the first tap asks, the second erases; the title is a first visit again.
   await page.goto(URL);
   await page.locator('.newgame').click();
-  await expect(page.locator('.newgame')).toHaveText('Tap again to erase your save');
+  await expect(page.locator('.newgame')).toHaveText('Press again to erase your save');
   expect((await st(page)).phase).toBe('tap');
   expect((await page.evaluate(() => (window as unknown as W).__game.flags()))['benchRoom']).toBe(3);
   await page.locator('.newgame').click();

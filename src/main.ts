@@ -27,7 +27,7 @@ import { Speaker, SpeechQueue, type SpeakerId } from './core/speech';
 import { Ui, type BestiaryEntry } from './core/ui';
 import { BESTIARY_ORDER, cardText, drawSpecimen, dustLengthPx, lengthPx, metCount, metFromBits, metFromFlags, mmText, trackPx } from './game/bestiary';
 import { Intro } from './core/intro';
-import { setFlag } from './core/dom';
+import { isButton, isTextField, setFlag } from './core/dom';
 import { View, type Rung } from './core/view';
 import './style.css';
 
@@ -662,6 +662,7 @@ function begin(): void {
   ui.showNewGame(false);
   ui.showBestiaryButton(false);
   ui.closeBestiary();
+  ui.dropFocus();
   audio.unlock();
   voice.prepare();
   if (musicParam !== '0') music.prepare();
@@ -1106,19 +1107,36 @@ const onTap = (e: Event): void => {
   begin();
 };
 ui.card.addEventListener('pointerdown', onTap);
+window.addEventListener('pointerdown', (e) => {
+  ui.lastInput = e.pointerType === 'touch' ? 'touch' : 'mouse';
+}, true);
+window.addEventListener('keydown', () => {
+  ui.lastInput = 'key';
+}, true);
 window.addEventListener('keydown', (e) => {
   // Batch 134: Space or Enter during the logo skips to the splash; the next one begins.
   if ((e.code === 'Space' || e.code === 'Enter') && intro !== null && intro.state === 0) {
     if (!e.repeat) intro.skip();
     return;
   }
-  if (e.code === 'Space' || e.code === 'Enter') onTap(e);
+  // A focused button takes Enter and Space itself. A held key presses nothing: it would
+  // answer "erase your save?" on its own, or press Resume while Jump is still down.
+  if (isButton(e.target) && (e.key === 'Enter' || e.key === ' ')) {
+    if (e.repeat) e.preventDefault();
+    return;
+  }
+  if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) onTap(e);
+  if ((e.code === 'ArrowUp' || e.code === 'ArrowDown') && (phase === 'tap' || menuOpen) && !isTextField(e.target)) {
+    e.preventDefault();
+    ui.arrow(e.code === 'ArrowUp' ? -1 : 1, menuOpen);
+    return;
+  }
   // Batch 142: Escape closes the bestiary first, then the menu.
   if (ui.bestiaryOpen && !e.repeat && e.code === 'Escape') {
     ui.closeBestiary();
     return;
   }
-  if (menuOpen && !e.repeat && (e.code === 'Escape' || e.code === 'KeyP')) setMenu(false);
+  if (menuOpen && !e.repeat && (e.code === 'Escape' || (e.code === 'KeyP' && !isTextField(e.target)))) setMenu(false);
 });
 
 document.addEventListener('visibilitychange', () => {

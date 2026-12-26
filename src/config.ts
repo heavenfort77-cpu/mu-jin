@@ -4,6 +4,8 @@
 
 export const CONFIG = {
   bestiary: {
+    // Up and Down scroll the open list by this many px per press (and per key repeat).
+    keyScrollPx: 80,
     // Batch 142 (owner 2026-12-15): the Bestiary button on the title screen. Off hides it.
     on: true,
     // An entry's picture, CSS px wide and high.
@@ -3542,6 +3544,8 @@ export const STRINGS = {
   'boot.continueDesk': 'Click or press Enter to continue',
   'boot.newGame': 'New game',
   'boot.newGameSure': 'Tap again to erase your save',
+  // The same question when the first press was a mouse click or a key.
+  'boot.newGameSureDesk': 'Press again to erase your save',
   'best.button': 'Bestiary',
   'best.title': 'Bestiary',
   'best.met': 'met',

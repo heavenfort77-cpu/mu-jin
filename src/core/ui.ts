@@ -2,7 +2,7 @@
 // error screen and the pause menu with the save code. Built once at boot.
 
 import { CONFIG, str } from '../config';
-import { make, setFlag, setText } from './dom';
+import { isButton, make, setFlag, setText } from './dom';
 import { Speaker, type CaptionSink, type SpeakerId } from './speech';
 
 export interface PauseActions {
@@ -40,6 +40,11 @@ export class Ui implements CaptionSink {
   private readonly bestGrid: HTMLElement;
   // Batch 142: true while the bestiary covers the title (a tap or key must not start the game).
   bestiaryOpen = false;
+  // What the player last pressed with (set by main.ts): menus opened by key take the focus.
+  lastInput: 'key' | 'mouse' | 'touch' = 'mouse';
+  private readonly titleBtns: HTMLElement;
+  // The button the bestiary was opened from by key: it gets the focus back on close.
+  private bestFrom: HTMLElement | null = null;
   readonly notice: HTMLElement;
   readonly perf: HTMLElement;
   readonly error: HTMLElement;
@@ -59,6 +64,7 @@ export class Ui implements CaptionSink {
     // Batch 141: "New game" on the title, shown only when a save exists; the second tap
     // erases it (decision 74). Its taps never reach the card under it.
     const tb = make('div', 'titlebtns', root);
+    this.titleBtns = tb;
     // Batch 142: "Bestiary" on the title (CONFIG.bestiary.on); the list opens over the title.
     this.bestBtn = make('button', 'tbtn bestbtn hidden', tb);
     setText(this.bestBtn, str('best.button'));
@@ -70,6 +76,7 @@ export class Ui implements CaptionSink {
       actions.openBestiary();
     });
     this.best = make('div', 'bestiary hidden', root);
+    this.best.tabIndex = -1;
     this.best.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
     });
@@ -92,7 +99,7 @@ export class Ui implements CaptionSink {
       e.stopPropagation();
       if (!this.newSure) {
         this.newSure = true;
-        setText(this.newBtn, str('boot.newGameSure'));
+        setText(this.newBtn, str(this.lastInput === 'touch' ? 'boot.newGameSure' : 'boot.newGameSureDesk'));
         return;
       }
       this.showNewGame(false);
@@ -157,6 +164,8 @@ export class Ui implements CaptionSink {
   showNewGame(on: boolean): void {
     this.newSure = false;
     setText(this.newBtn, str('boot.newGame'));
+    // The erased save's button goes: the next Enter is the title's own.
+    if (!on && isButton(document.activeElement)) this.dropFocus();
     setFlag(this.newBtn, 'hidden', !on);
   }
 
@@ -195,12 +204,51 @@ export class Ui implements CaptionSink {
     this.bestiaryOpen = true;
     setFlag(this.best, 'hidden', false);
     this.best.scrollTop = 0;
+    this.bestFrom = this.lastInput === 'key' ? (document.activeElement as HTMLElement | null) : null;
+    this.coverMenus(true);
+    this.best.focus();
     return out;
   }
 
   closeBestiary(): void {
+    if (!this.bestiaryOpen) return;
     this.bestiaryOpen = false;
+    this.coverMenus(false);
+    this.dropFocus();
     setFlag(this.best, 'hidden', true);
+    this.bestFrom?.focus();
+    this.bestFrom = null;
+  }
+
+  // Under the bestiary the menus cannot be reached: Tab and Enter there would press a button
+  // the player cannot see.
+  private coverMenus(on: boolean): void {
+    this.titleBtns.inert = on;
+    this.pause.inert = on;
+  }
+
+  // Gives the keys back to the game: no button keeps the focus.
+  dropFocus(): void {
+    (document.activeElement as HTMLElement | null)?.blur();
+  }
+
+  // Up (-1) or Down (1): scrolls the open bestiary, else walks the buttons of the pause menu
+  // or the title. The title has one more stop with no button focused, where Enter begins.
+  arrow(dir: -1 | 1, inPause: boolean): void {
+    if (this.bestiaryOpen) {
+      this.best.scrollTop += dir * CONFIG.bestiary.keyScrollPx;
+      return;
+    }
+    const list = (inPause ? this.pause : this.titleBtns).querySelectorAll<HTMLElement>('button:not(.hidden)');
+    const n = list.length;
+    let at = -1;
+    for (let i = 0; i < n; i++) if (list[i] === document.activeElement) at = i;
+    let to = at + dir;
+    if (at < 0 && dir < 0) to = n - 1;
+    else if (inPause) to = (to + n) % n;
+    const el = list[to];
+    if (el === undefined) this.dropFocus();
+    else el.focus();
   }
 
   // Batch 149: rows (title, then six lines) or null to hide; done: a bit per line row.
@@ -216,6 +264,9 @@ export class Ui implements CaptionSink {
   showPause(on: boolean): void {
     setFlag(this.pause, 'hidden', !on);
     if (on) setText(this.pauseMsg, '');
+    // Opened by key: the first button (Resume) has the focus. Closed: the game has the keys.
+    if (!on) this.dropFocus();
+    else if (this.lastInput === 'key') this.pause.querySelector('button')?.focus();
   }
 
   // A one-line notice for a few seconds of game time.

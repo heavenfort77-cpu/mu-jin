@@ -3,7 +3,7 @@
 // shorter than one logic step is never lost.
 
 import { CONFIG, str } from '../config';
-import { make, setFlag, setTranslate } from './dom';
+import { isButton, isTextField, make, setFlag, setTranslate } from './dom';
 
 export const A = {
   Left: 0,
@@ -218,9 +218,12 @@ export class Input {
     const a = KEYMAP[e.code];
     if (a === undefined) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    e.preventDefault();
+    // A focused button or text field keeps its keys (Space presses, letters type); releases
+    // still count, so no key stays held.
+    const own = isButton(e.target) || isTextField(e.target);
+    if (!own) e.preventDefault();
     if (down) {
-      if (e.repeat) return;
+      if (own || e.repeat) return;
       if (this.keyHeld[a] === 0) this.queued[a] = 1;
       this.keyHeld[a] = 1;
     } else {
